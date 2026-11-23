@@ -75,7 +75,7 @@ sem prazo e sem ninguém pedindo.
 O gatilho natural **não é "está sujo"** — é alguém precisar mexer no `calendar` por outro motivo.
 Aí a extração paga o próprio custo.
 
-O plano completo está em **[`PLANO_EXTRACAO_CALENDAR.md`](PLANO_EXTRACAO_CALENDAR.md)**: quatro
+O plano completo está em **[`PLANO_EXTRACAO_CALENDAR.md`](../specs/PLANO_EXTRACAO_CALENDAR.md)**: quatro
 cortes em ordem de risco crescente, as cinco injeções obrigatórias (uma delas evita um ciclo de
 import que trava o boot), as armadilhas já mapeadas e o protocolo de verificação.
 

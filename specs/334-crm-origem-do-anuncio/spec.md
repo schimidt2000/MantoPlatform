@@ -4,7 +4,7 @@
 · **Created**: 2026-11-04 · **Status**: Rascunho · **Migration**: sim, aditiva (2 tabelas novas e 4 colunas) · **Nível**: 1
 (feature)
 
-**Input**: pedido do dono (04/11): "Começar a 3b". É a fatia 3b da Fase 3 do `docs/PLANO_CRM_PROPRIO.md`: o canal de
+**Input**: pedido do dono (04/11): "Começar a 3b". É a fatia 3b da Fase 3 do `docs/specs/PLANO_CRM_PROPRIO.md`: o canal de
 campanha pelo anúncio, que alimenta o 6b (custo por evento de cada campanha).
 
 ## O pedido, nas palavras do dono *(obrigatório)*
@@ -199,7 +199,7 @@ Desempenho com "Retornos". Em desktop e 375×812.
 - `docs/03`: entrada no topo.
 - `docs/04`: invariantes da atribuição.
 - `docs/05`: a permissão de leitura de anúncios.
-- `docs/PLANO_CRM_PROPRIO.md`: Fase 3b.
+- `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 3b.
 
 ## Premissas
 

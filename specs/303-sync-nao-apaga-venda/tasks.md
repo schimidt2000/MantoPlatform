@@ -1588,7 +1588,7 @@ portal aberto em 375×812 e em 320 px.
       Google; o `docs/01` sem os endpoints da 224; e o estado dos três verifies de `scripts/db/`
       (151, 168, cancelamento). _Fonte: research.md §O que fica registrado como dívida; spec §Fora
       de escopo e §Docs a atualizar (docs/05)._
-- [X] T136 [P] Em `docs/PLANO_EXTRACAO_CALENDAR.md`, registre que a limpeza por sumiço já saiu de
+- [X] T136 [P] Em `docs/specs/PLANO_EXTRACAO_CALENDAR.md`, registre que a limpeza por sumiço já saiu de
       `routes.py`: o núcleo `app/calendar/sumico_ops.py` (feature 303) substitui o que o corte 3,
       "consulta/sync" (:27), previa para a limpeza; a injeção `delete_event_row` em
       `cleanup_stale_events` (:57) deixa de valer como descrita — `sumico_ops` chega a

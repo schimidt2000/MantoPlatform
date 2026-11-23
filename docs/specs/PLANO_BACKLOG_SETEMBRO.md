@@ -178,7 +178,7 @@ onda é um deploy agrupado, à noite.
   da Planilha e da DRE.
 - **Gêmeos Jinja** do financeiro (`app/financeiro/routes.py`): filtro de BV cancelado, ciclo do
   estorno e a tela de Comissões têm de ficar iguais nos dois lados, sem "limpar" o Jinja
-  (`docs/PARADA_REMOCAO_JINJA.md`).
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - **Sync do Google**: a trava mexe em `_cleanup_stale_events`, e qualquer tabela nova ligada ao
   evento entra no caminho de exclusão (CASCADE ou `_clear_event_side_tables`).
 - **E-mail real**: aviso ao elenco no cancelamento, `notify_ensaio_team` no EDU com "precisa

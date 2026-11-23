@@ -45,7 +45,7 @@ entrar no grupo e não entra em linha nenhuma (seção 2; zero casos no espelho)
 
 ## 1. O pedido
 
-Nas palavras do dono (`docs/PLANO_BACKLOG_SETEMBRO.md`, tabela "Decisões do dono", D8):
+Nas palavras do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, tabela "Decisões do dono", D8):
 
 > | D8 | Marketing | Três peças: (1) canal "Como você conheceu a Manto?" no orçamento, levado ao
 > evento, e a mesma pergunta no formulário de pré-contrato; (2) canal no Gasto Extra de marketing;
@@ -84,7 +84,7 @@ Outras decisões que encostam no item, com o texto:
 > do BV e da nota. Ex.: show de R$ 1.000 com BV de 10% e nota → cliente paga R$ 1.309,52, quem
 > indicou recebe **R$ 100,00** (hoje o evento gravaria R$ 130,95). |
 
-*(Respostas de 06/10, `docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Respostas de 06/10/2026".)* A D2
+*(Respostas de 06/10, `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Respostas de 06/10/2026".)* A D2
 ganhou duas regras na 3a: o BV nasce na calculadora e **acompanha o valor final na mesma
 proporção** — desconto do PIX, arredondamento e negociação encolhem o BV junto (3a-Q1 = B); e o BV
 lançado à mão em % é sobre o preço antes do BV e da nota (3a-Q5 = B). E uma regra nova, que não
@@ -2335,7 +2335,7 @@ igual ao SQL do N6, porque hoje não há satélite com valor nem venda sem `sale
 aprovado de setembro = R$ 1.135,00; orçamentos de setembro = 464.
 
 Decisões: D2, D3, D5, D8, D9, D15, D18, D20, D26 (dentro de D25–D29) e D30–D33 dizem o que o plano
-cita (`docs/PLANO_BACKLOG_SETEMBRO.md:84-111`); as citações literais da seção 1 batem palavra por
+cita (`docs/specs/PLANO_BACKLOG_SETEMBRO.md:84-111`); as citações literais da seção 1 batem palavra por
 palavra (`:90`, `:91`, `:111`, `:146`, `:162-170`); fatos 2 e 4 do PLANO (`:33`, `:44`) conferem.
 
 Contra o `6a-marketing-canal-do-cliente.md` (seções 4.1–4.6 e 9, lidas hoje): `CANAIS_AQUISICAO`,
@@ -2498,7 +2498,7 @@ festa?)" → agora é a 6b-Q1; `:582`, "**Q2** … · **Q1** …" → agora Q1 e
 passa a ter 5 dúvidas; `:507`, "6a-Q3 × 6b-Q3", continua certo).
 
 **1. Decisões (D1–D36, o que o dono contrariou, respostas de 30/09).** Relidas no
-`docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`). O desenho respeita: D8 (as peças 2 e 3, e o BV como
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`). O desenho respeita: D8 (as peças 2 e 3, e o BV como
 custo do canal parceiro — a Q3 só trata o evento com BV que **não** está nesse canal, caso que a
 D8 não cobre); D9 (a lista é lida do 6a, sem segunda lista; "anúncio e orgânico juntos" vale para
 o gasto: Meta Ads → "Instagram ou Facebook"); D2 (o BV somado é o gravado no evento, que a 3a
@@ -2709,7 +2709,7 @@ faz. Nenhuma "Resposta do dono" estava preenchida; nenhuma foi tocada.
 ### Respostas do dono aplicadas — 06/10/2026
 
 Nenhuma das cinco dúvidas daqui foi respondida; as cinco "Resposta do dono" seguem em branco e
-nenhuma foi tocada. Onze respostas de outros planos chegaram (`docs/PLANO_BACKLOG_SETEMBRO.md`,
+nenhuma foi tocada. Onze respostas de outros planos chegaram (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`,
 bloco "Respostas de 06/10/2026"); duas mudam a conta desta aba, as outras foram passadas uma a
 uma.
 
@@ -2792,7 +2792,7 @@ regerou.
 
 Revisor adversarial, depois do bloco acima. Cada resposta de 06/10 que toca este plano foi relida
 nas palavras do dono (seção 7 do 3a, do 1b, do 1c e do 1d; bloco "Respostas de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md`) e procurada no plano inteiro, lendo os trechos (frase quebrada
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md`) e procurada no plano inteiro, lendo os trechos (frase quebrada
 em duas linhas não casa com grep). As cinco "Resposta do dono" daqui seguem `_(em branco)_`;
 nenhuma pergunta aberta ganhou resposta; não há linha "Leitura" neste plano.
 
@@ -2854,7 +2854,7 @@ regerou.
 
 Base `main` em `f6ad283`; espelho `manto_local` (dump de 30/09), só leitura. Fontes: as linhas
 "Resposta do dono"/"Leitura" dos planos 3a, 1d, 3b, 1b e 1c e o bloco "Segunda rodada de
-06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida**
+06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida**
 (Q1–Q5 seguem em branco; nenhuma linha de resposta foi tocada). O que mudou, uma linha por mudança:
 
 1. **3a-Q4 = A** (sem lista nem script do BV do passado; D15 sem efeito) → o que a aba mostra
@@ -2918,7 +2918,7 @@ base (~61); com a 6a-Q8 em C ou D, +3 (~64). **Verify:** 28 cenários (29 com a 
 
 Revisor adversarial, depois do bloco acima. Cada resposta das duas rodadas que toca este plano foi
 relida nas palavras do dono (linhas "Resposta do dono"/"Leitura" do 3a, 1d, 3b, 1b e 1c; bloco
-"Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`) e procurada no plano inteiro,
+"Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`) e procurada no plano inteiro,
 lendo os trechos. As cinco "Resposta do dono" daqui seguem `_(em branco)_`; não há linha "Leitura"
 neste plano; nenhuma pergunta ganhou resposta; a numeração Q1–Q5 não mudou.
 

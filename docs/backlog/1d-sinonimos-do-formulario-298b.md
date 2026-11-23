@@ -25,7 +25,7 @@ do formulário continuam guardadas como hoje, toda pergunta com chave, rótulo e
 
 ## 1. O pedido
 
-Fato 5 da triagem, nas palavras do `docs/PLANO_BACKLOG_SETEMBRO.md` (seção "Fatos conferidos que
+Fato 5 da triagem, nas palavras do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (seção "Fatos conferidos que
 mudam a prioridade", `:24`; o fato está em `:46-49`):
 
 > 5. **O formulário perde a idade e o nome do aniversariante** em parte das respostas:
@@ -240,7 +240,7 @@ linhas abaixo foram reabertas mesmo assim.
   idade e a assessoria da carga.
 - `docs/03_HISTORICO_MUTACOES.md:823-824` — "Dois vocabulários de chave: metade dos formulários
   desde junho é da carga WhatsForm (slugs do rótulo…)". Certo como regra; não cita as chaves.
-- `docs/PLANO_BACKLOG_SETEMBRO.md:46-49` — o fato 5 mediu "720 e 360 respostas": são contagens de
+- `docs/specs/PLANO_BACKLOG_SETEMBRO.md:46-49` — o fato 5 mediu "720 e 360 respostas": são contagens de
   TODO o histórico (2023 em diante). Desde o corte são 70 e 0 (recontagem em `:66-70`, confirmada
   na seção 3).
 
@@ -572,7 +572,7 @@ descartáveis.
   a 87, `:507-509`).
 - **Nenhum outro texto guarda o palpite**: `grep -rn idade_do_aniversariante` fora de
   `docs/backlog/` só acha `pre_evento_ops.py:43`; os dois slugs reais só aparecem no
-  `docs/PLANO_BACKLOG_SETEMBRO.md` (`:48`, `:67-68`). `quickstart.md`, `data-model.md` e `tasks.md`
+  `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:48`, `:67-68`). `quickstart.md`, `data-model.md` e `tasks.md`
   da 298 não precisam de correção.
 - **Commit por caminho** (nunca `git add -A`; `docs/backlog/` segue untracked e fora):
   `app/formularios/pre_evento_ops.py`, `specs/298b-sinonimos-do-formulario/`,
@@ -1044,7 +1044,7 @@ antigos sem destino com data ≥ 01/10 — bate; mas **13** usam o slug recente 
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, `main` em `f6ad283`, espelho `manto_local` só leitura (atalho `READ ONLY`).
-Lidos: este arquivo inteiro, o `docs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, premissas, ondas) e os
+Lidos: este arquivo inteiro, o `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, premissas, ondas) e os
 trechos dos planos 4a e 6a que falam deste item. O bloco cresce por partes.
 
 **1. Decisões (D1–D36, o que o dono contrariou, respostas de 30/09).** Nenhuma decisão governa o
@@ -1187,7 +1187,7 @@ seção 9: 1 correção + 1 linha; seção 10: 1 bloco). Perguntas novas: 0. Per
 ### Respostas do dono aplicadas — 06/10/2026
 
 `main` em `f6ad283`, espelho `manto_local` de 30/09 só leitura. Lidos: este plano inteiro, o bloco
-"Respostas de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:113-131`) e o plano 6a (2, 4.3,
+"Respostas de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:113-131`) e o plano 6a (2, 4.3,
 4.7 e 9). As linhas "Resposta do dono" e "Leitura" da Q1 não foram tocadas; abaixo delas entrou só a
 "Consequência no plano".
 
@@ -1307,7 +1307,7 @@ texto da Q2; o plano 6a (seção 9 de lá) ainda descreve a opção C da 1d.
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 `main` em `f6ad283`, espelho `manto_local` de 30/09 só leitura. Lidos: este plano inteiro, o bloco
-"Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`), a premissa 14 e a
+"Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`), a premissa 14 e a
 seção 9 do plano 6a e as linhas do 6b que falam de formulário. As linhas "Resposta do dono" e
 "Leitura" da Q1 e da Q2 não foram tocadas; abaixo da Leitura da Q2 entrou a "Consequência no
 plano", e a da Q1 ganhou uma frase datada (a linha da B saiu).

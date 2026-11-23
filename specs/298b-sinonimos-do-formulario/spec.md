@@ -4,7 +4,7 @@
 
 ## O pedido
 
-Fato 5 da triagem do backlog de setembro (`docs/PLANO_BACKLOG_SETEMBRO.md`), corrigido pela
+Fato 5 da triagem do backlog de setembro (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`), corrigido pela
 recontagem em produção de 29/09: das respostas desde 01/06, perdem-se no cadastro do evento a idade
 do aniversariante (70 respostas, chave `idade_a_completar_do_aniversariante`) e o telefone da
 assessoria (36, `gostaria_que_a_confirmacao_do_evento_seja_com_assessoria_se_sim_digite_o_telefone`).

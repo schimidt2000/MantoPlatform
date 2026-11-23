@@ -13,7 +13,7 @@ em produção). Plano: `docs/backlog/2a-solicitar-cancelamento-pelo-sistema.md` 
 
 ## O pedido, nas palavras do dono *(obrigatório)*
 
-Decisões do `docs/PLANO_BACKLOG_SETEMBRO.md` que governam este item:
+Decisões do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` que governam este item:
 
 > **D1** — Cancelamento passa pelo sistema **de verdade**: […] "Solicitar cancelamento" com aviso no sino.
 >

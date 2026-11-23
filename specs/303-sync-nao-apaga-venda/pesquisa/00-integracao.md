@@ -360,7 +360,7 @@ Os blocos do verify seguem essa ordem, com o cenário 2 no bloco de H1, para `--
 
 | Princípio | Como o desenho cumpre, ou o que justificar |
 |---|---|
-| **I** Reutilizar | Reusa `emitir`, `marcar_lidas_por_entidade`, `total_recebido`, `sync_events`, `_push_cabecalho_ao_google`, `ConfirmDialog`, `Badge`, `format_brl`, `_role_flags`. Uma fonte para comissão cheia, resumo, cancelados do período, predicado da devolução e predicado de marcados. **Registrar**: `sumico_ops` substitui a fatia "cleanup" de `docs/PLANO_EXTRACAO_CALENDAR.md:27,57`. |
+| **I** Reutilizar | Reusa `emitir`, `marcar_lidas_por_entidade`, `total_recebido`, `sync_events`, `_push_cabecalho_ao_google`, `ConfirmDialog`, `Badge`, `format_brl`, `_role_flags`. Uma fonte para comissão cheia, resumo, cancelados do período, predicado da devolução e predicado de marcados. **Registrar**: `sumico_ops` substitui a fatia "cleanup" de `docs/specs/PLANO_EXTRACAO_CALENDAR.md:27,57`. |
 | **II** Código | **Atenção**: as propostas descrevem blocos de 120+ linhas. O plano fixa a fatiagem da seção 3 e as constantes. `_compute_drg` cresce ~8 linhas em legado, o que é aceito. |
 | **III** Camadas | Núcleo novo em `*_ops`; views só com gate e serialização. `routes.py` de calendar e financeiro recebem os toques listados na seção 3. Nenhum módulo novo em `app/api/`. |
 | **IV** Não quebrar | Campos opcionais; backend sobe antes; trava de capacidade no diálogo. Regressão main × branch para DRE e comissões. Verifies de outras features a rodar de novo: 205 (pipeline e cleanup). |

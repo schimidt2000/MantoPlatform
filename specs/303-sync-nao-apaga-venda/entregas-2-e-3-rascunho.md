@@ -43,7 +43,7 @@
 exclusão da 224 quebra, ver Entidades) · **Nível**: 1 (feature — agenda, notificações, financeiro,
 comercial e portal) — constituição, Princípio VI
 
-**Input**: plano do backlog de setembro (`docs/PLANO_BACKLOG_SETEMBRO.md`), decisões D1, D14, D17 e
+**Input**: plano do backlog de setembro (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`), decisões D1, D14, D17 e
 D18, e as respostas do dono de 29/09. Absorve a correção 224g do plano (estorno no ciclo certo e
 BV de evento cancelado fora da Planilha): é o mesmo dinheiro do cancelamento, na mesma função.
 
@@ -788,7 +788,7 @@ Financeiro.
 - Gasto extra marcado "Pago" sem prova de saída (D20): só vira dívida no `docs/05`.
 - Remoção do Jinja (pausada): na DRE antiga entram só os números vindos das funções comuns, uma
   linha no template e o ajuste do ticket médio. Não extrair nem apagar a view, nem mover
-  `_compute_drg` ou `_event_commission` (`docs/PARADA_REMOCAO_JINJA.md`).
+  `_compute_drg` ou `_event_commission` (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - A DRE não lê as linhas de comissão paga nem o desconto no repasse (acerto de caixa, na Planilha);
   não há fechamento de mês — alterar uma devolução reescreve o mês do cancelamento, como cancelar um
   evento passado já reescreve o mês dele desde a 224.

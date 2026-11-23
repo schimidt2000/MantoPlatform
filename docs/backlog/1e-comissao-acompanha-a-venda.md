@@ -187,7 +187,7 @@ A segunda resposta de 13/10 que governa a data (plano 1b, Q13):
 > **Resposta do dono:** parcial — "A data importante para a comissão segue sendo a data de venda,
 > não a data de realização do evento." *(13/10/2026)*
 
-Bloco "Terceira rodada de 13/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:156-160`):
+Bloco "Terceira rodada de 13/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:156-160`):
 
 > - **Comissão** — daqui para frente, venda que sobe depois da comissão paga gera a diferença no
 >   próximo repasse (1b-Q12 = B, item próprio depois da 1b); "a data importante para a comissão
@@ -1059,7 +1059,7 @@ padrão e a lista das taxas anteriores. Nenhuma tela nova.
 - Não corrigir aqui a taxa e o vendedor abertos à Comercial na tela nova (seção 2): é hotfix à
   parte, com regra que o dono confirma (seção 9).
 - Não avisar no sino: a Planilha mostra a linha, o histórico do evento registra (premissa 7).
-- Não "limpar" o Jinja de Comissões nem o `set_commission_status` (`docs/PARADA_REMOCAO_JINJA.md`).
+- Não "limpar" o Jinja de Comissões nem o `set_commission_status` (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 
 ## 5. Arquivos a tocar
 

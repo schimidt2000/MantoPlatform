@@ -42,7 +42,7 @@ da cliente e o que a equipe escolheu divergem, qual fica (Q10).
 
 ## 1. O pedido
 
-Linha da tabela de ondas (`docs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
+Linha da tabela de ondas (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
 
 > | 6 | Marketing: canal do cliente | 1 | M | provável sim | D8 (1) + D9. Toca o snapshot do
 > orçamento: depois da onda 3. |
@@ -956,7 +956,7 @@ sabe, pelo prefill que a 3a amplia, se o BV vai nascer — é o gatilho da suges
 - Jinja de criação (`_parse_create_event_form`, `routes.py:3902-3936`): não ganha o campo; o
   evento nasce sem canal. A edição Jinja da venda (`_handle_update_comercial`,
   `routes.py:811-958`) também não: grava campo a campo e não apaga o canal de quem salvar por lá.
-  Não se mexe nos gêmeos (`docs/PARADA_REMOCAO_JINJA.md`).
+  Não se mexe nos gêmeos (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - _(14/10, nona rodada — Q1 = A.)_ **Sem obrigatoriedade para a equipe**: nem o `zod` da tela nem o
   servidor exigem canal, em criação ou edição, em evento nenhum. (O desenho anterior tinha a
   exigência condicional às opções B, C e D da Q1, com as saídas de permuta, satélite e edição;
@@ -2448,7 +2448,7 @@ diz que a pergunta de marketing fica de fora. Fila de migration: cabeçalhos do 
 e 3a `:586`, `:628`). `git diff --stat 14cec75..f6ad283`: a 303 tocou oito dos arquivos deste
 plano (lista corrigida abaixo). Contas da seção 10: 17 arquivos de backend, 15/16 de frontend
 interno, 2 do público; fases somam 49; recomendadas somam +11 = 60. Existem
-`docs/PARADA_REMOCAO_JINJA.md`, `specs/177-…/contracts/api-endpoints.md`,
+`docs/decisoes/PARADA_REMOCAO_JINJA.md`, `specs/177-…/contracts/api-endpoints.md`,
 `QuoteValidationError` (`quote_ops.py:37`), `ValoresDoFormulario` (`formulariosAdmin.ts:176`),
 `lib/clientes.ts`, `ClientDetailPage.tsx`, `EventEditPage.tsx`, `FormFieldEditor.tsx`
 (`is_system` em `:211` e `:241`). Portal: nenhum `portal_*.py` chama `serialize_event_detail`
@@ -2793,7 +2793,7 @@ satélite), feita por acréscimo (item e), sem apagar o original.
 
 Base `main` em `f6ad283`; espelho `manto_local` (dump de 30/09), só leitura. Fontes: as linhas
 "Resposta do dono"/"Leitura" dos planos 1d e 3a e o bloco "Respostas de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida** (Q1–Q7 seguem em
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida** (Q1–Q7 seguem em
 branco; nenhuma linha de resposta foi tocada). Três respostas de outros itens tocam este:
 
 1. **1d-Q1 = A (provável; o 1d pede confirmação).** Não muda o desenho. A resposta de canal já
@@ -2854,7 +2854,7 @@ referência "6a-Q3 × 6b-Q3" do `ENCAVALAMENTO.md` continua certa. **Tamanho:** 
 
 Base `main` em `f6ad283`; espelho `manto_local` (dump de 30/09), só leitura. Fontes: as linhas
 "Resposta do dono"/"Leitura" dos planos 1d, 3a, 1b, 1c e 3b e o bloco "Segunda rodada de
-06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida**
+06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`. **Nenhuma dúvida deste plano foi respondida**
 (Q1–Q7 seguem em branco; nenhuma linha de resposta foi tocada). O que mudou, uma linha por mudança:
 
 1. **1d-Q2 = A, com o pedido de filtrar "por onde as pessoas vieram" a partir das respostas,

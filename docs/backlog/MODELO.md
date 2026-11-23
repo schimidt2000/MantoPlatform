@@ -1,6 +1,6 @@
 # MODELO — plano e dúvidas de um item do backlog
 
-Cada item pendente do `docs/PLANO_BACKLOG_SETEMBRO.md` ganha um arquivo nesta pasta seguindo este
+Cada item pendente do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` ganha um arquivo nesta pasta seguindo este
 modelo, **antes** do `/speckit-specify`. O objetivo é que o dono leia, responda as dúvidas da
 seção 7 e decida a ordem — e que o `/speckit-clarify` da feature nasça com quase nada a perguntar.
 Os títulos das seções são fixos (os revisores procuram por eles). Prosa quebrada em ~100 colunas,
@@ -20,7 +20,7 @@ Resumo em até cinco linhas: o que o dono ganha, o que muda para quem usa, e a m
 
 ## 1. O pedido
 
-Nas palavras do dono: a nota do Keep como está transcrita no `docs/PLANO_BACKLOG_SETEMBRO.md`
+Nas palavras do dono: a nota do Keep como está transcrita no `docs/specs/PLANO_BACKLOG_SETEMBRO.md`
 (seções "Fatos conferidos", "Recontagem", "Decisões do dono") — copiar, não parafrasear. O que a
 triagem acrescentou vai em itálico. Listar as decisões D… que governam o item, com o texto.
 

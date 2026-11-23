@@ -3,7 +3,7 @@
 O portal é React (`frontend/apps/portal`) consumindo `/api/portal/*`. As 20 rotas Jinja que
 existiam aqui (login, primeiro acesso, troca e recuperação de senha, termos, home, histórico,
 perfil, mídia, convites, figurino e avaliação) foram removidas na fase 2 da remoção do Jinja
-legado — ver `docs/PLANO_REMOCAO_JINJA.md`. Elas já eram inalcançáveis pela porta pública, porque
+legado — ver `docs/specs/PLANO_REMOCAO_JINJA.md`. Elas já eram inalcançáveis pela porta pública, porque
 `frontend/server.js` só repassa `/portal/photo` ao Flask; seguiam respondendo apenas pelo domínio
 direto do serviço backend, e com validação **mais fraca** que a da API (o upload de foto do perfil
 Jinja conferia só a extensão, sem limite de tamanho).

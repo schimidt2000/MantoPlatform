@@ -4,7 +4,7 @@
 publicação em 03/11) · **Created**: 2026-11-03 · **Status**: Implementado, não publicado · **Migration**: sim, aditiva (uma coluna em
 `conversas`) · **Nível**: 1 (feature)
 
-**Input**: pedido do dono (03/11): "Começar a 2b" — a Fase 2b do `docs/PLANO_CRM_PROPRIO.md`, o Instagram Direct na
+**Input**: pedido do dono (03/11): "Começar a 2b" — a Fase 2b do `docs/specs/PLANO_CRM_PROPRIO.md`, o Instagram Direct na
 mesma caixa do WhatsApp. As duas decisões de ligação foram respondidas no mesmo dia (Clarifications).
 
 ## O pedido, nas palavras do dono *(obrigatório)*
@@ -240,7 +240,7 @@ modelo"), em desktop e em 375×812.
 - `docs/03`: entrada no topo.
 - `docs/04`: invariantes do Instagram na linha "Conversas".
 - `docs/05`: a configuração desligada e o que ficar de dívida.
-- `docs/PLANO_CRM_PROPRIO.md`: Fase 2b marcada; a decisão de ligação pela Página registrada no lugar do "Instagram
+- `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 2b marcada; a decisão de ligação pela Página registrada no lugar do "Instagram
   Login" do plano.
 
 ## Premissas

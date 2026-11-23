@@ -31,11 +31,11 @@ a tela do cancelado só consulta, menos os dados de venda, e a lista não é dad
 
 ## 1. O pedido
 
-O `docs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram só
+O `docs/specs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram só
 a decisão do dono, a premissa da triagem, a linha da tabela de ondas e a tarefa do dono depois da
 onda. Copio as quatro como estão; nenhuma frase abaixo é paráfrase.
 
-Decisão do dono (`docs/PLANO_BACKLOG_SETEMBRO.md:95`, seção "Decisões do dono (22–23/09, não
+Decisão do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md:95`, seção "Decisões do dono (22–23/09, não
 reabrir)"):
 
 > | D13 | Coordenador | Lista de afazeres padrão, personalizável por evento; o coordenador abre o portal e vai marcando. |
@@ -1550,7 +1550,7 @@ gravado por partes e **fechado** — as contagens estão no "Fecho", no fim. **(
 e cobre as seções 4, 5, 6, 7 (a base de cada pergunta), 8 e 10, mais o que faltava.
 
 **Seção 1 (PLANO)** — conferida: as cinco citações (`:95`, `:125-127`, `:142`, `:175`,
-`:187-188`) batem palavra por palavra com o `docs/PLANO_BACKLOG_SETEMBRO.md` **do disco**. O
+`:187-188`) batem palavra por palavra com o `docs/specs/PLANO_BACKLOG_SETEMBRO.md` **do disco**. O
 arquivo está modificado e não commitado (`git status`: ` M`); no `HEAD` as linhas são outras — a
 citação vale para a cópia de trabalho, que é a que todos os planos desta pasta usam.
 
@@ -1760,7 +1760,7 @@ PLANO (`:142`) já dizia Nível 1, G, migration sim. Constituição VI lida (`co
 
 Revisor de negócio, `main` em `f6ad283`, espelho `manto_local` só leitura (atalho `READ ONLY`).
 Lidos: este arquivo inteiro (com a conferência de código acima) e o
-`docs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, premissas, ondas, "o que é do dono"). Bloco gravado por
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, premissas, ondas, "o que é do dono"). Bloco gravado por
 partes; o fecho (contagem) vem no fim. Nenhuma "Resposta do dono" estava preenchida.
 
 **1. Decisões (D1–D36, o que o dono contrariou, respostas de 30/09).** A D13 e a premissa da
@@ -1985,7 +1985,7 @@ Não refiz esses sete; a retomada escreve o que eles prometiam e passa pelo rest
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`, código por `git show HEAD:` e nada rodado. Lidos: este plano inteiro; o
-bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
+bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
 da 1c (Q2, Q4, Q5) e da 1b (Q5, Q11). Nenhuma dúvida deste plano foi respondida (as sete "Resposta
 do dono" seguem em branco). Este plano não tinha bloco da primeira rodada; das respostas daquela
 vez, nenhuma passa por aqui.

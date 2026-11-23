@@ -1,6 +1,6 @@
 # Backlog — onde estamos
 
-> **Atualizado em** 13/10/2026 à noite (nona rodada, 14/10) · **Fonte das decisões** `docs/PLANO_BACKLOG_SETEMBRO.md`
+> **Atualizado em** 13/10/2026 à noite (nona rodada, 14/10) · **Fonte das decisões** `docs/specs/PLANO_BACKLOG_SETEMBRO.md`
 > (D1–D36 e os blocos de respostas de 06/10 e 13/10) · **Esta pasta** tem um plano por item
 > pendente, escrito e revisado por agentes contra o código (`main` em `f6ad283`) e o espelho de 30/09,
 > **antes** do `/speckit-specify` de cada um.

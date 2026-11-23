@@ -27,11 +27,11 @@ lê: escrever e apagar são recusados e o "Imprimir fichas" some (4.9, premissa 
 
 ## 1. O pedido
 
-O `docs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram
+O `docs/specs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram
 só a decisão do dono, a premissa da triagem e a linha da tabela de ondas. Copio as três como
 estão; nenhuma frase abaixo é paráfrase.
 
-Decisão do dono (`docs/PLANO_BACKLOG_SETEMBRO.md:92`, seção "Decisões do dono (22–23/09, não
+Decisão do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md:92`, seção "Decisões do dono (22–23/09, não
 reabrir)"):
 
 > | D10 | Acessórios | **Agora.** A pessoa de Ensaio escreve a ficha de acessórios do show; o Figurino vê; a ficha sai na impressão com prioridade, antes das fichas de figurino — como a ficha manual de hoje. |
@@ -1824,7 +1824,7 @@ recontadas: ~36.
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`, código por `git show HEAD:` e nada rodado. Lidos: este plano inteiro; o
-bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
+bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
 da 1c (Q2, Q4, Q5) e da 1b (Q5, Q11). Nenhuma dúvida deste plano foi respondida (as sete
 "Resposta do dono" seguem em branco). Este plano não tinha bloco da primeira rodada; das respostas
 daquela vez, nenhuma passa por aqui.

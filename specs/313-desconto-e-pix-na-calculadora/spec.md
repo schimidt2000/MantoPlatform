@@ -15,7 +15,7 @@ para esta esteira: a mesma da 1c — "das coisas já definidas por perguntas pod
 
 ## O pedido, nas palavras do dono *(obrigatório)*
 
-Decisões da triagem de setembro (`docs/PLANO_BACKLOG_SETEMBRO.md`, não se reabrem):
+Decisões da triagem de setembro (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, não se reabrem):
 
 > **D3 — Desconto**: % na calculadora, salvo no orçamento, mostrado na mensagem e no PDF, e levado ao evento como
 > "valor antes do desconto" e "valor de venda".

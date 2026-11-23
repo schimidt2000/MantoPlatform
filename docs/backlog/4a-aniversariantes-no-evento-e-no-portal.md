@@ -28,11 +28,11 @@ guardado no evento, sem chegar a ninguém, e o painel dele fica só de leitura (
 
 ## 1. O pedido
 
-O `docs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram
+O `docs/specs/PLANO_BACKLOG_SETEMBRO.md` **não transcreve a nota do Keep** deste item: da nota ficaram
 só as duas decisões do dono, a premissa da triagem e a linha da tabela de ondas. Copio as quatro
 como estão; nenhuma frase abaixo é paráfrase.
 
-Decisões do dono (`docs/PLANO_BACKLOG_SETEMBRO.md:93-94`, seção "Decisões do dono (22–23/09, não
+Decisões do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md:93-94`, seção "Decisões do dono (22–23/09, não
 reabrir)"):
 
 > | D11 | Aniversariantes: quem vê | Equipe interna e elenco que **aceitou** o evento. O convite não muda. |
@@ -856,7 +856,7 @@ corrigir lá), `docs/05` (ver 4.7), e a linha "observação Aniversariante" do c
 gate na tabela de §4.3 (`:1564`) e o corte "equipe interna" em §4.4 (`:1630`); o comando
 `aniversariantes-pendentes` junto dos dois comandos da 298 (`:1291-1292`). O `docs/00` não muda
 (sem papel novo, sem topologia nova, sem convenção nova). Três textos que passam a mentir quando a
-feature fechar e têm de ser corrigidos no mesmo ciclo: (i) o `docs/PLANO_BACKLOG_SETEMBRO.md`
+feature fechar e têm de ser corrigidos no mesmo ciclo: (i) o `docs/specs/PLANO_BACKLOG_SETEMBRO.md`
 (`:141`, "Migration: a decidir", e `:172-174`, que manda o dono rodar no Shell do Render a
 "sugestão de aniversariantes nos eventos já agendados" — o script não existe mais, premissa 2);
 (ii) a premissa da D10 no mesmo PLANO (`:120-122`), que cita o "padrão do aniversariante" como
@@ -885,7 +885,7 @@ descrição do evento leva o nome do aniversariante a todo usuário logado e ao 
 - **Não tocar no portal Jinja legado nem no detalhe Jinja do evento**: código novo não devolve
   HTML (`CLAUDE.md` §1).
 - (crítica de completude, 02/10) **Gêmeos Jinja: nenhum a manter igual.** O que ainda é Jinja —
-  `calendar`, `financeiro` e `auth` (`docs/PARADA_REMOCAO_JINJA.md:29-35`) — só responde pelo
+  `calendar`, `financeiro` e `auth` (`docs/decisoes/PARADA_REMOCAO_JINJA.md:29-35`) — só responde pelo
   domínio direto do backend. O `app/talent_portal/routes.py` só serve foto: não há portal Jinja a
   vazar o nome. As três colunas não têm leitor nem escritor Jinja; a edição Jinja do evento não
   as zera (o ORM só grava atributo alterado); a exclusão e o cancelamento Jinja levam as colunas
@@ -1558,7 +1558,7 @@ gravado por partes; o fecho (contagem) vem no fim.
 
 - Seção 1 — conferida: as oito citações do PLANO batem palavra por palavra. As linhas citadas
   (`:46-49`, `:66-71`, `:93-94`, `:120-124`, `:141`, `:172-174`, `:189-194`) são as do arquivo **em
-  disco**, que tem alteração não commitada (`git status`: ` M docs/PLANO_BACKLOG_SETEMBRO.md`); no
+  disco**, que tem alteração não commitada (`git status`: ` M docs/specs/PLANO_BACKLOG_SETEMBRO.md`); no
   `HEAD` (`f6ad283`) cada uma está 3 linhas acima (D11 em `:90`, a linha da onda em `:138`).
 - Seção 2 — conferida linha por linha (modelo, `pre_evento_ops`, `formularios_admin_read`,
   `EventCreatePage`, `routes.py`, `agenda_read`/`agenda_write`, `impressoes3d_*`, `Fila3DPage`,
@@ -1718,7 +1718,7 @@ gravado por partes; o fecho (contagem) vem no fim.
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, `main` em `f6ad283`, espelho `manto_local` só leitura (atalho `READ ONLY`).
-Lidos: este arquivo inteiro (com a conferência de código acima), o `docs/PLANO_BACKLOG_SETEMBRO.md`
+Lidos: este arquivo inteiro (com a conferência de código acima), o `docs/specs/PLANO_BACKLOG_SETEMBRO.md`
 (D1–D36, premissas, ondas), a premissa 4 do plano 4b e o item 8 da seção 5.3 do
 `ENCAVALAMENTO.md`. Bloco gravado por partes; o fecho (contagem) vem no fim.
 
@@ -1882,7 +1882,7 @@ o fecho vem no fim.
    sistema não lê a descrição (4.7) e a dívida vai ao `docs/05` (4.6).
 2. **Gêmeos Jinja** (4.7, bullet novo): o plano só dizia "não tocar"; faltava dizer o que tem de
    ficar igual — nada. Conferido: o Jinja vivo é `calendar`, `financeiro` e `auth`
-   (`docs/PARADA_REMOCAO_JINJA.md:29-35`); `app/talent_portal/routes.py` só tem a rota de foto
+   (`docs/decisoes/PARADA_REMOCAO_JINJA.md:29-35`); `app/talent_portal/routes.py` só tem a rota de foto
    (`:55`); o gêmeo do "Confirmar" é `_handle_toggle_confirmado` (`app/calendar/routes.py:1363`) e
    a conferência não ganha um; `app/financeiro/routes.py` não é tocado.
 3. **Evento de grupo (055)** (4.7, bullet novo): agrupar zera 14 campos comerciais do satélite
@@ -1988,7 +1988,7 @@ inteira em 63 dos 96 eventos futuros; a conferência decide o portal, não o ERP
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`, código por `git show HEAD:` e nada rodado. Lidos: este plano inteiro; o
-bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
+bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
 da 1c (Q2, Q4, Q5), da 1b (Q5, Q11) e da 1d (Q2). Nenhuma dúvida deste plano foi respondida (as
 cinco "Resposta do dono" seguem em branco). Este plano não tinha bloco da primeira rodada: das
 respostas de 06/10 daquela vez, a única que passa por aqui é a 1d-Q1, confirmada agora pela 1d-Q2.

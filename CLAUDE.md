@@ -35,7 +35,7 @@ conflito, ela prevalece). Como rodar, publicar e operar: `DEVELOPMENT.md`.
   módulo novo em `app/api/` só existe se importado em `app/api/__init__.py`; componente novo em
   `@manto/ui` só existe se exportado em `packages/ui/src/index.ts`. Nada disso acusa erro.
 * O Jinja legado está registrado e VIVO em parte dos domínios; a remoção está pausada por decisão
-  do dono (`docs/PARADA_REMOCAO_JINJA.md`). Código novo nunca devolve HTML; código velho não se
+  do dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`). Código novo nunca devolve HTML; código velho não se
   "limpa" de passagem.
 
 ## 2. Ambiente e produção (Render)

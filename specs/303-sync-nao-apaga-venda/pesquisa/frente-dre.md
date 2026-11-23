@@ -342,7 +342,7 @@ Implementação: uma função em `dre_ops` (ex.: `retido_por_beneficiario(cancel
 
 **Pontos de toque.**
 - specs/303-sync-nao-apaga-venda/dre_retrato.py (NOVO) e verify_303.py (cenários 26 a 36)
-- docs/PARADA_REMOCAO_JINJA.md:89-91 (protocolo)
+- docs/decisoes/PARADA_REMOCAO_JINJA.md:89-91 (protocolo)
 - app/gastos/gastos_ops.py:498-543 (ensure_recurring_entries faz commit — neutralizar no retrato)
 - app/api/financeiro_read.py:218-219 e app/financeiro/routes.py:266-267 (os `datetime.now` a fixar)
 - app/api/agenda_write.py:541-566 (endpoint de cancelar que semeia S2)
@@ -374,7 +374,7 @@ Implementação: uma função em `dre_ops` (ex.: `retido_por_beneficiario(cancel
 
 Manter a fumaça do retrato no worktree como primeira tarefa.
 
-**Evidência da revisão.** docs/PARADA_REMOCAO_JINJA.md:89-91; spec.md:701 (cenário 36) e :732-735 (SC-007); app/financeiro/routes.py:266-267, :790, :877, :1012 e app/api/financeiro_read.py:218-219 (`datetime.now` nos mesmos módulos da Planilha e das Comissões); app/gastos/gastos_ops.py:498-546 (commit dentro do GET — neutralizar está certo); app/__init__.py:563-596 (cria instance/uploads, sem schema); `git rev-parse main` == HEAD 14cec75; memória do projeto: onda 1 = 303 + 298b.
+**Evidência da revisão.** docs/decisoes/PARADA_REMOCAO_JINJA.md:89-91; spec.md:701 (cenário 36) e :732-735 (SC-007); app/financeiro/routes.py:266-267, :790, :877, :1012 e app/api/financeiro_read.py:218-219 (`datetime.now` nos mesmos módulos da Planilha e das Comissões); app/gastos/gastos_ops.py:498-546 (commit dentro do GET — neutralizar está certo); app/__init__.py:563-596 (cria instance/uploads, sem schema); `git rev-parse main` == HEAD 14cec75; memória do projeto: onda 1 = 303 + 298b.
 
 ## O que a frente deixou de decidir (revisão)
 

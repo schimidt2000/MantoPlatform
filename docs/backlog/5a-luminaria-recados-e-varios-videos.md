@@ -26,7 +26,7 @@ cancelado é a Q8, aberta (seção 8).
 
 ## 1. O pedido
 
-Nas palavras do dono (`docs/PLANO_BACKLOG_SETEMBRO.md`, D6):
+Nas palavras do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, D6):
 
 > **Recados e vários vídeos, agora.** A página pública ganha um menu "Recados especiais" com a lista
 > de vídeos, cada um com o seu título.
@@ -1097,7 +1097,7 @@ O que faltava e foi acrescentado:
 ### Revisão de negócio e das dúvidas — 01/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Método: cada Q da seção 7 conferida contra D1–D36
-(`docs/PLANO_BACKLOG_SETEMBRO.md`), contra a lista do que o dono já contrariou e as respostas de
+(`docs/specs/PLANO_BACKLOG_SETEMBRO.md`), contra a lista do que o dono já contrariou e as respostas de
 30/09, contra o código (`nfc_write.py:230-256`, `nfc_recados_ops.py:40-97`) e contra a spec 297
 (palavras do dono em 09/09, "Fora de escopo", decisões 4 e 6); seções 4 e 8 varridas atrás de regra
 de negócio escrita como premissa. Gravado por partes (seção 7 primeiro, depois este bloco, depois
@@ -1264,7 +1264,7 @@ estimativa nova (~38) ao `ENCAVALAMENTO.md`, que ainda diz "M (~25)".
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`, código por `git show HEAD:` e nada rodado. Lidos: este plano inteiro; o
-bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
+bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
 da 1c (Q2 e Q4). Nenhuma dúvida deste plano foi respondida (as sete "Resposta do dono" seguem em
 branco). Este plano não tinha bloco da primeira rodada; das respostas daquela vez, nenhuma passa
 por aqui.

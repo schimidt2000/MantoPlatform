@@ -52,7 +52,7 @@ evento que já passou (Q4 = C, "os escalados veem").
 
 ## 1. O pedido
 
-Nas palavras do dono (`docs/PLANO_BACKLOG_SETEMBRO.md`, "Decisões do dono"):
+Nas palavras do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, "Decisões do dono"):
 
 > | D1 | Cancelamento | Passa pelo sistema **de verdade**: evento com venda ou comprovante que
 > some do Google vira pedido para o dono decidir, em vez de ser apagado; "Solicitar cancelamento"
@@ -953,7 +953,7 @@ valor `exclusao_solicitada` fica (P10). **`docs/05`** — além do alias: se fic
 exclusão sem resposta ao autor. (O pedido em ENSAIO deixou de ser dívida a registrar: desde 06/10
 é recusado, P27 — regra, que vai ao `docs/04`.)
 **`docs/00`** não muda (nem topologia, nem convenção; o RBAC do pedido mora no `docs/01` §4.3).
-Fora dos docs vivos: a orientação "usar Solicitar exclusão" do `docs/PLANO_BACKLOG_SETEMBRO.md` é
+Fora dos docs vivos: a orientação "usar Solicitar exclusão" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` é
 do dono (seção 10); os artefatos da 303 em `specs/` são história e não se editam.
 
 ### O que NÃO fazer, e por quê
@@ -2148,7 +2148,7 @@ Linhas corrigidas no lugar (conteúdo certo, intervalo deslocado em 1–3 linhas
   COMERCIAL e SUPERADMIN ao mesmo tempo (consulta extra: 0) — "3 pedem, 3 decidem" são seis
   pessoas.
 - Citações: D1, D18, D21, D35, fato 1, recontagem, linha da onda 2 e "O que é do dono" batem,
-  palavra por palavra, com `docs/PLANO_BACKLOG_SETEMBRO.md` (`:83`, `:100`, `:102`, `:109`,
+  palavra por palavra, com `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:83`, `:100`, `:102`, `:109`,
   `:26-32`, `:61-65`, `:137`, `:160-161`); D24 (`:105`) e D27 (dentro de D25–D29, `:106`) dizem
   o que o plano afirma. `specs/303-…/spec.md:301-308` e `:620`, `docs/04:134-155` e invariantes
   13–17 (`:210-231`), dívidas 23, 76, 84 e 85 do `docs/05`, a 224 em 07/08 com a migration
@@ -2249,7 +2249,7 @@ Refutado e corrigido no lugar:
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Conferido contra as D1–D36 e as "Premissas minhas"
-do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
+do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
 de 30/09 (`specs/303-sync-nao-apaga-venda/spec.md` §Clarifications e
 `entregas-2-e-3-rascunho.md:96-110`), os planos 1b e 1c nos pontos em que este se apoia, e o
 código onde uma dúvida dependia de um fato. Bloco gravado por partes — o que está aqui já foi
@@ -2525,7 +2525,7 @@ a frase da recusa precisa dizer quem lança a Devolução quando ainda não há 
 
 Revisor adversarial, depois do bloco acima. Método: as palavras do dono de 06/10 relidas na linha
 "Resposta do dono" e na "Leitura" dos planos 1b (Q1–Q4) e 1c (Q3), e no bloco "Respostas de
-06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`; o plano 1b lido no estado de hoje (já com as
+06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`; o plano 1b lido no estado de hoje (já com as
 perguntas novas Q5–Q11 anunciadas no resumo e citadas no desenho, `cancel_ops` com
 `cache_pago_do_evento` e as recusas `cache_pago`/`ensaio`); cada trecho deste plano que trata de
 grupo, cachê pago, multa, ensaio e BV lido inteiro (não por grep de linha). As seis "Resposta do
@@ -2587,7 +2587,7 @@ Nenhuma pergunta deste plano foi respondida; as seis "Resposta do dono" seguem e
 foram tocadas. Mudam a base deste plano as respostas da segunda rodada da **1b** (Q5 = B, Q8, Q9 e
 Q10 = A, Q11 = B) e da **1c** (Q2 = B, Q4 = A com o histórico, Q5 = B), lidas na linha "Resposta do
 dono" e na "Leitura" dos dois planos e no bloco "Segunda rodada de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md`. O plano 1c ainda descreve o desenho de antes da segunda rodada
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md`. O plano 1c ainda descreve o desenho de antes da segunda rodada
 (selo e "Mostrar cancelados"): este bloco segue as palavras do dono, não aquele texto. Bloco
 gravado por partes — o que está listado já está no texto.
 
@@ -2744,7 +2744,7 @@ Perguntas novas: **nenhuma** (cada candidata pesada acima). Cenários novos: 36 
 
 Revisor adversarial, depois do bloco acima. Método: as palavras do dono e a "Leitura" relidas nos
 planos 1b (Q1–Q5, Q7–Q11, e as abertas Q12–Q14) e 1c (Q1–Q5, e as abertas Q6–Q7), no bloco
-"Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`) e no contexto
+"Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`) e no contexto
 da rodada; cada trecho deste plano que trata de grupo, 1º dia, ensaio, multa, aviso, tela do
 cancelado, agenda e fila lido inteiro (não por grep de linha). O plano 1c, que o bloco acima dizia
 ainda estar no desenho velho, já está na segunda rodada (Q6 e Q7 novas, premissas 28 a 32) e foi

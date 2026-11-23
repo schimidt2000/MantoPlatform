@@ -2497,7 +2497,7 @@ Casting.
   - guardar com que taxa cada parte foi paga;
   - deixar valor ou taxa editáveis sem recongelar.
 - **BV**: esconder BV pago.
-- **Jinja**: mover `_compute_drg`, extrair views ou "limpar" o template (`docs/PARADA_REMOCAO_JINJA.md`).
+- **Jinja**: mover `_compute_drg`, extrair views ou "limpar" o template (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - **Scripts**: criar script em `scripts/oneoff/`.
 - **Tela**:
   - pôr a prévia na chave do impacto;

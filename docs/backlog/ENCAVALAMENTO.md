@@ -2,7 +2,7 @@
 
 > **Escrito em** 02/10/2026 · **Base** `main` em `f6ad283` (01/10/2026) · **Fontes** os 14 planos
 > desta pasta (cabeçalho, seções 4, 5, 7, 9 e 10 de cada um; o **1e** nasceu em 13/10 da 1b-Q12) e
-> o `docs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, que não se reabrem aqui) · **Para quê** o dono
+> o `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (D1–D36, que não se reabrem aqui) · **Para quê** o dono
 > escolher a ordem · **Dúvidas** ~~100 nos planos (39 respondidas — 25 em 06/10, em duas rodadas, e
 > 14 em 13/10; 61 abertas)~~ ~~*(13/10, quarta rodada)* 107 nos planos (50 respondidas; 57
 > abertas)~~ ~~*(13/10, quinta rodada)* **110** nos planos (**57 respondidas** — 25 em 06/10, em duas
@@ -2534,7 +2534,7 @@ nova é a do mínimo acima — 1b-Q12, 1b-Q13, 1c-Q6, 1c-Q7, e depois 3b-Q8, Q3,
 > 1b-Q1), e cada plano tocado recebeu um bloco "Respostas do dono aplicadas — 06/10/2026" e uma
 > conferência adversarial na seção 11. Este bloco diz o que isso mudou aqui. Fontes: as linhas
 > "Resposta do dono"/"Leitura" da seção 7 de cada plano, o bloco "Respostas de 06/10/2026" do
-> `docs/PLANO_BACKLOG_SETEMBRO.md`, e os dois blocos de 06/10 da seção 11 de 1b, 1c, 1d, 2a, 2b,
+> `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, e os dois blocos de 06/10 da seção 11 de 1b, 1c, 1d, 2a, 2b,
 > 3a, 3b, 6a e 6b (onde os dois divergem, vale a conferência). Linhas novas abertas em `f6ad283`.
 > 4a, 4b, 4c e 5a não receberam resposta nem efeito: continuam como em 02/10.
 
@@ -2624,7 +2624,7 @@ velhos da 1b, a 3b com a "3a-Q6", o 6a com a opção C da 1d.
 > do "mínimo para começar" anterior. Cada um dos treze planos recebeu o bloco "Respostas do dono
 > aplicadas — 06/10/2026 (segunda rodada)" e a conferência dele; sete (1b, 1c, 2a, 2b, 3a, 3b, 6b)
 > receberam a "Costura entre planos". Fontes: as linhas "Resposta do dono"/"Leitura" da seção 7 de
-> cada plano, o bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`, e os três
+> cada plano, o bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, e os três
 > blocos de 06/10 da seção 11 de cada plano (onde divergem, vale o mais novo: costura, depois
 > conferência). Dúvidas recontadas nos planos (`### Q` e "Resposta do dono" da seção 7). Linhas
 > novas abertas em `f6ad283`.

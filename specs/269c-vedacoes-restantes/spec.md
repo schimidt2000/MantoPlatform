@@ -30,7 +30,7 @@ acabara de subir** ou erro de destino, e é o que esta entrada fecha. O resto vi
 4. **O comunicado do portal deixou de escrever o endereço à mão.** O texto "copie o endereço"
    dizia `portal.mantoproducoes.com.br` enquanto o `href` vinha da config — no dia do defeito, um
    dizia uma coisa e o outro levava para outra. Texto e link saem da mesma variável.
-5. **A documentação que ensinava o erro foi corrigida.** `docs/CONTINGENCIA_RENDER.md` mandava, no
+5. **A documentação que ensinava o erro foi corrigida.** `docs/decisoes/CONTINGENCIA_RENDER.md` mandava, no
    passo 4, "preencher os envVars `sync:false` com os valores do `.env` local" — foi exatamente
    assim que `PORTAL_URL=http://localhost:5000` entrou no painel do Render. Agora o passo diz quais
    variáveis nunca vêm do `.env`. O `DEVELOPMENT.md` deixou de ensinar o valor local para produção

@@ -68,6 +68,6 @@ traz 126 itens de antes, R$ 134.390,09.
 
 - **Data de pagamento** em cachê, gasto e BV (para o cartão "Pagos" de novembro contar o que saiu do
   caixa em novembro): pede migration em três tabelas; fica para uma feature se o dono pedir.
-- A tela Jinja da planilha (`/financeiro/pagamentos`) não muda (`docs/PARADA_REMOCAO_JINJA.md`).
+- A tela Jinja da planilha (`/financeiro/pagamentos`) não muda (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - Conferir e baixar os itens antigos (antes de maio/2026): é decisão do dono, item a item.
 - O lote continua sem BV e conta recorrente (já era assim).

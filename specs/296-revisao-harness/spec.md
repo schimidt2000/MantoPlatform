@@ -51,7 +51,7 @@ parou.
 | `.claude/` | symlinks mortos e 4 skills genéricas fora; `manto-verify`, `manto-deploy`, `manto-conferir-tela` criadas; `settings.json` podado + `deny`; `launch.json` com `MANTO_SEM_THREADS`/`FLASK_ENV` |
 | `CLAUDE.md` | reescrito (≤ 160 linhas): regras de trabalho + ponteiros; produção (Render), esteira, verificação, ferramental Windows |
 | `DEVELOPMENT.md` | reescrito: branches reais, dois níveis, rodar local, variáveis, migrations à mão + ensaio destrutivo, verify, publicar, operar a produção |
-| `docs/00`, `docs/01` §5, `docs/05` §10, `docs/CONTINGENCIA_RENDER.md`, `docs/PLANO_REMOCAO_JINJA.md`, `.env.example` | Railway só como história; Render como presente; `/health` público não prova nada; `docs/01` §5.3 vira a casa única de operação |
+| `docs/00`, `docs/01` §5, `docs/05` §10, `docs/decisoes/CONTINGENCIA_RENDER.md`, `docs/specs/PLANO_REMOCAO_JINJA.md`, `.env.example` | Railway só como história; Render como presente; `/health` público não prova nada; `docs/01` §5.3 vira a casa única de operação |
 | `docs/03` | entrada 296 no topo + linha no índice (correções por referência às entradas 264 e 265) |
 
 ## Verificação (sem tocar produção)
@@ -78,4 +78,4 @@ preenche).
 ## Docs a atualizar
 
 `docs/00` (§2, §6, §9, §10), `docs/01` (§5), `docs/03` (entrada 296), `docs/05` (§10 e novas
-dívidas), `docs/CONTINGENCIA_RENDER.md`, `DEVELOPMENT.md`, `CLAUDE.md`.
+dívidas), `docs/decisoes/CONTINGENCIA_RENDER.md`, `DEVELOPMENT.md`, `CLAUDE.md`.

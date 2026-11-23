@@ -4,7 +4,7 @@ O sistema está em produção no **Render** desde 28/08/2026 (auto-deploy do Git
 `main` dispara build e deploy, ~60s). O blueprint é o `render.yaml` na raiz — é o único arquivo que
 descreve produção. A conta do Railway foi banida em definitivo em 28/08/2026; nenhuma instrução
 antiga que o cite continua válida (história em `docs/03`, entrada 264; registro do incidente em
-`docs/CONTINGENCIA_RENDER.md`).
+`docs/decisoes/CONTINGENCIA_RENDER.md`).
 
 Este guia é o **como**: rodar localmente, escrever a verificação, publicar e operar a produção.
 Princípios e portões: `.specify/memory/constitution.md`. Regras de trabalho do agente:

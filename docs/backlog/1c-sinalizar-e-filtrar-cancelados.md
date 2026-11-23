@@ -92,7 +92,7 @@ rodada", abaixo): o card fica; busca e fichas deixam de mostrar o cancelado (com
 botão saiu de todas as telas (Q6 = A, 13/10). Fica aqui como registro do pedido, não como
 requisito.
 
-Linha do item na tabela de ondas do `docs/PLANO_BACKLOG_SETEMBRO.md`:
+Linha do item na tabela de ondas do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`:
 
 > | 1c | **Sinalizar e filtrar cancelados** (número nasce no specify) — selo, "Mostrar cancelados",
 > card, página de Cancelamentos para o Financeiro | 1 | M | não | D31. Mesmo rascunho. |
@@ -105,7 +105,7 @@ cancelamento" na tela do evento) ficam na entrega 2. A pesquisa de desenho (29�
 `pesquisa/frente-agenda-telas.md` (SF-01 a SF-11) e `pesquisa/frente-comercial.md` (RC-04, RC-05,
 RC-09 a RC-12), cada frente com a sua revisão adversarial — onde a revisão emendou, vale a emenda.*
 
-**Decisões do dono que governam** (`docs/PLANO_BACKLOG_SETEMBRO.md` §Decisões do dono):
+**Decisões do dono que governam** (`docs/specs/PLANO_BACKLOG_SETEMBRO.md` §Decisões do dono):
 
 - **D30–D33 — Cancelado nos relatórios (29/09)**: "Evento cancelado com 600 devolvido aparecendo
   como −600, sendo que ele é +400": o retido entra na DRE no **mês do cancelamento**; **card + botão
@@ -136,7 +136,7 @@ os acréscimos e os reembolsos, Q11 = C]*; comissão já paga não
 segura evento no sync; a vaga
 automática do técnico de som nunca conta como escalado.
 
-**Respostas de 06/10/2026 que alcançam este item** (`docs/PLANO_BACKLOG_SETEMBRO.md` §Respostas de
+**Respostas de 06/10/2026 que alcançam este item** (`docs/specs/PLANO_BACKLOG_SETEMBRO.md` §Respostas de
 06/10/2026; detalhe e efeito na seção 11):
 
 - **1c-Q3 = C** (desta entrega, seção 7): "O ensaio também é cancelado. E avisa não só a pessoa
@@ -360,7 +360,7 @@ linhas abaixo são as de hoje. Nota de vocabulário: o código gravou `sumiu_do_
   filtram.
 - `app/financeiro/routes.py:1441-1466` — a view Jinja `/vendas/` (`pipeline`) lista **todo** evento
   não-ENSAIO, sem filtro de cancelado, com a comissão cheia de `_event_commission` (:1454). Viva,
-  mas só pelo domínio direto do backend (`docs/PARADA_REMOCAO_JINJA.md`).
+  mas só pelo domínio direto do backend (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - `frontend/apps/internal/src/pages/VendasPipelinePage.tsx:224-230` — período, vendedor e
   `incluirLojaVirtual` em `useState`; `:311-333` o card da Loja Virtual (só gestor, só com
   vendas > 0) com o botão `aria-pressed` (:324-330); `:123-160` `SaleRow` com os selos `GRUPO` e
@@ -899,7 +899,7 @@ volta: Q6 = A, 13/10 — e o "`search_events` sem mudança": ela ganha o filtro.
 7. **Gêmeos Jinja** — `/vendas/`: uma linha em `app/financeiro/routes.py:1445` (`events_q` ganha
    `CalendarEvent.cancelled_at.is_(None)`); o plano da 1b também a lista (`1b:727`) — fica com quem
    subir primeiro (a 1b), e a 1c só confere. Template intocado; nada movido
-   (`docs/PARADA_REMOCAO_JINJA.md`). *[acrescentado em 02/10; firmado em 06/10, segunda rodada]* O
+   (`docs/decisoes/PARADA_REMOCAO_JINJA.md`). *[acrescentado em 02/10; firmado em 06/10, segunda rodada]* O
    **Dia Jinja** (`agenda_day`, `app/calendar/routes.py:534-539`) é o gêmeo da consulta que o item 1
    corrige na API: ganha o mesmo filtro de uma linha — com a regra "o cancelado não aparece em
    nenhuma visão do calendário", deixar a cópia mostrando não é mais opção de plano. E a
@@ -3499,7 +3499,7 @@ velho. Reabri cada um e apliquei no lugar:
 - As duas falas do dono (`entregas-2-e-3-rascunho.md:118-120` e `:125-128`), a divisão das entregas
   (`:9-18`: entrega 3 = História 8, o resto da FR-033, FR-034 a FR-036 e FR-038, cenários 37 a 39 e
   as telas do 40; FR-037 e "o backend da página de Cancelamentos lendo o resumo" na entrega 2), a
-  linha 1c da tabela de ondas (`docs/PLANO_BACKLOG_SETEMBRO.md:135`), D1 (:83), D18 (:100),
+  linha 1c da tabela de ondas (`docs/specs/PLANO_BACKLOG_SETEMBRO.md:135`), D1 (:83), D18 (:100),
   D30–D33 (:107), D34 (:108), D35 (:109) e a recontagem "zero uso" (:65): **conferem**, palavra por
   palavra.
 - FR-033 a FR-038 (`:600-621`), História 8 e os cinco aceites (`:364-405`), SC-008 (`:774`), RBAC
@@ -3631,7 +3631,7 @@ velho. Reabri cada um e apliquei no lugar:
   - Contraste do `opacity-60` sobre `text-muted` nos dois temas e a grade a 560 px: depende de
     abrir a tela.
   - Jinja `/vendas/` e `/agenda/day/` "só pelo domínio direto do backend": lido em
-    `docs/PARADA_REMOCAO_JINJA.md:30-33`, não sondado.
+    `docs/decisoes/PARADA_REMOCAO_JINJA.md:30-33`, não sondado.
   - A janela de ~60 s do deploy cruzado: depende de produção.
 - **Faltava e foi acrescentado**: o gêmeo Jinja do Dia; as seis divergências com o plano da 1b; o
   choque da premissa 4 com a Q4 da 2a; os verifies antigos de `scripts/db/`; `serialize_tag` sem
@@ -3655,7 +3655,7 @@ velho. Reabri cada um e apliquei no lugar:
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Conferido contra as D1–D36 e as "Premissas minhas"
-do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
+do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
 de 30/09, o rascunho congelado (`entregas-2-e-3-rascunho.md`: Clarifications `:96-134`, História 8
 `:364-405`, FR-033 a FR-038 `:600-621`, RBAC `:672-689`), os planos 1b e 2a nos pontos em que este
 se apoia, e o código e o espelho onde uma dúvida dependia de um fato. Bloco gravado por partes — o
@@ -3883,7 +3883,7 @@ reaberta e nenhuma pergunta existente alterada.
 ### Respostas do dono aplicadas — 06/10/2026
 
 Base `main` em `f6ad283`. Respostas lidas na linha "Resposta do dono" da seção 7 de cada plano e no
-bloco "Respostas de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:113-131`). As linhas
+bloco "Respostas de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:113-131`). As linhas
 "Resposta do dono" e "Leitura" não foram tocadas; cada mudança foi gravada no lugar, marcada
 *[06/10]*. Bloco gravado por partes — se cortado, vale o que está abaixo.
 
@@ -3966,7 +3966,7 @@ nenhuma nova. Seção 8: 27 premissas (27 nova; 21, 22, 25 e 26 anotadas). Taman
 
 Revisor adversarial, base `main` em `f6ad283`, depois do bloco acima. Método: para cada resposta
 que alcança este plano, as palavras do dono (linha "Resposta do dono" da seção 7 de cada plano e
-o bloco de 06/10 do `docs/PLANO_BACKLOG_SETEMBRO.md`) contra cada trecho do plano que trata do
+o bloco de 06/10 do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`) contra cada trecho do plano que trata do
 assunto, lido por inteiro (não por grep de linha); o plano da 1b lido no estado de hoje (ele
 também foi revisto em 06/10); código reaberto em `f6ad283` onde o texto novo cita linha. Onde
 este bloco e o "Respostas do dono aplicadas" acima divergem, vale este. Gravado por partes.
@@ -4045,7 +4045,7 @@ e o PIX obrigatório do BV (o BV da 1c só é lido da 1b; Planilha não é desta
 
 Base `main` em `f6ad283`. Respostas lidas na linha "Resposta do dono" da seção 7 (Q1 = B, Q2 = B,
 Q4 = A e o histórico também, Q5 = B) e no bloco "Segunda rodada de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`). As linhas "Resposta do dono" e "Leitura" não foram
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`). As linhas "Resposta do dono" e "Leitura" não foram
 tocadas; cada mudança no texto está marcada *[06/10, segunda rodada]*. Bloco gravado por partes —
 se cortado, vale o que está abaixo e o que estiver marcado no texto.
 
@@ -4181,7 +4181,7 @@ tocada; nenhuma pergunta respondida editada (só as linhas "Consequência no pla
 
 Revisor adversarial, base `main` em `f6ad283`, depois do bloco acima. Método: para cada resposta
 das duas rodadas que alcança este plano, as palavras do dono (linha "Resposta do dono" da seção 7,
-o bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md:133-153` e o
+o bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md:133-153` e o
 `DUVIDAS.md`) contra cada trecho do plano que trata do assunto, lido por inteiro, não por grep de
 linha; o plano da 1b lido onde ele devolve decisões à 1c (`1b:2226-2268`, `:1397`, `:3327-3328`);
 código reaberto em `f6ad283` onde o texto novo cita linha. Onde este bloco e o "Respostas do dono
@@ -4312,7 +4312,7 @@ com link) × 1b (tela do cancelado, agora com as mesmas portas).
 
 Base `main` em `f6ad283`. Respostas lidas na linha "Resposta do dono" da seção 7 (Q6 = A; Q7 = A
 com os dados de venda editáveis) e no bloco "Terceira rodada de 13/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md` (`:156-174`). As linhas "Resposta do dono" e "Leitura" não
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:156-174`). As linhas "Resposta do dono" e "Leitura" não
 foram tocadas; acrescentei "Consequência no plano" sob Q6 e Q7. Cada mudança no texto está
 marcada *[13/10]*.
 
@@ -4501,7 +4501,7 @@ importa"); `ENCAVALAMENTO.md` — o hotfix e a 1e na ordem.
 
 Base `main` em `f6ad283`, só leitura no código. Respostas lidas na linha "Resposta do dono" da
 seção 7 (Q8 = A, Q9 = A, Q11 = C; Q10 nenhuma das três, com fluxo novo) e no bloco "Quarta rodada
-de 13/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:174-185`). As linhas "Resposta do dono" e
+de 13/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:174-185`). As linhas "Resposta do dono" e
 "Leitura" não foram tocadas; acrescentei "Consequência no plano" sob Q8, Q9, Q10 e Q11. Cada
 mudança no texto está marcada *[quarta rodada]* ou *[13/10, quarta rodada]*.
 
@@ -4665,7 +4665,7 @@ Base `main` em `f6ad283`; código conferido com `git show HEAD:app/calendar/cast
 (`:140-162` — a remoção limpa convite e manda `send_removal_email` no `if` de `:153-161`, salvo a
 presença e quem recusou). Linhas "Resposta do dono" e "Leitura" da Q12 intactas; abaixo da
 Leitura entrou a "Consequência no plano". Palavras do dono no bloco "Quinta rodada" do
-`docs/PLANO_BACKLOG_SETEMBRO.md`.
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md`.
 
 - **Q12 = A** ("Não. Se ele já recebeu o e-mail automático de cancelamento, não precisa do e-mail
   'sua participação foi cancelada'."): fixado o fluxo — o artista escalado recebe **um** e-mail, o

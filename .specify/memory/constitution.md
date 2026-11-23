@@ -62,7 +62,7 @@ A separação entre backend e frontend é total:
   padronizados (`jsonify`), erro no envelope único de `json_error`
   (`{"error": {"message", "fields"}}`). O Jinja legado continua registrado e vivo em parte dos
   domínios (`docs/00` §7, `docs/04`); sua remoção está **pausada por decisão do dono**
-  (`docs/PARADA_REMOCAO_JINJA.md`) — não apague nem "limpe" blueprint Jinja de passagem.
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md`) — não apague nem "limpe" blueprint Jinja de passagem.
 * **Camadas reais, dependência só para baixo**: endpoint (`app/api/<dominio>_read.py` |
   `_write.py` — só valida RBAC, chama o núcleo e serializa) → núcleo de negócio
   (`app/<dominio>/<nome>_ops.py` — funções puras, sem `flask.request`/`render_template`/`flash`,
@@ -330,7 +330,7 @@ resto da tela. Uma mensagem de erro continua dizendo o que aconteceu e o que faz
   start derrubaria a produção.
 * **Jinja legado**: proibido em código novo (`render_template`, templates, HTML/CSS/JS vanilla,
   jQuery, Bootstrap, `querySelector`). O que existe continua registrado e vivo em parte dos
-  domínios; a remoção está pausada por decisão do dono (`docs/PARADA_REMOCAO_JINJA.md`).
+  domínios; a remoção está pausada por decisão do dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 * **Ambiente de desenvolvimento**: Windows 11 + PowerShell 5.1 + Git Bash (regras de ferramental
   no `CLAUDE.md`); produção é Linux.
 * **Segredos**: nunca commitar senhas, tokens ou chaves. Vivem no `.env` local do dono e no painel

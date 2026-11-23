@@ -4,7 +4,7 @@
 · **Created**: 2026-11-06 · **Status**: Rascunho · **Migration**: não · **Nível**: 1 (feature: endpoints e tela novos)
 
 **Input**: pedido do dono (04/11 e 06/11): "Começar a 3c" e "bora seguir". É a última fatia da Fase 3 do
-`docs/PLANO_CRM_PROPRIO.md`: a linha do tempo na ficha e o funil derivado.
+`docs/specs/PLANO_CRM_PROPRIO.md`: a linha do tempo na ficha e o funil derivado.
 
 ## O pedido, nas palavras do dono *(obrigatório)*
 

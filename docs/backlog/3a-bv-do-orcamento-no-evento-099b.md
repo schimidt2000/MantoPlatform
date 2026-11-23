@@ -62,12 +62,12 @@ regra que o dono deu na 3b-Q7 ("o BV é calculado em cima de tudo isso"; B6).
 
 ## 1. O pedido
 
-Linha da tabela de ondas (`docs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
+Linha da tabela de ondas (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
 
 > | 3 | BV do orçamento chega ao evento (099b) | 2 | pequeno, mas dinheiro | não | D2 + D15. Mesmo
 > prefill do `EventCreatePage` que o desconto: vai primeiro. |
 
-Fato conferido da triagem (`docs/PLANO_BACKLOG_SETEMBRO.md`, §Fatos conferidos, item 2 — as linhas
+Fato conferido da triagem (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, §Fatos conferidos, item 2 — as linhas
 citadas são da `main` em `14cec75`; as de hoje estão na seção 2):
 
 > 2. **O BV do orçamento não chega ao evento.** O Novo evento envia `acrescimos: []` fixo
@@ -90,7 +90,7 @@ Decisões do dono que governam (copiadas da tabela "Decisões do dono"):
 > | D15 | BV do passado | Script mostra a lista, o dono aprova; modo de teste primeiro, depois o
 > dono roda no Shell do Render. |
 
-_(06/10)_ O bloco "Respostas de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` mexe nas duas: a
+_(06/10)_ O bloco "Respostas de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` mexe nas duas: a
 **D2** passa a dizer que o BV nasce na calculadora e **acompanha o valor final na mesma
 proporção** (3a-Q1 = B), que o BV lançado à mão em % é sobre o preço antes do BV e da nota
 (3a-Q5 = B) e que evento com BV exige o PIX de quem recebe; na **D15**, a comissão já paga não
@@ -326,7 +326,7 @@ de lugar; valem as daqui.
 - _(crítica de completude)_ **Há um terceiro lugar que grava a venda**: o gêmeo Jinja
   `_handle_update_comercial` escreve `sale_value` direto (`app/calendar/routes.py:841-849`),
   sem passar por `event_ops`. Só responde pelo domínio direto do backend
-  (`docs/PARADA_REMOCAO_JINJA.md`, §O que ainda é Jinja hoje), mas é gêmeo vivo (B4).
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md`, §O que ainda é Jinja hoje), mas é gêmeo vivo (B4).
 - _(crítica de completude)_ **A duração pela agenda não tem teto**: `_duracao_do_evento`
   devolve as horas entre início e fim (`orcamento_evento_ops.py:140-145`) — 24 num evento de dia
   inteiro. No espelho: dos 147 eventos em que o valor antes do desconto bate com um total do
@@ -1980,7 +1980,7 @@ Custo igual (é o desenho atual da B10).
 33. _(06/10, regra do PIX)_ **O formulário Jinja de criação não ganha os campos**: criar pelo
     Jinja (só pelo domínio direto do backend) a partir de orçamento com BV é recusado com flash
     "crie pela tela nova, que pede quem recebe e o PIX". Mexer no template seria "limpar" o
-    Jinja de passagem (a remoção está pausada, `docs/PARADA_REMOCAO_JINJA.md`).
+    Jinja de passagem (a remoção está pausada, `docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 34. _(06/10, regra do PIX)_ **Deploy cruzado na criação**: backend novo com o bundle antigo em
     cache recusa criar evento de orçamento com BV (o bundle antigo não manda os dois campos) —
     a mensagem pede para recarregar a página. Orçamento sem BV cria normalmente. É uma janela
@@ -2507,7 +2507,7 @@ corrigida (arredondar pela régua da B1) têm de ser lidas juntas.
 _Concluído (fecho no fim do bloco). Só este arquivo foi editado; código, git e banco, só leitura._
 
 **Lido antes de mexer**: o arquivo inteiro, inclusive o bloco da conferência de código; a tabela
-"Decisões do dono" (D1–D36) e as "Premissas minhas" do `docs/PLANO_BACKLOG_SETEMBRO.md`
+"Decisões do dono" (D1–D36) e as "Premissas minhas" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`
 (`:79-127`); a seção 7 do 3b (a 3b-Q2 é a mesma decisão da Q1 daqui; a 3b-Q7 é a Duração
 extra); as decisões da 273 (`specs/273-orcamento-para-evento/spec.md:78-93`) e a D1 do programa
 do funil (`specs/266-costuras-funil/ondas-2-4-plano.md:1541`); a FR-003 e a FR-007 da 099.

@@ -7,7 +7,7 @@ em 30/10/2026 (docs da Meta + leitura do repositório). O que não foi confirmad
 
 - **Decisão**: Cloud API da Meta, chamada direto (`https://graph.facebook.com/<versão>`), com a versão
   fixada em `WHATSAPP_GRAPH_VERSION` (default real no `app/config.py`, revisão uma vez por ano —
-  `docs/PLANO_CRM_PROPRIO.md` §9).
+  `docs/specs/PLANO_CRM_PROPRIO.md` §9).
 - **Por quê**: é a API que o Kommo já usa para a Manto (widget `whatsapp_cloud_api`, Fase 0); integrar
   direto dispensa intermediário. Versão fixa evita mudança silenciosa de payload.
 - **Alternativas**: intermediário (360dialog) — mensalidade e dependência, reserva da Fase 4; API não

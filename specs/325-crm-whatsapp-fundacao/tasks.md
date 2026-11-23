@@ -274,7 +274,7 @@ pelo celular".
   - `docs/05`: desligada até o painel; LGPD (prazo de guarda); volume de mídia e backup; teto de
     25 MB;
   - `docs/00` §3: linha do domínio;
-  - `docs/PLANO_CRM_PROPRIO.md`: Fase 1 marcada.
+  - `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 1 marcada.
 - [X] T037 `quickstart.md` §1–2 executados. A §3 (número de teste da Meta) fica listada como o que é
   do dono, com o teste de deploy do SC-003: mandar mensagens durante um deploy e conferir que nenhuma
   se perde.

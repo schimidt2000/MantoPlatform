@@ -63,7 +63,7 @@ o "deslocamento por conta da contratante" da 262, a mesma conta e o mesmo zero d
 
 ## 1. O pedido
 
-Linha da tabela de ondas (`docs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
+Linha da tabela de ondas (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
 
 > | 3 | Calculadora: desconto e dias | 1 | G | não (snapshot JSON) | D3 + D4 + D5.
 > `calculate_quote` é compartilhado com o EducaManto: chave nova neutra quando ausente. |
@@ -1165,7 +1165,7 @@ mensagem e o PDF de mais de uma página entram na conferência final (seção 6,
   com acréscimo em R$ (seção 3) continuam com o valor que a cliente recebeu; só o "Recalcular"
   pela comercial — que gera um orçamento novo — sai pela regra nova.
 - **Tocar o gêmeo Jinja** `create_event` (`routes.py:3939`) — não se limpa nem se estende
-  (`docs/PARADA_REMOCAO_JINJA.md`); ele lê o mesmo prefill e ignora as chaves novas.
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md`); ele lê o mesmo prefill e ignora as chaves novas.
 - **Regra de comissão** — não muda: a base já é o valor de venda (com desconto) menos o BV. O
   que muda é o número do BV, que passa a encolher com o desconto (3a-Q1 = B) e é gravado pela 3a.
 - **Mexer no cancelamento** — `cancel_ops.py` não é tocado aqui: cancelar a venda de vários dias
@@ -2878,7 +2878,7 @@ reescrita.
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Conferido contra as D1–D36 e as "Premissas minhas"
-do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
+do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
 de 30/09, o bloco de conferência de código acima, as perguntas irmãs que este plano cita (3a-Q1,
 1b-Q1, 2b-Q1) e o código e o espelho onde uma dúvida dependia de um fato. Nenhuma "Resposta do
 dono" estava preenchida. Bloco gravado por partes — o que está escrito aqui já foi aplicado no
@@ -3140,7 +3140,7 @@ D1–D36 reaberta; nenhuma pergunta existente alterada.
 ### Respostas do dono aplicadas — 06/10/2026
 
 Base `main` em `f6ad283`; respostas do bloco "Respostas de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md`. Duas mudam este plano. Das outras, encostam e estão ditas no
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md`. Duas mudam este plano. Das outras, encostam e estão ditas no
 lugar a 3a-Q2 e a regra nova do PIX de quem recebe o BV (seção 9), a 1b-Q2 e a 1b-Q4 (seção 9) e
 a 1c-Q3 (premissa 24, cenário 44); a 1d-Q1, a 1b-Q3, a 3a-Q3 e a 3a-Q5 não tocam este item.
 As linhas "Resposta do dono" e "Leitura" não foram tocadas. Os blocos de conferência acima são o
@@ -3287,7 +3287,7 @@ anterior passa a ser "a 3a-Q6". Tamanho e migration sem mudança (~97, G).
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`; respostas do bloco "Segunda rodada de 06/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md` e das linhas "Resposta do dono" dos planos. Duas são daqui (Q1 =
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` e das linhas "Resposta do dono" dos planos. Duas são daqui (Q1 =
 A, Q4 = A); três de fora mexem no desenho (1b-Q5 = B, 1c-Q4, 1c-Q5 = B); a 1b-Q11 = B só
 precisou ser citada (premissa 24, 4.6, cenário 44). Não tocam este item: 1d-Q2, 3a-Q4 (nada é
 retroativo aqui), 1b-Q7, 1b-Q8 a Q10 (a multa ao elenco é da 1b; cada dia criado aqui é um
@@ -3490,7 +3490,7 @@ Conferência cruzada dos 13 planos depois da segunda rodada. Nenhuma linha "Resp
 ### Respostas do dono aplicadas — 13/10/2026 (terceira rodada)
 
 Base `main` em `f6ad283`; respostas do bloco "Terceira rodada de 13/10/2026" do
-`docs/PLANO_BACKLOG_SETEMBRO.md` e das linhas "Resposta do dono" daqui. Quatro são daqui (Q2 = C,
+`docs/specs/PLANO_BACKLOG_SETEMBRO.md` e das linhas "Resposta do dono" daqui. Quatro são daqui (Q2 = C,
 Q3 = A, Q7 = nenhuma das três, Q8 = B); de fora, só foram citadas a 1b-Q12 = B, a 1b-Q13
 (parcial, com a 1b-Q15 aberta) e a 1c-Q6 = A, que não mudam o desenho. As linhas "Resposta do
 dono" e "Leitura" não foram tocadas; as quatro ganharam a linha "Consequência no plano", e a da

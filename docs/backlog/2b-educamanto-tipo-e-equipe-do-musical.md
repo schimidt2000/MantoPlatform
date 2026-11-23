@@ -122,7 +122,7 @@ evento vindo do Google é apagada pelo sync, com e-mail de remoção — início
 
 ## 1. O pedido
 
-Nas palavras do dono (`docs/PLANO_BACKLOG_SETEMBRO.md`, "Decisões do dono"):
+Nas palavras do dono (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, "Decisões do dono"):
 
 > | D7 | EducaManto | Só o tipo EDU no Novo evento e na edição; Comercial e Superadmin lançam.
 > Sem permissão nova. |
@@ -168,7 +168,7 @@ EducaManto escolhível no Novo evento e na edição, por Comercial e Superadmin,
 caso do Jundiaí (1321–1323) é do dono, à mão, sem código — este item não o conserta
 retroativamente, a não ser que o dono peça (seção 7)._
 
-Respostas de 06/10/2026 que tocam este item (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Respostas de
+Respostas de 06/10/2026 que tocam este item (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Respostas de
 06/10/2026"; as palavras do dono estão na seção 7 dos planos 1b, 1c e 3a — nenhuma dúvida daqui foi
 respondida):
 
@@ -186,7 +186,7 @@ recomendar a E (o BV definido na calculadora, palavras da 3a-Q1), a Q9 ganhou a 
 da 1c-Q3) e nasceu a Q10 (comissão já paga na troca de tipo, pela 1b-Q3) — seção 11, "Conferência
 das respostas de 06/10/2026"._
 
-Segunda rodada de 06/10/2026 (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Segunda rodada de
+Segunda rodada de 06/10/2026 (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Segunda rodada de
 06/10/2026"; de novo nenhuma dúvida daqui foi respondida):
 
 > - **D16 e a exceção da 1b-Q3** — o pago a menos de comissão no passado também fica quieto
@@ -213,7 +213,7 @@ a Q1 e a Q7 ganharam uma frase; o histórico EducaManto e o prefill deixam de li
 cancelado; o cenário 34 do verify ganhou o corte do 1º dia; a proposta EducaManto não muda
 (premissa 30) — seção 11, "Respostas do dono aplicadas — 06/10/2026 (segunda rodada)"._
 
-Sexta rodada de 13/10/2026 (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Sexta rodada de 13/10/2026"):
+Sexta rodada de 13/10/2026 (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Sexta rodada de 13/10/2026"):
 as nove dúvidas daqui que estavam abertas foram respondidas (seção 7, Q1 a Q9), e uma do plano 1e
 decide a comissão do vendedor no EducaManto:
 
@@ -230,7 +230,7 @@ em todo evento e o ensaio de mais de um evento (Q7), o sino da troca pelo Google
 que ficam (Q9); seis perguntas novas (Q11–Q16) — seção 11, "Respostas do dono aplicadas — 13/10/2026
 (sexta rodada)"._
 
-Sétima rodada de 13/10/2026 (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Sétima rodada de
+Sétima rodada de 13/10/2026 (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Sétima rodada de
 13/10/2026"): as sete dúvidas abertas daqui foram respondidas (seção 7, Q11 a Q17), e a 1e-Q9 decide
 a comissão do vendedor depois de paga:
 
@@ -252,7 +252,7 @@ passou a valer para todo evento, com a saída de SHOW da 239 e o cancelamento da
 quem constrói o quê); a linha do vendedor acompanha a venda e fica no pago; três perguntas novas
 (Q18–Q20) — seção 11, "Respostas do dono aplicadas — 13/10/2026 (sétima rodada)"._
 
-Oitava rodada de 13/10/2026 (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Oitava rodada de
+Oitava rodada de 13/10/2026 (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Oitava rodada de
 13/10/2026"): as três dúvidas abertas daqui foram respondidas (seção 7, Q18 a Q20):
 
 > - **Teto da vaga paga do fornecedor dos técnicos** — "isso mesmo": o som e iluminação do caso da
@@ -269,7 +269,7 @@ dias, com o "Vale para" (todos os dias / só estes dias) e a regra de cancelar u
 3; seção 2.8 e 3, K conferem o código e o espelho); uma pergunta nova (Q21) — seção 11, "Respostas
 do dono aplicadas — 13/10/2026 (oitava rodada)"._
 
-Nona rodada de 14/10/2026 (`docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Nona rodada de 14/10/2026"): a
+Nona rodada de 14/10/2026 (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Nona rodada de 14/10/2026"): a
 dúvida aberta daqui foi respondida (seção 7, Q21):
 
 > - **Marcar um ensaio no grupo de vários dias** — C: o primeiro ensaio do grupo vale para todos os
@@ -397,7 +397,7 @@ Tudo aberto nesta base (`f6ad283`). As linhas do `PLANO_BACKLOG_SETEMBRO.md` par
   quando o som é da Manto, técnico de iluminação quando a iluminação é da Manto
   (`tecnicos_do_caso`, `app/educamanto/pricing_ops.py:177-184`). Não têm custo próprio: estão
   dentro do valor único do caso (R$ 750 a R$ 4.200 por dia de evento, `:263-271, 279-280`;
-  `docs/EspecificacoesEducamanto.md:3, 23-26, 36, 47-49, 68, 79-81, 98`).
+  `docs/regras-de-negocio/EspecificacoesEducamanto.md:3, 23-26, 36, 47-49, 68, 79-81, 98`).
 - O ensemble é um número por orçamento, com cachê próprio por cenário no musical
   (`pricing_ops.py:253-262`). Nenhum dos 43 itens do espelho usa `ensemble_add`.
 - O snapshot v2 congela, por página: `musical_id`, `musical_name`, `num_personagens`,
@@ -1680,7 +1680,7 @@ Linha nova para os dois endpoints na tabela de gates do `docs/01` §4.3 (portão
   e a ligação de ensaio em 404 viram "sistema atualizando, tente em um minuto", não tela branca. O
   cartão novo e as chaves novas do detalhe tratam ausência (`undefined`) como "não mostrar" — foi
   um painel sem essa defesa que derrubou a tela do evento inteira numa janela de deploy
-  (`docs/PARADA_REMOCAO_JINJA.md:49`, commit `16f6f1a`).
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md:49`, commit `16f6f1a`).
 - **Estados que as telas novas precisam ter** (Princípio V): carregando, vazio e erro no cartão
   "Equipe do musical" (prefill; orçamento no formato antigo aparece desabilitado, com o motivo) e
   em "Serve também a" (busca sem resultado); botões desabilitados enquanto a requisição corre (é a
@@ -3961,7 +3961,7 @@ pessoa" é menor do que o texto original sugeria.
 - 2.1: a frase "nenhuma coluna nova — a classificação deriva do título" está em Key Entities
   (`specs/109…/spec.md:164-165`), não no FR-001 (`:136-137`); citação ajustada.
 
-**Conferido sem erro (seções 4 a 10):** `docs/EspecificacoesEducamanto.md:3, 23-26, 36, 47-49,
+**Conferido sem erro (seções 4 a 10):** `docs/regras-de-negocio/EspecificacoesEducamanto.md:3, 23-26, 36, 47-49,
 68, 79-81, 98` (R$ 4.200 / 2.900 / 2.900 / 750 e a operação de cada caso); 235 FR-028
 (`specs/235…/spec.md:220`); a regra da 236 "cachê nasce vazio, só o teto" (`routes.py:3439-3445,
 3462-3468`); `cache_cap`/`cache_cap_note` e o corte do teto (`casting_ops.py:117-127`); "44 de
@@ -4047,7 +4047,7 @@ espelho (`alembic_version`). O convite por e-mail imprime "Personagem: <nome>" o
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Conferido contra as D1–D36 e as "Premissas minhas"
-do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
+do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
 de 29–30/09 (`specs/303-sync-nao-apaga-venda/spec.md:69-107`), o bloco de conferência de código
 acima (as quatro dúvidas cuja base mudou) e o código onde uma dúvida dependia de um fato. Nenhuma
 "Resposta do dono" estava preenchida. Bloco gravado por partes — o que está aqui já foi aplicado
@@ -4349,7 +4349,7 @@ os gêmeos de `app/financeiro/routes.py` (só o recorte da linha 1448, que não 
 
 **Não conferido por este papel**: nada foi aberto em tela nem rodado (só leitura). Os
 `arquivo:linha` dos acréscimos foram abertos um a um; a árvore de trabalho só difere de
-`f6ad283` em `docs/PLANO_BACKLOG_SETEMBRO.md` e em `docs/backlog/` (`git status`), então valem
+`f6ad283` em `docs/specs/PLANO_BACKLOG_SETEMBRO.md` e em `docs/backlog/` (`git status`), então valem
 contra `HEAD`. As contagens são do espelho de 30/09, não de produção.
 
 **Para quem consolida** (este papel só edita o plano 2b): `DUVIDAS.md` ganha a **2b-Q9**;
@@ -4367,7 +4367,7 @@ nenhuma pergunta, opção, recomendação ou resposta existente alterada.
 
 Aplicador das respostas, base `main` em `f6ad283`, código e espelho só em leitura. **Nenhuma das
 nove dúvidas deste plano foi respondida**: o que mudou aqui veio de respostas a outros planos
-(bloco "Respostas de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`, `:113-131`, e a seção 7 dos
+(bloco "Respostas de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, `:113-131`, e a seção 7 dos
 planos 1b, 1c e 3a). Nenhuma linha "Resposta do dono" ou "Leitura" foi tocada — aqui estão todas
 em branco. Bloco gravado por partes.
 
@@ -4389,7 +4389,7 @@ em branco. Bloco gravado por partes.
   o chama de "Comissão do vendedor em R$" (`app/educamanto/pricing_ops.py:396`), somado antes da
   nota (`:433-435`), e a 235 o registra como "comissão dele"
   (`specs/235-educamanto-responsabilidades/spec.md:26` — _corrigido na conferência; a citação
-  original apontava `docs/EspecificacoesEducamanto.md:26`, que é o rider de som_); só os
+  original apontava `docs/regras-de-negocio/EspecificacoesEducamanto.md:26`, que é o rider de som_); só os
   orçamentos 38 e 39 (16/09) têm acréscimo, R$
   1.500 cada, os dois gerados por usuário Comercial; os três v2 do responsável EducaManto (35–37)
   têm zero. O sistema não distingue esse uso do BV de quem indicou — por isso a Q4 ganhou a
@@ -4547,7 +4547,7 @@ aberta ganhou resposta.
 - Seção 4, "Comissão: nenhuma regra muda", e seção 5, `comissoes_ops.py` "nenhuma regra muda" —
   valem salvo a Q10 = B ou C (`_sync_commission_payment`, `comissoes_ops.py:804-876`, hoje deixa a
   linha paga como está e não cria nada para o outro, `:852-865`).
-- Bloco acima, citação errada: `docs/EspecificacoesEducamanto.md:26` (é o rider de som) →
+- Bloco acima, citação errada: `docs/regras-de-negocio/EspecificacoesEducamanto.md:26` (é o rider de som) →
   `specs/235-educamanto-responsabilidades/spec.md:26`; corrigido no lugar, com a marca.
 
 **Perguntas ajustadas:**
@@ -4601,7 +4601,7 @@ ajustadas (Q4, Q5, Q9 e a Q10 nova); 0 respostas inventadas; 0 linhas "Resposta 
 ### Respostas do dono aplicadas — 06/10/2026 (segunda rodada)
 
 Base `main` em `f6ad283`, código por `git show HEAD:` e nada rodado. Lidos: este plano inteiro; o
-bloco "Segunda rodada de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
+bloco "Segunda rodada de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:133-153`); a seção 7
 da 1b (Q5, Q7 a Q11), da 1c (Q1, Q2, Q4, Q5) e da 3b (Q1, Q4); da 1b, a seção 4 ("Venda de vários
 dias", "Ensaio do show cancelado e aviso") e a seção 8 (o que se congela no cancelamento).
 **Nenhuma dúvida deste plano foi respondida** — as dez "Resposta do dono" seguem em branco e não

@@ -53,4 +53,4 @@ O que é do agente:
 ## 4. O que esta fase NÃO valida
 
 O número principal (+55 11 97057-0577) não é ligado. A coexistência real, o roteamento com o
-Kommo em paralelo (porta C do `docs/PLANO_CRM_PROPRIO.md`) e o volume real ficam para a Fase 4.
+Kommo em paralelo (porta C do `docs/specs/PLANO_CRM_PROPRIO.md`) e o volume real ficam para a Fase 4.

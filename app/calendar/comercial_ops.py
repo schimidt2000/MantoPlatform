@@ -7,7 +7,7 @@ convertidos e devolvem os avisos em vez de exibi-los, para a camada de rota deci
 O núcleo saiu de `_handle_update_comercial` (`app/calendar/routes.py`), onde era lido **linha a
 linha do formulário** (`request.form.getlist("acrescimo_bv_recipient[]")`, arquivo por linha em
 `nf_file__<key>`). Enquanto morasse lá, estas três escritas simplesmente não existiam para a
-plataforma React — é o item 2 dos pré-requisitos da fase 6 em `docs/PLANO_REMOCAO_JINJA.md`.
+plataforma React — é o item 2 dos pré-requisitos da fase 6 em `docs/specs/PLANO_REMOCAO_JINJA.md`.
 
 ## Três regras que não podem se perder na tradução
 

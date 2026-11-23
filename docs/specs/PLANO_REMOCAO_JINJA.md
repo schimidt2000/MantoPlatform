@@ -6,7 +6,7 @@
 > # ⏸️ TRABALHO PAUSADO EM 20/08/2026
 >
 > **Antes de retomar qualquer coisa deste plano, leia
-> [`PARADA_REMOCAO_JINJA.md`](PARADA_REMOCAO_JINJA.md).**
+> [`PARADA_REMOCAO_JINJA.md`](../decisoes/PARADA_REMOCAO_JINJA.md).**
 >
 > Decisão do João, e concordo com ela: a parte que valia a pena está feita e em produção
 > (~19.000 linhas, fases 1, 2, 3 e 5). O que resta exigiria extrair do `calendar` o código que

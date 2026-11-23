@@ -111,7 +111,7 @@ regra do retido, sem pergunta nova.)*
 
 ## 1. O pedido
 
-Linha da tabela de ondas (`docs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
+Linha da tabela de ondas (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`, §Features e ordem):
 
 > | 1b | **Dinheiro do cancelamento** (número nasce no specify) — cancelar com devolução, comissão
 > do retido, BV negociado, imposto, correção pelo Superadmin, DRE com o retido, retido como venda
@@ -181,7 +181,7 @@ respostas do dono em 30/09 valem para este item: *comissão já paga NÃO segura
 negociação"*; *o retido CONTA como venda do vendedor*; *até esta entrega o dono retém à mão*.
 
 **Respostas de 06/10/2026 que valem para este item** (as palavras do dono estão na seção 7; o
-bloco "Respostas de 06/10/2026" do `docs/PLANO_BACKLOG_SETEMBRO.md`, `:113-131`, registra o que
+bloco "Respostas de 06/10/2026" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, `:113-131`, registra o que
 elas mudam nas decisões):
 
 - **1b-Q1 = C** (e **3b-Q6 = C**, a mesma decisão): venda de vários dias cancela inteira ou só
@@ -204,7 +204,7 @@ elas mudam nas decisões):
   avisa quem marcou o ensaio e os artistas já escalados — trabalho desta entrega (Q11, nova, sobre
   o canal).
 
-**Segunda rodada de 06/10/2026** (bloco "Segunda rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md`,
+**Segunda rodada de 06/10/2026** (bloco "Segunda rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`,
 `:133-153`):
 
 - **1b-Q5 = B**: cancelar só o 1º dia passa a venda — valor, vendedor, comprovantes, comissão
@@ -235,7 +235,7 @@ elas mudam nas decisões):
   (o único do espelho não tem PIX), e o cancelado não se edita mais: o cancelamento pede recebedor
   e PIX do BV a pagar quando faltam (seção 4, "BV a pagar sem PIX").
 
-**Terceira rodada de 13/10/2026** (bloco "Terceira rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md`):
+**Terceira rodada de 13/10/2026** (bloco "Terceira rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`):
 
 - **1b-Q12 = B, item próprio**: a venda viva que sobe depois da comissão paga gera a diferença no
   próximo repasse do vendedor, à vista na Planilha; a que desce não desconta. Não entra aqui: é o
@@ -252,7 +252,7 @@ elas mudam nas decisões):
   2a). **3b-Q7** (BV sobre o total com acréscimos): nada muda aqui — o cancelado escala o BV
   gravado.
 
-**Quarta rodada de 13/10/2026** (bloco "Quarta rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md`):
+**Quarta rodada de 13/10/2026** (bloco "Quarta rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`):
 
 - **1b-Q15 = A** ("DRE do mês novo."): cortado só o 1º dia e o próximo caindo noutro mês, a
   receita, o imposto, o BV, os cachês e a comissão como custo vão à DRE do mês do novo 1º dia, e
@@ -301,7 +301,7 @@ elas mudam nas decisões):
 Riscos transversais do plano que caem neste item: **comissão por quatro portas** (o retido é uma
 delas; verify cruzado da Planilha e da DRE); **gêmeos Jinja** do financeiro (filtro de BV
 cancelado, ciclo do estorno e a tela de Comissões iguais nos dois lados, sem "limpar" o Jinja —
-`docs/PARADA_REMOCAO_JINJA.md`); **tabela nova ligada ao evento** entra no caminho de exclusão
+`docs/decisoes/PARADA_REMOCAO_JINJA.md`); **tabela nova ligada ao evento** entra no caminho de exclusão
 (CASCADE ou `_clear_event_side_tables`); **textos que mentem** (`cancel_ops.py:153-155` hoje — o
 plano cita `:135-137`, da base anterior à 303 —, `ExcluirEventoDialog.tsx:69-70`) não se copiam
 para a spec.
@@ -880,7 +880,7 @@ todo texto dessa opção saiu desta seção.)*
   `should_have` (venda, beneficiário com `receives_commission`, não cortesia, não virtual) e só
   então `_event_commission`. É a única definição de "comissão cheia", usada no congelamento, na
   prévia e na linha — senão resumo/DRE e Planilha divergem (FR-020). A extração exige regressão
-  main × branch das comissões (`docs/PARADA_REMOCAO_JINJA.md`).
+  main × branch das comissões (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 - *(Quarta rodada, 1e-Q2 — "um evento com data de venda 12/10 deve usar a comissão configurada no
   dia 12/10")* **A taxa é a da data de venda, e fica congelada.** `comissao_cheia_do_evento`
   devolve também a taxa que usou (a do evento, se ele tem uma; senão a configurada — a comum,
@@ -1044,7 +1044,7 @@ todo texto dessa opção saiu desta seção.)*
   `:732`), e a reconciliação e `_comissao_existente` (que já ignora `original_id`) passam a
   ignorá-las; o `/speckit-plan` escolhe a marca. Nenhuma linha muda de valor.
 
-**Gêmeos Jinja do financeiro (`docs/PARADA_REMOCAO_JINJA.md`: nada movido, nada apagado).**
+**Gêmeos Jinja do financeiro (`docs/decisoes/PARADA_REMOCAO_JINJA.md`: nada movido, nada apagado).**
 
 - `_build_commission_items` (`routes.py:904-961`): chave `linhas` (por linha: tipo, evento,
   valor, ciclo) e o `continue` pelo predicado único. `_build_bv_items` (`:870-901`): `amount`
@@ -3813,7 +3813,7 @@ da retomada, gravados conforme conferidos)_
 
 **Bloco F — specs, pesquisa, decisões e docs citados** (conferido, retomado em 02/10)
 
-- `docs/PLANO_BACKLOG_SETEMBRO.md`: a linha 1b da tabela de ondas (`:134`), os fatos 3 e 4
+- `docs/specs/PLANO_BACKLOG_SETEMBRO.md`: a linha 1b da tabela de ondas (`:134`), os fatos 3 e 4
   (`:38-45`), a recontagem (`:75-77`), D14, D16, D22, D23, D25–D29, D30–D33, D34, D35, D36
   (`:96-110`) e os riscos transversais (`:179-194`) — as citações da seção 1 são literais.
 - Rascunho (`entregas-2-e-3-rascunho.md`): FR-013 a FR-021, FR-023, FR-025, FR-031, FR-032,
@@ -3823,7 +3823,7 @@ da retomada, gravados conforme conferidos)_
 - Pesquisa: `00-integracao.md` §1 (modelo), §2 (endpoints), §3 (funções), §4 (emendas 17–32),
   §8 (`docs/05`); `frente-comissao.md` C1–C12; `frente-cancelar-dados.md` D1–D11;
   `92-verificacao-da-spec-sintese.md` P3 — existem e batem com o que o desenho condensa.
-- `docs/05_DIVIDA_TECNICA.md:469` (dívida 47), `docs/PARADA_REMOCAO_JINJA.md` (Jinja do
+- `docs/05_DIVIDA_TECNICA.md:469` (dívida 47), `docs/decisoes/PARADA_REMOCAO_JINJA.md` (Jinja do
   financeiro só pelo domínio direto do backend; eventos 62, 69, 203), `docs/01` §4.3,
   `specs/303-…/verify_303.py` (guarda de `calendar_auto_sync_at` `:927`, cenário 12 `:2339`),
   `specs/205-loja-interacoes-virtuais/verify_205.py` — existem.
@@ -3947,7 +3947,7 @@ da retomada, gravados conforme conferidos)_
 ### Revisão de negócio e das dúvidas — 02/10/2026
 
 Revisor de negócio, base `main` em `f6ad283`. Conferido contra as D1–D36 e as "Premissas minhas"
-do `docs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
+do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` (`:79-127`), a lista do que o dono já contrariou, as respostas
 de 30/09 (`specs/303-sync-nao-apaga-venda/spec.md:82-107`), o rascunho congelado
 (`entregas-2-e-3-rascunho.md`: Clarifications `:96-134`, Histórias 3, 4 e 7, Casos de borda
 `:409-460`, FR-013 a FR-032, Fora de escopo e Premissas `:777-841`), a pesquisa
@@ -4665,7 +4665,7 @@ repasse.
 Base `main` em `f6ad283`; linhas de código conferidas com `git show HEAD:` (`agenda_write.py:49-103`,
 `:1109-1130`, `:1640-1650`; `calendar/routes.py:811`; `financeiro/routes.py:205-285`). As linhas
 "Resposta do dono" e "Leitura" não foram tocadas; abaixo da Leitura da Q12 e da Q13 entrou a
-"Consequência no plano". Palavras do dono no `docs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Terceira
+"Consequência no plano". Palavras do dono no `docs/specs/PLANO_BACKLOG_SETEMBRO.md`, bloco "Terceira
 rodada", e na seção 7 de cada plano.
 
 - **1b-Q12 = B, item próprio** ("sim", lido como o recomendado): **nada entra nesta entrega** —
@@ -4751,7 +4751,7 @@ arquivos de backend e 22 do app interno; dois endpoints novos (`PATCH …/devolu
 ### Conferência das respostas de 13/10/2026 (terceira rodada)
 
 Revisor de fidelidade, contra as palavras do dono nas três rodadas (seção 7 deste plano e do 1c;
-bloco "Terceira rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md`) e o código em `f6ad283`
+bloco "Terceira rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`) e o código em `f6ad283`
 (`git show HEAD:` — `agenda_write.py:68-75`, `:99-103`, `:1109-1170`, `:1366`, `:1401`, `:1439`,
 `:1465`, `:1505`, `:1684`, `:1720`, `:1760`; `ComercialSection.tsx:814-930`;
 `lib/eventOps.ts:72-83`, `:135-153`; `lib/sumidosGoogle.ts:66-68`; `comissoes_ops.py:830-875`;
@@ -4869,7 +4869,7 @@ Base `main` em `f6ad283`; código conferido com `git show HEAD:` (`comissoes_ops
 `:1720`, `:1760`). Espelho: taxa padrão 2,5, EducaManto vazia (5% de fábrica), 0 de 247 eventos
 com venda com taxa própria; 2 usuários ativos CASTING. Linhas "Resposta do dono" e "Leitura"
 intactas; abaixo da Leitura da Q15 entrou a "Consequência no plano" (e a da Q13 ganhou o fecho).
-Palavras do dono no bloco "Quarta rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md` e na seção 7 dos
+Palavras do dono no bloco "Quarta rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` e na seção 7 dos
 planos 1b, 1c e 1e.
 
 - **1b-Q15 = A** ("DRE do mês novo."): era o desenho; saíram as condicionais de B e C — seção 4
@@ -4983,7 +4983,7 @@ escolher a coluna JSON da 1c).
 ### Conferência das respostas de 13/10/2026 (quarta rodada)
 
 Revisor de fidelidade, contra as palavras do dono nas quatro rodadas (seção 7 deste plano, do 1c
-— Q8 a Q12 — e do 1e — Q1 e Q2; blocos de 13/10 do `docs/PLANO_BACKLOG_SETEMBRO.md`) e o código
+— Q8 a Q12 — e do 1e — Q1 e Q2; blocos de 13/10 do `docs/specs/PLANO_BACKLOG_SETEMBRO.md`) e o código
 em `f6ad283` (`git show HEAD:app/calendar/comercial_ops.py:1-120` — os acréscimos são registro em
 reais, `amount_brl`, fora de `sale_value`; o BV é o único que entra numa conta). Linhas "Resposta
 do dono" e "Leitura" não tocadas; numeração intacta (Q6 e Q14 não reaproveitadas); as perguntas
@@ -5098,7 +5098,7 @@ Base `main` em `f6ad283`; código conferido com `git show HEAD:` (`casting_ops.p
 do e-mail de remoção em `:153-161`; `comissoes_ops.py:188-192`, `:643-653`, `:841-846`;
 `models.py:965-977`, as colunas de `CommissionPayment`). Linhas "Resposta do dono" e "Leitura"
 intactas; abaixo da Leitura da Q16 e da Q17 entrou a "Consequência no plano". Palavras do dono no
-bloco "Quinta rodada" do `docs/PLANO_BACKLOG_SETEMBRO.md` e na seção 7 dos planos 1b, 1c e 1e.
+bloco "Quinta rodada" do `docs/specs/PLANO_BACKLOG_SETEMBRO.md` e na seção 7 dos planos 1b, 1c e 1e.
 
 - **Q16 = A** ("Deve gerar um saldo negativo em uma comissão futura desse vendedor. Por isso é
   importante ser tudo bem auditado pela tela das comissões."): era o desenho — o vendedor antigo

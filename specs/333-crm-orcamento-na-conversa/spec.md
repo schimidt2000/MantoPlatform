@@ -4,7 +4,7 @@
 publicação) · **Created**: 2026-11-03 · **Status**: Rascunho · **Migration**: sim, aditiva (1 tabela nova e 1 coluna)
 · **Nível**: 1 (feature)
 
-**Input**: pedido do dono (03/11): "Começar a Fase 3". É a fatia 3a da Fase 3 do `docs/PLANO_CRM_PROPRIO.md`
+**Input**: pedido do dono (03/11): "Começar a Fase 3". É a fatia 3a da Fase 3 do `docs/specs/PLANO_CRM_PROPRIO.md`
 ("Costura com a Plataforma"), com as decisões do mesmo dia (Clarifications).
 
 ## O pedido, nas palavras do dono *(obrigatório)*
@@ -271,7 +271,7 @@ desktop e 375×812.
 - `docs/03`: entrada no topo.
 - `docs/04`: invariantes de Conversas e Orçamento.
 - `docs/05`: se surgir dívida.
-- `docs/PLANO_CRM_PROPRIO.md`: Fase 3a.
+- `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 3a.
 
 ## Premissas
 
