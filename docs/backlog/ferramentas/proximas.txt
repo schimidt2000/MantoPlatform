@@ -1,0 +1,37 @@
+# Ordem do bloco "Responda agora" do DUVIDAS.md — um código por linha; as respondidas saem sozinhas.
+# Fonte: ENCAVALAMENTO.md, seção 7, variante A, refeita em 14/10/2026 depois da nona rodada
+# (95 respostas). Nenhuma resposta trava as noites 1 a 7. Estas fecham o marketing (noite 8).
+
+6a-Q10
+6b-Q6
+6b-Q7
+6b-Q8
+
+# Depois: operação do evento (noite 9) e luminária (noite 10).
+4a-Q1
+4a-Q2
+4a-Q3
+4a-Q4
+4a-Q5
+4b-Q1
+4b-Q2
+4b-Q3
+4b-Q4
+4b-Q5
+4b-Q6
+4b-Q7
+4c-Q1
+4c-Q2
+4c-Q3
+4c-Q4
+4c-Q5
+4c-Q6
+4c-Q7
+5a-Q1
+5a-Q2
+5a-Q3
+5a-Q4
+5a-Q5
+5a-Q6
+5a-Q7
+5a-Q8
