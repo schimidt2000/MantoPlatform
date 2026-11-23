@@ -361,6 +361,12 @@ ensaios.
   `Desktop\Manto_Platform_arquivo\` (nada foi apagado na limpeza de 19/08/2026; está lá).
 - A pasta é sincronizada pelo Google Drive Desktop (`.tmp.drive*` na raiz). Se for intencional,
   exclua `.git/`, `instance/` e `backups/` do sync — são segredos e dados reais.
+- **Gancho de segredos (359).** `scripts/hooks/pre-commit` (copie para `.git/hooks/pre-commit` em
+  máquina nova) barra o commit que leva arquivo de segredo (`.env*`, tokens, `*.pfx`, dump — mesmo
+  com `git add -f`) ou linha nova com senha de Postgres remoto, chave de API ou chave privada. A
+  regra mora em `scripts/hooks/checar_segredos.py`; falso positivo se corrige lá, nunca com
+  `--no-verify`. O Claude também não lê `.env`, tokens nem `.railway-db-url*` (`deny` em
+  `.claude/settings.json`); o `.local-db-url` fica liberado porque os verifies precisam dele.
 
 ---
 

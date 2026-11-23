@@ -18,6 +18,16 @@ token.json
 credentials.json
 client_secret*.json
 *.env
+# `*.env` não pega as variações com sufixo (`.env.local`, `.env.production`) — 359. O exemplo
+# versionado não tem segredo e continua dentro.
+.env.*
+!.env.example
+
+# Certificado digital (o A1 da NFS-e, feature 329) e chave privada — NUNCA versionar (359).
+*.pfx
+*.p12
+*.pem
+*.key
 
 # VS Code
 .vscode/
@@ -77,8 +87,9 @@ clean_events.py
 Manto_Sales/
 
 # Auditor de marketing (feature 256): token e artefatos de rodada — NUNCA versionar
-# (inbox/processed guardam exports brutos; runs/ tem relatórios; data/ a memória local)
-.marketing-agent-token
+# (inbox/processed guardam exports brutos; runs/ tem relatórios; data/ a memória local).
+# O `*` cobre a cópia renomeada (`.marketing-agent-token.bak`), a mesma lição do `.railway-db-url`.
+.marketing-agent-token*
 /scripts/marketing/inbox/
 /scripts/marketing/processed/
 /scripts/marketing/runs/
@@ -87,3 +98,11 @@ Manto_Sales/
 # Relatorio de anexos orfaos (hotfix 257): retrato do volume com nomes de cliente,
 # gerado sob demanda — nao versionar.
 /specs/257-hotfix-anexos-persistencia/orfaos_*.md
+
+# Obsidian (359): o vault é `docs/`. Versiona só o que deixa o vault igual em qualquer máquina
+# (formato de link relativo e pasta de templates); o resto é estado da janela e muda a cada clique.
+/docs/.obsidian/*
+!/docs/.obsidian/app.json
+!/docs/.obsidian/core-plugins.json
+!/docs/.obsidian/templates.json
+/docs/.trash/
