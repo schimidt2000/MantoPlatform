@@ -48,8 +48,8 @@ dominio: esteira
 - Branches abertas que mexem no 04 (317c, 329, 356) levam o trecho para a nota do domínio no merge.
 - Publicar a 359 reinicia o backend: `CLAUDE.md`, `DEVELOPMENT.md`, `.gitignore` e `scripts/` não
   estão no filtro de build. Vai no lote da noite.
-- O comentário do `render.yaml` ainda aponta `docs/CONTINGENCIA_RENDER.md`, que agora está em
-  `decisoes/`; ele não foi mexido para não disparar o blueprint.
+- O comentário do `render.yaml` ainda aponta o `CONTINGENCIA_RENDER.md` na raiz de `docs/`; ele
+  está em `decisoes/`. O `render.yaml` não foi mexido para não disparar o blueprint.
 
 ## Fontes
 

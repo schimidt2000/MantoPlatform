@@ -974,3 +974,14 @@ Nenhuma. O que a 345b não resolve já está registrado: a conversa vinda do Goo
 | 222 | **P4** | `app/conversas/constantes.py` (`PONTOS_DA_REGRA`, `CORTE_DA_QUALIFICADA`) (feature 349) | a pontuação da "qualificada" é hipótese (pesquisa §6.5): os pontos e o corte 3 não foram validados contra a taxa de fechamento por sinal, e "dentro da área" (o "fora de SP" do `form_snapshot`) ficou de fora para a lista não ler JSON | depois de um trimestre com o CRM ligado: tabela de fechamento por sinal (6 a 12 meses), ajustar pontos/corte; se o "fora de SP" separar, extrair para coluna do orçamento |
 | 223 | **P5** | `app/conversas/funil_ops.py` (`_primeira_resposta`) (feature 349) | o tempo da primeira resposta é corrido: a mensagem das 23h respondida às 9h conta 10 h. A mediana suaviza, mas o "até 15 min" e a comparação entre vendedores misturam o horário de atendimento com a velocidade | se o dono quiser, medir só dentro do horário de atendimento (9h–21h de São Paulo, o mesmo do alerta) |
 | 224 | **P5** | `app/conversas/parado_ops.py` (feature 349) | a régua e o lembrete rodam na varredura das conversas, que só sobe com o CRM ligado; e o aviso no celular deles nunca chegou a um aparelho real (mesmo caso da 191) | conferir no primeiro dia com as chaves `WHATSAPP_*` no Render: um orçamento de teste com 2 dias deve tocar o sino de quem atende às 9h |
+
+## Baixa da correção 359-docs-vault-obsidian (2026-11-23, branch)
+
+**Nada quitado.** **Criada** a 237 (ponteiro velho que a 359 deixou de propósito). **Achada** a 238 (texto do
+`docs/00` desatualizado desde a 339, visto ao extrair a [nota do Google/sync](decisoes/2026-09-30-google-manda-no-elenco-sync-nao-apaga-venda.md)).
+Se outra branch chegar à `main` antes com os números 237/238, renumere aqui no merge.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 237 | **P5** | `render.yaml` (comentário do cabeçalho) | aponta o `CONTINGENCIA_RENDER.md` na raiz de `docs/`; desde a 359 ele está em `docs/decisoes/`. Não foi corrigido para o push da 359 não fazer o Render processar o blueprint | trocar o caminho na próxima mudança que já for mexer no `render.yaml` |
+| 238 | **P4** | `docs/00_MAPA_DO_SISTEMA.md` §6, item 6 | ainda diz que renomear no Google "apaga `EventRole` e dispara e-mail de remoção" e cita `routes.py:1935`. Desde a 339 o sync não apaga vaga com artista: marca `sobrando_desde` e avisa o Casting ([regras da Agenda](regras-de-negocio/agenda-e-eventos.md), fluxo de sincronização); a função mudou de linha | reescrever o item 6 pela regra da Agenda e citar a função pelo nome |

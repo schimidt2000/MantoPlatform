@@ -1,8 +1,9 @@
 # CLAUDE.md — como trabalhar na Plataforma Manto
 
 Lido automaticamente pelo Claude Code. Aqui moram só **regras de trabalho e ponteiros**. Fatos do
-sistema: `docs/00..05`. Princípios e portões: `.specify/memory/constitution.md` (v3.0.0 — em
-conflito, ela prevalece). Como rodar, publicar e operar: `DEVELOPMENT.md`.
+sistema: `docs/00..05`; regras de negócio e decisões: `docs/regras-de-negocio/` e `docs/decisoes/`
+(§0.1). Princípios e portões: `.specify/memory/constitution.md` (v3.3.0 — em conflito, ela
+prevalece). Como rodar, publicar e operar: `DEVELOPMENT.md`.
 
 ## 0. Antes de qualquer tarefa
 
@@ -16,6 +17,38 @@ conflito, ela prevalece). Como rodar, publicar e operar: `DEVELOPMENT.md`.
   Citação `arquivo:linha` se confere contra HEAD (`git show HEAD:<arquivo>`), não contra o disco.
 * Antes de qualquer `/speckit-*`, `.specify/feature.json` tem de apontar para a pasta em que
   você está trabalhando. Nunca apague o arquivo: sem ele os scripts abortam.
+
+## 0.1 Regras de negócio, decisões e specs (o vault `docs/`)
+
+`docs/` é um vault do Obsidian; o índice para humanos é `docs/00-inicio.md`. Constituição,
+Princípio VII.
+
+* **Onde mora cada coisa.**
+  - Regra de negócio de cada domínio (fluxos, invariantes, armadilhas):
+    `docs/regras-de-negocio/<domínio>.md`.
+  - Decisão de arquitetura: `docs/decisoes/`, uma nota por decisão (contexto, decisão,
+    alternativas, consequências). Índice em `docs/decisoes/README.md`.
+  - Specs numeradas: seguem em `specs/NNN-nome/` na raiz, com índice gerado em
+    `docs/specs/README.md`.
+* **Antes de implementar qualquer coisa**, leia:
+  - a nota do domínio em `docs/regras-de-negocio/`;
+  - as decisões do índice que tocam o que vai mudar;
+  - a spec (`specs/NNN-nome/spec.md`).
+
+  Regra ou decisão contradiz o pedido? Pergunte antes do plano; não "corrija" a regra de passagem.
+* **Toda decisão de arquitetura tomada na sessão vira nota** em `docs/decisoes/AAAA-MM-DD-assunto.md`,
+  pelo modelo `docs/templates/decisao.md`, no mesmo ciclo.
+  - Leva uma linha no `docs/decisoes/README.md` e um link na entrada do `docs/03`.
+  - "Decisão de arquitetura" é a escolha que outra sessão precisaria conhecer para não desfazer:
+    camada, serviço, biblioteca, formato de dado, contrato entre domínios, regra de deploy. Detalhe
+    de implementação não conta.
+  - Decisão que muda não se apaga: a nota antiga vira `situacao: substituída` e aponta para a nova.
+* **Links no vault** são Markdown com caminho relativo
+  (`[financeiro](../regras-de-negocio/financeiro.md)`), nunca `[[wikilink]]`.
+  - Pasta nova em `specs/`: rode `PYTHONUTF8=1 python scripts/indice_specs.py`.
+  - Os documentos 00 a 05 ficam onde estão, porque scripts, skills e código os leem por caminho.
+  - Não mova nada de `docs/` sem atualizar as citações; o `specs/359-docs-vault-obsidian/verify_359.py`
+    confere links quebrados e caminhos velhos.
 
 ## 1. O projeto em cinco linhas
 
@@ -129,11 +162,17 @@ operacional, público lúdico e claro, portal cordial), o glossário ("Inserir c
 
 ## 6. Documentação viva (ao fechar o ciclo)
 
-Uma fonte por fato (`docs/00` §10): contrato/schema/deploy → `docs/01`; tela → `docs/02`;
-motivação, decisão, pegadinha → `docs/03` (append-only: entrada nova no topo + linha na tabela do
-índice; correção é entrada nova referenciando a antiga); fluxo/invariante de domínio → `docs/04`;
-dívida → `docs/05` (risque o que quitou, registre o que criou). `docs/00` só se mudou topologia,
-RBAC ou convenção; `docs/01` §5 só se mudou deploy/infra.
+Uma fonte por fato (`docs/00` §10):
+
+| Fato | Onde mora |
+|---|---|
+| Contrato, schema, deploy | `docs/01` (§5 só se mudou deploy ou infra) |
+| Tela | `docs/02` |
+| Entrega, motivação, pegadinha | `docs/03` — append-only: entrada nova no topo + linha na tabela do índice; correção é entrada nova referenciando a antiga |
+| Decisão de arquitetura | nota nova em `docs/decisoes/` (§0.1), com link a partir da entrada do 03 |
+| Fluxo ou invariante de domínio | `docs/regras-de-negocio/<domínio>.md` (o `docs/04` guarda só a arquitetura) |
+| Dívida | `docs/05` — risque o que quitou, registre o que criou |
+| Topologia, RBAC, convenção | `docs/00`, só quando mudar |
 
 ## 7. Ferramental nesta máquina (Windows 11 · PowerShell 5.1 · Git Bash)
 
