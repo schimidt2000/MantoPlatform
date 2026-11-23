@@ -105,8 +105,12 @@ viewport mobile 375×812].
 
 ## Docs a atualizar
 
-`docs/01` [§], `docs/02` [tela], `docs/03` (entrada no topo); [`docs/00` / `04` / `05` se a mudança
-tocar topologia, invariante de domínio ou dívida].
+`docs/01` [§], `docs/02` [tela], `docs/03` (entrada no topo); [`docs/regras-de-negocio/<domínio>.md`
+se tocar fluxo ou invariante de domínio; nota em `docs/decisoes/` para cada decisão de arquitetura;
+`docs/00` / `04` / `05` se a mudança tocar topologia, arquitetura ou dívida].
+
+Lidos antes desta spec: [nota do domínio em `docs/regras-de-negocio/`] · [decisões de
+`docs/decisoes/README.md` que valem aqui].
 
 ## Premissas
 
