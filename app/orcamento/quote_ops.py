@@ -20,6 +20,7 @@ from app.educamanto.pricing_ops import AVISTA_FATOR, NF_DIVISOR
 from app.models import OrcamentoHistory, User
 from app.money import format_brl
 
+from . import coral as _coral
 from . import produtos as _produtos
 from . import settings as _cfg
 from .pricing import (
@@ -396,11 +397,25 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             f'O produto "{exc.chave}" não está mais na tabela de preços — remova-o do orçamento ou '
             "peça ao Superadmin para recriá-lo.",
         ) from exc
+    # Feature 362: coral terceirizado — pacote do fornecedor com markup próprio, UM valor por apresentação.
+    # Entra como PARTE FIXA junto do produto (`parte_fixa` abaixo). Sem personagem nem produto não vai
+    # coordenador da Manto: o fornecedor traz produtor e diretor.
+    try:
+        coral = _coral.aplicar(payload.get("coral"), cfg_precos)
+    except _coral.CoralInvalido as exc:
+        raise QuoteValidationError("coral", exc.mensagem) from exc
+    so_coral = bool(coral) and not performers and not produtos
+    if so_coral:
+        coordenador_qty = 0
     # O coordenador do produto não é cobrado em dobro: `coordenador_qty` passa a ser o total vendido
     # (vai ao snapshot e ao teto) e só `coord_formula` entra na fórmula.
     coordenador_qty, coord_formula, coord_inclusos = _produtos.split_coordenadores(coordenador_qty, produtos)
     makes_produtos = _produtos.makes_dos_produtos(produtos)
     produtos_total = _produtos.somar_produtos(produtos)
+    # A parte que não escala com a duração nem passa pelo markup da fórmula: produtos de tabela + coral. É ela
+    # que vai em `produtos_total` no quote e no snapshot — a régua do evento (prefill, `_total_da_duracao`,
+    # `preco_na_duracao`) já lê esse número como "fixo" (decisão da 362, `specs/362-coral-terceirizado/plan.md`).
+    parte_fixa = float(Decimal(str(produtos_total)) + Decimal(str(_coral.preco(coral))))
 
     acrescimos: list[dict] = []
     for a in payload.get("acrescimos") or []:
@@ -530,6 +545,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             cache_totals[i] += prices[i]
         _linha(label, prices, "cache", ", ".join(partes))
 
+    if coral:
+        # Terceirizado: entra no elenco da mensagem, mas não em `num_going` (não vai na van da Manto).
+        team_lines.extend(_coral.linhas_do_elenco(coral))
+
     if sosia_custom_add_per_artist:
         custom_add = len(performers) * sosia_custom_add_per_artist
         for i in range(4):
@@ -542,12 +561,13 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     coord_prices = get_coordenador_prices(event_has_show, coord_formula, faixa=faixa)
     for i in range(4):
         cache_totals[i] += coord_prices[i]
-    _linha(
-        f"Coordenador(es) ({coordenador_qty})", coord_prices, "cache",
-        ("com show" if event_has_show else "sem show")
-        + (f", {MARCA_CACHE_FAIXA}" if faixa is not None else "")
-        + (f", {coord_inclusos} no produto" if coord_inclusos else ""),
-    )
+    if not so_coral:
+        _linha(
+            f"Coordenador(es) ({coordenador_qty})", coord_prices, "cache",
+            ("com show" if event_has_show else "sem show")
+            + (f", {MARCA_CACHE_FAIXA}" if faixa is not None else "")
+            + (f", {coord_inclusos} no produto" if coord_inclusos else ""),
+        )
 
     cache_base = [round(v, 2) for v in cache_totals]
     personalizado = bool(payload.get("personalizado"))
@@ -573,11 +593,15 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     # Feature 309: o produto entra DEPOIS do markup e ANTES de brinde/noturno/técnico/maquiador/
     # transporte/acréscimos/NF — assim o BV % e a NF incidem sobre ele (conta inversa da 305 intacta)
     # e o markup nunca o multiplica. Igual nas quatro durações.
-    if produtos:
+    # Feature 362: o coral entra no mesmo ponto, pelo mesmo motivo (BV % e NF incidem; markup não).
+    if produtos or coral:
         for i in range(4):
-            totals[i] = round(totals[i] + produtos_total, 2)
+            totals[i] = round(totals[i] + parte_fixa, 2)
         memoria.extend(_produtos.linhas_da_memoria(produtos, faixa))
-        _linha("= Após produtos", totals, "subtotal")
+        if coral:
+            memoria.append(_coral.linha_da_memoria(coral))
+        rotulo_fixo = "produtos e coral" if produtos and coral else ("coral" if coral else "produtos")
+        _linha(f"= Após {rotulo_fixo}", totals, "subtotal")
 
     if brinde:
         for i in range(4):
@@ -719,7 +743,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     if duracao_custom > 0 and duracao_custom not in (1, 2, 3, 4):
         # Feature 313 (Q7): a régua de horas só na base; o acréscimo em R$ uma vez; o produto fixo (309). Sem parte
         # fixa, o mesmo número de sempre (o preço de 4h escalado). A mesma conta do prefill e do evento.
-        conta_extra = _preco_extra(bases[3], totals[3], produtos_total, duracao_custom, acrescimos, nota_fiscal)
+        conta_extra = _preco_extra(bases[3], totals[3], parte_fixa, duracao_custom, acrescimos, nota_fiscal)
         total_custom = conta_extra["preco"]
 
     # No personalizado "multiplicador" o produto NÃO é multiplicado: soma por fora. A validação de
@@ -729,7 +753,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         if criterio_pers == "multiplicador":
             cust_mult = [float(payload.get(f"cust_mult_{d}") or 0) for d in ("1h", "2h", "3h", "4h")]
             base_validacao = [round(cache_base[i] * cust_mult[i], 2) for i in range(4)]
-            totals = [round(base_validacao[i] + produtos_total, 2) for i in range(4)]
+            totals = [round(base_validacao[i] + parte_fixa, 2) for i in range(4)]
         else:
             totals = [float(payload.get(f"cust_valor_{d}") or 0) for d in ("1h", "2h", "3h", "4h")]
         transport_breakdown = None
@@ -748,6 +772,8 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             _linha("× Multiplicador personalizado", cust_mult, "markup")
             # Feature 309: o produto volta à memória depois do multiplicador (Σcache × mult + Σproduto).
             memoria.extend(_produtos.linhas_da_memoria(produtos, faixa))
+            if coral:
+                memoria.append(_coral.linha_da_memoria(coral))
         else:
             _linha("Valor final digitado", totals, "markup")
 
@@ -757,7 +783,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         # Converge 309: só produto + multiplicador tem base zero (o coordenador está no produto) —
         # o produto é um valor válido por si. Com base (avulsos), multiplicador zerado continua erro.
         tem_produto_no_total = (
-            criterio_pers == "multiplicador" and produtos_total > 0 and all(b <= 0 for b in cache_base)
+            criterio_pers == "multiplicador" and parte_fixa > 0 and all(b <= 0 for b in cache_base)
         )
         if not tem_produto_no_total and all(conferidos[idx[d]] <= 0 for d in incluir_chk if d in idx):
             raise QuoteValidationError(
@@ -767,6 +793,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             # Converge 309: no valor final o produto NÃO está dentro do total digitado — `produtos_total`
             # zero no quote/snapshot para a régua do evento (prefill, `_total_da_duracao`) ser a linear.
             produtos_total = 0.0
+            parte_fixa = 0.0
 
     # Feature 313: o preço cheio de cada duração — o "valor antes do desconto" que vai ao evento.
     brutos = list(totals)
@@ -774,7 +801,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     # Feature 313 (D3, Q1 = A, Q8 = B): o desconto negociado é o ÚLTIMO passo, sobre o total (apresentação,
     # transporte, acréscimos e nota). As durações que a proposta mostra são as que aceitam "fechar por R$".
-    so_produto_d = bool(produtos) and not performers and coord_formula == 0
+    so_produto_d = (bool(produtos) or bool(coral)) and not performers and coord_formula == 0
     incluir_d = payload.get("incluir_duracao") or ["1h", "2h", "3h", "4h"]
     mostradas = ["1h"] if so_produto_d else [d for d in ("1h", "2h", "3h", "4h") if d in incluir_d]
     if total_custom and not so_produto_d:
@@ -856,7 +883,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     client_name = (payload.get("client_name") or "").strip()
     event_location = (payload.get("event_location") or "").strip()
 
-    tipo_evento = "Show com Som" if event_has_show else "Interação / Receptivo"
+    tipo_evento = (
+        "Apresentação de Coral" if so_coral else ("Show com Som" if event_has_show else "Interação / Receptivo")
+    )
     saudacao = f"Olá, *{client_name}*!" if client_name else "Olá!"
     team_text = "\n".join(f"• {line}" for line in team_lines)
 
@@ -893,19 +922,24 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     # Feature 309: só produto no orçamento (sem avulso e sem coordenador da fórmula) = UM valor — a
     # Visita é "visita de até 30 minutos" (309b); listar 2h–4h diria ao cliente que 4 horas de Noel custam o
     # mesmo que 1. Com avulsos, o bloco do produto vem antes das durações.
-    so_produto = bool(produtos) and not performers and coord_formula == 0
+    # Feature 362: o coral sozinho (uma apresentação) também é UM valor.
+    so_produto = (bool(produtos) or bool(coral)) and not performers and coord_formula == 0
     if so_produto:
         show = [True, False, False, False]
         total_custom = None
         bruto_custom = pix_custom = bv_final_custom = bv_pix_custom = None
-    bloco_produto = _produtos.bloco_da_mensagem(produtos)
+    bloco_produto = "\n\n".join(b for b in (_produtos.bloco_da_mensagem(produtos), _coral.bloco_da_mensagem(coral)) if b)
 
     if so_produto:
         investimento = bloco_produto
         # Converge 309: com NF, transporte, BV, noturno por fora ou dois exemplares o total NÃO é o
         # preço do produto — o cliente precisa ver o VALOR TOTAL (e a logística), como nas durações.
-        if len(produtos) > 1 or abs(totals[0] - produtos_total) >= 0.005:
-            investimento += f"\n\n{_dur_block('🎅 *Total da visita*', totals[0], brutos[0])}"
+        itens_fixos = len(produtos) + (1 if coral else 0)
+        if itens_fixos > 1 or abs(totals[0] - parte_fixa) >= 0.005:
+            rotulo_total = (
+                "✨ *Total*" if produtos and coral else ("🎶 *Total da apresentação*" if coral else "🎅 *Total da visita*")
+            )
+            investimento += f"\n\n{_dur_block(rotulo_total, totals[0], brutos[0])}"
     else:
         investimento = "\n\n".join(_dur_block(dur_labels[i], totals[i], brutos[i]) for i in range(4) if show[i])
         if bloco_produto:
@@ -1003,7 +1037,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         # Feature 309: produtos de tabela aplicados — SEMPRE presentes (vazios sem produto): é a
         # presença da chave que diz ao React que o backend conhece produtos (janela de deploy).
         "produtos": _produtos.para_quote(produtos),
-        "produtos_total": produtos_total,
+        # Feature 362: a PARTE FIXA (produtos + coral) — o nome ficou da 309 porque o evento já o lê.
+        "produtos_total": parte_fixa,
+        "coral": _coral.para_quote(coral),
         "coordenadores_inclusos": coord_inclusos,
         "avisos": _produtos.avisos_para(performers, produtos),
         # Converge 309: "um valor só" é decisão do servidor — a tela rotula "Preço de tabela" por ela,
@@ -1083,7 +1119,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         # Feature 309: preço E composição congelados — o teto das vagas emite a partir daqui (só o
         # valor do cachê vem da tabela viva na data do evento); a régua do prefill lê `produtos_total`.
         "produtos": _produtos.para_snapshot(produtos),
-        "produtos_total": produtos_total,
+        # Feature 362: parte fixa (produtos + coral) — é o que a régua de duração do evento mantém fixo.
+        "produtos_total": parte_fixa,
+        "coral": _coral.para_snapshot(coral),
         # Feature 313 (research R2): a marca de regra e o que o prefill e o evento precisam para refazer qualquer
         # duração pela mesma conta (`preco_na_duracao`), sem a conta inversa da regra antiga.
         "versao_conta": VERSAO_CONTA,

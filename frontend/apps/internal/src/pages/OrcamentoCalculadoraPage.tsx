@@ -21,6 +21,7 @@ import { formatBRL, MoneyInput } from "@manto/money";
 import { GoogleAddressInput } from "../components/GoogleAddressInput";
 import { MemoriaDeCalculo } from "../components/MemoriaDeCalculo";
 import { AcrescimosEditor } from "../components/orcamento/AcrescimosEditor";
+import { CoralCard } from "../components/orcamento/CoralCard";
 import { PerformersEditor } from "../components/orcamento/PerformersEditor";
 import { ProdutoLinha } from "../components/orcamento/ProdutoLinha";
 import { ProdutosCard, type ProdutoSelecionado } from "../components/orcamento/ProdutosCard";
@@ -36,6 +37,7 @@ import {
   type Acrescimo,
   type CalcularOrcamentoInput,
   type CalcularOrcamentoResult,
+  type CoralSelecao,
   type DuracaoDoDesconto,
   type Performer,
   type Quote,
@@ -49,6 +51,11 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function brl(v: number): string {
   return `R$ ${formatBRL(v)}`;
+}
+
+/** Valor único (309/362): "Preço de tabela" para a Visita; o coral sozinho é "uma apresentação". */
+function rotuloDoValorUnico(q: Quote): string {
+  return q.coral && !(q.produtos ?? []).length ? "Uma apresentação" : "Preço de tabela";
 }
 
 const DURACOES = ["1h", "2h", "3h", "4h"] as const;
@@ -67,6 +74,8 @@ const INITIAL_STATE = {
   performers: [] as Performer[],
   // Feature 309: produtos de tabela selecionados (a Visita Mágica), por chave; repetição permitida.
   produtos: [] as ProdutoSelecionado[],
+  // Feature 362: coral terceirizado (null = sem coral, a conta de sempre).
+  coral: null as CoralSelecao | null,
   coordenadorQty: 1,
   eventDate: "",
   eventTime: "",
@@ -229,6 +238,7 @@ export function OrcamentoCalculadoraPage() {
 
   const [performers, setPerformers] = useState<Performer[]>(INITIAL_STATE.performers);
   const [produtos, setProdutos] = useState<ProdutoSelecionado[]>(INITIAL_STATE.produtos);
+  const [coral, setCoral] = useState<CoralSelecao | null>(INITIAL_STATE.coral);
   const [coordenadorQty, setCoordenadorQty] = useState(INITIAL_STATE.coordenadorQty);
   const [eventDate, setEventDate] = useState(INITIAL_STATE.eventDate);
   const [eventTime, setEventTime] = useState(INITIAL_STATE.eventTime);
@@ -310,7 +320,10 @@ export function OrcamentoCalculadoraPage() {
     setPerformers(snap.performers ?? []);
     // Feature 309: só a chave volta — o preço é resolvido de novo pela tabela vigente ("Recalcular").
     setProdutos(snap.produtos?.map((p) => ({ chave: p.chave })) ?? []);
-    setCoordenadorQty(snap.coordenador_qty ?? 1);
+    // Feature 362: idem — cantores e técnica voltam; o preço sai da tabela vigente.
+    setCoral(snap.coral ? { cantores: snap.coral.cantores, tecnica: snap.coral.tecnica } : null);
+    // Coral sozinho grava coordenador 0; reabrir com 0 deixaria o contador abaixo do mínimo ao incluir personagem.
+    setCoordenadorQty(Math.max(1, snap.coordenador_qty ?? 1));
     setEventDate(snap.event_date ?? "");
     setEventTime(snap.event_time ?? "");
     setClientName(snap.client_name ?? "");
@@ -351,6 +364,7 @@ export function OrcamentoCalculadoraPage() {
   function resetAll() {
     setPerformers(INITIAL_STATE.performers);
     setProdutos(INITIAL_STATE.produtos);
+    setCoral(INITIAL_STATE.coral);
     setCoordenadorQty(INITIAL_STATE.coordenadorQty);
     setEventDate(INITIAL_STATE.eventDate);
     setEventTime(INITIAL_STATE.eventTime);
@@ -389,6 +403,7 @@ export function OrcamentoCalculadoraPage() {
     () => ({
       performers,
       produtos,
+      coral: coral ?? undefined,
       coordenador_qty: coordenadorQty,
       event_date: eventDate,
       event_time: eventTime,
@@ -424,6 +439,7 @@ export function OrcamentoCalculadoraPage() {
     [
       performers,
       produtos,
+      coral,
       coordenadorQty,
       eventDate,
       eventTime,
@@ -494,7 +510,7 @@ export function OrcamentoCalculadoraPage() {
     if (duracoesDoErro) return duracoesDoErro.map((d) => ({ valor: d, rotulo: d === "extra" ? "duração extra" : d }));
     const q = result?.quote;
     if (!q) return DURACOES.filter((d) => incluirDuracao.includes(d)).map((d) => ({ valor: d, rotulo: d }));
-    if (q.valor_unico) return [{ valor: "1h", rotulo: "Preço de tabela" }];
+    if (q.valor_unico) return [{ valor: "1h", rotulo: rotuloDoValorUnico(q) }];
     const mostra: Record<Duracao, boolean> = { "1h": q.show_1h, "2h": q.show_2h, "3h": q.show_3h, "4h": q.show_4h };
     const ops: { valor: DuracaoDoDesconto; rotulo: string }[] = DURACOES.filter((d) => mostra[d]).map((d) => ({
       valor: d,
@@ -529,6 +545,9 @@ export function OrcamentoCalculadoraPage() {
   // Janela de deploy (bundle novo, backend velho): com produto selecionado e `quote.produtos` ausente,
   // o servidor NÃO aplicou o produto — gerar gravaria um orçamento sem a Visita. Trava o botão.
   const produtoSemBackend = produtos.length > 0 && !!result && result.quote.produtos === undefined;
+  // Feature 362, a mesma janela: coral escolhido e `quote.coral` ausente (a chave) = backend de antes, sem o coral.
+  const coralSemBackend = !!coral && !!result && result.quote.coral === undefined;
+  const tabelaDoCoral = opcoes.data?.settings.coral;
   // Feature 313, a mesma janela: desconto digitado e `quote.desconto_pct` ausente (a chave, não o valor) = backend
   // de antes, que ignora o desconto — gerar gravaria o orçamento cheio (converge, T053).
   const descontoSemBackend =
@@ -814,6 +833,17 @@ export function OrcamentoCalculadoraPage() {
                 aplicados={resultadoVivo ? result?.quote.produtos : undefined}
                 calculando={calcPendente || calcular.isPending}
                 onChange={handleProdutosChange}
+              />
+            )}
+
+            {/* Feature 362: sem o bloco na tabela (backend velho) o card não existe. */}
+            {tabelaDoCoral && (
+              <CoralCard
+                tabela={tabelaDoCoral}
+                selecao={coral}
+                aplicado={resultadoVivo ? result?.quote.coral : undefined}
+                calculando={calcPendente || calcular.isPending}
+                onChange={setCoral}
               />
             )}
 
@@ -1114,7 +1144,7 @@ export function OrcamentoCalculadoraPage() {
                   <div className={`grid grid-cols-2 gap-3 lg:grid-cols-4 transition-opacity ${resultadoVivo ? "" : "opacity-50"}`}>
                     {(
                       [
-                        [valorUnico ? "Preço de tabela" : "1 Hora", result.quote.show_1h, "1h"],
+                        [valorUnico ? rotuloDoValorUnico(result.quote) : "1 Hora", result.quote.show_1h, "1h"],
                         ["2 Horas", result.quote.show_2h, "2h"],
                         ["3 Horas", result.quote.show_3h, "3h"],
                         ["4 Horas", result.quote.show_4h, "4h"],
@@ -1146,9 +1176,20 @@ export function OrcamentoCalculadoraPage() {
                       ))}
                     </div>
                   )}
+                  {result.quote.coral && (
+                    <p className="text-sm text-ink">
+                      🎶 Coral — {result.quote.coral.cantores} cantores (uma apresentação):{" "}
+                      <span className="font-semibold">{brl(result.quote.coral.preco)}</span>
+                    </p>
+                  )}
                   {produtoSemBackend && (
                     <p className="text-sm text-red" role="alert">
                       O servidor não aplicou o produto — recarregue a página.
+                    </p>
+                  )}
+                  {coralSemBackend && (
+                    <p className="text-sm text-red" role="alert">
+                      O servidor não aplicou o coral — recarregue a página.
                     </p>
                   )}
                   {descontoSemBackend && (
@@ -1169,6 +1210,7 @@ export function OrcamentoCalculadoraPage() {
                         calcular.isPending ||
                         calcular.isError ||
                         produtoSemBackend ||
+                        coralSemBackend ||
                         descontoSemBackend
                       }
                     >

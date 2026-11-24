@@ -35,6 +35,7 @@ from app.api.orcamento_read import (
 from app.api_utils import api_login_required, json_error
 from app.constants import RoleName
 from app.money import parse_brl
+from app.orcamento import coral as _coral
 from app.orcamento import quote_ops
 from app.orcamento import settings as _cfg
 
@@ -297,6 +298,13 @@ def api_orcamento_settings_save() -> Any:
         s["produtos"] = produtos
         if estimativa is not None:
             s["produtos_estimativa"] = estimativa
+
+    # Feature 362: coral terceirizado — regra no núcleo (`coral.validar`); chave ausente mantém o salvo.
+    if "coral" in body:
+        try:
+            s["coral"] = _coral.validar(body["coral"])
+        except _coral.CoralConfigInvalida as exc:
+            return json_error(exc.message, 400, fields=exc.fields)
 
     _cfg.save(s)
     return jsonify({"settings": s, "avisos": avisos})
