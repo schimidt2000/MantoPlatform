@@ -4,7 +4,7 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
+> Última atualização: **2026-11-24** · **362-coral-terceirizado** (coral terceirizado na calculadora de orçamentos; sem migration) **pronta na branch, sem merge** (`verify_362` 10/10 no espelho `manto_362` do dump de 24/11 02h; regressão da 309 igual à `main`). Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
 > conferida dentro do sistema; migration `f360a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 24/11/2026 ~16h42** (merge
 > `096cd33e`, a pedido do dono: "Publicar agora"; `verify_360` 18/18 no espelho `manto_360` do dump de 24/11 02h;
 > leitura carregada em produção: 356 itens e 717 personagens). Head: **`f360a1b2c3d4`**. Antes: **2026-11-24** · **345c-origem-por-botao** (origem do tema por botão em "Temas e
@@ -288,6 +288,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **362-coral-terceirizado** | *(pronta na branch, sem merge)* Coral terceirizado na calculadora: 8 a 14 cantores, técnica nossa ou da contratante, markup 2,5, UM valor por apresentação somado como parte fixa; tabela editável em Configurações de Preços | 2026-11-24 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
 | **345c-origem-por-botao** | *(EM PRODUÇÃO 24/11, tarde)* Em "Temas e licença", a origem de cada tema se marca por botão (Autoral, Licenciado) em vez de lista: um toque por tema | 2026-11-24 | — | (aqui) | ver Registro |
 | **317c-vinculo-por-tema** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Contrato da ClickSign não se liga mais à venda por palavra de ocasião ("Natal", "Papai Noel"), e o vínculo automático fraco passa sozinho para a venda que ganha a data e o telefone do contrato; auditoria dos 226 contratos ligados (os 3 de "Natal" não se sustentavam) | 2026-11-23 | — | (aqui) | ver Registro |
@@ -505,7 +506,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Marketing e frequência | 351, 345, 256, 204, 204b |
 | Catálogo e vitrine | 185b, 211, 209, 186, 185 |
 | Financeiro, comissões e pagamentos | 306, 299, 230, 228, 226, 210c, 199, 194, 189, 187 |
-| Orçamento e EducaManto | 309, 307, 305, 262, 214, 191 (orçamento), 190 |
+| Orçamento e EducaManto | 362, 309, 307, 305, 262, 214, 191 (orçamento), 190 |
 | Portal do Artista | 303 (aviso "em confirmação"; cancelado fora da avaliação), 233, 232, 231, 230, 229, 227, 216, 191 (portal) |
 | Design system, tema e acessibilidade | 228, 217, 216, 212 |
 | Documentação e economia de token | 217 |
@@ -530,6 +531,44 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 362 — Coral terceirizado na calculadora de orçamentos   (362-coral-terceirizado · 2026-11-24 · sem migration)
+
+> **Pronta na branch `362-coral-terceirizado`, sem merge** (worktree `C:\tmp\mp362`). `verify_362` 10/10 no espelho
+> `manto_362` (dump de produção de 24/11 02h + `f360a1b2c3d4`); `verify_309` igual na `main` e na branch (18/19, a
+> falha do cenário 1 é a mensagem que mudou depois do gabarito de 6356b80); typecheck das três SPAs limpo; telas
+> abertas a 390×844. Nível 1. Detalhe: `specs/362-coral-terceirizado/`. Publicar mexe no backend (janela da noite).
+
+**O pedido.** "Preciso que insira essa possibilidade na calculadora de orçamentos, por favor. Com o markup de 2,5" —
+coral terceirizado (R$ 600 por cantor + R$ 3.500 de produtor e diretor, 8 a 14 cantores) e a técnica do Panda
+(microfone R$ 100 e pedestal R$ 40 por cantor, 3 retornos de R$ 180), que é nossa ou da contratante.
+
+**O que mudou.**
+- Núcleo novo `app/orcamento/coral.py` (padrão, normalizar, validar, aplicar, textos). Bloco `coral` no
+  `pricing_config` com default real em código (`settings.DEFAULTS["coral"]`; `_migrate` normaliza).
+- `quote_ops.calculate_quote` lê `payload.coral` (`{cantores, tecnica: "manto"|"cliente"}`): preço = custo × markup
+  do coral, igual nas quatro colunas, somado no mesmo ponto do produto de tabela (BV % e NF incidem; o markup da
+  fórmula não). Coral sozinho: sem coordenador, valor único, modalidade "Apresentação de Coral". Fora do mínimo e
+  máximo, ou coral desligado: 400 em `fields.coral`.
+- `quote.coral` / `snapshot.coral`; linha na memória de cálculo, no elenco e no investimento da mensagem, e no PDF.
+- `POST /api/orcamento/settings` aceita `coral` (validado por campo, `coral.<campo>`; chave ausente mantém o salvo).
+- React: `CoralCard` na calculadora (cantores com − e +, técnica nossa ou da contratante, preço do servidor) e
+  `CoralConfigCard` em Configurações de Preços.
+
+**Decisão de arquitetura** (vira nota em `docs/decisoes/` quando a 359 estiver na `main`). `produtos_total`, no quote e
+no snapshot, passa a significar a **parte fixa** do orçamento: produtos de tabela + coral. Quem o lê (régua de duração
+do prefill e do evento em `calendar/orcamento_evento_ops.py` e `calendar/routes.py`, `quote_ops.preco_na_duracao`) já
+o trata como "não escala com a duração", que é o que o coral precisa. Alternativa recusada: uma chave `coral_total`
+separada, que obrigaria a mexer nas três leituras do calendário. Quem precisar do valor só dos produtos soma
+`produtos[].preco_aplicado`.
+
+**Pegadinhas.**
+- O `manto_local` está atrás da `main` (sem a coluna `site_settings.meta_pixel_id` da 344): qualquer verify que
+  sobe o app quebra nele. Use um espelho do dump noturno.
+- Coral sozinho grava `coordenador_qty = 0`; o "Recalcular" reabre com 1 no contador (o servidor volta a zerar
+  enquanto não houver personagem).
+- A tabela da Equipe continua mostrando "Coordenador · obrigatório" com o coral sozinho, mas a conta não o cobra
+  (dívida 247).
 
 ### 360 — Conferência de personagens do catálogo: a leitura das fotos é conferida dentro do sistema   (360-conferencia-de-personagens · 2026-11-24 · migration `f360a1b2c3d4`)
 

@@ -1017,3 +1017,13 @@ ligado ao Natal Thermas pela palavra "Natal").
 | 244 | **P2** | `app/admin/catalog_conferencia_ops.py` | a conferência só registra decisões: nenhum personagem é criado, nenhuma ficha é ligada e o "criar sem foto" não avisa o marketing. O que foi conferido fica parado até existir a gravação | feature seguinte: gravar o conferido no catálogo (recorte de verdade, ligar fichas, busca por personagem, filtro "Sem foto"), lendo `catalog_conferencias` com `conferido_em` preenchido |
 | 245 | **P4** | `app/admin/dados/leitura_personagens.json` | a leitura (443 KB) mora no repositório e só cresce por novo commit; item novo do catálogo aparece como "Sem leitura" até alguém ler as fotos e publicar | se as leituras virarem rotina, carga por upload na tela ou leitura feita de dentro do sistema |
 | 246 | **P4** | `components/FigurinoPicker.tsx` | o seletor de ficha compartilhado tem 36 px de altura e os atalhos "Solicitar ficha" e "Limpar seleção" são menores: abaixo dos 44 px que a conferência pede no celular | subir a altura do `Combobox` no `@manto/ui` (afeta todas as telas que o usam) |
+
+## Baixa da feature 362-coral-terceirizado (2026-11-24, branch)
+
+**Quitadas.** Nenhuma da lista.
+
+**Criadas.** (247; renumerar no merge se outra branch já tiver usado o número.)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 247 | **P4** | `components/orcamento/PerformersEditor.tsx` (calculadora) | com o coral sozinho, a tabela da Equipe continua mostrando "Coordenador · obrigatório" e o contador em 1, mas a conta não cobra coordenador (o servidor zera); a vendedora pode achar que o coordenador está no preço | a Equipe ler `snapshot.coordenador_qty` (ou um `quote.coordenadores_cobrados`) e mostrar "sem coordenador: coral terceirizado" quando for zero |
