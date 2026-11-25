@@ -33,9 +33,9 @@
 
 - As seções RBAC, Verificação e Docs a atualizar citam caminhos e papéis do repositório de propósito: o modelo de
   spec da Manto as exige (Princípios VIII e XIII). O resto da spec fala de quem usa.
-- Nenhum marcador de dúvida ficou na spec. Quatro decisões de escopo foram tomadas pela opção recomendada e
-  esperam o sim do dono antes do `/speckit-plan` (seção Clarifications): o ponto não entra no pagamento; fora do
-  local registra com alerta; o RH é só o Superadmin; duas batidas por dia.
+- Nenhum marcador de dúvida ficou na spec. O dono respondeu em 25/11/2026 (seção Clarifications): o ponto não
+  entra no pagamento e o RH é só o Superadmin (confirmados); fora do local **bloqueia**, com raio maior; o almoço
+  pode ser batido; férias entram nesta feature. A spec foi reescrita com isso antes do `/speckit-plan`.
 - Riscos que não são de código (leitura trabalhista do evento além da jornada, registrador não homologado, limite
   da localização, dados pessoais) estão na última seção da spec, para o dono.
 - A nota de domínio do RH depende do merge da 359 (`docs/regras-de-negocio/`), que ainda não está na `main`.
