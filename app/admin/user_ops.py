@@ -435,6 +435,21 @@ def delete_user(user: User, *, actor_id: int) -> None:
         db.or_(EventCancellation.seller_id == user.id, EventCancellation.commission_seller_id == user.id)
     ).count():
         blockers.append("cancelamentos")
+    # Feature 363: jornada, ponto, ausência e férias são histórico da pessoa (o dono do registro
+    # não tem `ON DELETE` no banco). Quem sai da empresa tem a jornada encerrada, não o usuário
+    # apagado.
+    from app.models import (
+        Ausencia,
+        FeriasLancamento,
+        JornadaTrabalho,
+        PontoMarcacao,
+        PontoPedidoAjuste,
+        PontoTentativa,
+    )
+
+    do_rh = (JornadaTrabalho, PontoMarcacao, PontoTentativa, PontoPedidoAjuste, Ausencia, FeriasLancamento)
+    if any(db.session.query(m.id).filter_by(user_id=user.id).first() for m in do_rh):
+        blockers.append("ponto e RH")
     if blockers:
         raise UserDeletionBlockedError(blockers)
 

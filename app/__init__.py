@@ -107,6 +107,10 @@ UPLOADS_ROLE_BY_SUBFOLDER = {
 # e o próprio `GET /api/gastos` devolve `receipt_url` do gasto dele — exigir FINANCEIRO aqui
 # quebraria a tela de quem enviou. Por isso esta subpasta tem checagem de DONO no banco.
 UPLOADS_OWNER_CHECKED_SUBFOLDER = "expenses"
+# Atestado e anexo de ausência (feature 363): dado de saúde. Abre para o dono da ausência e para
+# quem gere o RH; qualquer outro papel recebe 404. As pastas conferidas por dono e a função de cada
+# uma ficam em `_UPLOADS_POR_DONO`, logo abaixo das funções.
+UPLOADS_ATESTADOS_SUBFOLDER = "atestados"
 
 # Fotos de talento (feature 270): um ano de cache, mas `private` — a rota exige login, e `public`
 # autorizaria um cache compartilhado (CDN/proxy) a servir a foto a quem não logou. `immutable` é
@@ -146,6 +150,34 @@ def _can_read_expense_receipt(user, relative_path: str) -> bool:
     return expense is not None and expense.created_by_id == user.id
 
 
+def _can_read_atestado(user, relative_path: str) -> bool:
+    """True se `user` pode abrir o anexo de ausência em `relative_path` (feature 363, FR-025).
+
+    Passa quem gere o RH (papel real: o "Ver como" não conta) ou o dono da ausência. `path` é
+    gravado exatamente como ``atestados/<arquivo>`` (`ausencia_ops._salvar`); sem esse casamento,
+    nenhum arquivo é servido.
+    """
+    from app.models import Ausencia, AusenciaAnexo
+    from app.rh.acesso import pode_gerir_rh
+
+    if pode_gerir_rh(user):
+        return True
+    dono = (
+        db.session.query(Ausencia.user_id)
+        .join(AusenciaAnexo, AusenciaAnexo.ausencia_id == Ausencia.id)
+        .filter(AusenciaAnexo.path == relative_path)
+        .first()
+    )
+    return dono is not None and dono[0] == user.id
+
+
+# Pastas em que o papel não basta: quem decide é o dono do registro, conferido no banco.
+_UPLOADS_POR_DONO = {
+    UPLOADS_OWNER_CHECKED_SUBFOLDER: _can_read_expense_receipt,
+    UPLOADS_ATESTADOS_SUBFOLDER: _can_read_atestado,
+}
+
+
 def _subpasta_do_upload(filename: str) -> str:
     """Primeira pasta do caminho pedido em `/uploads`, normalizada (mesma regra do despacho RBAC)."""
     return filename.replace("\\", "/").lstrip("/").split("/", 1)[0].lower()
@@ -160,7 +192,8 @@ def _can_read_upload(user, filename: str) -> bool:
 
     Returns:
         True quando a subpasta é mídia operacional (regra antiga: só login), quando o papel do
-        usuário cobre a subpasta sensível, ou quando ele é o dono do comprovante de gasto.
+        usuário cobre a subpasta sensível, ou quando ele é o dono do registro (comprovante de gasto,
+        atestado).
     """
     relative_path = filename.replace("\\", "/").lstrip("/")
     subfolder = relative_path.split("/", 1)[0].lower()
@@ -168,8 +201,9 @@ def _can_read_upload(user, filename: str) -> bool:
     required = UPLOADS_ROLE_BY_SUBFOLDER.get(subfolder)
     if required is not None:
         return _has_any_role(user, required)
-    if subfolder == UPLOADS_OWNER_CHECKED_SUBFOLDER:
-        return _can_read_expense_receipt(user, relative_path)
+    do_dono = _UPLOADS_POR_DONO.get(subfolder)
+    if do_dono is not None:
+        return do_dono(user, relative_path)
     return True
 
 
@@ -941,8 +975,11 @@ def create_app():
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # `geolocation=(self)` desde a 363: o ponto da equipe lê a posição no toque de bater. O
+        # `index.html` das SPAs sai do Node, não daqui; o valor fica coerente para a feature não
+        # depender desse detalhe.
         resp.headers.setdefault(
-            "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
+            "Permissions-Policy", "geolocation=(self), microphone=(), camera=()"
         )
         # Sistema interno — nenhuma página deve ser indexada por buscadores (feature 127).
         resp.headers.setdefault("X-Robots-Tag", "noindex, nofollow, noarchive")

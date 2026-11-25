@@ -1,0 +1,333 @@
+"""O cálculo do dia de ponto: funções puras, sem banco e sem HTTP (feature 363).
+
+Entra o que se sabe do dia (o previsto pela jornada, as batidas vivas, as ausências, férias, dia sem
+expediente); sai o previsto, o feito, o saldo, os minutos "em evento", a situação e o que ficou
+pendente. Nada disso é gravado: é sempre recalculado. As regras numeradas são as de
+``specs/363-ponto-digital/data-model.md`` §Regras de cálculo.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+
+from app.rh import constantes as K
+
+
+@dataclass(frozen=True)
+class Previsto:
+    """O que a jornada prevê para um dia da semana."""
+
+    entrada: time
+    saida: time
+    intervalo_min: int
+
+    @property
+    def minutos(self) -> int:
+        """Minutos líquidos: saída menos entrada menos o intervalo."""
+        return max(0, _minutos_entre(self.entrada, self.saida) - self.intervalo_min)
+
+
+@dataclass(frozen=True)
+class Batida:
+    """Uma marcação viva do dia."""
+
+    tipo: str
+    quando: datetime
+    event_id: int | None = None
+    com_evento: bool = False
+
+
+@dataclass(frozen=True)
+class AusenciaNoDia:
+    """Uma ausência decidida que toca o dia. ``hora_*`` nulos = dia inteiro."""
+
+    aceita: bool
+    hora_inicio: time | None = None
+    hora_fim: time | None = None
+
+    @property
+    def dia_inteiro(self) -> bool:
+        return self.hora_inicio is None or self.hora_fim is None
+
+
+@dataclass
+class Contexto:
+    """Tudo o que o cálculo de um dia precisa."""
+
+    dia: date
+    hoje: date
+    previsto: Previsto | None
+    batidas: list[Batida] = field(default_factory=list)
+    ausencias: list[AusenciaNoDia] = field(default_factory=list)
+    em_ferias: bool = False
+    sem_expediente: bool = False
+    falta_descontada: bool = False
+
+
+@dataclass
+class Resultado:
+    """O dia apurado. ``feito_min`` e ``saldo_min`` são ``None`` quando o dia não está resolvido."""
+
+    dia: date
+    situacao: str
+    previsto_min: int = 0
+    feito_min: int | None = None
+    saldo_min: int | None = None
+    em_evento_min: int = 0
+    #: O que falta para o dia fechar: ``entrada`` | ``saida`` | ``almoco_volta``.
+    falta: str | None = None
+    #: Dia de jornada sem batida e sem cobertura (regra 5), descontado das férias ou não.
+    e_falta: bool = False
+    #: A falta ainda pede decisão do RH (não foi mantida nem descontada).
+    falta_pendente: bool = False
+    falta_descontada: bool = False
+    #: Há batida num dia que não devia ter: ``dia_de_ferias`` | ``dia_de_ausencia`` | ``dia_sem_expediente``.
+    rever: str | None = None
+
+
+def _minutos_entre(inicio: time, fim: time) -> int:
+    return (fim.hour * 60 + fim.minute) - (inicio.hour * 60 + inicio.minute)
+
+
+def _minutos(delta: timedelta) -> int:
+    return int(delta.total_seconds() // 60)
+
+
+def proximas_batidas(tipos_vivos: list[str]) -> list[str]:
+    """As batidas aceitas agora, na ordem da tela, dadas as marcações vivas do dia."""
+    vivos = set(tipos_vivos)
+    if K.TIPO_SAIDA in vivos:
+        return []
+    if K.TIPO_ENTRADA not in vivos:
+        return [K.TIPO_ENTRADA]
+    if K.TIPO_ALMOCO_SAIDA in vivos and K.TIPO_ALMOCO_VOLTA not in vivos:
+        return [K.TIPO_ALMOCO_VOLTA]
+    if K.TIPO_ALMOCO_VOLTA in vivos:
+        return [K.TIPO_SAIDA]
+    return [K.TIPO_ALMOCO_SAIDA, K.TIPO_SAIDA]
+
+
+def situacao_de_hoje(tipos_vivos: list[str]) -> str:
+    """Em que ponto do dia a pessoa está, pelas batidas que já fez."""
+    vivos = set(tipos_vivos)
+    if K.TIPO_SAIDA in vivos:
+        return K.HOJE_FECHADO
+    if K.TIPO_ALMOCO_SAIDA in vivos and K.TIPO_ALMOCO_VOLTA not in vivos:
+        return K.HOJE_EM_ALMOCO
+    if K.TIPO_ENTRADA in vivos:
+        return K.HOJE_EM_EXPEDIENTE
+    return K.HOJE_FALTA_ENTRADA
+
+
+# ── previsto (regra 1) ──────────────────────────────────────────────────────────────────────────
+
+
+def _trechos_aceitos(ctx: Contexto) -> list[tuple[time, time]]:
+    return [
+        (a.hora_inicio, a.hora_fim)
+        for a in ctx.ausencias
+        if a.aceita and not a.dia_inteiro and a.hora_inicio and a.hora_fim
+    ]
+
+
+def _tem_ausencia_inteira(ctx: Contexto, *, aceita: bool) -> bool:
+    return any(a.dia_inteiro and a.aceita is aceita for a in ctx.ausencias)
+
+
+def _janela_prevista(ctx: Contexto) -> tuple[time, time] | None:
+    """Entrada e saída previstas do dia, já deslocadas pela ausência de trecho que encosta numa
+    das pontas da jornada (regra 3)."""
+    if ctx.previsto is None:
+        return None
+    entrada, saida = ctx.previsto.entrada, ctx.previsto.saida
+    for inicio, fim in _trechos_aceitos(ctx):
+        if inicio <= entrada < fim:
+            entrada = min(fim, saida)
+        if inicio < saida <= fim:
+            saida = max(inicio, entrada)
+    return entrada, saida
+
+
+def previsto_do_dia(ctx: Contexto) -> int:
+    """Minutos previstos: zero fora da jornada e em dia coberto; a ausência de trecho abate o que
+    cai dentro da janela da jornada."""
+    if ctx.previsto is None or ctx.em_ferias or ctx.sem_expediente:
+        return 0
+    if _tem_ausencia_inteira(ctx, aceita=True):
+        return 0
+    abatido = 0
+    for inicio, fim in _trechos_aceitos(ctx):
+        dentro_inicio = max(inicio, ctx.previsto.entrada)
+        dentro_fim = min(fim, ctx.previsto.saida)
+        abatido += max(0, _minutos_entre(dentro_inicio, dentro_fim))
+    return max(0, ctx.previsto.minutos - abatido)
+
+
+def _cobertura(ctx: Contexto) -> str | None:
+    """Por que o dia não cobra batida: férias, sem expediente ou ausência aceita de dia inteiro."""
+    if ctx.em_ferias:
+        return K.DIA_FERIAS
+    if ctx.sem_expediente:
+        return K.DIA_SEM_EXPEDIENTE
+    if _tem_ausencia_inteira(ctx, aceita=True):
+        return K.DIA_AUSENCIA
+    return None
+
+
+_REVER_POR_COBERTURA = {
+    K.DIA_FERIAS: K.REVER_DIA_DE_FERIAS,
+    K.DIA_SEM_EXPEDIENTE: K.REVER_DIA_SEM_EXPEDIENTE,
+    K.DIA_AUSENCIA: K.REVER_DIA_DE_AUSENCIA,
+}
+
+
+# ── o dia ───────────────────────────────────────────────────────────────────────────────────────
+
+
+def calcular_dia(ctx: Contexto) -> Resultado:
+    """Apura um dia (regras 1 a 7)."""
+    previsto = previsto_do_dia(ctx)
+    if not ctx.batidas:
+        return _dia_sem_batida(ctx, previsto)
+    return _dia_com_batida(ctx, previsto)
+
+
+def _dia_sem_batida(ctx: Contexto, previsto: int) -> Resultado:
+    cobertura = _cobertura(ctx)
+    if cobertura:
+        return Resultado(ctx.dia, cobertura, 0, 0, 0)
+    if ctx.previsto is None:
+        return Resultado(ctx.dia, K.DIA_FOLGA, 0, 0, 0)
+    if ctx.dia > ctx.hoje:
+        return Resultado(ctx.dia, K.DIA_FUTURO, previsto)
+    if ctx.dia == ctx.hoje:
+        # Regra 7: hoje nunca é falta nem pendência; o dia ainda está correndo.
+        return Resultado(ctx.dia, K.DIA_HOJE, previsto)
+    if previsto == 0:
+        # A ausência de trecho cobriu a jornada inteira.
+        return Resultado(ctx.dia, K.DIA_AUSENCIA, 0, 0, 0)
+    return _falta(ctx, previsto)
+
+
+def _falta(ctx: Contexto, previsto: int) -> Resultado:
+    """Regra 5: dia de jornada, passado, sem marcação e sem cobertura."""
+    mantida = _tem_ausencia_inteira(ctx, aceita=False)
+    return Resultado(
+        ctx.dia,
+        K.DIA_FALTA,
+        previsto,
+        0,
+        0 if ctx.falta_descontada else -previsto,
+        e_falta=True,
+        falta_pendente=not (mantida or ctx.falta_descontada),
+        falta_descontada=ctx.falta_descontada,
+    )
+
+
+def _por_tipo(batidas: list[Batida]) -> dict[str, Batida]:
+    return {b.tipo: b for b in batidas}
+
+
+def _o_que_falta(marcadas: dict[str, Batida]) -> str | None:
+    if K.TIPO_ENTRADA not in marcadas:
+        return K.TIPO_ENTRADA
+    if K.TIPO_ALMOCO_SAIDA in marcadas and K.TIPO_ALMOCO_VOLTA not in marcadas:
+        return K.TIPO_ALMOCO_VOLTA
+    if K.TIPO_SAIDA not in marcadas:
+        return K.TIPO_SAIDA
+    return None
+
+
+def _dia_com_batida(ctx: Contexto, previsto: int) -> Resultado:
+    marcadas = _por_tipo(ctx.batidas)
+    cobertura = _cobertura(ctx)
+    rever = _REVER_POR_COBERTURA.get(cobertura) if cobertura else None
+    falta = _o_que_falta(marcadas)
+    if falta:
+        # Regra 6: o dia não fecha; feito e saldo ficam a resolver e não somam à semana.
+        situacao = K.DIA_HOJE if ctx.dia >= ctx.hoje else K.DIA_INCOMPLETO
+        pendente = falta if situacao == K.DIA_INCOMPLETO else None
+        return Resultado(ctx.dia, situacao, previsto, falta=pendente, rever=rever)
+    return _dia_fechado(ctx, previsto, marcadas, rever)
+
+
+def _intervalo(ctx: Contexto, marcadas: dict[str, Batida], bruto: int) -> int:
+    """Regra 2: o intervalo real quando o almoço foi batido; senão o previsto, e só para quem
+    ficou mais de ``CORTE_ALMOCO_MIN`` entre a entrada e a saída."""
+    saiu, voltou = marcadas.get(K.TIPO_ALMOCO_SAIDA), marcadas.get(K.TIPO_ALMOCO_VOLTA)
+    if saiu and voltou:
+        return max(0, _minutos(voltou.quando - saiu.quando))
+    if ctx.previsto is not None and bruto > K.CORTE_ALMOCO_MIN:
+        return ctx.previsto.intervalo_min
+    return 0
+
+
+def _em_evento(ctx: Contexto, entrada: Batida, saida: Batida, feito: int) -> int:
+    """Regra 4: os minutos da saída no evento além da saída prevista, mais os da entrada no evento
+    antes da entrada prevista. Sem jornada no dia, tudo o que foi feito é do evento."""
+    if ctx.previsto is None:
+        return feito
+    minutos = 0
+    if saida.com_evento:
+        prevista = datetime.combine(ctx.dia, ctx.previsto.saida)
+        minutos += max(0, _minutos(saida.quando - prevista))
+    if entrada.com_evento:
+        prevista = datetime.combine(ctx.dia, ctx.previsto.entrada)
+        minutos += max(0, _minutos(prevista - entrada.quando))
+    return minutos
+
+
+def _dentro_da_tolerancia(ctx: Contexto, entrada: Batida, saida: Batida, saldo: int) -> bool:
+    """Regra 3: entrada e saída a até 5 minutos do previsto, com saldo de até 10 minutos."""
+    janela = _janela_prevista(ctx)
+    if janela is None or abs(saldo) > K.TOLERANCIA_DIA_MIN:
+        return False
+    limite = timedelta(minutes=K.TOLERANCIA_MARCACAO_MIN)
+    entrada_prevista = datetime.combine(ctx.dia, janela[0])
+    saida_prevista = datetime.combine(ctx.dia, janela[1])
+    return (
+        abs(entrada.quando - entrada_prevista) <= limite
+        and abs(saida.quando - saida_prevista) <= limite
+    )
+
+
+def _dia_fechado(
+    ctx: Contexto, previsto: int, marcadas: dict[str, Batida], rever: str | None
+) -> Resultado:
+    entrada, saida = marcadas[K.TIPO_ENTRADA], marcadas[K.TIPO_SAIDA]
+    bruto = max(0, _minutos(saida.quando - entrada.quando))
+    feito = max(0, bruto - _intervalo(ctx, marcadas, bruto))
+    if entrada.com_evento or saida.com_evento:
+        # Regra 4: o dia conta como cumprido; o que passou do horário fica à parte, fora do saldo.
+        return Resultado(
+            ctx.dia,
+            K.DIA_EM_EVENTO,
+            previsto,
+            previsto,
+            0,
+            em_evento_min=_em_evento(ctx, entrada, saida, feito),
+            rever=rever,
+        )
+    saldo = feito - previsto
+    if _dentro_da_tolerancia(ctx, entrada, saida, saldo):
+        saldo = 0
+    return Resultado(ctx.dia, K.DIA_FECHADO, previsto, feito, saldo, rever=rever)
+
+
+# ── a semana (regra 8) ──────────────────────────────────────────────────────────────────────────
+
+
+def resumo(resultados: list[Resultado]) -> dict[str, int]:
+    """Previsto do período inteiro; feito, saldo e "em evento" só dos dias resolvidos."""
+    return {
+        "previsto_min": sum(r.previsto_min for r in resultados),
+        "feito_min": sum(r.feito_min or 0 for r in resultados),
+        "saldo_min": sum(r.saldo_min or 0 for r in resultados),
+        "em_evento_min": sum(r.em_evento_min for r in resultados),
+    }
+
+
+def inicio_da_semana(dia: date) -> date:
+    """A segunda-feira da semana de ``dia``."""
+    return dia - timedelta(days=dia.weekday())
