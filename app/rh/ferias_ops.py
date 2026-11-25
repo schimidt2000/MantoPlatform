@@ -199,7 +199,7 @@ def lancar_ajuste(pessoa: User, *, dias: Any, motivo: Any, autor: User) -> Feria
         raise campo("dias", "Informe quantos dias somar ou tirar do saldo.")
     texto = (motivo or "").strip() if isinstance(motivo, str) else ""
     if not texto:
-        raise campo("motivo", "Explique o motivo do ajuste.")
+        raise campo("motivo", "Informe o motivo do ajuste.")
     lancamento = _novo(pessoa, K.FERIAS_AJUSTE, dias, autor, motivo=texto)
     db.session.commit()
     return lancamento

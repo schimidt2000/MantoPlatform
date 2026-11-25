@@ -31,6 +31,9 @@ import { AniversariosPage } from "./pages/AniversariosPage";
 import { ParceirosPage } from "./pages/ParceirosPage";
 import { PosEventoPage } from "./pages/PosEventoPage";
 import { RhDashboardPage } from "./pages/RhDashboardPage";
+import { RhPessoaPage } from "./pages/RhPessoaPage";
+import { RhConfiguracaoPage } from "./pages/RhConfiguracaoPage";
+import { MeuPontoPage } from "./pages/MeuPontoPage";
 import { AdminUsersListPage } from "./pages/AdminUsersListPage";
 import { AdminUserCreatePage } from "./pages/AdminUserCreatePage";
 import { AdminUserEditPage } from "./pages/AdminUserEditPage";
@@ -173,7 +176,10 @@ export function App() {
             <Route path="/clientes/aniversarios" element={<AniversariosPage />} />
             <Route path="/clientes/parceiros" element={<ParceirosPage />} />
             <Route path="/clientes/:id" element={<ClientDetailPage />} />
+            <Route path="/ponto" element={<MeuPontoPage />} />
             <Route path="/rh" element={<RhDashboardPage />} />
+            <Route path="/rh/configuracao" element={<RhConfiguracaoPage />} />
+            <Route path="/rh/pessoas/:id" element={<RhPessoaPage />} />
             <Route path="/admin/usuarios" element={<AdminUsersListPage />} />
             <Route path="/admin/usuarios/novo" element={<AdminUserCreatePage />} />
             <Route path="/admin/usuarios/:id" element={<AdminUserEditPage />} />

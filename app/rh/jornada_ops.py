@@ -166,7 +166,7 @@ def _validar_dia(item: Any) -> dict[str, Any]:
 def validar_dias(bruto: Any) -> list[dict[str, Any]]:
     """Normaliza a lista de dias da jornada, ou recusa em ``fields.dias``."""
     if not isinstance(bruto, list) or not bruto:
-        raise campo("dias", "Marque pelo menos um dia de trabalho.")
+        raise campo("dias", "Selecione pelo menos um dia de trabalho.")
     dias = [_validar_dia(item) for item in bruto]
     if len({d["dia"] for d in dias}) != len(dias):
         raise campo("dias", "Cada dia da semana só pode aparecer uma vez.")

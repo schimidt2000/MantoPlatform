@@ -133,11 +133,11 @@ def _periodo(inicio: Any, fim: Any) -> tuple[date, date]:
     if data_inicio < hoje - timedelta(days=K.DIAS_PARA_TRAS):
         raise campo("inicio", f"A ausência vale para até {K.DIAS_PARA_TRAS} dias atrás.")
     if data_inicio > hoje + timedelta(days=K.DIAS_PARA_FRENTE):
-        raise campo("inicio", "A data está longe demais.")
+        raise campo("inicio", "Informe uma data de até um ano à frente.")
     if data_fim is None or data_fim < data_inicio:
         raise campo("fim", "O último dia não pode ser antes do primeiro.")
     if data_fim > data_inicio + timedelta(days=K.DIAS_PARA_FRENTE):
-        raise campo("fim", "O período está longo demais.")
+        raise campo("fim", "O período pode ter até um ano.")
     return data_inicio, data_fim
 
 
@@ -185,12 +185,12 @@ def avisar(
     from app.notificacoes import notificacoes_ops
 
     if tipo not in K.AUSENCIA_TIPOS_DA_PESSOA:
-        raise campo("tipo", "Escolha o tipo da ausência.")
+        raise campo("tipo", "Selecione o tipo da ausência.")
     data_inicio, data_fim = _periodo(inicio, fim)
     de, ate = _trecho(hora_inicio, hora_fim, data_inicio == data_fim)
     texto = (motivo or "").strip() if isinstance(motivo, str) else ""
     if not texto:
-        raise campo("motivo", "Conte o motivo da ausência.")
+        raise campo("motivo", "Informe o motivo da ausência.")
     _conferir_ferias(user.id, data_inicio, data_fim)
     validos = validar_arquivos(arquivos)
     ausencia = Ausencia(
@@ -265,7 +265,7 @@ def decidir(ausencia_id: int, *, aceitar: bool, motivo: Any, autor: User) -> Aus
         raise RhRecusa("Esta ausência já foi decidida.", status=409, codigo="ja_decidida")
     texto = (motivo or "").strip() if isinstance(motivo, str) else ""
     if not aceitar and not texto:
-        raise campo("motivo", "Explique à pessoa por que a ausência foi recusada.")
+        raise campo("motivo", "Informe o motivo da recusa.")
     ausencia.situacao = K.AUSENCIA_ACEITA if aceitar else K.AUSENCIA_RECUSADA
     ausencia.decidido_por, ausencia.decidido_em = autor.id, relogio.agora()
     ausencia.motivo_recusa = None if aceitar else texto

@@ -8,6 +8,8 @@ import {
   CalendarDays,
   Clapperboard,
   ClipboardCheck,
+  Clock,
+  ContactRound,
   DollarSign,
   FileSpreadsheet,
   Filter,
@@ -126,6 +128,16 @@ const SECTIONS: NavSectionConfig[] = [
         icon: <Receipt />,
         isActive: (path) => path === "/gastos",
         isVisible: notRevendedor,
+      },
+      {
+        // Feature 363: só para quem tem jornada vigente, decidido pelo backend (`bate_ponto` é do
+        // papel REAL: com "Ver como" ligado o Superadmin continua vendo e batendo o próprio ponto).
+        key: "meu-ponto",
+        label: "Meu ponto",
+        href: "/ponto",
+        icon: <Clock />,
+        isActive: (path) => path === "/ponto",
+        isVisible: (user) => user.bate_ponto === true,
       },
     ],
   },
@@ -520,6 +532,16 @@ const SECTIONS: NavSectionConfig[] = [
   {
     label: "Sistema",
     items: [
+      {
+        // Feature 363: jornada, ponto, ausências e férias da equipe. `pode_gerir_rh` é do papel
+        // REAL (o mesmo gate das rotas): atestado é dado de saúde, e o "Ver como" não o fecha.
+        key: "rh",
+        label: "RH",
+        href: "/rh",
+        icon: <ContactRound />,
+        isActive: (path) => path.startsWith("/rh"),
+        isVisible: (user) => user.pode_gerir_rh === true,
+      },
       {
         key: "admin-usuarios",
         label: "Usuários",

@@ -150,7 +150,7 @@ def criar_dia_sem_expediente(dia: Any, nome: Any, autor: User) -> dict[str, Any]
         raise campo("dia", "Informe o dia.")
     texto = (nome or "").strip() if isinstance(nome, str) else ""
     if not texto:
-        raise campo("nome", "Dê um nome ao dia (ex.: Natal).")
+        raise campo("nome", "Informe o nome do dia (Ex.: Natal).")
     try:
         with db.session.begin_nested():
             novo = DiaSemExpediente(

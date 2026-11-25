@@ -288,7 +288,7 @@ def _conferir_local(
             dia,
             tipo,
             K.RECUSA_IMPRECISA,
-            "A localização do aparelho está imprecisa. Tente de novo em um lugar aberto.",
+            "A localização do aparelho está imprecisa. Tente novamente em um lugar aberto.",
             leitura,
             evento,
             precisao_m=precisao,
@@ -343,7 +343,7 @@ def _conferir_ordem(tipo: str, vivas: list[PontoMarcacao], evento: CalendarEvent
     if tipo in proximas or saida_no_evento_sem_entrada:
         return
     raise RhRecusa(
-        f"Não dá para bater a {rotulo(tipo)} agora.",
+        f"Não é possível bater a {rotulo(tipo)} agora.",
         status=409,
         codigo=K.RECUSA_ORDEM,
         proximas=proximas,
@@ -461,7 +461,7 @@ def _dados_do_ajuste(dia: Any, tipo: Any, hora: Any, motivo: Any, *, limite_atra
         raise campo("hora", "Informe a hora no formato 10:00.")
     texto = (motivo or "").strip() if isinstance(motivo, str) else ""
     if not texto:
-        raise campo("motivo", "Explique o motivo.")
+        raise campo("motivo", "Informe o motivo.")
     return data, horario, texto
 
 
@@ -617,7 +617,7 @@ def decidir_pedido(
             evento=evento,
         )
     elif not texto:
-        raise campo("motivo", "Explique à pessoa por que o pedido foi recusado.")
+        raise campo("motivo", "Informe o motivo da recusa.")
     pedido.situacao = K.PEDIDO_ACEITO if aceitar else K.PEDIDO_RECUSADO
     pedido.decidido_por, pedido.decidido_em = autor.id, relogio.agora()
     pedido.motivo_recusa = None if aceitar else texto
@@ -652,7 +652,7 @@ def anular(marcacao_id: int, *, motivo: Any, autor: User) -> PontoMarcacao:
         raise nao_encontrado("Marcação não encontrada.")
     texto = (motivo or "").strip() if isinstance(motivo, str) else ""
     if not texto:
-        raise campo("motivo", "Explique o motivo.")
+        raise campo("motivo", "Informe o motivo.")
     if marcacao.anulada_em is not None:
         raise RhRecusa("Esta marcação já foi anulada.", status=409, codigo="ja_anulada")
     marcacao.anulada_em, marcacao.anulada_por = relogio.agora(), autor.id
