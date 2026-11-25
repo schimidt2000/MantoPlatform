@@ -35,7 +35,7 @@ Query, Tailwind CSS, shadcn/ui (`@manto/ui`), Framer Motion, `@manto/api-client`
 `navigator.geolocation`; o geocode usa o cliente `googlemaps` que `app/maps.py` já usa. Não entra biblioteca de
 mapa no frontend.
 
-**Armazenamento**: PostgreSQL — sete tabelas novas, quatro colunas em `users`, quatro em `site_settings`.
+**Armazenamento**: PostgreSQL — nove tabelas novas, quatro colunas em `users`, quatro em `site_settings`.
 Atestados no disco persistente do `manto-backend`, pasta `atestados/` (`app/storage.py`).
 
 **Verificação**: `specs/363-ponto-digital/verify_363.py` contra `manto_local` (31 cenários, 12 de recusa), com o
@@ -58,7 +58,7 @@ instante UTC (`lib/horaLocal.ts`); localização lida só dentro do clique; a po
 atestado devolve 404 a quem não é o dono nem o RH; campo novo de `/api/auth/me` é opcional no React; nenhuma rota
 fora de `/api` (nada a pôr em `BACKEND_PREFIXES`).
 
-**Escala/escopo**: 7 tabelas, 8 colunas, 32 endpoints (9 da pessoa, 23 do RH), 4 páginas novas (`/ponto`,
+**Escala/escopo**: 9 tabelas, 8 colunas, 33 endpoints (10 da pessoa, 23 do RH), 4 páginas novas (`/ponto`,
 `/rh`, `/rh/pessoas/:id`, `/rh/configuracao`), 1 cartão no Dashboard, 4 `kind` de aviso, 1 atalho no manifest.
 Equipe de ~12 pessoas, ~50 marcações por dia.
 

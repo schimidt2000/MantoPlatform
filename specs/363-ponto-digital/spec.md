@@ -1,7 +1,7 @@
 # Feature 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias
 
-**Branch**: `363-ponto-digital` (da `main`, head `c2e8a5ca`) · **Created**: 2026-11-25 · **Status**: Rascunho,
-com as decisões do dono de 25/11 ·
+**Branch**: `363-ponto-digital` (da `main`, head `c2e8a5ca`) · **Created**: 2026-11-25 · **Status**: Implementada na branch
+em 25/11/2026, sem merge (`verify_363` 31/31), com as decisões do dono de 25/11 ·
 **Migration**: aditiva (tabelas novas do ponto, da ausência e das férias; ligação pessoa ↔ ficha de artista;
 coordenada do evento; revisão definida no plano, reencadeada sobre a head da `main` no merge) · **Nível**: 1
 (feature: migration, endpoints e telas novas, dois domínios: RH e agenda) — constituição, Princípio VI

@@ -15,7 +15,7 @@ $env:DATABASE_URL = (Get-Content .local-db-url -Raw).Trim(); $env:FLASK_ENV = 'd
 .venv\Scripts\flask.exe db upgrade
 ```
 
-Esperado: `alembic_version = f363a1b2c3d4`; as sete tabelas de [data-model.md](./data-model.md); `users` com
+Esperado: `alembic_version = f363a1b2c3d4`; as nove tabelas de [data-model.md](./data-model.md); `users` com
 `talent_id`, `admitido_em`, `ferias_dias_por_ano` e `ponto_ciencia_em`; `site_settings` com os quatro campos
 `ponto_*` e os raios em 300 e 500.
 

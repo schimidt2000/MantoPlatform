@@ -7,7 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-11-24** · **360-conferencia-de-personagens** (migration **`f360a1b2c3d4`**, aditiva,
+> Última atualização: **2026-11-25** · **363-ponto-digital** (**pronta na branch, sem merge**; migration
+> **`f363a1b2c3d4`**, aditiva, sobre `f360a1b2c3d4`: nove tabelas de RH e colunas em `users` e `site_settings`,
+> §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates `_require_ponto` e `_require_rh` e a pasta
+> `atestados` conferida por dono em §4.3). O head em produção segue **`f360a1b2c3d4`** até o merge.
+> Antes: **2026-11-24** · **360-conferencia-de-personagens** (migration **`f360a1b2c3d4`**, aditiva,
 > sobre `f353a1b2c3d4`: `catalog_conferencias` e `catalog_conferencia_personagens`, §2; rotas em §3.10; gate em
 > §4.3). Antes: **2026-11-17** · **350-base-autorizada** (migration **`a350b1c2d3e4`**, aditiva,
 > **encadeada em `d334b2c4e6f8` na branch** — o reencadeamento com 348, 349 e 351 fica para o lote de
@@ -930,6 +934,30 @@ periódica (o volume é o de `virtual_payment_notifications`).
   `VIRTUAL_MIN_MINUTOS_NO_PAGAMENTO = 30` (pagar), `VIRTUAL_SALA_ALERTA_HORAS = 6`,
   `VIRTUAL_SALA_RETRY_LONGO_MIN = 10`, `VIRTUAL_AVISO_REPROCESSA_HORAS = 48`.
 
+### 2.10.3 Ponto, ausência e férias (feature 363)
+
+Migration `f363a1b2c3d4`, aditiva. Toda coluna de data e hora destas tabelas é **hora de parede de São Paulo**
+(`app/rh/relogio.py`, sobre `now_sp()`). O dono do registro (`user_id`) não tem `ON DELETE`: `user_ops.delete_user`
+barra a exclusão de quem tem histórico ("ponto e RH"). Autor e quem decidiu são `SET NULL`. Regras de cálculo:
+`docs/04` §RH e `specs/363-ponto-digital/data-model.md`.
+
+| Tabela | Model | O que guarda | Chaves e restrições |
+|---|---|---|---|
+| `rh_jornadas` | `JornadaTrabalho` | jornada com vigência: `inicio_em`, `fim_em` (NULL = vigente), `dias_json` (lista `{dia 0–6, entrada, saida, intervalo_min}`, lida por `dias`) | `user_id`→`users`; **índice parcial único** `uq_rh_jornadas_vigente (user_id) WHERE fim_em IS NULL` |
+| `ponto_marcacoes` | `PontoMarcacao` | a batida ou o ajuste: `dia` (gravado, não derivado), `tipo` (`entrada`·`almoco_saida`·`almoco_volta`·`saida`), `marcado_em`, `origem` (`batida`·`ajuste`), `lat`/`lng` `Numeric(9,6)`, `precisao_m`, `distancia_m`, `evento_titulo` (cópia), `motivo`, `anulada_*`, `revista_*` | `event_id`→`calendar_events` (SET NULL), `pedido_id`→`ponto_pedidos_ajuste` (SET NULL), `substitui_id`→a própria tabela; **índice parcial único** `uq_ponto_marcacao_viva (user_id, dia, tipo) WHERE anulada_em IS NULL` (a idempotência do toque duplo) |
+| `ponto_tentativas` | `PontoTentativa` | batida recusada pela localização ou pelo horário do evento: `tentado_em`, `tipo`, posição lida, `distancia_m`, `motivo_recusa` | `event_id` (SET NULL); não é marcação e não entra em conta nenhuma |
+| `ponto_pedidos_ajuste` | `PontoPedidoAjuste` | pedido de ajuste: `dia`, `tipo`, `hora`, `motivo`, `evento_titulo`, `situacao` (`a_decidir`·`aceito`·`recusado`·`cancelado`), `decidido_*`, `motivo_recusa` | `event_id` (SET NULL) |
+| `rh_ausencias` | `Ausencia` | ausência avisada (`atestado`·`combinada`·`outro`) ou falta mantida pelo RH (`falta`, já `recusada`): `inicio`, `fim`, `hora_inicio`/`hora_fim` (trecho), `motivo`, `situacao` (`a_decidir`·`aceita`·`recusada`·`cancelada`) | CHECK `fim >= inicio` |
+| `rh_ausencia_anexos` | `AusenciaAnexo` | atestado: `path` = `atestados/<arquivo>`, `nome_original` | `ausencia_id`→`rh_ausencias` (CASCADE) |
+| `rh_dias_sem_expediente` | `DiaSemExpediente` | feriado ou recesso, para toda a equipe: `dia`, `nome` | `dia` UNIQUE |
+| `rh_ferias_lancamentos` | `FeriasLancamento` | movimento no saldo de férias: `tipo` (`periodo`·`falta`·`ajuste`), `inicio`, `fim`, `dias` **com sinal**, `motivo`, `removido_*` (remoção lógica) | **índice parcial único** `uq_ferias_falta_viva (user_id, inicio) WHERE tipo = 'falta' AND removido_em IS NULL` |
+| `evento_posicoes` | `EventoPosicao` | coordenada do endereço do evento (cache do mapa): `endereco`, `lat`/`lng` (NULL = o mapa não achou), `consultado_em` | PK `event_id`→`calendar_events` (**CASCADE**) |
+
+Colunas novas: `users.talent_id` (FK `talents`, SET NULL, **UNIQUE**: a ficha de artista da mesma pessoa),
+`users.admitido_em`, `users.ferias_dias_por_ano`, `users.ponto_ciencia_em`; `site_settings.ponto_sede_lat`,
+`ponto_sede_lng`, `ponto_raio_sede_m` (default 300) e `ponto_raio_evento_m` (default 500). `calendar_events` e
+`event_roles` não foram tocadas: o ponto só as lê.
+
 ### 2.11 Migrations
 
 - Alembic via Flask-Migrate, **sempre escritas à mão** (`migrations/versions/`).
@@ -973,6 +1001,27 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 
 ### 3.2 Dashboard e RH
 `GET /api/dashboard` (`dashboard.py` + `dashboard_service.py`) · `GET /api/rh/dashboard`.
+
+> **Feature 363 — ponto, ausência e férias** (33 rotas; contrato completo em
+> `specs/363-ponto-digital/contracts/api.md`). Núcleo em `app/rh/` (`ponto_ops`, `ponto_calculo`, `jornada_ops`,
+> `ausencia_ops`, `ferias_ops`, `cadastro_ops`, `apuracao`, `rh_leitura`). A recusa do núcleo (`RhRecusa`) sai por
+> `json_recusa_rh`: 400 com `fields`, 404, ou 409/403 com `codigo` para a tela agir. `GET /api/auth/me` ganhou
+> `bate_ponto` e `pode_gerir_rh` (opcionais no React).
+>
+> | Quem | Método | Rota |
+> |---|---|---|
+> | a própria pessoa | GET | `/api/ponto/meu?mes=` (hoje, semana, mês, pedidos, férias) · `/api/ponto/ausencias` · `/api/ponto/eventos?dia=` (os eventos do dia em que a pessoa está na escala, para vincular ao pedido de ajuste) |
+> | a própria pessoa | POST | `/api/ponto/ciencia` · `/api/ponto/marcacoes` (`{tipo, lat, lng, precisao_m, event_id?}`; a hora é do servidor; 201, ou 200 no reenvio) · `/api/ponto/pedidos` · `/api/ponto/ausencias` (multipart) · `/api/ponto/ausencias/<id>/anexos` |
+> | a própria pessoa | DELETE | `/api/ponto/pedidos/<id>` · `/api/ponto/ausencias/<id>` (só enquanto `a_decidir`) |
+> | RH | GET | `/api/rh/dashboard` (ganhou `sede` e `pendencias_total`) · `/api/rh/pendencias` · `/api/rh/equipe` · `/api/rh/pessoas/<id>` · `/api/rh/pessoas/<id>/ponto?mes=` · `/api/rh/ausencias?situacao=&pessoa=` · `/api/rh/pessoas/<id>/ferias` · `/api/rh/dias-sem-expediente?ano=` |
+> | RH | POST | `/api/rh/pessoas/<id>/jornadas` · `/api/rh/jornadas/<id>/encerrar` · `/api/rh/pedidos/<id>/decidir` · `/api/rh/pessoas/<id>/marcacoes` · `/api/rh/pessoas/<id>/faltas` · `/api/rh/marcacoes/<id>/anular` · `/api/rh/marcacoes/<id>/revista` · `/api/rh/ausencias/<id>/decidir` · `/api/rh/pessoas/<id>/ferias` · `/api/rh/sede/do-endereco` · `/api/rh/dias-sem-expediente` |
+> | RH | PATCH, PUT, DELETE | `PATCH /api/rh/pessoas/<id>` (`talent_id`, `admitido_em`, `ferias_dias_por_ano`) · `PUT /api/rh/sede` · `DELETE /api/rh/ferias/<id>` (remoção lógica) · `DELETE /api/rh/dias-sem-expediente/<id>` |
+>
+> Recusas da batida (`POST /api/ponto/marcacoes`), todas 409 com `codigo`, salvo indicação: `sem_localizacao`,
+> `imprecisa` (`precisao_m`, `raio_m`), `fora_do_local` (`distancia_m`, `raio_m`), `evento_sem_local`,
+> `fora_do_horario_do_evento` (`a_partir_de`, `ate`) — estas cinco gravam `ponto_tentativas` antes de responder —,
+> `sede_nao_definida`, `ordem` (`proximas`), `sem_jornada_no_dia`, `evento_fora_do_dia`, `evento_cancelado` e
+> `nao_escalado` (403). A posição da sede nunca vai na resposta de quem bate.
 
 > **Feature 323**: `GET /api/dashboard` ganhou `notas_a_emitir: {itens: [...]} | null` — toda nota `a_emitir`,
 > a pedida há mais tempo primeiro (legado no fim, pela data do evento), com `amount`, `tomador {nome, doc, email,
@@ -2791,6 +2840,8 @@ Gates por módulo (todos em `app/api/`):
 |---|---|---|
 | `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
+| `_require_rh()` → `app/rh/acesso.pode_gerir_rh(user)` (feature 363) | `rh_read`, `rh_write` (as 23 rotas `/api/rh/*`); também o item "RH" do menu (`pode_gerir_rh` em `/api/auth/me`) e o arquivo do atestado | `SUPERADMIN` pelo **papel real** (`user.roles`): o "Ver como" não abre nem fecha o RH. Os demais → 403. Substitui o `has_permission("rh.view")`, que nunca foi semeado |
+| `_require_ponto()` → `app/rh/acesso.bate_ponto(user)` (feature 363) | `ponto_read`, `ponto_write` (as 10 rotas `/api/ponto/*`) | qualquer usuário com acesso e **jornada vigente hoje**, sempre sobre os próprios dados: a pessoa vem da sessão (`current_user`), nunca de id do cliente, e o "Ver como" não muda de quem é o ponto. Sem jornada → 403; pedido ou ausência de outra pessoa → 404 |
 | `_require_vendas()` / `_require_financeiro()` / `_require_superadmin()` de `pix_read` (feature 318) | `pix_read`, `pix_write` | fila, saúde e respostas ao "É esta?": `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (repasse da InfinitePay: `ve_repasse()` = `FINANCEIRO`, `SUPERADMIN`); resumo por conta e Desfazer: `FINANCEIRO`, `SUPERADMIN`; config: `SUPERADMIN` — sempre pelo papel real |
 | `_can_create_event()` / `_can_edit_event()` | `agenda_write` (delegam para `_CAN_CREATE`/`_CAN_EDIT_EVENT` de `app/calendar/routes.py`) | `COMERCIAL`, `SUPERADMIN` (criar); `_CAN_EDIT_EVENT` (editar) |
 | `_can_delete()` | `agenda_write` (delega para `_CAN_DELETE`): excluir, cancelar (e o `GET …/impacto-exclusao` com a prévia `?devolucao=`), recusar solicitação e — feature 303 — `POST /api/events/<id>/devolver-ao-google`, sempre depois do 404. Os dois endpoints da 306, `PATCH /api/events/<id>/devolucao` e `POST /api/events/<id>/multas`, usam a mesma régua por `cancel_ops.pode_editar_venda_do_cancelado` (linha abaixo) | `SUPERADMIN` (papel real; desde a 224 o Comercial só **solicita**) |
@@ -2991,6 +3042,7 @@ segmento** do caminho, via `UPLOADS_ROLE_BY_SUBFOLDER` (`app/__init__.py:66-71`)
 | `contracts/`, `payments/`, `invoices/` | `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` |
 | `talent_docs/` | `CASTING`, `SUPERADMIN` |
 | `expenses/` | o **dono** do gasto **ou** financeiro (`_can_read_expense_receipt`, `app/__init__.py:94`) |
+| `atestados/` (feature 363) | o **dono** da ausência **ou** quem gere o RH pelo papel real (`_can_read_atestado`). É dado de saúde: qualquer outro papel recebe 404. As pastas conferidas por dono ficam no dicionário `_UPLOADS_POR_DONO` |
 | demais subpastas | qualquer usuário autenticado |
 | `talent_photos/` e `figurino_photos/` | qualquer usuário autenticado — são as **únicas** subpastas com cache longo (`private, immutable`, features 270 e 292) e com variante; `GET /uploads/t/<largura>/<subpasta>/<arq>` gera pela mesma checagem. A lista é `og_ops.SUBPASTAS_COM_VARIANTE`, e o `client.ts` espelha a MESMA regra — o `verify_292` lê os dois e compara |
 

@@ -97,6 +97,12 @@ Corpo: `{"dia": "AAAA-MM-DD", "tipo": "...", "hora": "HH:MM", "motivo": "...", "
 - 403 `codigo: "nao_escalado"` (com `event_id` de evento em que a pessoa não está)
 - 409 `codigo: "pedido_repetido"` (já existe pedido `a_decidir` para o mesmo dia e batida)
 
+### `GET /api/ponto/eventos?dia=AAAA-MM-DD`
+
+Os eventos de `dia` em que a própria pessoa está na escala, para o pedido de ajuste feito depois (sem sinal no
+local, batida esquecida) vincular um deles. 200 `{"eventos": [{"id", "titulo", "inicio": "HH:MM", "fim":
+"HH:MM"}]}`. Sem ficha ligada, dia inválido ou dia futuro: lista vazia.
+
 ### `DELETE /api/ponto/pedidos/<id>`
 
 200 `{"pedido": {...}}` com `situacao: "cancelado"`; 409 `codigo: "ja_decidido"`; 404 (de outra pessoa também).

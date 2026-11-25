@@ -92,4 +92,5 @@ antes de implementar (não testa o código)
   - Batida em dia sem expediente entra como "batida a rever", como a de dia de férias.
 - CHK046: o `manto_local` está em `d334b2c4e6f8` (migration de outra branch, sem push); o verify roda num
   espelho próprio, `manto_363`, restaurado do dump de 25/11. Registrado no `plan.md`.
-- Contagem de rotas depois desta rodada: 32 (9 da pessoa, 23 do RH).
+- Contagem de rotas depois desta rodada: 32 (9 da pessoa, 23 do RH). A implementação acrescentou a 33ª,
+  `GET /api/ponto/eventos?dia=`, para o pedido de ajuste feito depois poder vincular o evento.

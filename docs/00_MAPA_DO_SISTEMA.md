@@ -77,7 +77,7 @@ o `JSON.parse` estoura e o erro vira lista vazia em silêncio.
 | Formulários | `app/formularios/formularios_ops.py` (auto-vínculo de evento em `:582`, de cliente em `attempt_auto_link_client`) | `formularios_write.py`, `formularios_admin_*` | `apps/public` `/f/*` + `FormulariosAdminPage` |
 | Revisão de mídia | `app/revisao/review_ops.py`, `cleanup.py` | `revisao_read/write.py` | `Revisao*Page` |
 | Feedback da cliente | `app/feedback/routes.py` (sem ops; ~167 l.) | `feedback_write.py` | `apps/public` `/avaliar/:token` |
-| RH | `app/api/rh_read.py` (a lógica mora aqui; `app/rh/routes.py` é casca de 33 l.) | `rh_read.py` | `RhDashboardPage` |
+| RH: jornada, ponto, ausência e férias (363) | `app/rh/` — `ponto_calculo.py` (o dia calculado sem banco), `ponto_ops.py` (batida com bloqueio fora do local, pedido de ajuste), `jornada_ops`, `ausencia_ops`, `ferias_ops`, `cadastro_ops`, `apuracao.py` e `rh_leitura.py` (uma consulta por tabela), `acesso.py` (os dois gates), `relogio.py` (a hora do domínio) | `ponto_read/write.py` (a própria pessoa), `rh_read/write.py` (o RH) | `MeuPontoPage`, `RhDashboardPage`, `RhPessoaPage`, `RhConfiguracaoPage` |
 | Pagamentos (operadora) | `app/integracoes/infinitepay_client.py` — **única fronteira**, único lugar com centavos | — | — |
 
 ⚠️ = o núcleo do domínio **não** está num `*_ops.py`, contrariando a arquitetura declarada. Ver §7.
@@ -93,9 +93,14 @@ nunca um decorator. `SUPERADMIN` passa em tudo (`app/models.py:91`). São 247 ch
 do backend.
 
 Existe um **segundo mecanismo vestigial**: tabelas `permissions`/`role_permissions` +
-`User.has_permission(code)` (`app/models.py:46, 89`). Ele é usado por apenas 2 códigos e 2 arquivos
-(`app/rh/routes.py:12,32` e `app/api/rh_read.py:20,22`). O código `rh.view` **nunca é semeado**
-(`seed.py` só cria `user.manage`), então `/rh` é SUPERADMIN-only de fato.
+`User.has_permission(code)`. Desde a 363 ele sobra em um uso só: `has_permission("user.manage")`, que o
+painel do RH usa para mostrar o atalho "Gerenciar usuários". O `rh.view`, que nunca foi semeado, saiu: o RH
+passa por `app/rh/acesso.pode_gerir_rh` (Superadmin pelo papel **real**). Não construa nada novo sobre
+`permissions` (constituição XIII).
+
+O RH tem dois gates próprios, os dois pelo papel real (o "Ver como" não conta): `pode_gerir_rh` e
+`bate_ponto` (acesso ativo e jornada vigente hoje). Ninguém bate ponto por outra pessoa, e o atestado é dado de
+saúde.
 
 | Papel | Escopo | Notas |
 |---|---|---|

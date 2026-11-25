@@ -4,7 +4,12 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
+> Última atualização: **2026-11-25** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
+> jornada, ausência e férias; migration `f363a1b2c3d4`, aditiva) **pronta na branch, sem merge e sem deploy**
+> (`verify_363` 31/31 no espelho `manto_363` do dump de 25/11 02h; typecheck das três SPAs limpo; telas abertas
+> a 390 px e em tela larga). Falta, antes de ligar a equipe, conferir a permissão de localização em um iPhone e
+> em um Android (dívida 247). O head em produção segue **`f360a1b2c3d4`**.
+> Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
 > conferida dentro do sistema; migration `f360a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 24/11/2026 ~16h42** (merge
 > `096cd33e`, a pedido do dono: "Publicar agora"; `verify_360` 18/18 no espelho `manto_360` do dump de 24/11 02h;
 > leitura carregada em produção: 356 itens e 717 personagens). Head: **`f360a1b2c3d4`**. Antes: **2026-11-24** · **345c-origem-por-botao** (origem do tema por botão em "Temas e
@@ -288,6 +293,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa. O RH deixa de ser tela vazia | 2026-11-25 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
 | **345c-origem-por-botao** | *(EM PRODUÇÃO 24/11, tarde)* Em "Temas e licença", a origem de cada tema se marca por botão (Autoral, Licenciado) em vez de lista: um toque por tema | 2026-11-24 | — | (aqui) | ver Registro |
 | **317c-vinculo-por-tema** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Contrato da ClickSign não se liga mais à venda por palavra de ocasião ("Natal", "Papai Noel"), e o vínculo automático fraco passa sozinho para a venda que ganha a data e o telefone do contrato; auditoria dos 226 contratos ligados (os 3 de "Natal" não se sustentavam) | 2026-11-23 | — | (aqui) | ver Registro |
@@ -530,6 +536,85 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias   (363-ponto-digital · sem merge · migration `f363a1b2c3d4`)
+
+> **Pronta na branch `363-ponto-digital`, sem merge e sem deploy** (25/11/2026). `verify_363` 31/31 no espelho
+> `manto_363` (dump de produção de 25/11 02h, revisão `f360a1b2c3d4`), rodado duas vezes seguidas; com a distância
+> forçada a zero, falham os cenários do bloqueio. Typecheck das três SPAs limpo; `ruff check` limpo nos arquivos
+> tocados. Telas abertas a 390×844 e em tela larga. **Não conferido**: a permissão de localização em aparelho de
+> verdade (o Browser pane não entrega posição; dívida 247). Nível 1. Detalhe: `specs/363-ponto-digital/`.
+
+**O pedido.** "Preciso cadastrar, principalmente das pessoas que trabalham in loco, a carga horária delas. Quando
+elas chegam no trabalho, elas batem um ponto digital com geolocalização, para que seja de verdade. Dias que a
+pessoa precisa faltar, ela já consegue marcar pelo sistema, subir um atestado médico." E o caso da Lucimara:
+jornada das 10 às 17, evento das 16 às 19, bate a saída no local do evento; "as horas excedentes não contam como
+hora extra, porque isso é um trabalho extra pago à parte", e o dia conta como cumprido. Depois de ler a primeira
+versão: fora do local **bloqueia**, com raio maior; a batida do almoço é possível e o almoço de duas horas fica
+computado; e o controle de férias entra na mesma feature.
+
+**O que mudou.**
+- Domínio novo `app/rh/`, núcleo puro. `ponto_calculo.py` calcula o dia sem banco (previsto, feito, tolerância,
+  dia de evento, falta); `ponto_ops.py` bate, recusa e guarda a tentativa, e cuida do pedido de ajuste e das
+  correções do RH; `jornada_ops`, `ausencia_ops`, `ferias_ops`, `cadastro_ops`; `apuracao.py` e `rh_leitura.py`
+  leem uma consulta por tabela.
+- Nove tabelas (`rh_jornadas`, `ponto_marcacoes`, `ponto_tentativas`, `ponto_pedidos_ajuste`, `rh_ausencias`,
+  `rh_ausencia_anexos`, `rh_dias_sem_expediente`, `rh_ferias_lancamentos`, `evento_posicoes`), quatro colunas em
+  `users` e quatro em `site_settings` (`docs/01` §2.10.3). `calendar_events` e `event_roles` só são lidas.
+- 33 rotas: 10 da própria pessoa (`/api/ponto/*`) e 23 do RH (`/api/rh/*`) — `docs/01` §3.2 e §4.3.
+- Telas `/ponto`, `/rh` (deixa de ser "em construção"), `/rh/pessoas/:id` e `/rh/configuracao`; o cartão do ponto
+  no topo do Início e o atalho "Bater ponto" no ícone do app (`docs/02` §A.8).
+- `/uploads/atestados` conferido por dono; `Permissions-Policy` do Flask com `geolocation=(self)`;
+  `maps.coordenadas_do_endereco`; quatro `kind` de aviso; usuário com histórico de ponto não se exclui.
+
+**Decisões de arquitetura.**
+1. [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](decisoes/2026-11-25-ponto-bloqueia-fora-do-local.md).
+2. [A pessoa da equipe se liga à própria ficha de artista por `users.talent_id`](decisoes/2026-11-25-pessoa-da-equipe-ligada-a-ficha-de-artista.md).
+3. [O gate do RH é uma função sobre o papel real, sem `permissions`](decisoes/2026-11-25-rh-por-funcao-e-papel-real.md).
+4. [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](decisoes/2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) (provisória: o dono ainda vai definir a regra).
+
+Mais três escolhas que outra sessão precisa conhecer, registradas em `docs/04` §6.1: o saldo e as pendências são
+sempre calculados, nunca gravados; o dia da marcação é coluna (a saída depois da meia-noite pertence ao dia da
+entrada); e o relógio do domínio é `app/rh/relogio.py`, para o verify poder trocar a hora.
+
+**O que a revisão dos requisitos mudou antes do código** (`checklists/ponto.md`).
+- O dia de evento vale também para a entrada no evento (manhã no evento, saída na sede): sem isso a manhã viraria
+  saldo positivo, que é a hora extra que o dono não quer.
+- Almoço não batido só desconta o intervalo de quem ficou mais de 4 horas. Com o corte em 6 horas, numa jornada de
+  7 horas brutas quem chegasse 1h05 atrasado teria saldo melhor do que quem chegasse 50 minutos atrasado.
+- O RH pode manter um dia sem batida como falta (FR-020a): sem isso a falta que ele já viu ficaria 60 dias na
+  lista. Sem tabela nova: é uma ausência `tipo="falta"`, já `recusada`.
+
+**Pegadinhas.**
+- `User.query…with_for_update()` quebra no Postgres: `User.roles` vem por junção externa, e `FOR UPDATE` não se
+  aplica ao lado nulo. A trava passou a ser só sobre `User.id` (`jornada_ops.travar_pessoa`). O verify achou.
+- A classe `capitalize` do Tailwind transforma "novembro de 2026" em "Novembro De 2026". A inicial maiúscula é
+  feita em `formatos.ts`.
+- O Browser pane não entrega localização: a batida nele sempre cai em `sem_localizacao`. Serviu para conferir a
+  tela da recusa e o pedido de ajuste; o caminho feliz foi provado pelo verify, não pela tela.
+- A captura de tela do Browser pane em viewport emulado recorta a imagem; a ausência de rolagem lateral foi
+  medida no DOM (`scrollWidth` igual a `clientWidth` em 390 px).
+- A ordem das tarefas pedia o verify antes do núcleo (Princípio VIII). Nesta sessão o núcleo foi escrito antes e
+  o verify logo depois, sobre a spec; a mutação (distância zero) foi a prova de que ele não passa à toa.
+
+**Riscos que o código não resolve** (para o dono; os quatro primeiros ele leu e aceitou em 25/11).
+- Horas em evento fora da conta de hora extra: é a regra da casa; para registrado em carteira a lei pode ler de
+  outro jeito. As horas "em evento" ficam guardadas à parte.
+- Não é um ponto eletrônico homologado (Portaria 671/2021) — dívida 248.
+- A posição falsificada no aparelho passa: o navegador não a detecta.
+- Localização e atestado são dados pessoais; sem prazo de guarda definido — dívida 250.
+- Descontar falta das férias de quem é registrado: a CLT veda (art. 130, §1º). **Sem resposta do dono ainda** —
+  dívida 249.
+- O bloqueio transfere trabalho para o RH: mais pedidos de ajuste nas primeiras semanas.
+
+**Para publicar** (só quando o dono pedir, à noite, num deploy só: a migration e as rotas reiniciam o backend).
+1. Conferir o `down_revision`: a 363 parte de `f360a1b2c3d4`. Se 361 ou 362 publicarem migration antes,
+   reencadear.
+2. Com a 359 na `main`: portar `docs/04` §6.1 para `docs/regras-de-negocio/rh.md` e acrescentar as quatro notas
+   ao índice `docs/decisoes/README.md`.
+3. Depois do deploy: sonda `GET /api/ponto/meu` (401 sem sessão prova o backend vivo); o dono define a sede em
+   `/rh/configuracao`, cadastra a própria jornada e bate o primeiro ponto no celular. Só então liga a equipe,
+   pessoa a pessoa. Nada acontece para ninguém antes disso: a feature nasce inerte.
 
 ### 360 — Conferência de personagens do catálogo: a leitura das fotos é conferida dentro do sistema   (360-conferencia-de-personagens · 2026-11-24 · migration `f360a1b2c3d4`)
 

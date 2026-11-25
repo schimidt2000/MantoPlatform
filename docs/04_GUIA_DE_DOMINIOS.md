@@ -1118,9 +1118,75 @@ base sai sempre da config.
 | **EducaManto** | Calculadora de pacotes educacionais: pessoas no transporte derivadas do pacote+elenco (`pricing_ops.py:70`), transporte por km/pessoas/dias (`:96`), arredondamento para cima na centena (`_ceil100`, `:141`). Conecta-se ao Financeiro pela regra de comissão EducaManto (§2, ramo 5) |
 | **Contratos da ClickSign** (feature 317) | `app/contratos/` (`contratos_ops` puro, `sincronizar_ops`, `situacao_ops`) + cliente `app/integracoes/clicksign_client.py`. **Invariantes:** (1) **o contrato é da venda** — o principal do grupo ou o avulso; o documento e a marca manual são procurados em **todos os dias do grupo** (agrupar não move linhas) e a cobrança só sai do principal; (2) **a ClickSign é a fonte e o aviso não decide** — o webhook só dispara uma passada incremental (`filter[modified]` desde o marco) que reconsulta a API; segredo vazado não marca contrato como assinado; (3) **vínculo automático só com candidato único** (data do nome + telefone, chave DDD + 8 últimos, na ficha, nas contratantes ou no formulário ligado; tema desempata). Sem candidato, os sinais da **317b**, nesta ordem e só com venda viva única: mesmo telefone com a data a um dia; formulário do mesmo telefone e da mesma data já ligado a um evento (festa remarcada); e-mail no lugar do telefone; **tema por palavra** no dia (`contratos_ops.tema_por_palavra`, sem as palavras que não dizem a festa — cor, figurino, "festa", razão social; dia sem venda olha o anterior e o seguinte). Desde a **317c**, palavra de ocasião (natal, noel, papai, páscoa, halloween, carnaval, junina, réveillon, crianças) também não diz a festa, e **o vínculo automático fraco cede**: a cada passada (`sincronizar_ops._ceder_ao_telefone`), o contrato de evento de hoje em diante ligado sozinho a uma venda que não tem o dia e o telefone dele passa para a **única** outra venda viva que tem — o PDF sai de uma e entra na outra, e as duas ganham a linha no histórico; ligado, desligado ou descartado à mão nunca muda, e o vínculo que já é de data + telefone também não. A **venda cancelada certa liga sozinha** (317b, decisão do dono em 28/10 — o PDF não entra no evento cancelado); ligar à mão a cancelada continua recusado (312). Envelope **cancelado na ClickSign sem venda vai para `fora`**. O resto vai para "A conferir", e nunca se religa sozinho o par que a comercial desligou (`clicksign_desvinculos`); (4) **vigente** = o em processo mais recente; senão, um assinado vence qualquer cancelado (o reenvio duplicado que venceu não faz cobrar quem já assinou); (5) o PDF assinado entra uma vez (`anexo_pendente`) e o PDF automático não conta como "assinado à mão". **Dependência externa frágil**: o vínculo lê o **nome** que os fluxos com formulário da conta montam (`DDMMAAAA + (DD) NNNNN-NNNN + Tema`); se alguém mudar a personalização do nome no painel da ClickSign, tudo passa a cair em "A conferir" — visível, nunca em vínculo errado. A data no fluxo é texto livre (`DD-MM-AAAA`, `DDMMAAAA`, `DMMAAAA`) e a ClickSign devolve acento decomposto (normalizar NFC antes de ler) |
 | **Feedback** | Avaliação da **cliente** sobre a equipe, via link público com `CalendarEvent.feedback_token`. **Não confundir** com `EventRating`, que é a avaliação do **artista** sobre o evento, feita com login pelo portal |
-| **RH** | `app/rh/routes.py` são 33 linhas de casca Jinja; a lógica está em `app/api/rh_read.py`. É o único consumidor do RBAC por `has_permission` — e `rh.view` nunca é semeado (ver `docs/00` §4) |
+| **RH: jornada, ponto, ausência e férias** (feature 363) | Pacote `app/rh/`, núcleo puro; a seção 6.1 abaixo traz os fluxos e os invariantes. Portar para `docs/regras-de-negocio/rh.md` no merge depois da 359 |
 | **Catálogo — conferência de personagens** (feature 360) | Três passos: **leitura** das fotos, fora do sistema (arquivo versionado `app/admin/dados/leitura_personagens.json`) → **conferência**, dentro do sistema (`app/admin/catalog_conferencia_ops.py`) → **gravação** no catálogo (ainda não existe; dívida 244). **Invariantes:** (1) **a fila é uma consulta** (`filtro_da_fila`: ativo, sem ficha própria, sem elenco e que não é página própria de um personagem) — nunca guarde a lista; (2) **a conferência não escreve no catálogo**; (3) **o proposto pela leitura não muda** (`tipo_lido`, `nome_lido`, `*_sugerida`): o decidido mora ao lado; (4) **conferido trava** (409 `conferido` até reabrir) e é o sinal de "pode gravar" para a feature seguinte; (5) **a carga é idempotente e nunca sobrescreve** item que já tem conferência; (6) personagem da leitura não se exclui, marca-se `nao_criar`. Tipos: `tema` e `dupla` têm elenco; `avulso` usa a ficha do item; `generico` fica sem elenco — mudar o tipo preserva elenco e ficha. Regras de foto do dono (09/11): olhar todas as fotos, preferir o personagem sozinho, recorte com vizinho só se não houver outro, qualidade ruim vira "criar sem foto" com pendência para o marketing. Página própria só para personagem vendido sozinho; tema de grupo só quando o grupo é vendido junto. |
 | **Catálogo** | **INVARIANTE (feature 300): toda listagem carrega o acompanhamento de uma vez, nunca item a item.** As serializadoras (`_item_summary` do gerenciador e da vitrine, `_category_summary`, o laço dos avulsos em `list_catalog_characters`) tocam `images`, `categories`, `characters`, `figurino_sheet` e `as_character` por item, e **todos os relationships do catálogo são `lazy=True`** — sem `.options(selectinload(...))` na consulta, cada produto vira 4 a 6 idas ao banco (eram 1.846 no gerenciador e 917 na vitrine, com 458 produtos). ⚠️ A armadilha é `CatalogItem.cover_image` (`models.py:2156`): **não é coluna, é property sobre `images[0]`** — pedir "só a capa" carrega a coleção inteira de fotos daquele produto. Duas ordenações são explícitas de propósito, porque dependiam do plano de consulta e mudariam com o carregamento antecipado: nomes de categoria e personagens empatados em `position` ordenam por **`id`** — o que reproduz exatamente a ordem que a produção sempre serviu (0 de 458 mudam). ⚠️ **Não ordenar alfabeticamente**: o card da vitrine mostra só as 3 primeiras etiquetas, e a ordem alfabética trocaria as etiquetas visíveis em 123 produtos (pego na revisão pré-deploy da 300). A escolha da miniatura é do **cliente** (`assetUrl(url, { largura })`), nunca do banco: a resposta sempre devolve o caminho do arquivo original |
+
+### 6.1 RH: jornada, ponto, ausência e férias (feature 363)
+
+**Onde mora.** `app/rh/`: `ponto_calculo.py` (o dia, puro), `ponto_ops.py` (bater, pedir e decidir ajuste, corrigir),
+`jornada_ops.py`, `ausencia_ops.py`, `ferias_ops.py`, `cadastro_ops.py` (pessoa, sede, dias sem expediente),
+`apuracao.py` e `rh_leitura.py` (o banco entregue ao cálculo, uma consulta por tabela), `acesso.py`, `geo.py`,
+`relogio.py`, `constantes.py`. Rotas: `ponto_*` é sempre "eu"; `rh_*` é sempre o Superadmin.
+
+**Fluxos.**
+
+1. **Ligar o ponto de uma pessoa.** O RH define a sede (ponto e raios, em `site_settings`) e cadastra a jornada.
+   Sem sede ninguém bate na sede; sem jornada vigente a pessoa não vê o ponto. A feature nasce inerte e liga
+   pessoa a pessoa, sem variável de ambiente.
+2. **Bater.** O navegador lê a posição dentro do toque e manda `{tipo, lat, lng, precisao_m}`. O servidor carimba a
+   hora (`relogio.agora()`), decide o dia, confere a ordem e o local. Recusa por localização ou por horário do
+   evento grava `ponto_tentativas`, comita e responde 409 com `codigo`. Nada vira marcação fora do local.
+3. **Pedir ajuste.** É o único caminho de quem foi barrado ou esqueceu. O RH vê o pedido ao lado das tentativas
+   do dia e decide; aceito, nasce a marcação de `origem="ajuste"`. O RH também lança batida direto, sempre como
+   ajuste, com motivo.
+4. **Ausência.** A pessoa avisa (tipo, dia ou período ou trecho, motivo, atestado). O RH aceita (abona) ou recusa.
+5. **Ponto no evento.** Quem tem a ficha de artista ligada (`users.talent_id`) e está na escala de um evento do
+   dia bate entrada ou saída no local do evento, dentro da janela de horário.
+6. **Férias.** O RH informa início na empresa e dias por ano, lança período tirado, desconta falta e ajusta saldo.
+
+**Invariantes.**
+
+- **A hora é do servidor, em São Paulo.** Nenhum corpo de batida aceita hora. Todo o domínio lê
+  `relogio.agora()`, nunca `now_sp()` direto, para o verify poder trocar o relógio.
+- **Quem decide dentro ou fora do local é o servidor** (`ponto_ops._conferir_local`), nesta ordem: sem posição →
+  imprecisa (`precisao_m > raio`) → fora do local (`distancia_m > raio`). A posição da sede não vai ao navegador
+  de quem bate.
+- **O saldo e as pendências não são gravados.** São sempre recalculados por `ponto_calculo.calcular_dia` a partir
+  de jornada, marcações vivas, ausências, férias e dias sem expediente. Não crie coluna de saldo.
+- **O dia da marcação é gravado** (`ponto_marcacoes.dia`), não derivado da hora: a saída depois da meia-noite
+  pertence ao dia da entrada aberta (antes das 6h), e a batida no evento pertence ao dia em que o evento começa.
+- **Correção nunca apaga.** Ajuste sobre batida existente anula a antiga (`anulada_*`) e aponta para ela
+  (`substitui_id`). A idempotência do toque duplo é o índice parcial único das marcações vivas.
+- **Dia de evento** (entrada ou saída vinculada a evento, com entrada e saída marcadas): jornada cumprida, saldo
+  zero, e os minutos além do horário contratual ficam em "em evento", fora do saldo e sem virar hora extra. É a
+  regra da casa: o evento é pago por cachê.
+- **Almoço.** Batido, conta o intervalo real. Não batido, desconta o previsto só de quem ficou mais de 4 horas
+  entre a entrada e a saída.
+- **Tolerância.** Entrada e saída a até 5 minutos do previsto, com saldo de até 10 minutos, zeram o saldo do dia.
+- **Falta** é dia de jornada, passado, sem marcação e sem cobertura (férias, ausência aceita, dia sem
+  expediente). Hoje nunca é falta. A pendência some quando o RH mantém a falta (ausência `tipo="falta"`, já
+  `recusada`), desconta das férias, ou lança a batida.
+- **Escala do evento**: critério único em `ponto_ops._filtro_da_escala` (vaga da pessoa, convite não recusado,
+  evento não cancelado, não é ensaio), usado na lista do dia, na batida, no pedido e na decisão do RH. Recusar o
+  convite não limpa `talent_id`, por isso o filtro por `invite_status`.
+- **O ponto só lê a agenda.** Nenhum `*_ops` do RH escreve em `calendar_events` ou `event_roles`. Evento cancelado
+  ou pessoa tirada da escala depois da batida vira "batida a rever" (calculado), não some.
+- **Férias em dias corridos**, direito por ano completo desde `admitido_em`; os lançamentos levam o sinal e a
+  remoção é lógica. Só o RH lança.
+- **Atestado** fica em `uploads/atestados` e só abre para o dono da ausência e para o RH (404 para os demais). O
+  aviso do sino não leva o motivo da ausência.
+- **Os gates leem o papel real.** O "Ver como" não muda de quem é o ponto e não abre nem fecha o RH.
+
+**Armadilhas.**
+
+- `User.roles` é carregado por junção externa: `FOR UPDATE` sobre `User.query` quebra no Postgres. Trave só o id
+  (`jornada_ops.travar_pessoa`).
+- A consulta ao mapa (`maps.coordenadas_do_endereco`) é guardada em `evento_posicoes` e vale enquanto o endereço
+  não muda; "não achou" é reconsultado depois de 24 horas. `GET /api/ponto/meu` pode consultar o mapa (e comita o
+  cache) na primeira vez que alguém escalado abre a tela no dia.
+- O Browser pane não entrega localização: nele a batida sempre cai em `sem_localizacao`. A permissão do
+  navegador se confere em aparelho de verdade.
 
 ---
 

@@ -19,7 +19,7 @@ dependem umas das outras.
 
 ## Phase 1: Setup
 
-- [ ] T001 Ambiente da worktree `C:\tmp\mp363`: espelho `manto_363` restaurado de
+- [x] T001 Ambiente da worktree `C:\tmp\mp363`: espelho `manto_363` restaurado de
       `backups/manto_2026-11-25_0200.dump` (head `f360a1b2c3d4`), URL em `.local-db-url`, junção de
       `frontend/node_modules` para o checkout principal, Python pelo `.venv` do checkout principal;
       `.specify/feature.json` apontando para `specs/363-ponto-digital`
@@ -28,28 +28,28 @@ dependem umas das outras.
 
 ## Phase 2: Foundational (bloqueia as histórias)
 
-- [ ] T002 Pacote `app/rh/__init__.py` e `app/rh/constantes.py`: tipos de batida e a ordem aceita, origens,
+- [x] T002 Pacote `app/rh/__init__.py` e `app/rh/constantes.py`: tipos de batida e a ordem aceita, origens,
       situações (pedido, ausência), tipos de ausência e de lançamento de férias, códigos de recusa, raios padrão
       e faixa (50 a 5000), tolerâncias (5 e 10 min), corte do almoço (4 h), janelas do evento (30 min, 3 h, 2 h),
       virada do dia (6 h), limites de data (30 dias atrás, 1 ano à frente), janela das pendências (60 dias)
-- [ ] T003 Models em `app/models.py` conforme `data-model.md`: `JornadaTrabalho` (property tolerante `dias`),
+- [x] T003 Models em `app/models.py` conforme `data-model.md`: `JornadaTrabalho` (property tolerante `dias`),
       `PontoMarcacao`, `PontoTentativa`, `PontoPedidoAjuste`, `Ausencia`, `AusenciaAnexo`, `DiaSemExpediente`,
       `FeriasLancamento`, `EventoPosicao`; colunas novas em `User` (`talent_id`, `admitido_em`,
       `ferias_dias_por_ano`, `ponto_ciencia_em`) e em `SiteSetting` (`ponto_sede_lat`, `ponto_sede_lng`,
       `ponto_raio_sede_m`, `ponto_raio_evento_m`); índices parciais únicos também em `__table_args__`;
       `foreign_keys` explícito onde há mais de uma FK para `users`
-- [ ] T004 Migration manual `migrations/versions/f363a1b2c3d4_ponto_digital.py`
+- [x] T004 Migration manual `migrations/versions/f363a1b2c3d4_ponto_digital.py`
       (`down_revision = "f360a1b2c3d4"`; FKs com `ondelete`, CHECKs de tipo e situação, índices parciais
       únicos, defaults dos raios; `downgrade` completo); aplicar no `manto_363`
-- [ ] T005 [P] `app/rh/acesso.py`: `pode_gerir_rh(user)` (Superadmin real, por `user.roles`) e
+- [x] T005 [P] `app/rh/acesso.py`: `pode_gerir_rh(user)` (Superadmin real, por `user.roles`) e
       `bate_ponto(user)` (acesso ativo e jornada vigente hoje)
-- [ ] T006 [P] `app/rh/geo.py`: `distancia_m(lat1, lng1, lat2, lng2)` por haversine, em metros inteiros
-- [ ] T007 **`specs/363-ponto-digital/verify_363.py`** — os 31 cenários da spec (login só pela API; escrita
+- [x] T006 [P] `app/rh/geo.py`: `distancia_m(lat1, lng1, lat2, lng2)` por haversine, em metros inteiros
+- [x] T007 **`specs/363-ponto-digital/verify_363.py`** — os 31 cenários da spec (login só pela API; escrita
       conferida por conexão separada; cenários 3, 4, 9, 13, 16, 18, 19, 20, 21, 22, 28 e 29 DEVEM falhar;
       geocode substituído por resposta fixa; relógio do núcleo substituível; vaga existente com
       `talent_id IS NULL` assumida e devolvida; limpeza no `finally`; `--manter` deixa a semente para a tela)
       — escrito AGORA e falhando por rota inexistente
-- [ ] T008 Esqueleto de `app/api/ponto_read.py`, `app/api/ponto_write.py`, `app/api/rh_write.py` e troca do
+- [x] T008 Esqueleto de `app/api/ponto_read.py`, `app/api/ponto_write.py`, `app/api/rh_write.py` e troca do
       gate de `app/api/rh_read.py` (comentário `RBAC:` no topo, `_require_ponto()` e `_require_rh()` no início
       de cada view; sai `has_permission("rh.view")`); três imports novos em `app/api/__init__.py`;
       `bate_ponto` e `pode_gerir_rh` em `serialize_user` (`app/api/auth.py`)
@@ -64,30 +64,30 @@ dependem umas das outras.
 
 **Teste independente**: cenários 1 a 9 e 30 do verify; tela `/ponto` aberta em 390×844.
 
-- [ ] T009 [US1] `app/rh/ponto_calculo.py` — núcleo puro, sem banco: previsto do dia (jornada, dia sem
+- [x] T009 [US1] `app/rh/ponto_calculo.py` — núcleo puro, sem banco: previsto do dia (jornada, dia sem
       expediente, férias, ausência aceita), feito (intervalo real ou previsto com corte de 4 h), tolerância,
       dia de evento e "em evento", falta, dia incompleto, hoje sem pendência, saldo da semana, próximas batidas
       aceitas (regras 1 a 8 do `data-model.md`)
-- [ ] T010 [US1] `app/rh/jornada_ops.py`: `jornada_do_dia`, `criar_vigencia` (fecha a anterior em D−1, trava a
+- [x] T010 [US1] `app/rh/jornada_ops.py`: `jornada_do_dia`, `criar_vigencia` (fecha a anterior em D−1, trava a
       linha do usuário, recusa sobreposição), `encerrar`, validação dos dias, carga semanal e resumo em texto
-- [ ] T011 [US1] `app/rh/ponto_ops.py`: `bater` na sede (dia da batida, dia fora da jornada, ordem, local pela
+- [x] T011 [US1] `app/rh/ponto_ops.py`: `bater` na sede (dia da batida, dia fora da jornada, ordem, local pela
       regra do R-5, tentativa recusada gravada, idempotência pelo índice parcial em savepoint), `dar_ciencia`,
       exceção `PontoRecusa` com `codigo` e extras
-- [ ] T012 [US1] `app/rh/rh_leitura.py`: `meu_ponto(user, mes)` com `hoje`, `semana`, `mes`, `pedidos` e
+- [x] T012 [US1] `app/rh/rh_leitura.py`: `meu_ponto(user, mes)` com `hoje`, `semana`, `mes`, `pedidos` e
       `ferias` (uma consulta por tabela, sem N+1); serializers de marcação e de dia
-- [ ] T013 [US1] `app/maps.py`: `coordenadas_do_endereco(endereco)`; `app/__init__.py`:
+- [x] T013 [US1] `app/maps.py`: `coordenadas_do_endereco(endereco)`; `app/__init__.py`:
       `Permissions-Policy` com `geolocation=(self)`
-- [ ] T014 [US1] `app/api/ponto_read.py` (`GET /api/ponto/meu`) e `app/api/ponto_write.py`
+- [x] T014 [US1] `app/api/ponto_read.py` (`GET /api/ponto/meu`) e `app/api/ponto_write.py`
       (`POST /api/ponto/ciencia`, `POST /api/ponto/marcacoes`); `app/api/rh_write.py`: jornadas
       (`POST /api/rh/pessoas/<id>/jornadas`, `POST /api/rh/jornadas/<id>/encerrar`), sede
       (`PUT /api/rh/sede`, `POST /api/rh/sede/do-endereco`) e dias sem expediente (GET, POST, DELETE)
-- [ ] T015 [P] [US1] `frontend/apps/internal/src/lib/geolocalizacao.ts` (`lerPosicao()` com os três erros
+- [x] T015 [P] [US1] `frontend/apps/internal/src/lib/geolocalizacao.ts` (`lerPosicao()` com os três erros
       traduzidos) e `frontend/apps/internal/src/lib/ponto.ts` (tipos e hooks; campos novos de `/api/auth/me`
       opcionais em `lib/types.ts`)
-- [ ] T016 [US1] `frontend/apps/internal/src/components/Ponto/`: `BaterPontoCard`, `RecusaDaBatida`,
+- [x] T016 [US1] `frontend/apps/internal/src/components/Ponto/`: `BaterPontoCard`, `RecusaDaBatida`,
       `AvisoDeLocalizacao`, `DiaDoPonto`, `SemanaCard`; `pages/MeuPontoPage.tsx` (390 px, alvos ≥ 44 px,
       `useReducedMotion`, horas por recorte de string)
-- [ ] T017 [US1] `App.tsx` (rota `/ponto`), `lib/navigation.tsx` ("Meu ponto" para `bate_ponto`),
+- [x] T017 [US1] `App.tsx` (rota `/ponto`), `lib/navigation.tsx` ("Meu ponto" para `bate_ponto`),
       `pages/DashboardPage.tsx` (cartão "Meu ponto" no topo) e `public/manifest.webmanifest` (atalho "Bater
       ponto")
 
@@ -101,23 +101,23 @@ dependem umas das outras.
 
 **Teste independente**: cenários 10 a 13 do verify; `/rh`, `/rh/pessoas/:id` e `/rh/configuracao` abertas.
 
-- [ ] T018 [US2] `app/rh/ponto_ops.py`: `pedir_ajuste`, `cancelar_pedido`, `decidir_pedido` (trava e relê;
+- [x] T018 [US2] `app/rh/ponto_ops.py`: `pedir_ajuste`, `cancelar_pedido`, `decidir_pedido` (trava e relê;
       anula a viva do mesmo tipo e cria o ajuste com `substitui_id`), `lancar_marcacao` (RH), `anular`,
       `marcar_revista`
-- [ ] T019 [US2] `app/rh/ausencia_ops.py`: `manter_falta(pessoa, dia, motivo, autor)` (FR-020a; ausência
+- [x] T019 [US2] `app/rh/ausencia_ops.py`: `manter_falta(pessoa, dia, motivo, autor)` (FR-020a; ausência
       `tipo="falta"`, `situacao="recusada"`)
-- [ ] T020 [US2] `app/rh/rh_leitura.py`: `equipe()`, `pessoa(id)`, `ponto_da_pessoa(id, mes)` (com tentativas
+- [x] T020 [US2] `app/rh/rh_leitura.py`: `equipe()`, `pessoa(id)`, `ponto_da_pessoa(id, mes)` (com tentativas
       e anuladas) e `pendencias()` (60 dias; pedidos, ausências, dia sem batida, dia incompleto, batida a rever)
-- [ ] T021 [US2] `app/notificacoes/notificacoes_ops.py`: `KIND_PONTO_PEDIDO_AJUSTE` e
+- [x] T021 [US2] `app/notificacoes/notificacoes_ops.py`: `KIND_PONTO_PEDIDO_AJUSTE` e
       `KIND_PONTO_PEDIDO_DECIDIDO` no catálogo, `notificar_pedido_de_ajuste` e `notificar_ajuste_decidido`;
       push ao RH depois do commit (`push_ops.despachar`)
-- [ ] T022 [US2] `app/api/ponto_write.py` (`POST /api/ponto/pedidos`, `DELETE /api/ponto/pedidos/<id>`);
+- [x] T022 [US2] `app/api/ponto_write.py` (`POST /api/ponto/pedidos`, `DELETE /api/ponto/pedidos/<id>`);
       `app/api/rh_read.py` (`dashboard` com sede e total, `pendencias`, `equipe`, `pessoas/<id>`,
       `pessoas/<id>/ponto`); `app/api/rh_write.py` (`PATCH /api/rh/pessoas/<id>`, `pedidos/<id>/decidir`,
       `pessoas/<id>/marcacoes`, `pessoas/<id>/faltas`, `marcacoes/<id>/anular`, `marcacoes/<id>/revista`)
-- [ ] T023 [P] [US2] `frontend/apps/internal/src/lib/rh.ts`: tipos e hooks do RH
-- [ ] T024 [US2] `components/Ponto/PedirAjusteModal.tsx` e a lista de pedidos em `MeuPontoPage`
-- [ ] T025 [US2] `components/Rh/`: `PendenciaItem`, `DecidirModal`, `JornadaForm`, `EspelhoDoMes`,
+- [x] T023 [P] [US2] `frontend/apps/internal/src/lib/rh.ts`: tipos e hooks do RH
+- [x] T024 [US2] `components/Ponto/PedirAjusteModal.tsx` e a lista de pedidos em `MeuPontoPage`
+- [x] T025 [US2] `components/Rh/`: `PendenciaItem`, `DecidirModal`, `JornadaForm`, `EspelhoDoMes`,
       `SedeForm`; `pages/RhDashboardPage.tsx` (pendências e equipe), `pages/RhPessoaPage.tsx` (abas Jornada e
       Ponto do mês), `pages/RhConfiguracaoPage.tsx` (sede, raios, dias sem expediente); rotas em `App.tsx` e
       item "RH" em `lib/navigation.tsx` para `pode_gerir_rh`
@@ -132,18 +132,18 @@ dependem umas das outras.
 
 **Teste independente**: cenários 14 a 16 do verify.
 
-- [ ] T026 [US3] `app/rh/ausencia_ops.py`: `avisar` (validações de data, trecho e férias), `anexar`
+- [x] T026 [US3] `app/rh/ausencia_ops.py`: `avisar` (validações de data, trecho e férias), `anexar`
       (extensões de documento, 10 MB, `save_file(..., "atestados", nome)`), `cancelar`, `decidir` (trava e
       relê), serializer com anexos
-- [ ] T027 [US3] `app/__init__.py`: pastas conferidas por dono viram dicionário pasta → função; `atestados`
+- [x] T027 [US3] `app/__init__.py`: pastas conferidas por dono viram dicionário pasta → função; `atestados`
       abre para o dono da ausência ou `pode_gerir_rh`, senão 404; `UPLOAD_ATESTADOS` em `app/config.py` se as
       demais pastas têm chave
-- [ ] T028 [US3] `app/notificacoes/notificacoes_ops.py`: `KIND_RH_AUSENCIA_NOVA` e
+- [x] T028 [US3] `app/notificacoes/notificacoes_ops.py`: `KIND_RH_AUSENCIA_NOVA` e
       `KIND_RH_AUSENCIA_DECIDIDA` com os produtores
-- [ ] T029 [US3] `app/api/ponto_read.py` (`GET /api/ponto/ausencias`), `app/api/ponto_write.py` (POST
+- [x] T029 [US3] `app/api/ponto_read.py` (`GET /api/ponto/ausencias`), `app/api/ponto_write.py` (POST
       multipart, anexos, DELETE), `app/api/rh_read.py` (`GET /api/rh/ausencias`), `app/api/rh_write.py`
       (`ausencias/<id>/decidir`)
-- [ ] T030 [US3] `components/Ponto/AvisarAusenciaModal.tsx` (`FileUpload`, `LinkDeArquivo`), lista de
+- [x] T030 [US3] `components/Ponto/AvisarAusenciaModal.tsx` (`FileUpload`, `LinkDeArquivo`), lista de
       ausências em `MeuPontoPage`; aba Ausências em `RhPessoaPage` e decisão pela `DecidirModal`
 
 **Checkpoint**: cenários 14 a 16 em OK.
@@ -156,17 +156,17 @@ dependem umas das outras.
 
 **Teste independente**: cenários 17 a 23 do verify.
 
-- [ ] T031 [US4] `app/rh/geo.py`: `posicao_do_evento(event)` com cache em `evento_posicoes` (vale enquanto o
+- [x] T031 [US4] `app/rh/geo.py`: `posicao_do_evento(event)` com cache em `evento_posicoes` (vale enquanto o
       endereço não muda; "não achou" reconsultado depois de 24 h)
-- [ ] T032 [US4] `app/rh/ponto_ops.py`: `eventos_do_dia(user, dia)` (critério do R-7), batida com `event_id`
+- [x] T032 [US4] `app/rh/ponto_ops.py`: `eventos_do_dia(user, dia)` (critério do R-7), batida com `event_id`
       (escala, cancelado, dia do evento, janela de horário, local do evento, `evento_titulo`), pedido e decisão
       com evento conferindo a escala
-- [ ] T033 [US4] `app/rh/rh_leitura.py`: `eventos` em `hoje` (com `local_conferivel` e `batidas`), "batida a
+- [x] T033 [US4] `app/rh/rh_leitura.py`: `eventos` em `hoje` (com `local_conferivel` e `batidas`), "batida a
       rever" por evento cancelado ou pessoa fora da escala; sugestão de ficha (`fichas_sugeridas`) em
       `pessoa(id)`
-- [ ] T034 [US4] `app/api/rh_write.py`: `talent_id` no `PATCH /api/rh/pessoas/<id>` (inexistente; já ligada a
+- [x] T034 [US4] `app/api/rh_write.py`: `talent_id` no `PATCH /api/rh/pessoas/<id>` (inexistente; já ligada a
       outra pessoa)
-- [ ] T035 [US4] `components/Ponto/BaterPontoCard.tsx`: bloco do evento do dia e as recusas próprias
+- [x] T035 [US4] `components/Ponto/BaterPontoCard.tsx`: bloco do evento do dia e as recusas próprias
       (`evento_sem_local`, `fora_do_horario_do_evento`, `nao_escalado`); `PedirAjusteModal` com evento;
       `RhPessoaPage`: ligar a ficha de artista pelo `Combobox` com miniatura
 
@@ -180,13 +180,13 @@ dependem umas das outras.
 
 **Teste independente**: cenários 24 a 29 do verify.
 
-- [ ] T036 [US5] `app/rh/ferias_ops.py`: `resumo(user, hoje)` (direito, tirados, descontados, ajustes, saldo,
+- [x] T036 [US5] `app/rh/ferias_ops.py`: `resumo(user, hoje)` (direito, tirados, descontados, ajustes, saldo,
       próximo direito), `lancar_periodo` (sobreposição, `passa_do_saldo` com `confirmar`), `descontar_falta`
       (só dia que é falta), `lancar_ajuste`, `remover`; trava a linha do usuário
-- [ ] T037 [US5] `app/api/rh_read.py` (`GET /api/rh/pessoas/<id>/ferias`) e `app/api/rh_write.py` (POST,
+- [x] T037 [US5] `app/api/rh_read.py` (`GET /api/rh/pessoas/<id>/ferias`) e `app/api/rh_write.py` (POST,
       `DELETE /api/rh/ferias/<id>`; `admitido_em` e `ferias_dias_por_ano` no PATCH da pessoa, com
       `admissao_sugerida` pelo primeiro salário)
-- [ ] T038 [US5] `components/Ponto/FeriasCard.tsx` em `MeuPontoPage`; `components/Rh/FeriasDaPessoa.tsx` na
+- [x] T038 [US5] `components/Ponto/FeriasCard.tsx` em `MeuPontoPage`; `components/Rh/FeriasDaPessoa.tsx` na
       aba Férias de `RhPessoaPage` (período, falta, ajuste, remover com confirmação)
 
 **Checkpoint**: cenários 24 a 29 em OK.
@@ -195,20 +195,42 @@ dependem umas das outras.
 
 ## Phase 8: Fecho
 
-- [ ] T039 `verify_363.py` 31/31 em OK no `manto_363`, rodado duas vezes seguidas (limpeza provada)
-- [ ] T040 `cd frontend && npm run typecheck` limpo; `ruff check` nos Python tocados e `ruff format` só nos
+- [x] T039 `verify_363.py` 31/31 em OK no `manto_363`, rodado duas vezes seguidas (limpeza provada)
+- [x] T040 `cd frontend && npm run typecheck` limpo; `ruff check` nos Python tocados e `ruff format` só nos
       arquivos novos
-- [ ] T041 Telas abertas no Browser pane: `/ponto` (recusa sem localização, pedir ajuste, avisar ausência,
+- [x] T041 Telas abertas no Browser pane: `/ponto` (recusa sem localização, pedir ajuste, avisar ausência,
       férias) em 390×844; `/rh`, `/rh/pessoas/:id` e `/rh/configuracao` em 390 px e no computador; nenhuma
       rolagem lateral; textos pelo Princípio XV
-- [ ] T042 Docs: `docs/01` (§3 rotas, §4.3 gates, tabelas), `docs/02` (telas), `docs/03` (entrada no topo e
+- [x] T042 Docs: `docs/01` (§3 rotas, §4.3 gates, tabelas), `docs/02` (telas), `docs/03` (entrada no topo e
       linha do índice), `docs/04` (seção RH: fluxos e invariantes; portar para `docs/regras-de-negocio/rh.md`
       no merge depois da 359), `docs/00` (§3 e §4), `docs/05` (quita o `rh.view`; abre registrador não
       homologado, prazo de guarda, push só para quem tem Conversas, conferência em aparelho)
-- [ ] T043 Notas de decisão em `docs/decisoes/` (quatro: ligação pessoa ↔ ficha; bloqueio fora do local com
+- [x] T043 Notas de decisão em `docs/decisoes/` (quatro: ligação pessoa ↔ ficha; bloqueio fora do local com
       ajuste só pelo RH; gate do RH por função; férias em dias corridos lançadas pelo RH), com link na entrada
       do `docs/03`
-- [ ] T044 `/speckit-converge` sem lacuna
+- [x] T044 `/speckit-converge` sem lacuna (ver "Convergência" abaixo)
+- [x] T045 [US4] Convergência: `GET /api/ponto/eventos?dia=` (`app/api/ponto_read.py`,
+      `rh_leitura.eventos_para_ajuste`) e o campo "Onde foi a batida" em `PedirAjusteModal`, para o pedido de
+      ajuste feito depois (sem sinal no local) vincular o evento, como pede o caso de borda da spec
+- [ ] T046 Conferir a permissão de localização num iPhone e num Android, com o sistema instalado
+      (`quickstart.md` §5). **É do dono, antes de ligar a equipe**: o Browser pane não entrega posição (dívida
+      247 do `docs/05`)
+
+## Convergência (25/11/2026)
+
+Conferência do código contra a spec, o plano e estas tarefas, requisito a requisito (FR-001 a FR-044 e
+FR-020a):
+
+- **Lacuna achada e fechada**: o pedido de ajuste só vinculava evento quando nascia de uma batida recusada no
+  evento; o pedido feito depois não tinha como escolher o evento. Virou a T045.
+- **Fora da ordem**: o verify (T007) foi escrito depois do núcleo, e não antes. Passa duas vezes seguidas e,
+  com a distância forçada a zero, falham os cenários do bloqueio.
+- **Não conferido nesta esteira**: a T046. O caminho feliz da batida foi provado pelo verify; na tela só foi
+  visto o caminho da recusa.
+- **Diferenças do plano**: nove tabelas (o plano contava sete); 33 rotas (o plano contava 31); módulos a mais em
+  `app/rh/` (`apuracao.py`, `cadastro_ops.py`, `erros.py`, `relogio.py`); `LancarMarcacaoModal`, `FichaDeArtista`,
+  `AusenciaItem` e `PontoNoInicio` além dos componentes listados. Os documentos foram corrigidos.
+- **Sem pendência de código** para as cinco histórias.
 
 ## Dependências
 

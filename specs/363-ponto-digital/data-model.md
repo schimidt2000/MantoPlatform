@@ -1,6 +1,6 @@
 # Modelo de dados — Feature 363 (ponto, ausência e férias)
 
-Tudo aditivo: sete tabelas novas, quatro colunas em `users`, quatro em `site_settings`. Nenhuma coluna
+Tudo aditivo: nove tabelas novas, quatro colunas em `users`, quatro em `site_settings`. Nenhuma coluna
 existente muda de tipo ou de sentido. `calendar_events` e `event_roles` não são tocadas: o ponto só as lê.
 
 **Relógio.** Toda coluna de data e hora desta feature é **horário de parede de São Paulo** (`now_sp()`), como as
@@ -136,6 +136,7 @@ nenhuma.
 | `hora` | `Time` | A hora que a pessoa diz ter batido. |
 | `motivo` | `Text`, não nulo | |
 | `event_id` | FK `calendar_events.id` `ON DELETE SET NULL`, nulo | Ajuste de batida no evento. A escala é conferida também na decisão. |
+| `evento_titulo` | `String(500)`, nulo | Cópia do título na hora do pedido, como na marcação: o pedido segue legível se o evento for excluído. |
 | `situacao` | `String(20)`, `server_default="a_decidir"` | `a_decidir` → `aceito` · `recusado` · `cancelado` |
 | `decidido_por` / `decidido_em` / `motivo_recusa` | nulos | Motivo obrigatório na recusa. |
 | `created_at` | `DateTime` | |
