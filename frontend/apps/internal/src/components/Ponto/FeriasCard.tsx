@@ -52,7 +52,10 @@ export function FeriasCard({ ferias, acao }: Props) {
         <Numero rotulo="Direito" valor={ferias.direito} />
         <Numero rotulo="Tirados" valor={ferias.tirados} />
         <Numero rotulo="Descontados" valor={ferias.descontados} />
-        <Numero rotulo="Ajustes" valor={ferias.ajustes > 0 ? `+${ferias.ajustes}` : ferias.ajustes} />
+        <Numero
+          rotulo="Ajustes"
+          valor={ferias.ajustes === 0 ? 0 : `${ferias.ajustes > 0 ? "+" : "−"}${Math.abs(ferias.ajustes)}`}
+        />
       </div>
       <p className="text-sm text-muted">
         Na empresa desde {diaMesAno(ferias.admitido_em)}. Próximo direito em {diaMesAno(ferias.proximo_direito_em)}.

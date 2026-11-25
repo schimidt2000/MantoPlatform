@@ -126,16 +126,21 @@ export function diaMesAno(ymd: string | null | undefined): string {
   return `${dia}/${mes}/${ano}`;
 }
 
-/** "2026-11-25" → "qua, 25/11". */
-export function diaDaSemana(ymd: string): string {
-  const [ano, mes, dia] = partes(ymd);
-  return `${DIAS_DA_SEMANA[new Date(ano, mes - 1, dia).getDay()]}, ${diaMes(ymd)}`;
+/** Só a primeira letra maiúscula. A classe `capitalize` do CSS subiria também o "de" do mês. */
+function inicialMaiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-/** "2026-11" → "novembro de 2026". */
+/** "2026-11-25" → "Qua, 25/11". */
+export function diaDaSemana(ymd: string): string {
+  const [ano, mes, dia] = partes(ymd);
+  return inicialMaiuscula(`${DIAS_DA_SEMANA[new Date(ano, mes - 1, dia).getDay()]}, ${diaMes(ymd)}`);
+}
+
+/** "2026-11" → "Novembro de 2026". */
 export function mesPorExtenso(ref: string): string {
   const [ano, mes] = ref.split("-").map(Number);
-  return `${MESES[mes - 1]} de ${ano}`;
+  return inicialMaiuscula(`${MESES[mes - 1]} de ${ano}`);
 }
 
 /** Soma `passo` meses a uma referência "AAAA-MM". */

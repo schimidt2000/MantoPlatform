@@ -83,7 +83,7 @@ function DiasSemExpediente() {
             <li key={item.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-ink">{item.nome}</p>
-                <p className="text-xs capitalize text-muted">{diaDaSemana(item.dia)}</p>
+                <p className="text-xs text-muted">{diaDaSemana(item.dia)}</p>
               </div>
               <Button variant="ghost" size="sm" className="h-11 shrink-0" onClick={() => setAExcluir(item)}>
                 Excluir

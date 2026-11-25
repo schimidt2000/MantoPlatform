@@ -48,7 +48,7 @@ function Dia({ dia, extra, acaoDaMarcacao }: { dia: DiaDoMes } & Pick<Props, "ex
   return (
     <li className={`space-y-1.5 px-3 py-3 ${apagado ? "opacity-60" : ""}`}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium capitalize text-ink">{diaDaSemana(dia.dia)}</p>
+        <p className="text-sm font-medium text-ink">{diaDaSemana(dia.dia)}</p>
         <Badge tone={COR_DO_DIA[dia.situacao]}>{situacaoDoDia(dia)}</Badge>
       </div>
       {dia.marcacoes.length > 0 && (
@@ -92,18 +92,19 @@ function Dia({ dia, extra, acaoDaMarcacao }: { dia: DiaDoMes } & Pick<Props, "ex
  */
 export function EspelhoDoMes({ mes, dias, onMudarMes, extra, acaoDaMarcacao }: Props) {
   // Mais recente em cima. Dos dias que ainda não chegaram, só os que já têm destino (férias,
-  // ausência aceita, feriado): o resto esticaria a lista sem dizer nada.
+  // ausência aceita, feriado); e a folga sem batida fica de fora: esticaria a lista sem dizer nada.
   const hoje = hojeYmd();
   const comConteudo = [...dias]
     .reverse()
-    .filter((d) => d.dia <= hoje || ["ferias", "ausencia", "sem_expediente"].includes(d.situacao));
+    .filter((d) => d.dia <= hoje || ["ferias", "ausencia", "sem_expediente"].includes(d.situacao))
+    .filter((d) => d.situacao !== "folga" || d.marcacoes.length > 0);
   return (
     <section className="rounded-xl border border-line bg-panel" aria-label="Ponto do mês">
       <div className="flex items-center justify-between gap-2 border-b border-line p-3">
         <button type="button" className={SETA} aria-label="Mês anterior" onClick={() => onMudarMes(mesVizinho(mes, -1))}>
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </button>
-        <h2 className="text-sm font-semibold capitalize text-ink">{mesPorExtenso(mes)}</h2>
+        <h2 className="text-sm font-semibold text-ink">{mesPorExtenso(mes)}</h2>
         <button type="button" className={SETA} aria-label="Próximo mês" onClick={() => onMudarMes(mesVizinho(mes, 1))}>
           <ChevronRight className="h-5 w-5" aria-hidden />
         </button>

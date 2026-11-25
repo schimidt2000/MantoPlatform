@@ -126,7 +126,8 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
         </p>
       )}
 
-      {ponto.ciencia_em === null ? (
+      {/* O aviso só aparece quando há o que bater: com o dia fechado ele seria ruído. */}
+      {ponto.ciencia_em === null && naSede.length + eventos.length > 0 ? (
         <AvisoDeLocalizacao
           salvando={ciencia.isPending}
           erro={mensagemDoErro(ciencia.error, "Não foi possível registrar. Tente novamente.")}

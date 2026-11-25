@@ -36,17 +36,18 @@ function linkDoDia(pessoaId: number, dia: string): string {
   return `/rh/pessoas/${pessoaId}?aba=ponto&mes=${dia.slice(0, 7)}`;
 }
 
+/** Quem e quando, e o que é a pendência. O bloco inteiro leva ao mês da pessoa: um alvo de toque só. */
 function Cabecalho({ pendencia, titulo }: { pendencia: Pendencia; titulo: string }) {
   return (
-    <div className="min-w-0">
+    <Link
+      to={linkDoDia(pendencia.pessoa.id, pendencia.dia)}
+      className="-mx-1 block min-h-11 min-w-0 rounded-md px-1 py-0.5 hover:bg-surface-2"
+    >
       <p className="truncate text-xs font-medium text-muted">
-        <Link to={`/rh/pessoas/${pendencia.pessoa.id}`} className="hover:text-accent">
-          {pendencia.pessoa.nome}
-        </Link>{" "}
-        · <span className="capitalize">{diaDaSemana(pendencia.dia)}</span>
+        {pendencia.pessoa.nome} · {diaDaSemana(pendencia.dia)}
       </p>
       <p className="text-sm font-medium text-ink">{titulo}</p>
-    </div>
+    </Link>
   );
 }
 
@@ -202,9 +203,6 @@ function DiaIncompleto({ pendencia }: { pendencia: Extract<Pendencia, { tipo: "d
         <Button size="sm" variant="outline" className={ACAO} onClick={() => setLancando(true)}>
           Lançar batida
         </Button>
-        <Button asChild size="sm" variant="ghost" className={ACAO}>
-          <Link to={linkDoDia(pendencia.pessoa.id, pendencia.dia)}>Ver o mês</Link>
-        </Button>
       </div>
       <LancarMarcacaoModal
         open={lancando}
@@ -229,9 +227,6 @@ function BatidaARever({ pendencia }: { pendencia: Extract<Pendencia, { tipo: "ba
         <Button size="sm" variant="outline" className={ACAO} loading={revista.isPending}
           onClick={() => revista.mutate(pendencia.marcacao_ids)}>
           Marcar como revista
-        </Button>
-        <Button asChild size="sm" variant="ghost" className={ACAO}>
-          <Link to={linkDoDia(pendencia.pessoa.id, pendencia.dia)}>Ver o mês</Link>
         </Button>
       </div>
       {revista.isError && <p className="text-sm text-red" role="alert">{mensagemDoErro(revista.error)}</p>}

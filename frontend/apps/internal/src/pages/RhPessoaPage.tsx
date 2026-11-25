@@ -41,6 +41,7 @@ const ABAS = ["jornada", "ponto", "ausencias", "ferias"] as const;
 type Aba = (typeof ABAS)[number];
 const CARTAO = "space-y-3 rounded-xl border border-line bg-panel p-4";
 const ACAO = "h-11";
+const ABA = "min-h-11 shrink-0";
 
 // ── Jornada ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -359,11 +360,12 @@ export function RhPessoaPage() {
       {detalhe && (
         // `key`: chegar por um link com outra aba (das pendências) precisa reabrir na aba pedida.
         <Tabs key={aba} defaultValue={aba}>
-          <TabsList>
-            <TabsTrigger value="jornada">Jornada</TabsTrigger>
-            <TabsTrigger value="ponto">Ponto do mês</TabsTrigger>
-            <TabsTrigger value="ausencias">Ausências</TabsTrigger>
-            <TabsTrigger value="ferias">Férias</TabsTrigger>
+          {/* 44 px de altura e rolagem própria: quatro abas não cabem lado a lado em 320 px. */}
+          <TabsList className="h-auto max-w-full overflow-x-auto">
+            <TabsTrigger className={ABA} value="jornada">Jornada</TabsTrigger>
+            <TabsTrigger className={ABA} value="ponto">Ponto do mês</TabsTrigger>
+            <TabsTrigger className={ABA} value="ausencias">Ausências</TabsTrigger>
+            <TabsTrigger className={ABA} value="ferias">Férias</TabsTrigger>
           </TabsList>
           <TabsContent value="jornada"><AbaJornada detalhe={detalhe} /></TabsContent>
           <TabsContent value="ponto">
