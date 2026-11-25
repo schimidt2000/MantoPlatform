@@ -1122,6 +1122,18 @@ def cen_23_ajuste_com_evento() -> None:
         "luci", "POST", "/api/ponto/pedidos", json={**corpo, "event_id": estado["outro_evento"]}
     )
     _garante(r.status_code in (400, 403), f"pedido em evento fora da escala → {r.status_code}")
+    # O pedido feito depois escolhe o evento do dia: a lista traz só os da escala da própria pessoa.
+    do_dia = api(
+        "luci", "GET", f"/api/ponto/eventos?dia={D().isoformat()}", esperado=200
+    ).get_json()
+    _garante(
+        [e["id"] for e in do_dia["eventos"]] == [estado["evento"]],
+        f"eventos do dia para o ajuste: {do_dia}",
+    )
+    do_colega = api("colega", "GET", f"/api/ponto/eventos?dia={D().isoformat()}", esperado=200)
+    _garante(
+        do_colega.get_json()["eventos"] == [], "quem não tem ficha ligada viu evento para vincular"
+    )
     pedido = api(
         "luci",
         "POST",
@@ -1222,6 +1234,20 @@ def cen_25_periodo() -> None:
         r.status_code == 409 and codigo(r) == "em_ferias",
         "ausência sobre férias devia ser recusada",
     )
+    # Batida em dia de férias é aceita e vira "batida a rever" para o RH (núcleo puro).
+    veio = ponto_calculo.calcular_dia(
+        Contexto(
+            dia=D(12),
+            hoje=D(13),
+            previsto=Previsto(time(10), time(17), 60),
+            em_ferias=True,
+            batidas=[
+                Batida("entrada", datetime.combine(D(12), time(10))),
+                Batida("saida", datetime.combine(D(12), time(17))),
+            ],
+        )
+    )
+    _garante(veio.rever == "dia_de_ferias" and veio.previsto_min == 0, f"batida em férias: {veio}")
     agora_e(D(26), "09:00")
     itens = _da_luci(pendencias(), "dia_sem_batida")
     nas_ferias = [i for i in itens if D(10).isoformat() <= i["dia"] <= D(24).isoformat()]

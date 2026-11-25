@@ -271,6 +271,22 @@ export function usePedirAjuste() {
   });
 }
 
+export interface EventoParaAjuste {
+  id: number;
+  titulo: string;
+  inicio: string;
+  fim: string;
+}
+
+/** Os eventos de um dia em que a pessoa está na escala, para vincular ao pedido de ajuste. */
+export function useEventosDoDia(dia: string, ligado: boolean) {
+  return useQuery<{ eventos: EventoParaAjuste[] }>({
+    queryKey: [CHAVE, "eventos", dia],
+    queryFn: () => apiFetch<{ eventos: EventoParaAjuste[] }>(`/api/ponto/eventos?dia=${dia}`),
+    enabled: ligado && dia.length === 10,
+  });
+}
+
 export function useCancelarPedido() {
   const queryClient = useQueryClient();
   return useMutation({

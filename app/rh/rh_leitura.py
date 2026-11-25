@@ -292,6 +292,23 @@ def meu_ponto(user: User, mes_ref: str | None = None) -> dict[str, Any]:
     return dados
 
 
+def eventos_para_ajuste(user: User, dia_texto: str | None) -> list[dict[str, Any]]:
+    """Os eventos de ``dia`` em que a pessoa está na escala, para o pedido de ajuste vincular um
+    deles. Dia ausente, inválido ou futuro: lista vazia."""
+    dia = jornada_ops.data_de(dia_texto)
+    if dia is None or dia > relogio.hoje():
+        return []
+    return [
+        {
+            "id": e.id,
+            "titulo": e.title,
+            "inicio": _hhmm(e.start_at),
+            "fim": _hhmm(ponto_ops.fim_do_evento(e)),
+        }
+        for e in ponto_ops.eventos_do_dia(user, dia)
+    ]
+
+
 def hoje_de(user: User) -> dict[str, Any]:
     """Só o bloco ``hoje``, devolvido junto com a batida para a tela se atualizar sem outra ida."""
     agora = relogio.agora()

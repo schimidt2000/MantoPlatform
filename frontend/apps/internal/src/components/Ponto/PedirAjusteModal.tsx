@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { Button } from "@manto/ui";
 import { Modal } from "../Modal";
 import { hojeYmd } from "../../lib/horaLocal";
-import { erroDoCampo, mensagemDoErro, usePedirAjuste, type TipoDeBatida } from "../../lib/ponto";
+import {
+  erroDoCampo,
+  mensagemDoErro,
+  useEventosDoDia,
+  usePedirAjuste,
+  type TipoDeBatida,
+} from "../../lib/ponto";
 import { ERRO, INPUT, LABEL, TEXTAREA } from "./campos";
 import { ROTULO_DA_BATIDA, TIPOS_DE_BATIDA } from "./formatos";
 
@@ -36,6 +42,10 @@ export function PedirAjusteModal({ open, onClose, inicial }: Props) {
   const [tipo, setTipo] = useState<TipoDeBatida>("entrada");
   const [hora, setHora] = useState("");
   const [motivo, setMotivo] = useState("");
+  // Pedido feito depois (sem sinal no local, batida esquecida): a pessoa escolhe o evento do dia.
+  const [eventoEscolhido, setEventoEscolhido] = useState("");
+  const eventosDoDia = useEventosDoDia(dia, open && !inicial?.evento);
+  const opcoesDeEvento = eventosDoDia.data?.eventos ?? [];
 
   useEffect(() => {
     if (!open) return;
@@ -43,17 +53,22 @@ export function PedirAjusteModal({ open, onClose, inicial }: Props) {
     setTipo(inicial?.tipo ?? "entrada");
     setHora(inicial?.hora ?? horaDeAgora());
     setMotivo("");
+    setEventoEscolhido("");
     pedir.reset();
     // `pedir` muda de identidade a cada render; o efeito é só da abertura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, inicial]);
 
+  const eventoId = inicial?.evento?.id ?? (eventoEscolhido ? Number(eventoEscolhido) : null);
+  const noEvento = eventoId !== null;
   const enviar = () =>
     pedir.mutate(
-      { dia, tipo, hora, motivo, ...(inicial?.evento ? { event_id: inicial.evento.id } : {}) },
+      { dia, tipo, hora, motivo, ...(eventoId !== null ? { event_id: eventoId } : {}) },
       { onSuccess: onClose },
     );
-  const semCampo = !["dia", "tipo", "hora", "motivo"].some((campo) => erroDoCampo(pedir.error, campo));
+  const semCampo = !["dia", "tipo", "hora", "motivo", "event_id"].some((campo) =>
+    erroDoCampo(pedir.error, campo),
+  );
 
   return (
     <Modal open={open} onClose={onClose} title="Pedir ajuste de batida">
@@ -70,7 +85,10 @@ export function PedirAjusteModal({ open, onClose, inicial }: Props) {
           <div>
             <label className={LABEL} htmlFor="ajuste-dia">Dia</label>
             <input id="ajuste-dia" type="date" className={INPUT} value={dia} max={hojeYmd()}
-              onChange={(e) => setDia(e.target.value)} />
+              onChange={(e) => {
+                setDia(e.target.value);
+                setEventoEscolhido("");
+              }} />
             {erroDoCampo(pedir.error, "dia") && <p className={ERRO}>{erroDoCampo(pedir.error, "dia")}</p>}
           </div>
           <div>
@@ -84,12 +102,31 @@ export function PedirAjusteModal({ open, onClose, inicial }: Props) {
           <label className={LABEL} htmlFor="ajuste-tipo">Batida</label>
           <select id="ajuste-tipo" className={INPUT} value={tipo}
             onChange={(e) => setTipo(e.target.value as TipoDeBatida)}>
-            {TIPOS_DE_BATIDA.filter((t) => !inicial?.evento || t === "entrada" || t === "saida").map((t) => (
+            {TIPOS_DE_BATIDA.filter((t) => !noEvento || t === "entrada" || t === "saida").map((t) => (
               <option key={t} value={t}>{ROTULO_DA_BATIDA[t]}</option>
             ))}
           </select>
           {erroDoCampo(pedir.error, "tipo") && <p className={ERRO}>{erroDoCampo(pedir.error, "tipo")}</p>}
         </div>
+        {!inicial?.evento && opcoesDeEvento.length > 0 && (
+          <div>
+            <label className={LABEL} htmlFor="ajuste-evento">Onde foi a batida</label>
+            <select id="ajuste-evento" className={INPUT} value={eventoEscolhido}
+              onChange={(e) => {
+                setEventoEscolhido(e.target.value);
+                // No evento só se bate a entrada ou a saída.
+                if (e.target.value && tipo !== "entrada" && tipo !== "saida") setTipo("saida");
+              }}>
+              <option value="">Na sede</option>
+              {opcoesDeEvento.map((evento) => (
+                <option key={evento.id} value={evento.id}>
+                  No evento {evento.titulo} ({evento.inicio} às {evento.fim})
+                </option>
+              ))}
+            </select>
+            {erroDoCampo(pedir.error, "event_id") && <p className={ERRO}>{erroDoCampo(pedir.error, "event_id")}</p>}
+          </div>
+        )}
         <div>
           <label className={LABEL} htmlFor="ajuste-motivo">Motivo</label>
           <textarea id="ajuste-motivo" className={TEXTAREA} rows={3} value={motivo}

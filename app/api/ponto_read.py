@@ -39,6 +39,17 @@ def api_ponto_meu() -> Any:
     return jsonify(rh_leitura.meu_ponto(_eu(), request.args.get("mes")))
 
 
+@api_bp.route("/ponto/eventos")
+@api_login_required
+def api_ponto_eventos_do_dia() -> Any:
+    """Os eventos de um dia em que a própria pessoa está na escala, para vincular a um pedido de
+    ajuste feito depois (sem sinal no local, batida esquecida). Sem ficha ligada: lista vazia."""
+    denied = _require_ponto()
+    if denied is not None:
+        return denied
+    return jsonify({"eventos": rh_leitura.eventos_para_ajuste(_eu(), request.args.get("dia"))})
+
+
 @api_bp.route("/ponto/ausencias")
 @api_login_required
 def api_ponto_ausencias() -> Any:
