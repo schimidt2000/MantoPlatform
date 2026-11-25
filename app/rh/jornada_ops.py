@@ -173,9 +173,13 @@ def validar_dias(bruto: Any) -> list[dict[str, Any]]:
     return sorted(dias, key=lambda d: d["dia"])
 
 
-def travar_pessoa(user_id: int) -> User | None:
-    """Trava a linha da pessoa: jornadas e férias conferem sobreposição com ela travada (R-8)."""
-    return User.query.filter(User.id == user_id).with_for_update().populate_existing().first()
+def travar_pessoa(user_id: int) -> None:
+    """Trava a linha da pessoa: jornadas e férias conferem sobreposição com ela travada (R-8).
+
+    Só a coluna ``id``: ``User.roles`` é carregado por junção externa, e o Postgres recusa
+    ``FOR UPDATE`` sobre o lado nulo de uma junção externa.
+    """
+    db.session.execute(db.select(User.id).where(User.id == user_id).with_for_update())
 
 
 def criar_vigencia(
