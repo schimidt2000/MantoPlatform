@@ -280,7 +280,12 @@ falhar).
 - **Evento que não encosta na jornada** (jornada até 17h, evento às 20h): a pessoa bate a saída na sede às 17h,
   como em qualquer dia. Se bater só no evento, vale a regra da História 4: há entrada no dia, o dia fecha sem
   extra.
-- **Evento em dia sem jornada** (sábado): não há ponto a bater; o evento segue só como evento.
+- **Evento em dia sem jornada** (sábado): não há ponto a bater; o evento segue só como evento. A tentativa de
+  bater num dia da semana fora da jornada é recusada.
+- **Batida em dia sem expediente** (feriado cadastrado): é gravada, como em dia de férias, e aparece para o RH
+  como pendência a rever.
+- **Falta que o RH já viu**: o RH mantém como falta (o débito fica), desconta das férias, ou lança a batida que
+  faltou. Nos três casos o dia sai das pendências.
 - **Saiu para o almoço e não bateu a volta**: o dia fica com a pendência "Falta a volta do almoço"; a pessoa pede
   o ajuste.
 - **Almoço mais curto que o cadastrado**: conta o que foi batido.
@@ -313,10 +318,13 @@ falhar).
 **Bater o ponto**
 
 - **FR-006**: A pessoa DEVE bater o ponto com um toque, numa tela desenhada para o celular (390 px, sem rolagem
-  lateral). São até quatro batidas por dia, nesta ordem: entrada, saída para o almoço, volta do almoço e saída. O
-  almoço é opcional e acontece uma vez por dia.
+  lateral, alvos de toque de pelo menos 44 px). São até quatro batidas por dia, nesta ordem: entrada, saída para o
+  almoço, volta do almoço e saída. O almoço é opcional e acontece uma vez por dia. Enquanto lê a localização e
+  envia, o botão diz o que está fazendo e não aceita segundo toque. Só se bate em dia da semana que está na
+  jornada da pessoa.
 - **FR-007**: Quando o almoço é batido, o dia DEVE descontar o intervalo real. Quando não é, DEVE descontar o
-  intervalo previsto na jornada.
+  intervalo previsto na jornada, desde que a pessoa tenha ficado mais de 4 horas entre a entrada e a saída (quem
+  trabalhou só meio período não perde um almoço que não tirou).
 - **FR-008**: A hora da marcação DEVE ser a do sistema, no horário de São Paulo. A hora do aparelho não conta.
 - **FR-009**: Toda marcação DEVE guardar a posição lida, a precisão informada pelo aparelho e a distância até o
   local esperado.
@@ -347,14 +355,17 @@ falhar).
 - **FR-020**: O RH DEVE aceitar ou recusar cada pedido de ajuste (recusa com motivo), vendo as tentativas
   recusadas daquele dia, e DEVE poder lançar ou corrigir marcação com motivo. A marcação original é preservada, e
   a correção guarda autor e hora. A pessoa vê que houve ajuste.
+- **FR-020a**: Diante de um dia de jornada sem batida, o RH DEVE poder mantê-lo como falta: o dia segue pesando
+  no saldo de horas, sai da lista de pendências, e a pessoa vê a falta registrada. Sem isso, a falta que o RH já
+  viu ficaria na lista por semanas.
 - **FR-021**: A seção de RH DEVE deixar de ser uma tela vazia e passar a levar a: equipe e jornadas, ponto do mês,
   pendências, ausências e férias.
 
 **Ausências**
 
 - **FR-022**: A pessoa DEVE poder avisar ausência: tipo (atestado médico, falta combinada, outro), dia inteiro ou
-  trecho do dia, um ou mais dias, motivo e anexo (foto ou PDF). Vale para data futura e para até 30 dias atrás. O
-  anexo pode chegar depois, enquanto não houver decisão.
+  trecho do dia, um ou mais dias, motivo e anexo (foto ou PDF). Vale para até 30 dias atrás e até um ano à
+  frente. O anexo pode chegar depois, enquanto não houver decisão.
 - **FR-023**: O RH DEVE aceitar ou recusar a ausência. Aceita, abona as horas previstas do período; recusada, não
   abona.
 - **FR-024**: A pessoa DEVE poder cancelar a ausência enquanto não houver decisão.
@@ -375,11 +386,15 @@ falhar).
   mesmas regras de recusa das FR-011 a FR-013. Evento cujo endereço não pôde ser localizado no mapa DEVE recusar a
   batida, explicando o motivo.
 - **FR-031**: A batida no evento DEVE respeitar o horário do evento: saída de 30 minutos antes do término a 3
-  horas depois; entrada de 2 horas antes do início até o término. Fora disso o sistema recusa e diz por quê.
-- **FR-032**: O dia com saída no evento e alguma entrada (na sede ou no evento) DEVE contar como jornada cumprida:
-  saldo do dia zero, sem débito pelas horas que faltaram na sede.
-- **FR-033**: As horas além do horário contratual num dia de evento DEVEM aparecer à parte, como "Em evento", e
-  NÃO DEVEM somar ao saldo nem aparecer como hora extra.
+  horas depois; entrada de 2 horas antes do início até o término. Fora disso o sistema recusa e diz por quê. A
+  batida no evento pertence ao dia em que o evento começa, mesmo quando a saída acontece depois da meia-noite.
+- **FR-032**: O dia com batida no evento (a saída, a entrada ou as duas) e com entrada e saída marcadas DEVE
+  contar como jornada cumprida: saldo do dia zero, sem débito pelas horas que faltaram na sede. Vale para o caso
+  da Lucimara (entrada na sede, saída no evento) e para o espelho dele (entrada no evento de manhã, saída na
+  sede).
+- **FR-033**: As horas além do horário contratual num dia de evento (depois da saída prevista, ou antes da
+  entrada prevista) DEVEM aparecer à parte, como "Em evento", e NÃO DEVEM somar ao saldo nem aparecer como hora
+  extra.
 - **FR-034**: Evento cancelado ou pessoa tirada da escala depois da batida DEVE transformar a marcação em
   pendência do RH; a marcação não some.
 - **FR-035**: O ponto NÃO DEVE alterar escala, cachê nem pagamento do evento. Ele só lê a agenda.
@@ -387,7 +402,7 @@ falhar).
 **Férias**
 
 - **FR-036**: O RH DEVE poder definir, por pessoa, a data de início na empresa e os dias de férias por ano (30
-  como valor inicial). Sem dias definidos, a pessoa não tem controle de férias.
+  como valor inicial). O controle de férias da pessoa só existe com os dois informados.
 - **FR-037**: O sistema DEVE calcular, por pessoa: dias de direito (um lote a cada ano completo desde o início),
   dias tirados, dias descontados, ajustes, o saldo, e a data do próximo direito.
 - **FR-038**: O RH DEVE poder lançar um período de férias (primeiro e último dia, em dias corridos). Período que
@@ -458,15 +473,15 @@ nunca cria vaga com personagem inventado.
 | 6 | Almoço não batido | o dia desconta o intervalo previsto | não |
 | 7 | Dois envios iguais seguidos | uma marcação só | não |
 | 8 | Semana com atrasos de 4 e de 20 minutos | tolerância: só o de 20 pesa no saldo | não |
-| 9 | Pessoa sem jornada tenta bater | recusa, nada gravado | **sim** |
-| 10 | Lista de pendências do RH | traz pedido de ajuste, dia sem batida, volta do almoço faltando; não traz dia normal | não |
+| 9 | Pessoa sem jornada tenta bater; pessoa com jornada tenta bater em dia fora dela | recusa nos dois, nada gravado | **sim** |
+| 10 | Lista de pendências do RH | traz pedido de ajuste, dia sem batida, volta do almoço faltando; não traz dia normal; o dia mantido como falta sai da lista e segue com débito | não |
 | 11 | Pedido de ajuste aceito | marcação de ajuste com quem pediu, quem aceitou e motivo; o pedido mostra a tentativa recusada do dia | não |
 | 12 | Pedido de ajuste recusado | nenhuma marcação; a pessoa é avisada | não |
 | 13 | Usuário comum abre o ponto de outra pessoa e as telas do RH | 403/404, nenhum dado | **sim** |
 | 14 | Ausência de dia inteiro aceita | dia abonado, sem débito | não |
 | 15 | Ausência recusada | dia segue com débito | não |
 | 16 | Colega tenta abrir o atestado pelo endereço | 404 | **sim** |
-| 17 | Entrada na sede, saída no evento em que está escalada | dia cumprido, saldo zero, horas "em evento" fora do saldo | não |
+| 17 | Entrada na sede, saída no evento em que está escalada; e o espelho (entrada no evento, saída na sede) | dia cumprido, saldo zero, horas "em evento" fora do saldo, nos dois | não |
 | 18 | Vincular evento em que não está escalada | recusa, nada gravado | **sim** |
 | 19 | Vincular evento cancelado | recusa, nada gravado | **sim** |
 | 20 | Saída no evento a 3 km do endereço | recusa; tentativa guardada | **sim** |

@@ -95,8 +95,16 @@ A sede é uma só (fora de escopo: mais de um local), e `SiteSetting` é onde a 
 Batida com evento só existe como `entrada` ou `saida`. A `saida` no evento é aceita mesmo sem `entrada` no dia
 (o dia fica com a pendência "Falta a entrada").
 
-**A que dia pertence a batida**: ao dia de hoje em São Paulo. Exceção: antes das 6h, com o dia anterior aberto
-(tem `entrada` e não tem `saida`), a batida fecha o dia anterior.
+**A que dia pertence a batida**: ao dia de hoje em São Paulo. Exceções: antes das 6h, com o dia anterior aberto
+(tem `entrada` e não tem `saida`), a batida fecha o dia anterior; e a batida com evento pertence sempre ao dia
+em que o evento começa (`start_at`), que só pode ser hoje ou, antes das 6h, ontem.
+
+**Em que dia se bate**: só em dia da semana presente na jornada vigente; fora dela a batida é recusada
+(`sem_jornada_no_dia`). Em dia de férias, de ausência aceita ou sem expediente a batida é aceita e vira "batida
+a rever" para o RH.
+
+**Evento sem hora de término** (`end_at` nulo; nenhum caso nos últimos 180 dias): o término vale o início mais
+2 horas. Evento sem `start_at` não é evento de dia nenhum.
 
 ### `ponto_tentativas` — `PontoTentativa`
 
@@ -144,8 +152,8 @@ nenhuma.
 |---|---|---|
 | `id` | PK | |
 | `user_id` | FK `users.id` | |
-| `tipo` | `String(20)` | `atestado` · `combinada` · `outro` |
-| `inicio` / `fim` | `Date`, não nulos | Um ou mais dias. De 30 dias atrás em diante (FR-022). |
+| `tipo` | `String(20)` | `atestado` · `combinada` · `outro` (avisadas pela pessoa) · `falta` (registrada pelo RH, FR-020a) |
+| `inicio` / `fim` | `Date`, não nulos | Um ou mais dias. De 30 dias atrás a um ano à frente (FR-022). |
 | `hora_inicio` / `hora_fim` | `Time`, nulos | Trecho do dia. Só quando `inicio == fim`. |
 | `motivo` | `Text` | |
 | `situacao` | `String(20)`, `server_default="a_decidir"` | `a_decidir` → `aceita` · `recusada` · `cancelada` |
@@ -155,6 +163,10 @@ nenhuma.
 - Não cruza período de férias da mesma pessoa: recusada na criação, apontando o período.
 - Só a própria pessoa cancela, e só em `a_decidir` (FR-024).
 - Aceita abona: dia inteiro zera as horas previstas; trecho abate os minutos que caem dentro da jornada.
+- **Falta mantida** (FR-020a): o RH registra `tipo="falta"`, um dia só, já `situacao="recusada"` (não abona),
+  com `decidido_por` e `decidido_em`. Não é uma tabela nova porque é o mesmo fato da ausência recusada: a pessoa
+  não veio e o RH decidiu não abonar. Ausência `recusada` de dia inteiro que cobre o dia tira a pendência "Dia
+  sem batida" daquele dia, venha ela do aviso da pessoa ou do registro do RH; o débito fica.
 
 ### `rh_ausencia_anexos` — `AusenciaAnexo`
 
@@ -224,16 +236,20 @@ pendências. Nada disso é gravado: é sempre recalculado.
    jornada, dia sem expediente e dia de férias. Ausência aceita abate: dia inteiro zera; trecho abate os minutos
    que caem na janela da jornada.
 2. **Feito** = `saída − entrada − intervalo`. O intervalo é o **real** quando há `almoco_saida` e `almoco_volta`
-   (FR-007). Sem almoço batido, é o previsto, e só quando o período bruto passa de 6 horas: quem trabalhou só a
-   manhã não perde uma hora de almoço que não tirou.
+   (FR-007). Sem almoço batido, é o previsto, e só quando o período bruto passa de 4 horas: quem trabalhou só
+   meio período não perde uma hora de almoço que não tirou. O corte é 4 horas, e não 6, para que chegar uma hora
+   atrasado numa jornada de 7 horas brutas não apague o almoço da conta e deixe o saldo melhor do que o de quem
+   chegou 50 minutos atrasado.
 3. **Tolerância** (FR-017): entrada e saída a até 5 minutos do previsto, com saldo do dia de até 10 minutos →
-   saldo zero. Fora disso, o saldo é o real, sem abatimento.
-4. **Dia de evento** (FR-032, FR-033): havendo `saida` com evento e alguma `entrada`, o saldo do dia é zero.
-   "Em evento" = minutos da `saida` além da saída prevista, mais os minutos da `entrada` no evento antes da
-   entrada prevista. Esses minutos não entram em saldo nenhum.
+   saldo zero. Fora disso, o saldo é o real, sem abatimento. Com ausência aceita de trecho que encosta no começo
+   ou no fim da jornada, a entrada ou a saída prevista é a borda da ausência.
+4. **Dia de evento** (FR-032, FR-033): havendo `entrada` ou `saida` com evento, e o dia com `entrada` e
+   `saida`, o saldo do dia é zero. "Em evento" = minutos da `saida` no evento além da saída prevista, mais os
+   minutos da `entrada` no evento antes da entrada prevista. Esses minutos não entram em saldo nenhum.
 5. **Falta**: dia de jornada, já passado, sem marcação e sem cobertura (ausência aceita, férias, dia sem
-   expediente) → saldo = −previsto e pendência "Dia sem batida". Com falta descontada das férias (FR-040), o
-   saldo do dia volta a zero.
+   expediente) → saldo = −previsto e pendência "Dia sem batida". A pendência some quando o RH mantém a falta
+   (FR-020a; o saldo continua −previsto). Com falta descontada das férias (FR-040), o saldo do dia volta a
+   zero e a pendência também some.
 6. **Dia incompleto** (passado, com `entrada` e sem `saida`; ou com `almoco_saida` e sem `almoco_volta`): feito
    e saldo ficam "a resolver" e não somam à semana até o ajuste.
 7. **Hoje** nunca gera pendência: o dia ainda está correndo.
@@ -241,6 +257,8 @@ pendências. Nada disso é gravado: é sempre recalculado.
 
 **Férias** (núcleo puro, `app/rh/ferias_ops.py`):
 
+- **Regra de férias** = `admitido_em` e `ferias_dias_por_ano` preenchidos. Faltando um dos dois, a pessoa não
+  tem controle de férias (FR-036) e lançar devolve `sem_regra_de_ferias`.
 - **Direito** = `ferias_dias_por_ano × anos completos desde admitido_em`, na data da consulta.
 - **Próximo direito** = o próximo aniversário de `admitido_em`.
 - **Saldo** = direito + soma de `dias` dos lançamentos vivos (os lançamentos já levam o sinal).
@@ -257,7 +275,7 @@ pendências. Nada disso é gravado: é sempre recalculado.
 | Ausência a decidir | `rh_ausencias.situacao = 'a_decidir'` |
 | Dia sem batida | regra 5, nos últimos 60 dias |
 | Falta a saída / Falta a volta do almoço / Falta a entrada | regra 6, nos últimos 60 dias |
-| Batida a rever | marcação viva com `revista_em IS NULL` cujo evento foi cancelado, cuja pessoa saiu da escala, ou que caiu em dia de férias ou de ausência aceita |
+| Batida a rever | marcação viva com `revista_em IS NULL` cujo evento foi cancelado, cuja pessoa saiu da escala, ou que caiu em dia de férias, de ausência aceita de dia inteiro ou sem expediente |
 
 ## Avisos (tabela `notifications`, já existente)
 

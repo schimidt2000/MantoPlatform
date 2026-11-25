@@ -58,7 +58,7 @@ instante UTC (`lib/horaLocal.ts`); localização lida só dentro do clique; a po
 atestado devolve 404 a quem não é o dono nem o RH; campo novo de `/api/auth/me` é opcional no React; nenhuma rota
 fora de `/api` (nada a pôr em `BACKEND_PREFIXES`).
 
-**Escala/escopo**: 7 tabelas, 8 colunas, 31 endpoints (9 da pessoa, 22 do RH), 4 páginas novas (`/ponto`,
+**Escala/escopo**: 7 tabelas, 8 colunas, 32 endpoints (9 da pessoa, 23 do RH), 4 páginas novas (`/ponto`,
 `/rh`, `/rh/pessoas/:id`, `/rh/configuracao`), 1 cartão no Dashboard, 4 `kind` de aviso, 1 atalho no manifest.
 Equipe de ~12 pessoas, ~50 marcações por dia.
 
@@ -183,4 +183,6 @@ A fatia 2 já é útil sozinha. As fatias 3, 4 e 5 não dependem umas das outras
 
 ## Rastreamento de complexidade
 
-> Sem violação a justificar.
+| Exceção | Por que é necessária | Alternativa mais simples recusada porque |
+|---|---|---|
+| O verify roda no espelho `manto_363`, e não no `manto_local` (Princípio VIII) | O `manto_local` está em `d334b2c4e6f8`, migration de outra branch ainda sem push; `flask db upgrade` a partir da `main` não acha essa revisão | Refazer o `manto_local` apagaria o esquema das sessões que dependem dele. O espelho é restaurado do dump de produção de 25/11 (head `f360a1b2c3d4`), e a URL fica em `.local-db-url` da worktree |

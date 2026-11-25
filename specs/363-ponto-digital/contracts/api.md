@@ -78,6 +78,8 @@ Corpo: `{"tipo": "entrada"|"almoco_saida"|"almoco_volta"|"saida", "lat": -23.6, 
 | 409 `codigo: "fora_do_horario_do_evento"`, `a_partir_de`, `ate` | fora da janela do evento. Tentativa gravada |
 | 409 `codigo: "sede_nao_definida"` | o RH ainda não definiu a sede |
 | 409 `codigo: "ordem"`, `proximas` | batida fora da ordem (ex.: saída com o dia fechado) |
+| 409 `codigo: "sem_jornada_no_dia"` | o dia da semana não está na jornada da pessoa |
+| 409 `codigo: "evento_fora_do_dia"` | o evento não começa hoje (nem ontem, antes das 6h) |
 | 409 `codigo: "evento_cancelado"` | evento cancelado |
 | 403 `codigo: "nao_escalado"` | a pessoa não está na escala do evento, ou não tem ficha ligada |
 | 404 | evento inexistente |
@@ -110,8 +112,9 @@ Campos: `tipo` (`atestado`|`combinada`|`outro`), `inicio`, `fim`, `hora_inicio?`
 `anexos` (zero ou mais arquivos; imagem ou PDF, 10 MB cada).
 
 - 201 `{"ausencia": {...}}`
-- 400 `fields.inicio` (mais de 30 dias atrás), `fields.fim` (antes do início), `fields.hora_inicio` (trecho com
-  mais de um dia, ou fim antes do início), `fields.motivo`, `fields.anexos` (tipo ou tamanho)
+- 400 `fields.tipo` (`falta` não é da pessoa: só o RH registra), `fields.inicio` (mais de 30 dias atrás, ou
+  mais de um ano à frente), `fields.fim` (antes do início), `fields.hora_inicio` (trecho com mais de um dia, ou
+  fim antes do início), `fields.motivo`, `fields.anexos` (tipo ou tamanho)
 - 409 `codigo: "em_ferias"`, `periodo: {inicio, fim}` (cruza férias lançadas)
 
 ### `POST /api/ponto/ausencias/<id>/anexos` — multipart
@@ -149,9 +152,12 @@ O gate passa a ser `pode_gerir_rh`. Chave antiga `can_manage_users` mantida. Cha
   {"tipo": "dia_sem_batida", "pessoa": {...}, "dia": "2026-11-12", "previsto_min": 360},
   {"tipo": "dia_incompleto", "pessoa": {...}, "dia": "2026-11-20", "falta": "saida"},   // saida | almoco_volta | entrada
   {"tipo": "batida_a_rever", "pessoa": {...}, "dia": "2026-11-21", "marcacao_id": 55,
-   "motivo": "evento_cancelado"}                                                        // evento_cancelado | fora_da_escala | dia_de_ferias | dia_de_ausencia
+   "motivo": "evento_cancelado"}                                                        // evento_cancelado | fora_da_escala | dia_de_ferias | dia_de_ausencia | dia_sem_expediente
 ] }
 ```
+
+Ordem: pedidos de ajuste e ausências primeiro (mais antigos na frente), depois os dias, do mais recente ao mais
+antigo. `pendencias_total` do dashboard é o tamanho desta lista.
 
 ### Equipe e pessoa
 
@@ -170,6 +176,7 @@ O gate passa a ser `pode_gerir_rh`. Chave antiga `can_manage_users` mantida. Cha
 | GET | `/api/rh/pessoas/<id>/ponto?mes=AAAA-MM` | — | 200: o bloco `mes` e `semana` de `/api/ponto/meu`, mais `tentativas` por dia e as marcações anuladas |
 | POST | `/api/rh/pedidos/<id>/decidir` | `{aceitar: bool, motivo?: str}` | 200 `{"pedido", "marcacao"?}`; 400 `fields.motivo` (recusa sem motivo); 403 `codigo: "nao_escalado"` (pedido com evento, e a pessoa já não está na escala); 409 `codigo: "ja_decidido"`; 404 |
 | POST | `/api/rh/pessoas/<id>/marcacoes` | `{dia, tipo, hora, motivo, event_id?}` | 201: ajuste lançado direto pelo RH (anula a viva do mesmo tipo, se houver); 400 `fields.*`; 404 |
+| POST | `/api/rh/pessoas/<id>/faltas` | `{dia, motivo?}` | 201 `{"ausencia": {...}}`: mantém o dia como falta (FR-020a; ausência `tipo: "falta"`, `situacao: "recusada"`); 400 `fields.dia` (não é falta: dia sem jornada, com batida, coberto, de hoje ou futuro); 409 `codigo: "falta_ja_registrada"`; 404 |
 | POST | `/api/rh/marcacoes/<id>/anular` | `{motivo}` | 200; 400 `fields.motivo`; 409 `codigo: "ja_anulada"`; 404 |
 | POST | `/api/rh/marcacoes/<id>/revista` | — | 200 (idempotente); 404 |
 
