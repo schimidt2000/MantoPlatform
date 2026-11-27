@@ -265,7 +265,10 @@ const SECTIONS: NavSectionConfig[] = [
         icon: <ShieldCheck />,
         hint: "Autoral ou licenciado; o que está liberado para anúncio",
         isActive: (path) => path === "/marketing/temas",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
+        // Feature 365: para o Superadmin a licença mora em "Gerenciar catálogo" (visão Licença) —
+        // um menu só. Quem é só do Marketing não vê o gerenciador e segue com este item.
+        isVisible: (user) =>
+          notRevendedor(user) && hasRole(user, "MARKETING") && !hasRole(user, "SUPERADMIN"),
       },
       {
         // A revisão de mídia é etapa do marketing (feature 088), não da produção de figurino —
@@ -376,7 +379,7 @@ const SECTIONS: NavSectionConfig[] = [
         label: "Gerenciar catálogo",
         href: "/admin/catalogo",
         icon: <PenSquare />,
-        hint: "Criar e editar produtos do catálogo",
+        hint: "Produtos, elenco, fichas e licença para anúncio",
         isActive: (path) => path.startsWith("/admin/catalogo"),
         isVisible: (user) => notRevendedor(user) && hasRole(user, "SUPERADMIN"),
       },

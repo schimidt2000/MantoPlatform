@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@manto/api-client";
+import type { LiberadoAnuncio, LicencaOrigem } from "./marketing";
 
 /** Resumo de um Personagem dentro da listagem de Temas (feature 186) — sem precisar do detalhe. */
 export interface CatalogCharacterSummary {
@@ -32,6 +33,11 @@ export interface CatalogListItem {
   figurino_sheet_id: number | null;
   figurino_sheet_name: string | null;
   characters: CatalogCharacterSummary[];
+  /** Licença do tema (feature 365) — a mesma marcação da tela de marketing, agora no produto. */
+  licenca_origem: LicencaOrigem;
+  liberado_anuncio: LiberadoAnuncio;
+  licenca_sugestao: "autoral" | "licenciado" | null;
+  licenca_sugestao_motivo: string | null;
 }
 
 export interface CatalogCategoryOption {
@@ -42,16 +48,43 @@ export interface CatalogCategoryOption {
 export interface CatalogListResponse {
   items: CatalogListItem[];
   categories: CatalogCategoryOption[];
+  /** Totais do recorte INTEIRO do filtro, não só da página (feature 365). */
+  resumo: {
+    fichas: { personagens: number; com_ficha: number };
+    licenca: Record<LicencaOrigem, number>;
+    com_sugestao: number;
+  };
+  pode_liberar_licenciado: boolean;
+  /** Só vêm quando a lista foi pedida com `pagina`. */
+  total?: number;
+  pagina?: number;
+  paginas?: number;
+  por_pagina?: number;
+}
+
+export interface CatalogFiltros {
+  q?: string;
+  categoria?: string;
+  status?: string;
+  licenca?: string;
+  anuncio?: string;
+  sugestao?: boolean;
+  /** Com página, o servidor devolve 60 por vez; sem, devolve tudo (Árvore e Personagens). */
+  pagina?: number;
 }
 
 export function useAdminCatalogo(
-  filters: { q?: string; categoria?: string; status?: string },
-  opcoes: { manterAnterior?: boolean } = {},
+  filters: CatalogFiltros,
+  opcoes: { manterAnterior?: boolean; ligado?: boolean } = {},
 ) {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.categoria) params.set("categoria", filters.categoria);
   if (filters.status) params.set("status", filters.status);
+  if (filters.licenca) params.set("licenca", filters.licenca);
+  if (filters.anuncio) params.set("anuncio", filters.anuncio);
+  if (filters.sugestao) params.set("sugestao", "1");
+  if (filters.pagina) params.set("pagina", String(filters.pagina));
   return useQuery<CatalogListResponse>({
     queryKey: ["admin-catalogo", filters],
     queryFn: () => apiFetch<CatalogListResponse>(`/api/admin/catalogo?${params.toString()}`),
@@ -60,6 +93,74 @@ export function useAdminCatalogo(
     // `agenda.ts` e `formulariosAdmin.ts`). Quem usa a lista como FONTE de opções — e não como
     // o que está sendo filtrado — desliga: ali uma lista velha oferece a escolha errada.
     placeholderData: opcoes.manterAnterior === false ? undefined : keepPreviousData,
+    enabled: opcoes.ligado !== false,
+  });
+}
+
+/** Lote de produtos ou de personagens (feature 365): uma requisição e uma recarga, não N. */
+function useLote(rota: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { ids: number[]; acao: "inativar" | "ativar" | "excluir" }) =>
+      apiFetch<{ feitos: number; ignorados: number }>(rota, {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-catalogo"] });
+      queryClient.invalidateQueries({ queryKey: ["catalogo-elenco-busca"] });
+    },
+  });
+}
+
+export const useLoteDeProdutos = () => useLote("/api/admin/catalogo/lote");
+export const useLoteDePersonagens = () => useLote("/api/admin/catalogo/personagens/lote");
+
+export interface FotosPerdidas {
+  perdidas: number;
+  com_leitura: number;
+  sem_leitura: number;
+}
+
+/** Personagens que apontam para foto que não existe mais no disco (feature 365). */
+export function useFotosPerdidas() {
+  return useQuery<FotosPerdidas>({
+    queryKey: ["admin-catalogo", "fotos-perdidas"],
+    queryFn: () => apiFetch<FotosPerdidas>("/api/admin/catalogo/personagens/fotos-perdidas"),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export interface RecuperacaoDeFotos {
+  recuperadas: number;
+  sem_foto: number;
+}
+
+/**
+ * Refaz as fotos perdidas em lotes de 40, até não sobrar nenhuma. Devolve o total do que fez.
+ * `aoAndar` recebe o parcial a cada lote, para a tela mostrar o andamento.
+ */
+export function useRecuperarFotos(aoAndar?: (parcial: RecuperacaoDeFotos) => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const total: RecuperacaoDeFotos = { recuperadas: 0, sem_foto: 0 };
+      // Teto de voltas: cada lote trata 40; 50 voltas cobrem 2.000 personagens.
+      for (let volta = 0; volta < 50; volta += 1) {
+        const lote = await apiFetch<RecuperacaoDeFotos & { restantes: number }>(
+          "/api/admin/catalogo/personagens/recuperar-fotos",
+          { method: "POST" },
+        );
+        total.recuperadas += lote.recuperadas;
+        total.sem_foto += lote.sem_foto;
+        aoAndar?.({ ...total });
+        if (lote.restantes === 0 || lote.recuperadas + lote.sem_foto === 0) break;
+      }
+      return total;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-catalogo"] });
+    },
   });
 }
 
