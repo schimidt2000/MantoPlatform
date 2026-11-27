@@ -8,7 +8,7 @@ from typing import Any
 from flask import jsonify, request
 from flask_login import current_user
 
-from app.admin import catalog_character_ops, catalog_ops
+from app.admin import catalog_character_ops, catalog_foto_ops, catalog_lote_ops, catalog_ops
 from app.api import api_bp
 from app.api_utils import api_login_required, json_error
 from app.constants import RoleName
@@ -411,3 +411,42 @@ def api_admin_catalogo_characters_move_bulk() -> Any:
     except catalog_character_ops.CatalogValidationError as exc:
         return json_error(exc.message, 400, fields={exc.field: exc.message})
     return jsonify({"moved": moved})
+
+
+# ── lote e recuperação de fotos (feature 365) ───────────────────────────────────────────────────
+
+
+def _lote(executar: Any) -> Any:
+    denied = _require_superadmin()
+    if denied:
+        return denied
+    body = request.get_json(silent=True) or {}
+    try:
+        feito = executar(body.get("ids"), str(body.get("acao") or ""))
+    except catalog_lote_ops.LoteError as exc:
+        return json_error(exc.message, 400, fields={exc.field: exc.message})
+    return jsonify(feito)
+
+
+@api_bp.route("/admin/catalogo/lote", methods=["POST"])
+@api_login_required
+def api_admin_catalogo_lote() -> Any:
+    """Inativa, ativa ou exclui vários produtos de uma vez (`{"ids": [...], "acao": "..."}`)."""
+    return _lote(catalog_lote_ops.lote_de_produtos)
+
+
+@api_bp.route("/admin/catalogo/personagens/lote", methods=["POST"])
+@api_login_required
+def api_admin_catalogo_personagens_lote() -> Any:
+    """Inativa, ativa ou exclui vários personagens de uma vez."""
+    return _lote(catalog_lote_ops.lote_de_personagens)
+
+
+@api_bp.route("/admin/catalogo/personagens/recuperar-fotos", methods=["POST"])
+@api_login_required
+def api_admin_catalogo_recuperar_fotos() -> Any:
+    """Refaz, a partir da galeria do tema, a foto de personagens cujo arquivo se perdeu."""
+    denied = _require_superadmin()
+    if denied:
+        return denied
+    return jsonify(catalog_foto_ops.recuperar_lote())
