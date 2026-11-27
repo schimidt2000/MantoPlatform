@@ -4,7 +4,10 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
+> Última atualização: **2026-11-27** · **365-catalogo-e-licenca-juntos** (licença dentro do gerenciador do
+> catálogo, lista em páginas, lotes numa requisição e recuperação das 191 fotos perdidas no Railway; sem
+> migration) **pronta na branch, sem merge** (`verify_365` 13/13).
+> Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
 > ser gravada no catálogo; migration `f364a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 27/11/2026 ~01h30** (merge
 > `a3df9461`; `verify_364` 10/10) e **gravação feita em produção às ~01h35**: 352 itens, 904 personagens criados e
 > 25 fichas ligadas, sem falhas. Head: **`f364a1b2c3d4`**.
@@ -295,6 +298,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **365-catalogo-e-licenca-juntos** | *(pronta na branch, sem merge)* Licença (autoral × licenciado, liberado para anúncio) dentro do gerenciador do catálogo, num menu só; Cards em páginas de 60; lotes numa requisição; 176 das 191 fotos perdidas no Railway refeitas a partir da galeria | 2026-11-27 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
 | **342b-formulario-com-e-sem-nota** | Formulário com nota e sem nota: `/f/pre-contrato/com-nota` e `/sem-nota` (idem corporativo); a versão do link fixa "Preciso de nota fiscal" no servidor, a cliente não escolhe; a tela Formulários e a conversa oferecem as duas versões; o link antigo segue com a caixa | 2026-11-27 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
@@ -539,6 +543,60 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 365 — Catálogo e licença na mesma tela, lista em páginas, lotes de verdade e fotos perdidas refeitas   (365-catalogo-e-licenca-juntos · 2026-11-27 · sem migration)
+
+> **Pronta na branch, sem merge.** `verify_365` 13/13 no espelho `manto_364` (dump de produção de 26/11);
+> typecheck das três SPAs limpo; tela aberta a 375 px (Cards, Licença, Personagens) e "Recuperar fotos"
+> acionado de ponta a ponta no espelho (176 refeitas). Nível 1. Detalhe: `specs/365-catalogo-e-licenca-juntos/`.
+
+**O pedido.** O dono, depois da gravação da 364: "Investigue [os 191 personagens antigos com foto quebrada] e
+também preciso que integre e otimize a tela de gerenciamento de catálogo. Veja também a integração com a página
+onde classificamos licenciados ou não. Faz sentido esse controle ser junto, não em menus separados."
+
+**O que a investigação achou.** As 191 fotos (personagens criados de 5 a 21/08/2026) estavam no volume do Railway,
+perdido em 28/08. A recuperação da época já listava 240 fotos de personagem "sem fonte externa"
+(`recuperacao/PENDENCIAS_RECUPERACAO.txt`, fora do git); 49 foram reenviadas à mão desde então. Não há cópia em
+lugar nenhum. Os 77 temas afetados têm galeria no ar (493 fotos), e a mesma leitura da 360 achou 176 dos 191
+personagens na galeria do próprio tema (139 com confiança alta, 37 média; 41 com vizinho no recorte). Ficam sem
+foto 15: nomes que não dizem qual figurino é de quem (Fadas Borboletas, Art e Patch, Bistekão e Cukão, Heitor e
+Cícero, Colore e Splash) e três Ariel que não aparecem em nenhuma foto.
+
+**O que mudou.**
+- **Licença dentro do gerenciador.** `GET /api/admin/catalogo` traz `licenca_origem`, `liberado_anuncio` e a
+  sugestão da rotina por produto, e filtra por `licenca`, `anuncio` e `sugestao`. O card mostra a licença e o menu
+  dele marca a origem e libera ou tira do anúncio. Visão nova "Licença" no gerenciador (a lista de classificar em
+  série e confirmar sugestões). O item de menu "Temas e licença" some para o Superadmin e `/marketing/temas` leva
+  à visão; quem é só Marketing mantém o item e a mesma lista (`components/catalogo/LicencaDosTemas.tsx`).
+- **Lista em páginas.** Com `pagina`, a lista devolve 60 produtos, o total e os totais do recorte inteiro
+  (`resumo`: fichas e licença). Sem `pagina` devolve tudo, como antes (Árvore e Personagens).
+- **Lotes.** `POST /api/admin/catalogo/lote`, `POST /api/admin/catalogo/personagens/lote` (SUPERADMIN) e
+  `POST /api/marketing/temas-licenca/lote` (MARKETING, SUPERADMIN). Núcleo `app/admin/catalog_lote_ops.py`.
+- **Fotos perdidas.** `app/admin/catalog_foto_ops.py` + `app/admin/dados/fotos_recuperadas.json` (176 recortes);
+  `GET …/personagens/fotos-perdidas` e `POST …/personagens/recuperar-fotos` (SUPERADMIN); aviso com o botão
+  "Recuperar fotos" na visão Personagens, que ganhou o filtro "sem foto" e passou a mostrar 80 linhas por vez.
+
+**Decisões de arquitetura.**
+1. **A licença continua com um dono só**: `comando_ops.marcar_licenca` (agora `_aplicar_licenca` + commit). O
+   catálogo mostra e chama as rotas do marketing; não há segunda regra de quem libera o quê.
+2. **O lote de licença é tudo ou nada**: um tema que recusa (liberar licenciado sem ser Superadmin) desfaz o lote.
+3. **Paginação é opcional no contrato** (`pagina` presente ou não), porque Árvore e Personagens usam a lista como
+   fonte de opções ("mover para", "usar em outro tema") e uma página esconderia o destino.
+4. **A recuperação só toca personagem cuja foto atual não existe no disco.** Foto reenviada à mão nunca é trocada,
+   e por isso repetir não faz nada. Sem leitura confiável, o endereço quebrado é limpo (personagem sem foto).
+5. **Ninguém ganha nem perde permissão**: o gerenciador segue só do Superadmin; o Marketing segue com a lista de
+   licença.
+
+**Pegadinhas.**
+- "Inativar selecionados" chamava o "trocar situação" produto a produto: um produto já inativo voltava a ficar
+  ativo. O lote novo põe inativo.
+- Num banco local sem a pasta de mídia, TODO personagem com foto conta como "foto perdida": o botão, ali, limpa
+  tudo o que não tem leitura. O `verify_365` usa `somente_ids` por isso; em produção o disco tem os arquivos.
+- `selectinload(CatalogItem.licenca_por)` e `images` em `listar_temas_licenca`: eram até duas consultas por tema.
+- O texto do card dizia "4 personagemns" (plural montado por sufixo); corrigido em Cards e Árvore.
+
+**Não rodou.** A recuperação em produção depende do deploy e de alguém acionar o botão. `verify_364` não roda no
+espelho já gravado; `verify_360` não foi repetido (a 365 não toca a conferência).
 
 ### 364 — O conferido vira catálogo: a gravação da conferência de personagens   (364-gravar-conferido-no-catalogo · 2026-11-27 · migration `f364a1b2c3d4`)
 

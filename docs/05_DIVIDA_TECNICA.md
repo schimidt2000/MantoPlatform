@@ -1029,3 +1029,17 @@ ligado ao Natal Thermas pela palavra "Natal").
 | 247 | **P3** | `catalog_characters` criados pela 364 | 553 personagens nasceram sem ficha de figurino e uns 180 sem foto; não há filtro "Sem foto" nem "Sem ficha" na visão Personagens do gerenciador | filtro na visão Personagens; o Figurino faz as fichas quando houver evento ou folga (decisão do dono de 27/11) |
 | 248 | **P4** | `app/admin/catalog_gravacao_ops.py` | não há como desfazer a gravação pela tela; o vínculo `catalog_character_id` permite desfazer por script | botão de desfazer por item, se um dia for preciso |
 | 249 | **P4** | avulsos sem ficha e genéricos da conferência | ficam na fila como conferidos para sempre: a regra da fila não sabe que já foram decididos | a fila esconder item com `gravado_em`, ou o genérico ganhar marca própria no catálogo |
+
+## Baixa da feature 365-catalogo-e-licenca-juntos (2026-11-27)
+
+**Quitadas em parte.** 247: a visão Personagens ganhou o filtro "sem foto" (o "sem ficha" já existia); as fichas
+seguem por fazer, pelo Figurino.
+
+**Criadas.** (250–253; renumerar no merge se outra branch já tiver usado esses números.)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 250 | **P3** | `GET /api/admin/catalogo` sem `pagina` (Árvore e Personagens) | ainda devolve o catálogo inteiro com todo o elenco (~1.580 personagens depois da 364) | endpoint leve só com `id` e `name` dos temas para "mover para" e "usar em outro tema"; aí paginar a Árvore |
+| 251 | **P3** | `app/admin/dados/fotos_recuperadas.json` | 176 recortes entraram por leitura, sem conferência um a um; 41 têm vizinho no recorte e 37 são de confiança média (numeração "1/2" pela ordem da foto) | quem notar foto trocada corrige no formulário do tema; 15 personagens seguem sem foto (nomes que não dizem o figurino) |
+| 252 | **P4** | `AdminCatalogoListPage.tsx` | exclusão e inativação ainda confirmam por `window.confirm` | diálogo da casa, com o nome dos itens |
+| 253 | **P4** | `catalog_items` | 120 fotos de GALERIA perdidas no mesmo banimento do Railway (17 temas) seguem sem fonte | reenvio pelo marketing; lista em `recuperacao/PENDENCIAS_RECUPERACAO.txt` |
