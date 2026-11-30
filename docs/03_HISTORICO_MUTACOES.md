@@ -295,6 +295,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **366-ficha-figurino-margem-segura** | *(pronta na branch, sem merge)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
 | **342b-formulario-com-e-sem-nota** | Formulário com nota e sem nota: `/f/pre-contrato/com-nota` e `/sem-nota` (idem corporativo); a versão do link fixa "Preciso de nota fiscal" no servidor, a cliente não escolhe; a tela Formulários e a conversa oferecem as duas versões; o link antigo segue com a caixa | 2026-11-27 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
@@ -539,6 +540,28 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 366 — A ficha de figurino imprime inteira, seja qual for a margem   (366-ficha-figurino-margem-segura · 2026-11-30 · sem migration)
+
+> **Pronta na branch, sem merge.** `verify_366` 7/7 (Chrome headless + medida na imagem; não usa o banco).
+> Nível 2. Detalhe: `specs/366-ficha-figurino-margem-segura/spec.md`.
+
+**O pedido.** Foto do dono: na ficha impressa na Manto a coluna M (Montagem) sai cortada, inteira ou em
+parte. Quem imprime não mexe no diálogo de impressão; a ficha tem de sair igual sem depender disso.
+
+**Causa.** `figurino_print.html` deixava toda a margem no `@page` e zerava o padding da ficha no papel. O
+`@page` só vale com "Margens: Padrão"; com "Nenhuma", ou com o driver deslocando a folha, a tabela encosta
+na borda (o verify mede 0,0 mm no template antigo) e a primeira coluna, a M, some.
+
+**O que mudou.** `@page { margin: 0 }`, e a margem virou padding da ficha (`12mm 16mm`), com largura 100% da
+área útil. Tabela com `table-layout: fixed` e quebra no nome da peça; topo com `minmax(0, 1fr)`. Nada
+passa da largura da folha.
+
+**Pegadinha.** Margem de impressão no `@page` é sugestão, não garantia: o diálogo do navegador passa por
+cima. Margem que precisa existir no papel tem de ser conteúdo (padding). Escala e driver não entram no
+verify; a prova final é uma ficha impressa na Manto.
+
+---
 
 ### 364 — O conferido vira catálogo: a gravação da conferência de personagens   (364-gravar-conferido-no-catalogo · 2026-11-27 · migration `f364a1b2c3d4`)
 
