@@ -218,7 +218,7 @@ dependem umas das outras.
       exemplo do dono (segunda −10, terça −20, quarta no horário → 17h30)
 - [ ] T046 Conferir a permissão de localização num iPhone e num Android, com o sistema instalado
       (`quickstart.md` §5). **É do dono, antes de ligar a equipe**: o Browser pane não entrega posição (dívida
-      247 do `docs/05`)
+      250 do `docs/05`)
 
 ## Convergência (25/11/2026)
 

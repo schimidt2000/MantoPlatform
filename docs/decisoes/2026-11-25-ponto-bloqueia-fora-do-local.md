@@ -40,7 +40,7 @@ pode marcar esse ponto. E a gente pode deixar um raio um pouco maior, para que o
 - O servidor confia na posição que o navegador informa: posição falsificada no aparelho passa. O dono está
   ciente.
 - A permissão de localização do navegador não se confere no Browser pane: é conferência de aparelho (dívida
-  247 do `docs/05`).
+  250 do `docs/05`).
 
 ## Fontes
 

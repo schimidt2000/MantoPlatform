@@ -83,7 +83,7 @@ Equipe de ~12 pessoas, ~50 marcações por dia.
 | XIII. RBAC declarado | Três grupos: própria pessoa com jornada vigente; Superadmin real; arquivo do atestado (dono ou RH, senão 404). Uma linha por gate em `docs/01` §4.3. Sai o `has_permission("rh.view")`. |
 | XIV. Config / efeito externo | Nenhuma variável de ambiente. Raios e sede em `SiteSetting`, com default no banco. Geocode é leitura. Push e aviso seguem as travas que já existem. Feature inerte até o RH configurar. |
 | XV. Texto por superfície | Superfície interna, tom operacional. Termos fixos: "Bater entrada", "Sair para o almoço", "Voltar do almoço", "Bater saída", "Você não está no local de trabalho", "Pedir ajuste", "Avisar ausência", "Situação". Códigos de recusa são identificadores; o frontend compara o `codigo`, nunca o texto. |
-| Stack | Migration à mão `f363a1b2c3d4`, `down_revision = "f360a1b2c3d4"` (reencadear se 361 ou 362 publicarem antes); sem Jinja novo; sem segredo. |
+| Stack | Migration à mão `f363a1b2c3d4`, `down_revision = "f364a1b2c3d4"` (nasceu sobre `f360a1b2c3d4` e foi reencadeada em 30/11, porque a 364 publicou antes; reencadear de novo se 361, 362 ou 365 publicarem antes); sem Jinja novo; sem segredo. |
 | Operação e Deploy | Não toca `startCommand`. Migration aditiva (sem ensaio destrutivo). Reinicia o backend: publicar à noite, num deploy só. |
 
 **Resultado**: sem violação. Reavaliado depois da Phase 1: o desenho não introduziu nenhuma.

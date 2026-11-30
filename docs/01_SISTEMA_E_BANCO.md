@@ -7,10 +7,13 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-11-25** · **363-ponto-digital** (**pronta na branch, sem merge**; migration
-> **`f363a1b2c3d4`**, aditiva, sobre `f360a1b2c3d4`: nove tabelas de RH e colunas em `users` e `site_settings`,
+> Última atualização: **2026-11-30** · **363-ponto-digital** (**pronta na branch, sem merge**; migration
+> **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e colunas em `users` e `site_settings`,
 > §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates `_require_ponto` e `_require_rh` e a pasta
-> `atestados` conferida por dono em §4.3). O head em produção segue **`f360a1b2c3d4`** até o merge.
+> `atestados` conferida por dono em §4.3). O head em produção segue **`f364a1b2c3d4`** até o merge.
+> Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (migration **`f364a1b2c3d4`**, aditiva,
+> sobre `f360a1b2c3d4`: `catalog_conferencias.gravado_em` e `catalog_conferencia_personagens.catalog_character_id`;
+> rotas `…/conferencia/gravacao` e `…/conferencia/gravar` em §3.10).
 > Antes: **2026-11-24** · **360-conferencia-de-personagens** (migration **`f360a1b2c3d4`**, aditiva,
 > sobre `f353a1b2c3d4`: `catalog_conferencias` e `catalog_conferencia_personagens`, §2; rotas em §3.10; gate em
 > §4.3). Antes: **2026-11-17** · **350-base-autorizada** (migration **`a350b1c2d3e4`**, aditiva,
@@ -1036,6 +1039,7 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > `specs/323-nota-pedida-ao-superadmin/contracts/api.md`.
 
 > **Feature 342** (na branch, sem merge): migration `d342a7c1e9f3` — `calendar_events.nota_email` (String 200), `form_field_definitions.show_if_key`/`show_if_value` (campo condicional) e cinco campos do sistema na seção "Nota fiscal" de cada formulário (`precisa_nota`, `nota_doc`, `nota_email`, `nota_iss`, `nota_referencia`). `nota_municipio` passa a valer com ou sem ISS retido e `nota_iss_retido` nulo = ninguém informou. `GET /api/formularios/<tipo>/schema` manda `show_if: {key, value}` e `only_for_cnpj_of` por campo e o tipo novo `cpf_cnpj`; o `POST` descarta o valor de campo escondido. A chave `nota` das três portas aceita `email` (ausente = não mexe) e ganha os 400 `fields.nota_tomador_doc` ("CNPJ ou CPF inválido…" e "Informe o CNPJ ou CPF de quem recebe a nota.") e `fields.nota_email`. `venda.nota` traz `email`, `municipio_sugerido` e `do_formulario`; o item do painel traz `municipio_sugerido`. O editor (`POST`/`PATCH …/formularios/editor/…`) aceita `show_if_key`/`show_if_value`. Nenhum endpoint nem gate novo. Contrato: `specs/342-nota-nasce-com-dados/contracts/api.md`.
+> **Hotfix 342b** (27/11): o `POST /api/formularios/<tipo>` aceita `versao_nota` (`com-nota` / `sem-nota`) e fixa a resposta de `precisa_nota` (`Sim` / `Não`) pela versão, ignorando a caixa; versão desconhecida = 404. `GET /api/conversas/<id>/formularios` passa a devolver quatro itens (cada formulário com e sem nota), com a chave nova `versao` e o link `/f/<slug>/<versao>`. Sem migration.
 
 > **Feature 239**: `GET /api/dashboard` ganhou `portal_url` (raiz do Portal do Artista, mesma
 > fonte de `_portal_url()` em `app/email_service.py`; `null` quando a env `PORTAL_URL` não está
@@ -1712,6 +1716,8 @@ em `specs/350-base-autorizada/contracts/api.md`):
 | POST | **`/api/admin/catalogo/conferencia/carregar`** (carga idempotente da leitura versionada) · **`…/conferencia/<item_id>/conferir`** · **`…/conferencia/<item_id>/reabrir`** · **`…/conferencia/<item_id>/personagens`** (acrescenta) |
 | PATCH | **`/api/admin/catalogo/conferencia/<item_id>`** (`tipo`, `ficha_id`, `observacao`) · **`/api/admin/catalogo/conferencia/personagens/<id>`** (`nome`, `ficha_id`, `decisao`, `sem_foto`, `observacao`) |
 | DELETE | **`/api/admin/catalogo/conferencia/personagens/<id>`** (só personagem acrescentado à mão; o da leitura devolve 409 `da_leitura`) |
+| GET | **`/api/admin/catalogo/conferencia/gravacao`** (feature 364 — quanto do conferido falta gravar) |
+| POST | **`/api/admin/catalogo/conferencia/gravar`** (feature 364 — grava no catálogo um lote de até 10 itens conferidos e devolve `restantes`; **é a única rota da conferência que escreve no catálogo**: cria `catalog_characters` com foto recortada e liga `catalog_items.figurino_sheet_id` do avulso; idempotente por `gravado_em` + `catalog_character_id`) |
 
 > **Conferência de personagens (feature 360)** — módulos `admin_catalogo_conferencia_read.py` / `_write.py`, núcleo
 > `app/admin/catalog_conferencia_ops.py`. Recusas: 400 com `fields`; 404 para item inexistente ou sem leitura; 409

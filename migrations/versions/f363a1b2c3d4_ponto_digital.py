@@ -16,7 +16,7 @@ uma vez só.
 O ``downgrade`` derruba tabelas e colunas novas; nada existente perde dado.
 
 Revision ID: f363a1b2c3d4
-Revises: f360a1b2c3d4
+Revises: f364a1b2c3d4
 Create Date: 2026-11-25
 """
 
@@ -24,7 +24,8 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "f363a1b2c3d4"
-down_revision = "f360a1b2c3d4"
+# Nasceu sobre f360a1b2c3d4 e foi reencadeada em 30/11/2026: a 364 publicou antes (27/11).
+down_revision = "f364a1b2c3d4"
 branch_labels = None
 depends_on = None
 

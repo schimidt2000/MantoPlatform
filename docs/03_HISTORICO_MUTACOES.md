@@ -4,12 +4,22 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-25** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
-> jornada, ausência e férias; migration `f363a1b2c3d4`, aditiva) **pronta na branch, sem merge e sem deploy**
-> (`verify_363` 31/31 no espelho `manto_363` do dump de 25/11 02h; typecheck das três SPAs limpo; telas abertas
-> a 390 px e em tela larga). Falta, antes de ligar a equipe, conferir a permissão de localização em um iPhone e
-> em um Android (dívida 247). O head em produção segue **`f360a1b2c3d4`**.
-> Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
+> Última atualização: **2026-11-30** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
+> jornada, ausência e férias; migration `f363a1b2c3d4`, aditiva, sobre `f364a1b2c3d4`) **pronta na branch, sem
+> merge e sem deploy** (telas abertas a 390 px e em tela larga; verify e typecheck na entrada do Registro).
+> Falta, antes de ligar a equipe, conferir a permissão de localização em um iPhone e em um Android (dívida 250).
+> O head em produção segue **`f364a1b2c3d4`**.
+> Antes: **2026-11-30** · **366-ficha-figurino-margem-segura** (a ficha de figurino imprime inteira
+> com qualquer margem; só template, sem migration) **EM PRODUÇÃO desde 30/11/2026 ~15h31** (merge `2e1609ad`, de
+> dia, a pedido do dono: "Publica agora, por favor"; `verify_366` 7/7). Head segue **`f364a1b2c3d4`**.
+> Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
+> ser gravada no catálogo; migration `f364a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 27/11/2026 ~01h30** (merge
+> `a3df9461`; `verify_364` 10/10) e **gravação feita em produção às ~01h35**: 352 itens, 904 personagens criados e
+> 25 fichas ligadas, sem falhas. Head: **`f364a1b2c3d4`**.
+> Antes: **2026-11-27** · **342b-formulario-com-e-sem-nota** (cada formulário público com um link com nota
+> e outro sem nota; a cliente não escolhe a nota; sem migration) **EM PRODUÇÃO desde 27/11/2026 ~00h29** (merge
+> `59efebeb`, a pedido do dono: "já pode subir quando terminar"; sonda: versão inválida → 404). Head segue
+> **`f360a1b2c3d4`**. Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
 > conferida dentro do sistema; migration `f360a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 24/11/2026 ~16h42** (merge
 > `096cd33e`, a pedido do dono: "Publicar agora"; `verify_360` 18/18 no espelho `manto_360` do dump de 24/11 02h;
 > leitura carregada em produção: 356 itens e 717 personagens). Head: **`f360a1b2c3d4`**. Antes: **2026-11-24** · **345c-origem-por-botao** (origem do tema por botão em "Temas e
@@ -293,7 +303,10 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa. O RH deixa de ser tela vazia | 2026-11-25 | `f363a1b2c3d4` | (aqui) | ver Registro |
+| **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
+| **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
+| **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
+| **342b-formulario-com-e-sem-nota** | Formulário com nota e sem nota: `/f/pre-contrato/com-nota` e `/sem-nota` (idem corporativo); a versão do link fixa "Preciso de nota fiscal" no servidor, a cliente não escolhe; a tela Formulários e a conversa oferecem as duas versões; o link antigo segue com a caixa | 2026-11-27 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
 | **345c-origem-por-botao** | *(EM PRODUÇÃO 24/11, tarde)* Em "Temas e licença", a origem de cada tema se marca por botão (Autoral, Licenciado) em vez de lista: um toque por tema | 2026-11-24 | — | (aqui) | ver Registro |
 | **317c-vinculo-por-tema** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Contrato da ClickSign não se liga mais à venda por palavra de ocasião ("Natal", "Papai Noel"), e o vínculo automático fraco passa sozinho para a venda que ganha a data e o telefone do contrato; auditoria dos 226 contratos ligados (os 3 de "Natal" não se sustentavam) | 2026-11-23 | — | (aqui) | ver Registro |
@@ -539,11 +552,14 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias   (363-ponto-digital · sem merge · migration `f363a1b2c3d4`)
 
-> **Pronta na branch `363-ponto-digital`, sem merge e sem deploy** (25/11/2026). `verify_363` 31/31 no espelho
-> `manto_363` (dump de produção de 25/11 02h, revisão `f360a1b2c3d4`), rodado duas vezes seguidas; com a distância
-> forçada a zero, falham os cenários do bloqueio. Typecheck das três SPAs limpo; `ruff check` limpo nos arquivos
-> tocados. Telas abertas a 390×844 e em tela larga. **Não conferido**: a permissão de localização em aparelho de
-> verdade (o Browser pane não entrega posição; dívida 247). Nível 1. Detalhe: `specs/363-ponto-digital/`.
+> **Pronta na branch `363-ponto-digital`, sem merge e sem deploy** (25/11/2026; `main` trazida para a branch em
+> 30/11, com 342b, 364 e 366). `verify_363` 31/31 no espelho `manto_363` (dump de produção de 25/11 02h, revisão
+> `f360a1b2c3d4`), rodado duas vezes seguidas; com a distância forçada a zero, falham os cenários do bloqueio.
+> **Em 30/11, com a migration reencadeada sobre `f364a1b2c3d4`**: `flask db upgrade && python seed.py` ensaiado
+> no espelho `manto_363b` (dump de produção de 30/11 02h, revisão `f364a1b2c3d4`) e `verify_363` 31/31 nele.
+> Typecheck das três SPAs limpo; `ruff check` limpo nos arquivos tocados. Telas abertas a 390×844 e em tela
+> larga. **Não conferido**: a permissão de localização em aparelho de verdade (o Browser pane não entrega
+> posição; dívida 250). Nível 1. Detalhe: `specs/363-ponto-digital/`.
 
 **O pedido.** "Preciso cadastrar, principalmente das pessoas que trabalham in loco, a carga horária delas. Quando
 elas chegam no trabalho, elas batem um ponto digital com geolocalização, para que seja de verdade. Dias que a
@@ -600,11 +616,11 @@ entrada); e o relógio do domínio é `app/rh/relogio.py`, para o verify poder t
 **Riscos que o código não resolve** (para o dono; os quatro primeiros ele leu e aceitou em 25/11).
 - Horas em evento fora da conta de hora extra: é a regra da casa; para registrado em carteira a lei pode ler de
   outro jeito. As horas "em evento" ficam guardadas à parte.
-- Não é um ponto eletrônico homologado (Portaria 671/2021) — dívida 248.
+- Não é um ponto eletrônico homologado (Portaria 671/2021) — dívida 251.
 - A posição falsificada no aparelho passa: o navegador não a detecta.
-- Localização e atestado são dados pessoais; sem prazo de guarda definido — dívida 250.
+- Localização e atestado são dados pessoais; sem prazo de guarda definido — dívida 253.
 - Descontar falta das férias de quem é registrado: a CLT veda (art. 130, §1º). **Sem resposta do dono ainda** —
-  dívida 249.
+  dívida 252.
 - O bloqueio transfere trabalho para o RH: mais pedidos de ajuste nas primeiras semanas.
 
 **Acréscimo de 30/11/2026, ainda na branch** (pedido do dono depois de conversar com o sócio: "que a pessoa
@@ -619,14 +635,111 @@ aberto a 390 px. A semana vai de segunda a domingo e cada uma começa do zero: n
 semanas, e a sugestão de saída só aparece para débito de até 2 horas.
 
 **Para publicar** (só quando o dono pedir, à noite, num deploy só: a migration e as rotas reiniciam o backend).
-1. **Reencadear a migration**: a 363 parte de `f360a1b2c3d4`, e a `main` já está em `f364a1b2c3d4` (364, em
-   produção desde 27/11). Trocar o `down_revision` para a head da `main` no merge e rodar o verify de novo num
-   espelho na head nova.
+1. **Migration reencadeada em 30/11**: a 363 nasceu sobre `f360a1b2c3d4` e a `main` foi para `f364a1b2c3d4`
+   (364, em produção desde 27/11); o `down_revision` passou para `f364a1b2c3d4` e o verify rodou de novo no
+   espelho na head nova. Se 361, 362 ou 365 publicarem antes, reencadear outra vez.
 2. Com a 359 na `main`: portar `docs/04` §6.1 para `docs/regras-de-negocio/rh.md` e acrescentar as quatro notas
    ao índice `docs/decisoes/README.md`.
 3. Depois do deploy: sonda `GET /api/ponto/meu` (401 sem sessão prova o backend vivo); o dono define a sede em
    `/rh/configuracao`, cadastra a própria jornada e bate o primeiro ponto no celular. Só então liga a equipe,
    pessoa a pessoa. Nada acontece para ninguém antes disso: a feature nasce inerte.
+
+### 366 — A ficha de figurino imprime inteira, seja qual for a margem   (366-ficha-figurino-margem-segura · 2026-11-30 · sem migration)
+
+> **EM PRODUÇÃO desde 30/11/2026 ~15h31** (merge `2e1609ad`, de dia, a pedido do dono). `verify_366` 7/7 (Chrome headless + medida na imagem; não usa o banco).
+> Nível 2. Detalhe: `specs/366-ficha-figurino-margem-segura/spec.md`.
+
+**O pedido.** Foto do dono: na ficha impressa na Manto a coluna M (Montagem) sai cortada, inteira ou em
+parte. Quem imprime não mexe no diálogo de impressão; a ficha tem de sair igual sem depender disso.
+
+**Causa.** `figurino_print.html` deixava toda a margem no `@page` e zerava o padding da ficha no papel. O
+`@page` só vale com "Margens: Padrão"; com "Nenhuma", ou com o driver deslocando a folha, a tabela encosta
+na borda (o verify mede 0,0 mm no template antigo) e a primeira coluna, a M, some.
+
+**O que mudou.** `@page { margin: 0 }`, e a margem virou padding da ficha (`12mm 16mm`), com largura 100% da
+área útil. Tabela com `table-layout: fixed` e quebra no nome da peça; topo com `minmax(0, 1fr)`. Nada
+passa da largura da folha.
+
+**Pegadinha.** Margem de impressão no `@page` é sugestão, não garantia: o diálogo do navegador passa por
+cima. Margem que precisa existir no papel tem de ser conteúdo (padding). Escala e driver não entram no
+verify; a prova final é uma ficha impressa na Manto.
+
+---
+
+### 364 — O conferido vira catálogo: a gravação da conferência de personagens   (364-gravar-conferido-no-catalogo · 2026-11-27 · migration `f364a1b2c3d4`)
+
+> **EM PRODUÇÃO desde 27/11/2026 ~01h30** (merge `a3df9461`, de madrugada; ~50 s de 502 na troca). **Gravação
+> rodada em produção às ~01h35, pela sessão do dono: 352 itens, 904 personagens criados, 25 fichas ligadas, nenhuma
+> falha.** Dos personagens novos, cerca de 737 têm foto e 185 nasceram sem foto; 351 têm ficha. A fila ficou com 103
+> itens conferidos sem o que gravar (70 avulsos sem ficha, 33 genéricos) e 1 sem leitura. Achado à parte: 191
+> personagens ANTIGOS do catálogo (ids até 300) apontam para foto que não existe no disco (404), de antes da 364.
+> `verify_364` 10/10 e `verify_360` 18/18 no espelho `manto_364` (dump de
+> produção de 26/11 02h); typecheck das três SPAs limpo; gravação rodada pela tela no espelho (181 itens, 408
+> personagens, 21 fichas). Nível 1. Detalhe: `specs/364-gravar-conferido-no-catalogo/`.
+
+**O pedido.** A Maria Gabriella terminou a conferência (352 de 352, em 26/11) e deixou 35 observações. O dono:
+"você vai reorganizar aquilo e montar o catálogo da forma como eu quero" e, às duas perguntas feitas antes do
+plano, "Pode gravar direto, por favor. Entra sem ficha mesmo."
+
+**O que mudou.**
+- Núcleo `app/admin/catalog_gravacao_ops.py`: para cada item **conferido e ainda na fila**, cria um
+  `CatalogCharacter` por personagem "criar" (tema e dupla) com o nome e a ficha decididos e a foto **recortada de
+  verdade** da galeria (Pillow, arquivo novo em `catalog_photos/`), ou liga a ficha ao item (avulso com ficha).
+  Avulso sem ficha e genérico só ficam marcados.
+- Colunas `catalog_conferencias.gravado_em` e `catalog_conferencia_personagens.catalog_character_id` (SET NULL).
+- Rotas `GET …/conferencia/gravacao` e `POST …/conferencia/gravar` (SUPERADMIN); bloco "Gravar no catálogo" na
+  fila, que chama a gravação em lotes de 10 itens até acabar.
+- `app/admin/dados/ajustes_conferencia.json`: 30 ajustes que saíram da leitura das observações da Gabriella
+  (29 fotos apontadas por ela, mais "sem foto" na Spider-Gwen), aplicados antes do primeiro lote.
+
+**Decisões de arquitetura.**
+1. **A gravação só escreve em item que ainda passa na regra da fila** (sem elenco e sem ficha): nunca cria um
+   segundo elenco nem troca ficha posta à mão.
+2. **Idempotência por vínculo**, não por marca só: o personagem proposto guarda o `catalog_character_id` que gerou.
+3. **Um item é uma transação** (savepoint) e tem commit próprio; falha num item entra na lista e os outros seguem.
+4. **Foto ausente no disco vira personagem sem foto**, nunca lote perdido. O recorte lê o arquivo, então a gravação
+   só roda dentro do backend.
+5. **Sem ficha entra sem ficha** (decisão do dono): 553 dos 904 personagens nascem sem ficha de figurino.
+
+**Pegadinhas.**
+- `create_character` não serve aqui: recebe upload do Flask e faz commit por personagem. A gravação cria o model
+  direto e reaproveita só `unique_character_slug`, `save_bytes` e `_rewrite_public_url`.
+- O `verify_300` e qualquer recorte precisam das fotos em `instance/uploads/catalog_photos/` da worktree; o
+  verify da 364 copia só as do tema de teste, de `C:\tmp\catalogo_personagens\fotos`.
+
+**O que ficou de fora das observações.** "Sra." e "Sr. Nevado" (só aparecem em grupo colado: nascem sem foto) e
+"Árvores de Natal (Pernas de Pau)": a leitura achou um figurino só de árvore, então o item segue avulso.
+
+### 342b — Formulário com nota e sem nota: a cliente não escolhe a nota   (342b-formulario-com-e-sem-nota · 2026-11-27 · sem migration)
+
+> **EM PRODUÇÃO desde 27/11/2026 ~00h29** (merge `59efebeb`).
+> Nível 2, hotfix da 342, a pedido do dono ("já pode subir quando terminar"). Worktree `C:\tmp\mp342b`.
+> `verify_342b.py` 6/6 no espelho `manto_342b` (dump de 26/11 02h); com o endpoint antigo, 4 dos 6 falham.
+> Regressão: `verify_342` 19/19 e `verify_333` 15/15. Detalhe: `specs/342b-formulario-com-e-sem-nota/spec.md`.
+
+**O pedido.** O dono (27/11): a caixa "Preciso de nota fiscal" da 342 gera confusão. Quem combinou sem nota
+marca a caixa, preenche os dados e o valor muda. "A pessoa não escolhe se quer com nota ou sem. Ela só preenche
+o que foi enviado para ela." Vale para o pré-contrato e para o corporativo.
+
+**O que mudou.**
+- Quatro links: `/f/pre-contrato/com-nota`, `/f/pre-contrato/sem-nota`, `/f/corporativo/com-nota`,
+  `/f/corporativo/sem-nota` (o `server.js` já leva todo `/f/*` para `/catalogo/f/*`). Com nota, a caixa some e as
+  perguntas da nota abrem obrigatórias; documento e e-mail acompanham o que a cliente digita acima. Sem nota, a
+  seção "Nota fiscal" some.
+- Servidor: `versao_nota` no envio; `formularios_ops.fixar_versao_da_nota` grava `precisa_nota` = `Sim`/`Não` pela
+  versão, antes da validação. Por isso o link com nota exige documento e e-mail mesmo sem a caixa, e o sem nota
+  descarta o que vier da nota. A mensagem do WhatsApp diz "Preciso de nota fiscal: Sim/Não".
+- A tela Formulários mostra os dois links de cada cartão; "Enviar formulário" da conversa
+  (`costura_ops.formularios_da_conversa`) devolve as quatro versões com a chave `versao`.
+
+**Decisões (premissas, sem pergunta ao dono).**
+1. **Versão no link, não formulário novo no banco**: as duas versões têm os mesmos campos, e um editor só por
+   formulário evita que a estrutura das duas se desencontre. Sem migration.
+2. **O link antigo continua com a caixa**: está impresso em bio e integrações, e mandá-lo para "sem nota" calaria
+   quem precisa de nota. Ele só sai das telas de copiar.
+
+**Pegadinha.** O `verify_333` (cenário 9) indexava os formulários por `tipo`; com duas versões por tipo a chave
+passou a ser (`tipo`, `versao`).
 
 ### 360 — Conferência de personagens do catálogo: a leitura das fotos é conferida dentro do sistema   (360-conferencia-de-personagens · 2026-11-24 · migration `f360a1b2c3d4`)
 

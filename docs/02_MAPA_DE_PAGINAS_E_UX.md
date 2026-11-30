@@ -2334,6 +2334,7 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   conferido mostra quem e quando, "Reabrir" e "Próximo a conferir". O próximo respeita `tipo` e `q` da fila.
 - **Estados**: "Sem leitura" (item pendente que nunca foi lido), "saiu da fila" (ganhou elenco ou ficha no
   catálogo) e conferido (controles só para consulta).
+- **Gravar no catálogo** *(feature 364)*: bloco na fila, só quando há item conferido ainda não gravado. Mostra quantos itens, personagens e fichas vão entrar; "Gravar no catálogo" pede confirmação, mostra "Gravando… N de M itens" e fecha com "Gravação concluída: …" e a lista de falhas, se houver. Item gravado sai da fila.
 - **Celular**: nasce a 390 px, sem rolagem lateral; ações com 44 px ou mais (o `FigurinoPicker` compartilhado tem
   36 px — dívida 246).
 - **API**: `docs/01` §3.10; contrato em `specs/360-conferencia-de-personagens/contracts/conferencia-api.md`.
@@ -2950,6 +2951,7 @@ Todas as telas são **mobile-first** (Princípio VIII).
   ao clique. Sem código, nada muda.
 
 - **Feature 342** (na branch, sem merge): seção "Nota fiscal" no fim dos dois formulários. A caixa "Preciso de nota fiscal" abre "CNPJ ou CPF de quem vai receber a nota" e "E-mail para receber a nota" (já preenchidos com o que a cliente digitou acima), "A empresa retém o ISS da nota?" (só com CNPJ) e "Precisa que algo apareça na nota?". Documento errado avisa ao sair do campo. No interno, o bloco **Dados da nota** ganhou o quadro "A cliente informou no formulário", "E-mail para envio da nota" e "Município do evento" sempre visível (abre com a sugestão do endereço); com a venda sem nota e o formulário pedindo, a tela avisa "A cliente pediu nota fiscal no formulário.". O painel "Notas a emitir" mostra o e-mail da nota e o município. No **Editor de campos**, "Quando aparece" (Sempre / Só quando «campo» for «resposta»), e a lista mostra a condição de cada campo.
+- **Hotfix 342b** (27/11): cada formulário tem duas versões de link, `/f/pre-contrato/com-nota` e `/f/pre-contrato/sem-nota` (idem `/f/corporativo/…`). Com nota, a caixa some e as perguntas da nota já aparecem, obrigatórias, com o documento e o e-mail acompanhando o que a cliente digita acima. Sem nota, a seção "Nota fiscal" some. O link sem versão segue com a caixa. A tela **Formulários** mostra "Com nota fiscal" e "Sem nota fiscal" em cada cartão, cada um com Copiar link e Abrir; "Enviar formulário" da conversa lista as quatro versões.
 
 #### `/catalogo/avaliar/:token` — Avaliação da Cliente
 - **UX**: link público por token do evento; grava `ClientFeedback`, exibido em

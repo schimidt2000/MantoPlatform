@@ -36,7 +36,7 @@ de admissão em lugar nenhum do sistema.
 - A nota é **provisória** porque o dono ainda vai definir a regra de férias. O modelo por lançamentos com sinal
   aguenta a mudança: regra nova troca a conta do direito, não os registros.
 - Para quem é registrado em carteira, a CLT veda descontar falta das férias (art. 130, §1º). Levantado ao dono
-  em 25/11/2026, sem resposta ainda (dívida 249 do `docs/05`).
+  em 25/11/2026, sem resposta ainda (dívida 252 do `docs/05`).
 - Férias tiradas antes de o sistema existir entram por período antigo ou por ajuste de saldo com motivo; sem
   isso o saldo nasce errado.
 - Dia sem expediente não consome férias; recesso que deva consumir é lançado como férias, pessoa a pessoa.
