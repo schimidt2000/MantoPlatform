@@ -4,7 +4,11 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-30** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
+> Última atualização: **2026-11-30** · **367-menu-e-inicio** (menu lateral na ordem do trabalho, com páginas
+> irmãs em abas, busca e grupos recolhíveis; Início como caixa de entrada; só frontend, sem migration) **pronta
+> na branch, sem merge e sem deploy** (`verify_367` verde com 256 pessoas na matriz; typecheck das três SPAs
+> limpo; telas abertas em 1440×900 e 390×844). Nasceu da `363-ponto-digital` e sobe no mesmo lote.
+> Antes: **2026-11-30** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
 > jornada, ausência e férias; migration `f363a1b2c3d4`, aditiva, sobre `f364a1b2c3d4`) **pronta na branch, sem
 > merge e sem deploy** (telas abertas a 390 px e em tela larga; verify e typecheck na entrada do Registro).
 > Falta, antes de ligar a equipe, conferir a permissão de localização em um iPhone e em um Android (dívida 250).
@@ -303,6 +307,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **367-menu-e-inicio** | *(pronta na branch, sem merge)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e botão "Novo evento"; Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
@@ -549,6 +554,60 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · sem merge · sem migration)
+
+> **Pronta na branch `367-menu-e-inicio`, sem merge e sem deploy** (30/11/2026). A branch nasceu da
+> `363-ponto-digital` (commit `c46ce20a`), que já tinha a `main` de 30/11 e mexe nos mesmos dois arquivos; sobe no
+> mesmo lote. `verify_367` verde (42 conferências, 256 pessoas na matriz; sem banco, porque a feature não tem
+> backend); typecheck das três SPAs limpo; `ruff check` limpo no verify. Telas abertas em 1440×900 e 390×844 com
+> usuário descartável no espelho `manto_363b`: menu do Superadmin e de "Ver como: Comercial", abas de Orçamentos,
+> Administração e Marketing, busca, grupo recolhido que sobrevive ao recarregar, Início com troca de fila, e o
+> mesmo no celular (gaveta, abas em duas linhas, lista → fila → "‹ Filas"). Nível 1. Detalhe:
+> `specs/367-menu-e-inicio/`.
+
+**O pedido.** "Preciso que verifique os botões de acesso rápido do menu lateral, veja quais você unificaria e por
+quê. Hoje está difícil de achar as coisas, principalmente para superadmins e comercial." E, sobre o Início: "são
+vários quadradinhos; se um está minimizado, o outro está grande, aí fica feio, porque na esquerda não tem nada
+mostrando". Entre três desenhos para o Início, o dono escolheu o modo A (caixa de entrada) em 30/11.
+
+**O que mudou.** Só frontend.
+- `lib/navigation.tsx` reescrito em três níveis (grupo → item → aba), na ordem do trabalho: Comercial, Elenco e
+  produção, Marketing, Financeiro, Sistema. Dez itens reúnem páginas irmãs em abas (Orçamentos, Vendas, Clientes,
+  EducaManto, Loja virtual, Impressão 3D, Marketing, Gastos, RH, Administração). Nenhuma rota mudou. Exporta
+  `buildNavSections`, `abasDaPagina`, `acaoNovoEvento`, `linhasDoMenu`, `enderecosDoMenu` e `buscarNoMenu`.
+- `AppShell.tsx` desenha a barra de abas (`components/AbasDoModulo.tsx`) acima do `<Outlet/>`, o campo "Ir
+  para…" (Ctrl+K) e o botão "Novo evento". As páginas não foram editadas para isso.
+- `@manto/ui` `AppLayout`: `NavSectionData.collapsible`, `collapseStorageKey` e `navHeader`, todos opcionais.
+- Início: `lib/filasDoInicio.ts` (puro: faixas e fila padrão), `components/home/ListaDeFilas.tsx`,
+  `SectorPanel` com a prop `fixo`, e `DashboardPage.tsx` com a moldura nova e `?fila=`. Saiu
+  `components/HomeOverview.tsx`. O conteúdo dos painéis é o de antes.
+- `ClientsListPage.tsx`: saíram os atalhos "Avaliações ›" e "Parceiros ›" (viraram abas).
+
+**Impacto em RBAC e regras.** Nenhum endpoint tocado. A visibilidade de cada item e aba repete a regra de antes;
+o verify prova, para 256 combinações de papel, "Ver como" e sinais do servidor, que ninguém perde nem ganha
+endereço. Três mudanças de lugar, decididas com o dono: Comissões e PIX recebidos vão para o grupo Financeiro
+(que a Comercial passa a ver, com Gastos); "Cancelamentos" vira um item só, no Financeiro, para Financeiro e
+Superadmin; rótulos do menu em caixa de frase. Duas abas não eram item de menu, eram atalho da página-mãe com o
+mesmo gate: Clientes › Parceiros e RH › Configuração.
+
+**Riscos e pegadinhas.**
+- **Merge com a 365**: ela esconde "Temas e licença" do Superadmin (a licença foi para dentro de "Gerenciar
+  catálogo") e troca a dica desse item. O `navigation.tsx` conflita; a resolução é ficar com o arquivo da 367 e
+  trocar a `isVisible` da aba `marketing-temas` para `MARKETING` sem `SUPERADMIN`, e a dica de `admin-catalogo`.
+  Rodar o `verify_367` depois: o commit-base do "antes" segue o da 363, então a aba a menos para o Superadmin
+  aparece como perda esperada (ajustar o cenário 1 com essa exceção no mesmo commit).
+- A barra de abas fica acima do título da página; alguns títulos repetem a aba (dívida 146, o que sobrou).
+- "Pós-evento" e "Aniversários" seguem como atalhos em Clientes: o menu não recebe `pode_editar_base` (dívida 257).
+- Os painéis do Início ficam todos montados e só o da fila aberta aparece: é de propósito, para trocar de fila
+  não apagar lista expandida nem o aviso de cliente divergente dos Formulários (dívida 261).
+- Trocar de fila usa `replace`; só entrar numa fila a partir da lista empilha histórico (o voltar do celular).
+- O grupo da página aberta não recolhe e o rótulo dele não é botão.
+- O verify lê o menu de antes do git (`c46ce20a`) e empacota com o esbuild de `frontend/node_modules`; precisa
+  do `node` no PATH e não usa banco.
+
+**Decisão de arquitetura.** `docs/decisoes/2026-11-30-abas-de-modulo-no-shell.md`. **Dívidas**: quitada a 146 no
+que é menu; criadas 257 a 261 (`docs/05`).
 
 ### 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias   (363-ponto-digital · sem merge · migration `f363a1b2c3d4`)
 
