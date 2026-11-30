@@ -212,6 +212,10 @@ dependem umas das outras.
 - [x] T045 [US4] Convergência: `GET /api/ponto/eventos?dia=` (`app/api/ponto_read.py`,
       `rh_leitura.eventos_para_ajuste`) e o campo "Onde foi a batida" em `PedirAjusteModal`, para o pedido de
       ajuste feito depois (sem sinal no local) vincular o evento, como pede o caso de borda da spec
+- [x] T047 [US1] Pedido de 30/11 (FR-016a): `app/rh/ponto_calculo.py` (`saida_de_referencia`, `projetar_hoje`,
+      `saida_para_zerar`), `rh_leitura._semana` com `dias`, `hoje_projetado`, `saldo_projetado_min` e
+      `saida_para_zerar`; `components/Ponto/ResumoDaSemana.tsx` em `MeuPontoPage`; cenário 8 do verify com o
+      exemplo do dono (segunda −10, terça −20, quarta no horário → 17h30)
 - [ ] T046 Conferir a permissão de localização num iPhone e num Android, com o sistema instalado
       (`quickstart.md` §5). **É do dono, antes de ligar a equipe**: o Browser pane não entrega posição (dívida
       247 do `docs/05`)

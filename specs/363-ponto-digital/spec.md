@@ -41,6 +41,13 @@ Depois de ler a primeira versão:
 > Essa ligação pode ser feita, da pessoa do banco de talentos com as pessoas internas. São a mesma pessoa, só que
 > são dois propósitos diferentes: um é para as coisas internas, outro é para o evento.
 
+Em 30/11/2026, com a feature pronta na branch, depois de conversar com o sócio:
+
+> Seria interessante que a pessoa visse um resumo dela da semana. Por exemplo, a pessoa se atrasou 10 minutos na
+> segunda, na terça mais 20. Aí ela consegue acompanhar quanto que ela tá devendo, quanto que ela tá fora, para
+> que ela consiga fazer esse ajuste durante a semana. Porque às vezes tudo bem, você sai 10 minutos antes um dia,
+> você sai 10 minutos depois um outro e tá pago.
+
 O que existe hoje, apurado em 25/11/2026 no código e no `manto_local`:
 
 - **O RH é uma tela vazia.** `/rh` só responde a quem é Superadmin e não guarda nada. Jornada, falta, atestado e
@@ -135,6 +142,10 @@ jornada.
    e a tentativa direta de bater é recusada.
 8. **Dado** dois toques seguidos no mesmo botão, **Quando** os dois chegam ao sistema, **Então** existe uma
    marcação só.
+9. **Dado** uma pessoa que se atrasou 10 minutos na segunda e 20 na terça, **Quando** ela abre o ponto na quarta,
+   já com a entrada batida no horário, **Então** vê cada dia com o seu saldo, a frase "Você deve 30 min nesta
+   semana." e a hora de saída que fecha a semana em dia (17h30, numa jornada até as 17h).
+10. **Dado** a mesma pessoa, **Quando** ela sai 30 minutos depois na quarta, **Então** a semana aparece em dia.
 
 ---
 
@@ -343,6 +354,11 @@ falhar).
 
 - **FR-016**: A pessoa DEVE ver o dia (falta bater a entrada, em expediente desde tal hora, em almoço, dia
   fechado), a semana com horas previstas, horas feitas e saldo, e os meses anteriores.
+- **FR-016a**: A pessoa DEVE ver o resumo da semana dia a dia (pedido de 30/11): o saldo de cada dia, de segunda a
+  domingo, e quanto ela deve ou tem a mais na semana, numa frase. O atraso de hoje entra na conta na hora, sem
+  esperar a saída: com a entrada batida, o sistema projeta o dia como se ela saísse no horário previsto. Quando
+  ela deve até 2 horas na semana e está em expediente, a tela diz a que horas sair hoje para fechar a semana em
+  dia. A semana vai de segunda a domingo e cada semana começa do zero.
 - **FR-017**: O saldo DEVE desprezar variações de até 5 minutos por marcação, limitadas a 10 minutos por dia. O
   saldo é informativo: não altera nenhum pagamento.
 - **FR-018**: A pessoa DEVE poder pedir ajuste de marcação, informando dia, hora, qual batida, o motivo e o
@@ -472,7 +488,7 @@ nunca cria vaga com personagem inventado.
 | 5 | Almoço batido, de duas horas | o dia desconta o intervalo real | não |
 | 6 | Almoço não batido | o dia desconta o intervalo previsto | não |
 | 7 | Dois envios iguais seguidos | uma marcação só | não |
-| 8 | Semana com atrasos de 4 e de 20 minutos | tolerância: só o de 20 pesa no saldo | não |
+| 8 | Semana com atrasos de 4 e de 20 minutos | tolerância: só o de 20 pesa no saldo; o resumo da semana traz os sete dias, conta o atraso de hoje antes da saída e diz a que horas sair para zerar (segunda −10, terça −20, quarta no horário → 17h30) | não |
 | 9 | Pessoa sem jornada tenta bater; pessoa com jornada tenta bater em dia fora dela | recusa nos dois, nada gravado | **sim** |
 | 10 | Lista de pendências do RH | traz pedido de ajuste, dia sem batida, volta do almoço faltando; não traz dia normal; o dia mantido como falta sai da lista e segue com débito | não |
 | 11 | Pedido de ajuste aceito | marcação de ajuste com quem pediu, quem aceitou e motivo; o pedido mostra a tentativa recusada do dia | não |

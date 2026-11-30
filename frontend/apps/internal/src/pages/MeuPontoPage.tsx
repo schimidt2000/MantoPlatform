@@ -8,7 +8,7 @@ import { BaterPontoCard } from "../components/Ponto/BaterPontoCard";
 import { EspelhoDoMes } from "../components/Ponto/EspelhoDoMes";
 import { FeriasCard } from "../components/Ponto/FeriasCard";
 import { PedirAjusteModal, type PedidoInicial } from "../components/Ponto/PedirAjusteModal";
-import { SemanaCard } from "../components/Ponto/SemanaCard";
+import { ResumoDaSemana } from "../components/Ponto/ResumoDaSemana";
 import { COR_DA_DECISAO, ROTULO_DA_BATIDA, ROTULO_DO_PEDIDO, diaMes } from "../components/Ponto/formatos";
 import {
   mensagemDoErro,
@@ -136,7 +136,7 @@ export function MeuPontoPage() {
             </Button>
           </div>
 
-          <SemanaCard titulo="Esta semana" resumo={dados.semana} />
+          <ResumoDaSemana semana={dados.semana} />
 
           {dados.pedidos.length > 0 && (
             <section className="rounded-xl border border-line bg-panel" aria-label="Pedidos de ajuste">

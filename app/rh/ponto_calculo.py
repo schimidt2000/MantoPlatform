@@ -8,7 +8,7 @@ pendente. Nada disso é gravado: é sempre recalculado. As regras numeradas são
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from app.rh import constantes as K
@@ -331,3 +331,54 @@ def resumo(resultados: list[Resultado]) -> dict[str, int]:
 def inicio_da_semana(dia: date) -> date:
     """A segunda-feira da semana de ``dia``."""
     return dia - timedelta(days=dia.weekday())
+
+
+# ── a semana ao vivo (regra 9, FR-016a) ─────────────────────────────────────────────────────────
+# O dia de hoje só tem saldo depois da saída. Para a pessoa acompanhar a semana enquanto ainda dá
+# para compensar, o dia aberto é projetado: calcula-se como se ela saísse na saída de referência.
+# A projeção reusa `calcular_dia`, então tolerância, almoço e dia de evento valem do mesmo jeito.
+
+
+def saida_de_referencia(ctx: Contexto, agora: datetime) -> datetime | None:
+    """A saída com que o dia aberto é projetado: a prevista, ou agora se ela já passou.
+
+    ``None`` quando não há o que projetar: dia sem jornada, sem entrada, já fechado, ou com a pessoa
+    em almoço (sem a volta batida não se sabe quanto o intervalo vai durar).
+    """
+    janela = _janela_prevista(ctx)
+    marcadas = _por_tipo(ctx.batidas)
+    if janela is None or K.TIPO_ENTRADA not in marcadas or K.TIPO_SAIDA in marcadas:
+        return None
+    if K.TIPO_ALMOCO_SAIDA in marcadas and K.TIPO_ALMOCO_VOLTA not in marcadas:
+        return None
+    return max(datetime.combine(ctx.dia, janela[1]), agora.replace(second=0, microsecond=0))
+
+
+def _com_saida(ctx: Contexto, quando: datetime) -> Resultado:
+    """O dia como ficaria com a saída batida em ``quando``."""
+    batidas = [*ctx.batidas, Batida(K.TIPO_SAIDA, quando)]
+    return calcular_dia(replace(ctx, batidas=batidas))
+
+
+def projetar_hoje(ctx: Contexto, agora: datetime) -> Resultado | None:
+    """O dia aberto como se a pessoa saísse na saída de referência; ``None`` sem projeção."""
+    referencia = saida_de_referencia(ctx, agora)
+    return _com_saida(ctx, referencia) if referencia else None
+
+
+def saida_para_zerar(ctx: Contexto, agora: datetime, saldo_dos_outros_dias: int) -> datetime | None:
+    """A hora de sair hoje que fecha a semana em dia.
+
+    Procura minuto a minuto a partir da saída de referência, pelo próprio cálculo do dia: assim o
+    resultado respeita a tolerância e o corte do almoço sem refazer a conta à mão. ``None`` quando
+    não há débito, quando o dia não se projeta, ou quando zerar pediria mais que
+    ``LIMITE_PARA_ZERAR_MIN`` além da referência (aí a frase da tela diz só quanto falta).
+    """
+    referencia = saida_de_referencia(ctx, agora)
+    if referencia is None:
+        return None
+    for minutos in range(K.LIMITE_PARA_ZERAR_MIN + 1):
+        quando = referencia + timedelta(minutes=minutos)
+        if saldo_dos_outros_dias + (_com_saida(ctx, quando).saldo_min or 0) >= 0:
+            return quando if minutos else None
+    return None

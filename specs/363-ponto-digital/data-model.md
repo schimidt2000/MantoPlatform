@@ -255,6 +255,12 @@ pendências. Nada disso é gravado: é sempre recalculado.
    e saldo ficam "a resolver" e não somam à semana até o ajuste.
 7. **Hoje** nunca gera pendência: o dia ainda está correndo.
 8. **Saldo da semana** = soma dos saldos dos dias resolvidos, de segunda a domingo.
+9. **A semana ao vivo** (FR-016a): o dia aberto (entrada batida, sem saída, fora do almoço) é projetado como se a
+   pessoa saísse na **saída de referência**: a prevista, ou agora se ela já passou. A projeção reusa a regra do
+   dia fechado, então tolerância, almoço e dia de evento valem igual. **Saldo projetado** = saldo da semana + o
+   de hoje projetado. **Saída para zerar** = o primeiro minuto, a partir da referência, em que o saldo projetado
+   chega a zero, procurado pelo próprio cálculo; não existe sem débito nem quando passaria de 2 horas. Em almoço
+   não há projeção: sem a volta batida não se sabe o intervalo. Cada semana começa do zero.
 
 **Férias** (núcleo puro, `app/rh/ferias_ops.py`):
 

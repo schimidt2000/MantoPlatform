@@ -155,10 +155,55 @@ def mes_de(ref: str | None, hoje: date) -> tuple[date, date]:
     return primeiro, proximo - timedelta(days=1)
 
 
+def _dia_da_semana(r: Resultado) -> dict[str, Any]:
+    """Um dia no resumo da semana: só o que a conta precisa (as batidas ficam no mês)."""
+    return {
+        "dia": r.dia.isoformat(),
+        "situacao": r.situacao,
+        "previsto_min": r.previsto_min,
+        "feito_min": r.feito_min,
+        "saldo_min": r.saldo_min,
+        "em_evento_min": r.em_evento_min,
+        "pendencias": _pendencias_do_dia(r),
+    }
+
+
+def _semana_ao_vivo(periodo: Periodo, user_id: int, dia: date, saldo: int) -> dict[str, Any]:
+    """O dia aberto projetado e a hora de saída que zera a semana (FR-016a).
+
+    ``saldo`` é o dos dias já resolvidos. Sem projeção (dia fechado, sem entrada, em almoço), o
+    saldo projetado é o próprio saldo.
+    """
+    agora = relogio.agora()
+    ctx = apuracao.contexto(periodo, user_id, dia)
+    referencia = ponto_calculo.saida_de_referencia(ctx, agora)
+    projetado = ponto_calculo.projetar_hoje(ctx, agora)
+    if referencia is None or projetado is None:
+        return {"hoje_projetado": None, "saldo_projetado_min": saldo, "saida_para_zerar": None}
+    de_hoje = projetado.saldo_min or 0
+    para_zerar = ponto_calculo.saida_para_zerar(ctx, agora, saldo)
+    return {
+        "hoje_projetado": {
+            "dia": dia.isoformat(),
+            "saida": _hhmm(referencia),
+            "saldo_min": de_hoje,
+        },
+        "saldo_projetado_min": saldo + de_hoje,
+        "saida_para_zerar": _hhmm(para_zerar),
+    }
+
+
 def _semana(periodo: Periodo, user_id: int, dia: date) -> dict[str, Any]:
+    """A semana de ``dia`` (segunda a domingo): os totais, cada dia e a projeção do dia aberto."""
     inicio = ponto_calculo.inicio_da_semana(dia)
     dias = apuracao.apurar(periodo, user_id, inicio, inicio + timedelta(days=6))
-    return {"inicio": inicio.isoformat(), **ponto_calculo.resumo(dias)}
+    totais = ponto_calculo.resumo(dias)
+    return {
+        "inicio": inicio.isoformat(),
+        **totais,
+        "dias": [_dia_da_semana(r) for r in dias],
+        **_semana_ao_vivo(periodo, user_id, dia, totais["saldo_min"]),
+    }
 
 
 def _carregar_mes(user_id: int, mes_ref: str | None, dia_atual: date) -> tuple[Periodo, date, date]:

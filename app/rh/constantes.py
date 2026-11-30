@@ -75,6 +75,9 @@ TOLERANCIA_DIA_MIN = 10
 CORTE_ALMOCO_MIN = 240
 #: Antes desta hora, a batida fecha o dia anterior que ficou aberto.
 VIRADA_DO_DIA_H = 6
+#: O resumo da semana só sugere a hora de saída que zera a semana até este tanto além da saída de
+#: referência: "saia às 20h" para pagar três horas não ajuda ninguém.
+LIMITE_PARA_ZERAR_MIN = 120
 
 # ── Evento ──────────────────────────────────────────────────────────────────────────────────────
 EVENTO_SAIDA_ANTES_MIN = 30

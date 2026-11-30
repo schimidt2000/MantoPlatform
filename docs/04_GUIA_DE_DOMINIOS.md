@@ -1164,6 +1164,11 @@ base sai sempre da config.
 - **Almoço.** Batido, conta o intervalo real. Não batido, desconta o previsto só de quem ficou mais de 4 horas
   entre a entrada e a saída.
 - **Tolerância.** Entrada e saída a até 5 minutos do previsto, com saldo de até 10 minutos, zeram o saldo do dia.
+- **A semana ao vivo.** O resumo da semana conta o atraso de hoje antes da saída: o dia aberto é projetado como
+  se a pessoa saísse no horário previsto (ou agora, se já passou), pelo mesmo `calcular_dia`. A hora de saída que
+  zera a semana é procurada minuto a minuto por esse cálculo (`ponto_calculo.saida_para_zerar`), nunca por
+  fórmula à parte: assim tolerância e almoço não divergem. Em almoço não há projeção. Cada semana (segunda a
+  domingo) começa do zero; não existe banco de horas entre semanas.
 - **Falta** é dia de jornada, passado, sem marcação e sem cobertura (férias, ausência aceita, dia sem
   expediente). Hoje nunca é falta. A pendência some quando o RH mantém a falta (ausência `tipo="falta"`, já
   `recusada`), desconta das férias, ou lança a batida.

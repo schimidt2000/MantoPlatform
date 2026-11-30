@@ -38,7 +38,14 @@ instantes em ISO **de São Paulo** (recorte de string no React, `lib/horaLocal.t
        "batidas": ["saida"]}                     // o que o horário do evento permite agora; [] = nenhuma
     ]
   },
-  "semana": {"inicio": "2026-11-23", "previsto_min": 1800, "feito_min": 1085, "saldo_min": -15, "em_evento_min": 125},
+  "semana": {"inicio": "2026-11-23", "previsto_min": 1800, "feito_min": 1085, "saldo_min": -15, "em_evento_min": 125,
+    "dias": [                                    // FR-016a: de segunda a domingo, sem as batidas
+      {"dia": "2026-11-23", "situacao": "fechado", "previsto_min": 360, "feito_min": 350, "saldo_min": -10,
+       "em_evento_min": 0, "pendencias": []}
+    ],
+    "hoje_projetado": {"dia": "2026-11-26", "saida": "17:00", "saldo_min": -20},  // null sem entrada, em almoço ou com o dia fechado
+    "saldo_projetado_min": -35,                  // saldo_min + o de hoje projetado: o "quanto devo" da tela
+    "saida_para_zerar": "17:35"},                // null sem débito, sem projeção, ou acima de 2 horas
   "mes": {
     "ref": "2026-11",
     "dias": [

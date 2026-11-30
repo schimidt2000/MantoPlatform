@@ -561,12 +561,78 @@ def cen_07_dois_envios() -> None:
     )
 
 
+def _semana_da_luci() -> dict:
+    return api("luci", "GET", "/api/ponto/meu", esperado=200).get_json()["semana"]
+
+
+def _resumo_da_semana_ao_vivo() -> None:
+    """O atraso de hoje entra na conta antes da saída, e o dia fechado deixa de ser projeção."""
+    agora_e(D(-1), "12:00")
+    semana = _semana_da_luci()
+    _garante(len(semana["dias"]) == 7, f"a semana devia trazer sete dias: {len(semana['dias'])}")
+    _garante(semana["dias"][0]["dia"] == semana["inicio"], "a semana devia começar na segunda")
+    hoje = next(d for d in semana["dias"] if d["dia"] == D(-1).isoformat())
+    _garante(hoje["situacao"] == "hoje" and hoje["saldo_min"] is None, f"dia aberto: {hoje}")
+    projecao = semana["hoje_projetado"]
+    _garante(
+        projecao == {"dia": D(-1).isoformat(), "saida": "17:00", "saldo_min": -20},
+        f"projeção de hoje: {projecao}",
+    )
+    _garante(
+        semana["saldo_projetado_min"] == semana["saldo_min"] - 20,
+        f"o atraso de hoje devia entrar na conta: {semana}",
+    )
+
+
+def _saida_que_zera_a_semana() -> None:
+    """O exemplo do dono, pelo núcleo: segunda −10, terça −20, quarta no horário → sair às 17h30."""
+    quarta = Contexto(
+        dia=D(),
+        hoje=D(),
+        previsto=Previsto(time(10), time(17), 60),
+        batidas=[Batida("entrada", datetime.combine(D(), time(10)))],
+    )
+    meio_dia = datetime.combine(D(), time(12))
+    saida = ponto_calculo.saida_para_zerar(quarta, meio_dia, -30)
+    _garante(saida == datetime.combine(D(), time(17, 30)), f"saída para zerar: {saida}")
+    _garante(ponto_calculo.projetar_hoje(quarta, meio_dia).saldo_min == 0, "quarta no horário")
+    _garante(
+        ponto_calculo.saida_para_zerar(quarta, meio_dia, 10) is None, "sem débito, sem sugestão"
+    )
+    _garante(ponto_calculo.saida_para_zerar(quarta, meio_dia, -300) is None, "débito grande demais")
+    em_almoco = Contexto(
+        dia=D(),
+        hoje=D(),
+        previsto=Previsto(time(10), time(17), 60),
+        batidas=[
+            Batida("entrada", datetime.combine(D(), time(10))),
+            Batida("almoco_saida", datetime.combine(D(), time(12))),
+        ],
+    )
+    _garante(ponto_calculo.projetar_hoje(em_almoco, meio_dia) is None, "em almoço não se projeta")
+    # Ficou até mais tarde: a referência passa a ser agora, e o que passou vira crédito.
+    as_18 = datetime.combine(D(), time(18))
+    _garante(ponto_calculo.projetar_hoje(quarta, as_18).saldo_min == 60, "depois da saída prevista")
+
+
 def cen_08_tolerancia() -> None:
-    for dia, entrada in ((D(-8), "10:04"), (D(-1), "10:20")):
-        agora_e(dia, entrada)
-        bater("luci", "entrada", esperado=201)
-        agora_e(dia, "17:00")
-        bater("luci", "saida", esperado=201)
+    agora_e(D(-8), "10:04")
+    bater("luci", "entrada", esperado=201)
+    agora_e(D(-8), "17:00")
+    bater("luci", "saida", esperado=201)
+    agora_e(D(-1), "10:20")
+    bater("luci", "entrada", esperado=201)
+    _resumo_da_semana_ao_vivo()
+    agora_e(D(-1), "17:00")
+    bater("luci", "saida", esperado=201)
+    semana = _semana_da_luci()
+    fechado = next(d for d in semana["dias"] if d["dia"] == D(-1).isoformat())
+    _garante(
+        fechado["situacao"] == "fechado" and fechado["saldo_min"] == -20, f"dia fechado: {fechado}"
+    )
+    _garante(semana["hoje_projetado"] is None, "dia fechado não se projeta")
+    _garante(semana["saldo_projetado_min"] == semana["saldo_min"], "sem projeção, vale o saldo")
+    _saida_que_zera_a_semana()
     agora_e(D(), "09:00")
     _garante(dia_no_rh("luci", D(-8))["saldo_min"] == 0, "4 minutos deviam ser desprezados")
     _garante(dia_no_rh("luci", D(-1))["saldo_min"] == -20, "20 minutos deviam pesar")

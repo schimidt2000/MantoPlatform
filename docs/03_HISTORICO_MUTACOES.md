@@ -607,9 +607,21 @@ entrada); e o relógio do domínio é `app/rh/relogio.py`, para o verify poder t
   dívida 249.
 - O bloqueio transfere trabalho para o RH: mais pedidos de ajuste nas primeiras semanas.
 
+**Acréscimo de 30/11/2026, ainda na branch** (pedido do dono depois de conversar com o sócio: "que a pessoa
+visse um resumo dela da semana... quanto que ela tá devendo, para que ela consiga fazer esse ajuste durante a
+semana"). O cartão "Esta semana" de `/ponto` virou `ResumoDaSemana`: a frase do saldo, cada dia de segunda a
+domingo e a hora de saída que fecha a semana em dia. O atraso de hoje entra na conta antes da saída: o dia aberto
+é projetado como se a pessoa saísse no horário, pelo mesmo `calcular_dia` (`ponto_calculo.projetar_hoje` e
+`saida_para_zerar`, regra 9 do `data-model.md`; FR-016a). `GET /api/ponto/meu` ganhou `semana.dias`,
+`hoje_projetado`, `saldo_projetado_min` e `saida_para_zerar`. Sem migration e sem rota nova. `verify_363` segue
+31/31 (o cenário 8 cobre o exemplo do dono: segunda −10, terça −20, quarta no horário → sair às 17h30); cartão
+aberto a 390 px. A semana vai de segunda a domingo e cada uma começa do zero: não existe banco de horas entre
+semanas, e a sugestão de saída só aparece para débito de até 2 horas.
+
 **Para publicar** (só quando o dono pedir, à noite, num deploy só: a migration e as rotas reiniciam o backend).
-1. Conferir o `down_revision`: a 363 parte de `f360a1b2c3d4`. Se 361 ou 362 publicarem migration antes,
-   reencadear.
+1. **Reencadear a migration**: a 363 parte de `f360a1b2c3d4`, e a `main` já está em `f364a1b2c3d4` (364, em
+   produção desde 27/11). Trocar o `down_revision` para a head da `main` no merge e rodar o verify de novo num
+   espelho na head nova.
 2. Com a 359 na `main`: portar `docs/04` §6.1 para `docs/regras-de-negocio/rh.md` e acrescentar as quatro notas
    ao índice `docs/decisoes/README.md`.
 3. Depois do deploy: sonda `GET /api/ponto/meu` (401 sem sessão prova o backend vivo); o dono define a sede em

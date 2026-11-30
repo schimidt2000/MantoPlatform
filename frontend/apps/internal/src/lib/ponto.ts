@@ -102,6 +102,33 @@ export interface ResumoDeHoras {
   em_evento_min: number;
 }
 
+/** Um dia no resumo da semana: a conta do dia, sem as batidas (que ficam no mês). */
+export interface DiaDaSemana {
+  dia: string;
+  situacao: SituacaoDoDia;
+  previsto_min: number;
+  /** `null` enquanto o dia não fecha (hoje aberto, dia incompleto, dia que ainda não chegou). */
+  feito_min: number | null;
+  saldo_min: number | null;
+  em_evento_min: number;
+  pendencias: string[];
+}
+
+/**
+ * A semana de segunda a domingo. Os campos "ao vivo" são opcionais: backend e bundle ficam em
+ * versões diferentes por minutos em todo deploy.
+ */
+export interface Semana extends ResumoDeHoras {
+  inicio: string;
+  dias?: DiaDaSemana[];
+  /** O dia aberto como se a pessoa saísse às `saida`; `null` sem entrada, em almoço ou com o dia fechado. */
+  hoje_projetado?: { dia: string; saida: string; saldo_min: number } | null;
+  /** O saldo dos dias fechados mais o de hoje projetado: é o "quanto devo" que a tela mostra. */
+  saldo_projetado_min?: number;
+  /** A hora de sair hoje que fecha a semana em dia; `null` sem débito ou quando passa de 2 horas. */
+  saida_para_zerar?: string | null;
+}
+
 export interface PedidoDeAjuste {
   id: number;
   dia: string;
@@ -146,7 +173,7 @@ export interface MeuPonto {
   /** `false` = o RH ainda não definiu o local de trabalho. */
   sede_definida: boolean;
   hoje: Hoje;
-  semana: ResumoDeHoras & { inicio: string };
+  semana: Semana;
   mes: { ref: string; dias: DiaDoMes[] };
   pedidos: PedidoDeAjuste[];
   /** Ausente para quem não tem regra de férias. */
