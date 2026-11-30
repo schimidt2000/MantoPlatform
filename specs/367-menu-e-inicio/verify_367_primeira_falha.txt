@@ -1,0 +1,31 @@
+FALHOU: node C:\tmp\mp367\frontend\node_modules\esbuild\bin\esbuild C:\tmp\mp367\frontend\apps\internal\.verify_367\entrada.mjs …
+X [ERROR] Could not resolve "../src/lib/filasDoInicio.ts"
+
+    frontend/apps/internal/.verify_367/entrada.mjs:4:23:
+      4 │ import * as filas from "../src/lib/filasDoInicio.ts";
+        ╵                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+node:child_process:964
+    throw err;
+    ^
+
+Error: Command failed: C:\Users\schim\Desktop\Manto_Platform\frontend\node_modules\@esbuild\win32-x64\esbuild.exe C:\tmp\mp367\frontend\apps\internal\.verify_367\entrada.mjs --bundle --platform=node --format=esm --jsx=automatic --log-level=error --define:process.env.NODE_ENV="production" --outfile=C:\tmp\mp367\frontend\apps\internal\.verify_367\saida.mjs
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at Object.execFileSync (node:child_process:961:15)
+    at Object.<anonymous> (C:\Users\schim\Desktop\Manto_Platform\frontend\node_modules\esbuild\bin\esbuild:222:28)
+    at Module._compile (node:internal/modules/cjs/loader:1871:14)
+    at Object..js (node:internal/modules/cjs/loader:2002:10)
+    at Module.load (node:internal/modules/cjs/loader:1594:32)
+    at Module._load (node:internal/modules/cjs/loader:1396:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 27300,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.18.0

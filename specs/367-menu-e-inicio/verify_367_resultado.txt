@@ -1,0 +1,62 @@
+
+1. Paridade por pessoa (256 pessoas)
+  [PASS] ninguém perde endereço 
+
+2. Nada a mais
+  [PASS] ninguém ganha endereço 
+
+3. Cenários que DEVEM falhar
+  [PASS] Casting não alcança o Painel financeiro
+  [PASS] busca do Casting por 'painel financeiro' vem vazia
+  [PASS] busca do Casting por 'pagamentos' vem vazia
+  [PASS] mutação: tirar /admin/logs do menu novo é acusado como perda
+  [PASS] mutação: endereço inventado é acusado como sobra
+
+4. Estrutura
+  [PASS] grupos do Superadmin na ordem do fluxo: [None, 'Comercial', 'Elenco e produção', 'Marketing', 'Financeiro', 'Sistema']
+  [PASS] Superadmin vê 28 itens (≤ 28)
+  [PASS] Comercial vê 19 itens (≤ 19)
+  [PASS] primeiro grupo com nome da Comercial é 'Comercial'
+  [PASS] grupo Comercial traz os oito itens da spec
+  [PASS] nenhum rótulo repetido no mesmo menu 
+  [PASS] rótulos em caixa de frase 
+  [PASS] Superadmin tem o botão 'Novo evento'
+  [PASS] Casting não tem o botão 'Novo evento'
+  [PASS] Orçamentos: três abas para o Superadmin
+  [PASS] Orçamentos: duas abas para a Comercial
+  [PASS] Casting em Gravações: uma aba só, sem barra
+  [PASS] Casting em Gastos: sem barra de abas
+  [PASS] página de detalhe não tem barra de abas
+  [PASS] 'Ver como' mantém Meu ponto e RH (papel real)
+  [PASS] 'Ver como: Comercial' não mostra Administração
+  [PASS] revendedor: exatamente os endereços de antes
+
+5. Rotas
+  [PASS] todo endereço do menu existe em App.tsx 
+
+9. Busca
+  [PASS] 'logs' encontra 'Administração › Logs'
+  [PASS] 'historico' (sem acento) encontra as duas abas
+  [PASS] a busca nunca devolve o que a pessoa não vê 
+  [PASS] todo item e aba aparece com as quatro primeiras letras 
+
+6. Ordem das filas
+  [PASS] urgentes e falhas primeiro, na ordem de entrada: ['casting', 'comercial', 'contratos']
+  [PASS] pendentes depois (0 que não é 'em dia' conta): ['confirmacoes', 'sem_valor', 'formularios']
+  [PASS] em dia por último: ['notas', 'figurino']
+  [PASS] consulta fica à parte
+
+7. Fila padrão
+  [PASS] com urgência: a primeira urgente
+  [PASS] sem urgência: a primeira pendente
+  [PASS] tudo em dia: nenhuma (consulta não abre sozinha)
+
+8. ?fila=
+  [PASS] fila pedida e existente é respeitada
+  [PASS] fila em dia pode ser aberta pelo nome
+  [PASS] entrada de consulta pode ser aberta
+  [PASS] fila desconhecida cai na padrão
+  [PASS] fila desconhecida com tudo em dia: nenhuma
+  [PASS] sem parâmetro: a padrão
+
+VERDE: 0 falha(s)
