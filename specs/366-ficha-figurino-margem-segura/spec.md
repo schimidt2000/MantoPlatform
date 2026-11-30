@@ -1,7 +1,6 @@
 # 366 — A ficha de figurino imprime inteira, seja qual for a margem escolhida
 
-**Branch** `366-ficha-figurino-margem-segura` · **Created** 2026-11-30 · **Status** pronta na branch, sem
-merge · **Migration** nenhuma · Nível 2 (ajuste de impressão no Figurino, um domínio)
+**Branch** `366-ficha-figurino-margem-segura` · **Created** 2026-11-30 · **Status** em produção (30/11 ~15h31) · **Migration** nenhuma · Nível 2 (ajuste de impressão no Figurino, um domínio)
 
 ## O pedido
 

@@ -4,7 +4,10 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
+> Última atualização: **2026-11-30** · **366-ficha-figurino-margem-segura** (a ficha de figurino imprime inteira
+> com qualquer margem; só template, sem migration) **EM PRODUÇÃO desde 30/11/2026 ~15h31** (merge `2e1609ad`, de
+> dia, a pedido do dono: "Publica agora, por favor"; `verify_366` 7/7). Head segue **`f364a1b2c3d4`**.
+> Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
 > ser gravada no catálogo; migration `f364a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 27/11/2026 ~01h30** (merge
 > `a3df9461`; `verify_364` 10/10) e **gravação feita em produção às ~01h35**: 352 itens, 904 personagens criados e
 > 25 fichas ligadas, sem falhas. Head: **`f364a1b2c3d4`**.
@@ -295,7 +298,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **366-ficha-figurino-margem-segura** | *(pronta na branch, sem merge)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
+| **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
 | **342b-formulario-com-e-sem-nota** | Formulário com nota e sem nota: `/f/pre-contrato/com-nota` e `/sem-nota` (idem corporativo); a versão do link fixa "Preciso de nota fiscal" no servidor, a cliente não escolhe; a tela Formulários e a conversa oferecem as duas versões; o link antigo segue com a caixa | 2026-11-27 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
@@ -543,7 +546,7 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 366 — A ficha de figurino imprime inteira, seja qual for a margem   (366-ficha-figurino-margem-segura · 2026-11-30 · sem migration)
 
-> **Pronta na branch, sem merge.** `verify_366` 7/7 (Chrome headless + medida na imagem; não usa o banco).
+> **EM PRODUÇÃO desde 30/11/2026 ~15h31** (merge `2e1609ad`, de dia, a pedido do dono). `verify_366` 7/7 (Chrome headless + medida na imagem; não usa o banco).
 > Nível 2. Detalhe: `specs/366-ficha-figurino-margem-segura/spec.md`.
 
 **O pedido.** Foto do dono: na ficha impressa na Manto a coluna M (Montagem) sai cortada, inteira ou em
