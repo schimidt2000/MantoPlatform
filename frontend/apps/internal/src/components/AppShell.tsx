@@ -1,7 +1,13 @@
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn } from "@manto/ui";
-import { buildNavSections } from "../lib/navigation";
+import {
+  abasDaPagina,
+  acaoNovoEvento,
+  buildNavSections,
+  buscarNoMenu,
+} from "../lib/navigation";
 import {
   isRevendedorOnly,
   useCurrentUser,
@@ -10,6 +16,7 @@ import {
   useLogout,
 } from "../lib/useAuth";
 import type { AuthUser } from "../lib/types";
+import { AbasDoModulo } from "./AbasDoModulo";
 import { FaixaSumidosGoogle } from "./FaixaSumidosGoogle";
 import { NotificacoesBell } from "./notificacoes/NotificacoesBell";
 
@@ -134,6 +141,26 @@ function SidebarFooter({ user }: { user: AuthUser }) {
 export function AppShell() {
   const { data: user, isLoading } = useCurrentUser();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  // Texto do "Ir para…" (feature 367). Mora aqui, e não no campo, porque o `AppLayout` desenha o
+  // topo do menu duas vezes (sidebar e gaveta) e as duas cópias têm de mostrar o mesmo.
+  const [busca, setBusca] = useState("");
+
+  // Ctrl+K / ⌘K leva o foco ao campo que estiver na tela (o da gaveta fechada não existe).
+  useEffect(() => {
+    const aoTeclar = (event: globalThis.KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+      const campo = Array.from(
+        document.querySelectorAll<HTMLInputElement>("input[data-busca-menu]"),
+      ).find((el) => el.offsetParent !== null);
+      if (!campo) return;
+      event.preventDefault();
+      campo.focus();
+      campo.select();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, []);
 
   if (isLoading || !user) {
     // RequireAuth já cobre o redirect; aqui é só o esqueleto do shell (FR-012).
@@ -149,16 +176,98 @@ export function AppShell() {
     );
   }
 
+  const buscando = busca.trim() !== "";
+  const resultados = buscando ? buscarNoMenu(user, busca) : [];
+  const novoEvento = acaoNovoEvento(user, pathname);
+  const abas = abasDaPagina(user, pathname);
+
+  const abrirPrimeiro = (fecharGaveta: () => void) => {
+    const primeiro = resultados[0];
+    if (!primeiro) return;
+    // O catálogo público é outra SPA: sai do app, como o item do menu.
+    if (primeiro.external) window.open(primeiro.href, "_blank", "noopener");
+    else navigate(primeiro.href);
+    setBusca("");
+    fecharGaveta();
+  };
+  const aoTeclarNaBusca = (fecharGaveta: () => void) => (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") abrirPrimeiro(fecharGaveta);
+    if (event.key === "Escape") setBusca("");
+  };
+
   return (
     <AppLayout
       brand={<Brand />}
-      sections={buildNavSections(user, pathname)}
+      // Com texto na busca os grupos dão lugar aos resultados (itens e abas achatados).
+      sections={
+        buscando
+          ? resultados.length > 0
+            ? [{ label: "Resultados", items: resultados }]
+            : []
+          : buildNavSections(user, pathname)
+      }
+      // A lembrança dos grupos recolhidos é por pessoa: dois logins no mesmo navegador não se pisam.
+      collapseStorageKey={`manto.menu.recolhidos.${user.id}`}
+      navHeader={(fecharGaveta) => (
+        <>
+          <label className="relative block">
+            <span className="sr-only">Ir para uma página do sistema</span>
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+            />
+            <input
+              data-busca-menu
+              type="text"
+              inputMode="search"
+              autoComplete="off"
+              value={busca}
+              onChange={(event) => setBusca(event.target.value)}
+              onKeyDown={aoTeclarNaBusca(fecharGaveta)}
+              placeholder="Ir para…"
+              // 44 px no celular (alvo de toque); mais baixo na sidebar do computador.
+              className="h-11 w-full rounded-md border border-white/15 bg-white/5 pl-8 pr-3 text-sm text-white placeholder:text-white/50 focus:border-sidebar-accent focus:outline-none lg:h-9"
+            />
+            {!buscando && (
+              <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 px-1.5 py-0.5 font-sans text-[10px] text-white/50 lg:block">
+                Ctrl K
+              </kbd>
+            )}
+          </label>
+          {buscando && resultados.length === 0 && (
+            <p className="px-1 text-xs text-white/60" role="status">
+              Nenhuma página encontrada.
+            </p>
+          )}
+          {!buscando && novoEvento && (
+            <NavLink
+              to={novoEvento.href}
+              onClick={fecharGaveta}
+              className={cn(
+                "flex h-11 items-center justify-center gap-2 rounded-md text-sm font-semibold text-sidebar-accent transition-colors lg:h-9 [&>svg]:h-4 [&>svg]:w-4",
+                novoEvento.active ? "bg-sidebar-accent/25" : "bg-sidebar-accent/15 hover:bg-sidebar-accent/25",
+              )}
+            >
+              {novoEvento.icon}
+              {novoEvento.label}
+            </NavLink>
+          )}
+        </>
+      )}
       footer={<SidebarFooter user={user} />}
       // Sino de notificações (feature 272). O revendedor EducaManto não recebe nenhum `kind` da
       // v1, então para ele o slot fica vazio.
       headerActions={isRevendedorOnly(user) ? undefined : <NotificacoesBell />}
       renderLink={({ item, className, children, onNavigate }) => (
-        <NavLink to={item.href} className={className} onClick={onNavigate}>
+        <NavLink
+          to={item.href}
+          className={className}
+          onClick={() => {
+            onNavigate();
+            // Chegou onde queria: o menu volta aos grupos.
+            setBusca("");
+          }}
+        >
           {children}
         </NavLink>
       )}
@@ -167,6 +276,9 @@ export function AppShell() {
           na navegação e valer o sticky pela página inteira. Para todo usuário — quem decide se
           ela aparece é o `pode_ver` do servidor, não um teste de papel aqui. */}
       <FaixaSumidosGoogle />
+      {/* Abas do módulo (feature 367): as páginas irmãs que o menu juntou num item. Ficam no shell
+          para nenhuma página precisar conhecê-las. */}
+      {abas && <AbasDoModulo titulo={abas.titulo} abas={abas.abas} />}
       <Outlet />
     </AppLayout>
   );
