@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { apiFetch } from "@manto/api-client";
@@ -50,7 +50,8 @@ import {
   type DivergenciaCliente,
   type ResultadoVinculo,
 } from "../lib/formulariosAdmin";
-import { HomeOverview, type HomeOverviewItem } from "../components/HomeOverview";
+import { ListaDeFilas } from "../components/home/ListaDeFilas";
+import { filaEfetiva, organizarFilas, type FilaDoInicio } from "../lib/filasDoInicio";
 import { PontoNoInicio } from "../components/Ponto/PontoNoInicio";
 import { HomePerformance, type PerformancePeriod } from "../components/HomePerformance";
 
@@ -66,19 +67,23 @@ function isPecaCritica(item: MinhaPecaRef): boolean {
   );
 }
 
+/**
+ * Grade do Início: no computador, a lista de filas (18rem) e a fila aberta; no celular, uma coluna.
+ * `grid-cols-1` explícito: sem template, a coluna implícita dimensiona por max-content e um título
+ * de evento comprido estoura a página no celular.
+ */
+const GRADE_DO_INICIO = "grid grid-cols-1 items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]";
+
 function DashboardSkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-20 w-full" />
+    // A silhueta da caixa de entrada (feature 367): lista de filas à esquerda, uma fila ao lado.
+    <div className={GRADE_DO_INICIO}>
+      <div className="space-y-1.5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-11 w-full" />
         ))}
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        {[0, 1].map((i) => (
-          <Skeleton key={i} className="h-32 w-full" />
-        ))}
-      </div>
+      <Skeleton className="hidden h-72 w-full lg:block" />
     </div>
   );
 }
@@ -358,24 +363,14 @@ function ListaTruncada({ children }: { children: ReactNode[] }) {
 function EnsaioPanel({
   summary,
   urgentCount,
-  open,
-  onOpenChange,
 }: {
   summary: EnsaioSummary;
   urgentCount: number;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }) {
   const pendencias =
     summary.pending.length + summary.orphans.length + summary.pending_presence.length;
   return (
-    <SectorPanel
-      title="🎭 Ensaio"
-      count={pendencias}
-      urgentCount={urgentCount}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <SectorPanel title="🎭 Ensaio" count={pendencias} urgentCount={urgentCount} fixo>
       <div className="space-y-3">
         <PanelGroup title={`A agendar (${summary.pending.length})`}>
           {summary.pending.length === 0 ? (
@@ -700,13 +695,9 @@ function GrupoFormularios({
 function FormulariosPanel({
   summary,
   urgentCount,
-  open,
-  onOpenChange,
 }: {
   summary: FormulariosSummary;
   urgentCount: number;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
 }) {
   const aChegar = summary.a_chegar ?? [];
   const jaPassou = summary.ja_passou ?? [];
@@ -734,8 +725,7 @@ function FormulariosPanel({
       title="📝 Formulários sem evento na agenda"
       count={summary.contagens?.sem_destino ?? 0}
       urgentCount={urgentCount}
-      open={open}
-      onOpenChange={onOpenChange}
+      fixo
     >
       {divergente && (
         <div role="status" className="mb-3 space-y-2 rounded-md bg-gold-50 px-3 py-2 text-sm text-ink">
@@ -817,30 +807,41 @@ function FormulariosPanel({
   );
 }
 
-/** Ordem fixa das seções — a mesma na visão geral e na pilha de painéis (previsibilidade). */
-type SectionKey =
-  | "notas"
-  | "minhas_pecas"
-  | "oficina"
-  | "casting"
-  | "confirmacoes"
-  | "figurino"
-  | "ensaio"
-  | "comercial"
-  | "contratos"
-  | "sem_valor"
-  | "formularios"
-  | "recorrentes";
+/**
+ * Ordem fixa das filas do Início (feature 367): dentro de cada faixa da lista (urgentes, pendentes,
+ * em dia) vale esta ordem, para a lista não embaralhar a cada recarga. As cinco últimas chaves não
+ * tinham cartão antes da 367: três eram painel ou linha solta, duas são de consulta.
+ */
+const ORDEM_DAS_FILAS = [
+  "notas",
+  "minhas_pecas",
+  "oficina",
+  "casting",
+  "cancelados",
+  "confirmacoes",
+  "figurino",
+  "ensaio",
+  "pix_conferir",
+  "pix_sem_comprovante",
+  "comercial",
+  "contratos",
+  "sem_valor",
+  "formularios",
+  "recorrentes",
+  "desempenho",
+  "dispensados",
+] as const;
 
-interface SectionStat extends HomeOverviewItem {
+type SectionKey = (typeof ORDEM_DAS_FILAS)[number];
+
+interface SectionStat extends FilaDoInicio {
   key: SectionKey;
+  emoji: string;
   /**
    * Quanto esta seção soma em "N pendências no total" (feature 299). Nas listas comerciais é o
-   * `para_agir` (vermelho + amarelo), o mesmo número do card; nos painéis de operação, `count`.
+   * `para_agir` (vermelho + amarelo), o mesmo número da lista; nos painéis de operação, `count`.
    */
   noTotal?: number;
-  /** A lista não carregou: card sem ✓ e o topo avisa, em vez de dizer "Tudo em dia". */
-  falhou?: boolean;
 }
 
 /** Linha vermelha de Cobranças — com o servidor antigo (sem `severidade`), pela `severity`. */
@@ -1121,47 +1122,81 @@ export function DashboardPage() {
     void dashboard.refetch();
   };
 
-  // Abertura dos painéis: escolha explícita da pessoa vence; sem escolha, nasce aberto só quem
-  // tem item urgente — é a triagem que devolve a Home legível no celular.
-  const [abertos, setAbertos] = useState<Partial<Record<SectionKey, boolean>>>({});
-  // A lista que não carregou também nasce aberta (feature 299, FR-032): o aviso com "Tentar de
-  // novo" não pode ficar escondido atrás de um painel fechado.
-  const painelAberto = (key: SectionKey) => {
-    const stat = statPorSecao.get(key);
-    return abertos[key] ?? ((stat?.urgent ?? 0) > 0 || Boolean(stat?.falhou));
-  };
-  const aoAlternar = (key: SectionKey) => (open: boolean) =>
-    setAbertos((prev) => ({ ...prev, [key]: open }));
-
-  const refsSecoes = useRef<Partial<Record<SectionKey, HTMLDivElement | null>>>({});
-  const irParaSecao = (key: string) => {
-    setAbertos((prev) => ({ ...prev, [key]: true }));
-    // Espera o painel abrir para rolar até a posição final dele. `setTimeout` (e não rAF):
-    // rAF congela em aba oculta e o scroll ficaria retido até a aba voltar ao foco.
-    setTimeout(() => {
-      refsSecoes.current[key as SectionKey]?.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }, 0);
-  };
-
-  // Props do wrapper de cada seção: alvo do scroll da visão geral, com `scroll-mt` compensando
-  // o topbar sticky do mobile e, quando ela está na tela, a faixa "sumiram do Google Agenda"
-  // (40 px, feature 303) — senão o atalho para com o título escondido sob ela. É função (e não
-  // componente local) de propósito — componente definido dentro do render seria um tipo novo a
-  // cada passada e remontaria os painéis.
-  const propsSecao = (chave: SectionKey) => ({
-    ref: (el: HTMLDivElement | null) => {
-      refsSecoes.current[chave] = el;
-    },
-    className: faixaVisivel ? "scroll-mt-28 lg:scroll-mt-14" : "scroll-mt-16 lg:scroll-mt-4",
-  });
-
   const data = dashboard.data;
   const recusados = data?.casting
     ? recusadosSemDuplicata(data.casting.pending, data.casting.rejected_invites)
     : [];
+
+  // ── Caixa de entrada (feature 367) ──────────────────────────────────────────────────────────
+  // A lista da esquerda junta as filas que já tinham número (`stats`) com as que eram painel ou
+  // linha solta, mais as de consulta. Os números de `stats` não mudam, nem a soma do topo.
+  const mostraDesempenho = Boolean(
+    data && (data.performance || (user?.is_superadmin && periodo.range === "custom")),
+  );
+  const filas = useMemo(() => {
+    if (!data) return organizarFilas([]);
+    const extras: SectionStat[] = [];
+    const cancelados = data.casting?.cancelados_a_avisar?.length ?? 0;
+    if (cancelados > 0) {
+      extras.push({ key: "cancelados", emoji: "🚫", label: "Cancelados a avisar", count: cancelados, urgent: 0 });
+    }
+    const pixConferir = data.comercial?.pix_para_conferir?.total ?? 0;
+    if (pixConferir > 0) {
+      extras.push({ key: "pix_conferir", emoji: "💸", label: "PIX para conferir", count: pixConferir, urgent: 0 });
+    }
+    const pixSemComprovante = data.comercial?.pix_sem_comprovante?.total ?? 0;
+    if (pixSemComprovante > 0) {
+      extras.push({ key: "pix_sem_comprovante", emoji: "📎", label: "PIX sem comprovante", count: pixSemComprovante, urgent: 0 });
+    }
+    if (mostraDesempenho) {
+      extras.push({ key: "desempenho", emoji: "📈", label: "Desempenho do período", count: 0, urgent: 0, consulta: true });
+    }
+    if (user?.is_superadmin && data.dismissed_casting.length > 0) {
+      extras.push({ key: "dispensados", emoji: "🗂️", label: "Cargos dispensados", count: data.dismissed_casting.length, urgent: 0, consulta: true });
+    }
+    const porChave = new Map([...stats, ...extras].map((fila) => [fila.key, fila]));
+    return organizarFilas(
+      ORDEM_DAS_FILAS.flatMap((key) => {
+        const fila = porChave.get(key);
+        return fila ? [fila] : [];
+      }),
+    );
+  }, [data, stats, mostraDesempenho, user?.is_superadmin]);
+  const semFilas =
+    filas.urgentes.length + filas.pendentes.length + filas.emDia.length + filas.consulta.length === 0;
+
+  // A fila escolhida mora no endereço (`?fila=`), como as abas e os filtros do sistema (320).
+  // `filaNoEndereco` só vale se a pessoa TEM essa fila: link colado ou papel trocado não é erro.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const filaAberta = filaEfetiva(searchParams.get("fila"), filas);
+  const filaNoEndereco = searchParams.get("fila") === filaAberta ? filaAberta : null;
+  const abrirFila = (key: string) => {
+    const proximos = new URLSearchParams(searchParams);
+    proximos.set("fila", key);
+    // Trocar de fila não empilha histórico. Entrar numa fila a partir da lista (o caso do celular,
+    // onde a lista é a tela inteira) empilha, para o "voltar" do aparelho devolver à lista.
+    setSearchParams(
+      proximos,
+      filaNoEndereco ? { replace: true, state: location.state } : { state: { daLista: true } },
+    );
+  };
+  const voltarParaAsFilas = () => {
+    if ((location.state as { daLista?: boolean } | null)?.daLista) {
+      navigate(-1);
+      return;
+    }
+    const proximos = new URLSearchParams(searchParams);
+    proximos.delete("fila");
+    setSearchParams(proximos, { replace: true });
+  };
+
+  // Todos os painéis ficam montados e só o da fila aberta aparece: trocar de fila não pode apagar
+  // o que a pessoa já fez no outro (lista expandida, aviso de cliente divergente dos Formulários).
+  // É função (e não componente local) de propósito — componente definido dentro do render seria um
+  // tipo novo a cada passada e remontaria os painéis.
+  const propsSecao = (chave: SectionKey) => ({ hidden: filaAberta !== chave });
 
   return (
     <div className="w-full px-6 py-6 sm:px-8">
@@ -1211,25 +1246,70 @@ export function DashboardPage() {
                   </span>
                 )}
               </div>
-              <HomeOverview items={stats} onSelect={irParaSecao} />
             </section>
           )}
 
-          {/* Performance (somente leitura, só superadmin real): a API devolve `null` para quem
-              não é superadmin e durante o "Ver como" — e também quando o período personalizado
-              ainda não foi preenchido, caso em que o painel precisa continuar na tela. */}
-          {(data.performance || (user?.is_superadmin && periodo.range === "custom")) && (
-            <HomePerformance
-              summary={data.performance}
-              period={periodo}
-              onPeriodChange={setPeriodo}
-              atualizando={dashboard.isPlaceholderData}
-            />
+          {semFilas && (
+            <Card>
+              <CardContent className="p-5">
+                <p className="text-sm text-muted">Tudo em dia ✓</p>
+              </CardContent>
+            </Card>
           )}
 
-          {/* `grid-cols-1` explícito: sem template, a coluna implícita dimensiona por
-              max-content e um título de evento comprido estoura a página no celular. */}
-          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+          {/* Caixa de entrada (feature 367). No celular é uma coisa de cada vez: a lista até a
+              pessoa tocar numa fila, depois só a fila (com "Filas" para voltar). No computador as
+              duas colunas ficam sempre na tela e a lista acompanha a rolagem. */}
+          <div className={semFilas ? "hidden" : GRADE_DO_INICIO}>
+            <div
+              className={`${filaNoEndereco ? "hidden lg:block" : ""} lg:sticky ${
+                faixaVisivel ? "lg:top-14" : "lg:top-4"
+              }`}
+            >
+              <ListaDeFilas
+                filas={filas}
+                atual={filaAberta}
+                atualSoNoComputador={filaNoEndereco === null}
+                onSelect={abrirFila}
+              />
+            </div>
+
+            <div className={`min-w-0 space-y-3 ${filaNoEndereco ? "" : "hidden lg:block"}`}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                // 44 px: é o único caminho de volta na tela do celular.
+                className="h-11 lg:hidden"
+                onClick={voltarParaAsFilas}
+              >
+                ‹ Filas
+              </Button>
+
+              {filaAberta === null && (
+                <Card>
+                  <CardContent className="p-5">
+                    <p className="text-sm text-muted">
+                      Tudo em dia ✓ Nenhuma fila com pendência.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+
+            {/* Performance (somente leitura, só superadmin real): a API devolve `null` para quem
+                não é superadmin e durante o "Ver como" — e também quando o período personalizado
+                ainda não foi preenchido, caso em que o painel precisa continuar na tela. */}
+            {mostraDesempenho && (
+              <div {...propsSecao("desempenho")}>
+                <HomePerformance
+                  summary={data.performance}
+                  period={periodo}
+                  onPeriodChange={setPeriodo}
+                  atualizando={dashboard.isPlaceholderData}
+                />
+              </div>
+            )}
+
             {/* Feature 323: a nota pedida vem antes de tudo na Home do Superadmin — é urgente. */}
             {data.notas_a_emitir && (
               <div {...propsSecao("notas")}>
@@ -1237,8 +1317,7 @@ export function DashboardPage() {
                   title="🧾 Notas a emitir"
                   count={data.notas_a_emitir.itens.length}
                   urgentCount={data.notas_a_emitir.itens.length}
-                  open={painelAberto("notas")}
-                  onOpenChange={aoAlternar("notas")}
+                  fixo
                 >
                   <PainelNotasAEmitir itens={data.notas_a_emitir.itens} />
                 </SectorPanel>
@@ -1253,8 +1332,7 @@ export function DashboardPage() {
                   title="🧵 Minhas peças e compras"
                   count={data.figurino_producao.pending}
                   urgentCount={statPorSecao.get("minhas_pecas")?.urgent ?? 0}
-                  open={painelAberto("minhas_pecas")}
-                  onOpenChange={aoAlternar("minhas_pecas")}
+                  fixo
                 >
                   <ListaTruncada>
                     {data.figurino_producao.items.map((item) => (
@@ -1273,8 +1351,7 @@ export function DashboardPage() {
                   title="🪡 Oficina — sem responsável"
                   count={data.figurino_oficina.pending}
                   urgentCount={statPorSecao.get("oficina")?.urgent ?? 0}
-                  open={painelAberto("oficina")}
-                  onOpenChange={aoAlternar("oficina")}
+                  fixo
                 >
                   <ListaTruncada>
                     {data.figurino_oficina.items.map((item) => (
@@ -1291,8 +1368,7 @@ export function DashboardPage() {
                   title="👥 Casting"
                   count={data.casting.pending.length + recusados.length}
                   urgentCount={statPorSecao.get("casting")?.urgent ?? 0}
-                  open={painelAberto("casting")}
-                  onOpenChange={aoAlternar("casting")}
+                  fixo
                 >
                   {data.casting.pending.length === 0 && recusados.length === 0 ? (
                     <p className="py-2 text-sm text-muted">Nenhuma pendência.</p>
@@ -1338,9 +1414,11 @@ export function DashboardPage() {
             )}
 
             {(data.casting?.cancelados_a_avisar?.length ?? 0) > 0 && (
+              <div {...propsSecao("cancelados")}>
               <SectorPanel
                 title="🚫 Eventos cancelados — excluir e avisar"
                 count={data.casting?.cancelados_a_avisar?.length ?? 0}
+                fixo
               >
                 <p className="py-2 text-xs text-muted">
                   Estes eventos foram cancelados. Tire cada pessoa da escala e avise pelo WhatsApp —
@@ -1363,6 +1441,7 @@ export function DashboardPage() {
                   ))}
                 </ListaTruncada>
               </SectorPanel>
+              </div>
             )}
 
             {data.casting && (
@@ -1371,8 +1450,7 @@ export function DashboardPage() {
                   title="🙋 Confirmações pendentes"
                   count={data.casting.unconfirmed.length}
                   urgentCount={statPorSecao.get("confirmacoes")?.urgent ?? 0}
-                  open={painelAberto("confirmacoes")}
-                  onOpenChange={aoAlternar("confirmacoes")}
+                  fixo
                 >
                   {data.casting.unconfirmed.length === 0 ? (
                     <p className="py-2 text-sm text-muted">Todos confirmados. ✓</p>
@@ -1406,8 +1484,7 @@ export function DashboardPage() {
                   title="👗 Figurino"
                   count={data.figurino.pending.length}
                   urgentCount={statPorSecao.get("figurino")?.urgent ?? 0}
-                  open={painelAberto("figurino")}
-                  onOpenChange={aoAlternar("figurino")}
+                  fixo
                 >
                   {data.figurino.pending.length === 0 ? (
                     <p className="py-2 text-sm text-muted">Nenhuma pendência.</p>
@@ -1427,8 +1504,6 @@ export function DashboardPage() {
                 <EnsaioPanel
                   summary={data.ensaio}
                   urgentCount={statPorSecao.get("ensaio")?.urgent ?? 0}
-                  open={painelAberto("ensaio")}
-                  onOpenChange={aoAlternar("ensaio")}
                 />
               </div>
             )}
@@ -1436,7 +1511,7 @@ export function DashboardPage() {
             {/* Feature 318: PIX lidos do aviso do banco esperando "É esta?" — uma linha só, com
                 atalho para a fila; some quando não há nenhum (ou o servidor é antigo). */}
             {data.comercial?.pix_para_conferir && data.comercial.pix_para_conferir.total > 0 && (
-              <div className="overflow-hidden rounded-lg border border-line">
+              <div {...propsSecao("pix_conferir")} className="overflow-hidden rounded-lg border border-line">
                 <LinhaDaHome
                   severidade="amarelo"
                   cabecalho={
@@ -1456,7 +1531,7 @@ export function DashboardPage() {
 
             {/* Feature 318 (23/10): a tarefa de incluir o comprovante do banco dos PIX que já entraram. */}
             {data.comercial?.pix_sem_comprovante && data.comercial.pix_sem_comprovante.total > 0 && (
-              <div className="overflow-hidden rounded-lg border border-line">
+              <div {...propsSecao("pix_sem_comprovante")} className="overflow-hidden rounded-lg border border-line">
                 <LinhaDaHome
                   severidade="cinza"
                   cabecalho={
@@ -1483,8 +1558,7 @@ export function DashboardPage() {
                   count={data.comercial.pending_payments.length}
                   falhou={statPorSecao.get("comercial")?.falhou}
                   urgentCount={statPorSecao.get("comercial")?.urgent ?? 0}
-                  open={painelAberto("comercial")}
-                  onOpenChange={aoAlternar("comercial")}
+                  fixo
                 >
                   <PainelCobrancas
                     linhas={data.comercial.pending_payments}
@@ -1509,8 +1583,7 @@ export function DashboardPage() {
                     count={statPorSecao.get("contratos")?.count ?? 0}
                     falhou={statPorSecao.get("contratos")?.falhou}
                     urgentCount={statPorSecao.get("contratos")?.urgent ?? 0}
-                    open={painelAberto("contratos")}
-                    onOpenChange={aoAlternar("contratos")}
+                    fixo
                   >
                     <PainelContratos
                       contratos={data.comercial.contratos}
@@ -1529,8 +1602,7 @@ export function DashboardPage() {
                   count={totalSemValor(data.comercial.sem_valor)}
                   falhou={statPorSecao.get("sem_valor")?.falhou}
                   urgentCount={statPorSecao.get("sem_valor")?.urgent ?? 0}
-                  open={painelAberto("sem_valor")}
-                  onOpenChange={aoAlternar("sem_valor")}
+                  fixo
                 >
                   <PainelSemValor
                     resumo={data.comercial.sem_valor}
@@ -1548,8 +1620,6 @@ export function DashboardPage() {
                 <FormulariosPanel
                   summary={data.formularios}
                   urgentCount={statPorSecao.get("formularios")?.urgent ?? 0}
-                  open={painelAberto("formularios")}
-                  onOpenChange={aoAlternar("formularios")}
                 />
               </div>
             )}
@@ -1560,8 +1630,7 @@ export function DashboardPage() {
                   title="🔁 Contas recorrentes"
                   count={data.financeiro.recurring_expense_alerts.length}
                   urgentCount={0}
-                  open={painelAberto("recorrentes")}
-                  onOpenChange={aoAlternar("recorrentes")}
+                  fixo
                 >
                   {data.financeiro.recurring_expense_alerts.length === 0 ? (
                     <p className="py-2 text-sm text-muted">Nenhuma conta pendente.</p>
@@ -1592,42 +1661,29 @@ export function DashboardPage() {
                 </SectorPanel>
               </div>
             )}
-          </div>
 
-          {!data.casting &&
-            !data.figurino &&
-            !data.figurino_producao &&
-            !data.figurino_oficina &&
-            !data.ensaio &&
-            !data.comercial &&
-            !data.formularios &&
-            !data.financeiro &&
-            !data.notas_a_emitir && (
-              <Card>
-                <CardContent className="p-5">
-                  <p className="text-sm text-muted">Tudo em dia ✓</p>
-                </CardContent>
-              </Card>
+            {user?.is_superadmin && data.dismissed_casting.length > 0 && (
+              <div {...propsSecao("dispensados")}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Cargos dispensados ({data.dismissed_casting.length})</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ListaTruncada>
+                      {data.dismissed_casting.map((t) => (
+                        <TaskRow
+                          key={t.role_id ?? `${t.event_id}-${t.character_name}`}
+                          task={t}
+                          acao={<BotaoCargo task={t} acao="restore" />}
+                        />
+                      ))}
+                    </ListaTruncada>
+                  </CardContent>
+                </Card>
+              </div>
             )}
-
-          {user?.is_superadmin && data.dismissed_casting.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Cargos dispensados ({data.dismissed_casting.length})</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ListaTruncada>
-                  {data.dismissed_casting.map((t) => (
-                    <TaskRow
-                      key={t.role_id ?? `${t.event_id}-${t.character_name}`}
-                      task={t}
-                      acao={<BotaoCargo task={t} acao="restore" />}
-                    />
-                  ))}
-                </ListaTruncada>
-              </CardContent>
-            </Card>
-          )}
+            </div>
+          </div>
         </motion.div>
       )}
     </div>

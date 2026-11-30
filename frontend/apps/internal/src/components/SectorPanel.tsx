@@ -17,6 +17,11 @@ export interface SectorPanelProps {
    * "Tudo em dia ✓" que a contagem 0 mostraria — o ✓ nunca aparece quando ninguém sabe.
    */
   falhou?: boolean;
+  /**
+   * Sempre aberto, com o cabeçalho sem botão (feature 367). É como o Início usa: lá quem escolhe o
+   * que aparece é a lista de filas, e um painel que recolhe ao lado dela não faria sentido.
+   */
+  fixo?: boolean;
 }
 
 /** Painel colapsável por setor (Casting/Figurino/Comercial/Recorrentes) — paridade com o
@@ -30,9 +35,10 @@ export function SectorPanel({
   open: controlledOpen,
   onOpenChange,
   falhou = false,
+  fixo = false,
 }: SectorPanelProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const open = controlledOpen ?? internalOpen;
+  const open = fixo || (controlledOpen ?? internalOpen);
   const reduceMotion = useReducedMotion();
 
   const toggle = () => {
@@ -40,6 +46,44 @@ export function SectorPanel({
     setInternalOpen(next);
     onOpenChange?.(next);
   };
+
+  const selos = (
+    <div className="flex flex-wrap items-center gap-2">
+      {/* No modo fixo o título é o título da área aberta: vira cabeçalho para leitor de tela. */}
+      {fixo ? (
+        <h2 className="font-medium text-ink">{title}</h2>
+      ) : (
+        <span className="font-medium text-ink">{title}</span>
+      )}
+      {falhou ? (
+        <span className="rounded-full bg-red-soft px-2 py-0.5 text-xs font-medium text-red">
+          não carregou
+        </span>
+      ) : count > 0 ? (
+        <span className="text-xs text-muted">
+          {count} pendente{count !== 1 ? "s" : ""}
+        </span>
+      ) : (
+        <span className="rounded-full bg-green-soft px-2 py-0.5 text-xs font-medium text-green">
+          Tudo em dia ✓
+        </span>
+      )}
+      {urgentCount > 0 && (
+        <span className="rounded-full bg-red-soft px-2 py-0.5 text-xs font-medium text-red">
+          {urgentCount} urgente{urgentCount !== 1 ? "s" : ""}
+        </span>
+      )}
+    </div>
+  );
+
+  if (fixo) {
+    return (
+      <Card className="overflow-hidden">
+        <div className="px-4 py-3">{selos}</div>
+        <div className="border-t border-line px-4 py-2">{children}</div>
+      </Card>
+    );
+  }
 
   return (
     <Card className="overflow-hidden">
@@ -49,27 +93,7 @@ export function SectorPanel({
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2"
         aria-expanded={open}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-ink">{title}</span>
-          {falhou ? (
-            <span className="rounded-full bg-red-soft px-2 py-0.5 text-xs font-medium text-red">
-              não carregou
-            </span>
-          ) : count > 0 ? (
-            <span className="text-xs text-muted">
-              {count} pendente{count !== 1 ? "s" : ""}
-            </span>
-          ) : (
-            <span className="rounded-full bg-green-soft px-2 py-0.5 text-xs font-medium text-green">
-              Tudo em dia ✓
-            </span>
-          )}
-          {urgentCount > 0 && (
-            <span className="rounded-full bg-red-soft px-2 py-0.5 text-xs font-medium text-red">
-              {urgentCount} urgente{urgentCount !== 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
+        {selos}
         <span
           className={`text-xs text-muted transition-transform duration-200 ${open ? "" : "-rotate-90"}`}
           aria-hidden="true"
