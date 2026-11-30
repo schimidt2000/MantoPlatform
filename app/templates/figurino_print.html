@@ -7,7 +7,12 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <style>
 
-    @page { size: A4 portrait; margin: 12mm 14mm; }
+    /* Margem de segurança MORA NA FICHA, não no @page (366). O @page só vale com
+       "Margens: Padrão" no diálogo do navegador; com "Nenhuma" (ou com o driver puxando a
+       folha) a tabela encostava na borda e a coluna M saía cortada. Com o @page em zero e o
+       branco como padding da própria ficha, toda opção de margem imprime igual, e a largura
+       em 100% acompanha a área que sobrar (margem "Mínimo", escala diferente de 100%). */
+    @page { size: A4 portrait; margin: 0; }
 
     @media print {
       .no-print { display: none !important; }
@@ -16,7 +21,7 @@
         break-after: page;
         box-shadow: none !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 12mm 16mm !important;
         width: 100% !important;
         min-height: auto !important;
         /* Flex container fragmenta mal na paginação do Chromium (folhas em branco/clipping);
@@ -74,7 +79,8 @@
     /* ── Top section: photo + info ───────────────────────────── */
     .sheet-top {
       display: grid;
-      grid-template-columns: 190px 1fr;
+      /* minmax(0, …): sem isso o texto em nowrap alarga a coluna além da folha */
+      grid-template-columns: 190px minmax(0, 1fr);
       border: 1px solid #999;
       margin-bottom: 14px;
     }
@@ -169,6 +175,8 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 12px;
+      /* fixed: a tabela nunca passa da largura da folha; nome de peça comprido quebra linha */
+      table-layout: fixed;
     }
 
     .checklist-table colgroup col.cb   { width: 28px; }
@@ -199,6 +207,7 @@
     .checklist-table tbody td.item-td {
       text-align: left;
       padding-left: 10px;
+      overflow-wrap: anywhere;
     }
 
     .checklist-table tbody tr.empty-row td {
