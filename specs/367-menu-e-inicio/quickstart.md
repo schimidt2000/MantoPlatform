@@ -22,7 +22,7 @@ usuário descartável.
 
 | Tela | O que conferir |
 |---|---|
-| Menu, Superadmin, tela larga | cinco grupos na ordem; ≤ 28 itens; "Novo evento" e "Ir para…" no alto |
+| Menu, Superadmin, tela larga | cinco grupos na ordem; ≤ 28 itens; "Ir para…", a Agenda em destaque e o "+" de "Novo evento" no alto |
 | Menu, "Ver como: Comercial" | primeiro grupo Comercial; grupo Financeiro com Gastos, Comissões, PIX recebidos |
 | `/orcamento` | abas Calculadora · Histórico · Preços; trocar de aba muda o endereço |
 | Busca | "logs" → "Administração › Logs"; "historico" acha as duas; Enter abre; Ctrl+K foca |

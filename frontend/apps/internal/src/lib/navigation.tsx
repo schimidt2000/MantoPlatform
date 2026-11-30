@@ -71,6 +71,11 @@ interface NavItemConfig {
   isActive?: Ativo;
   isVisible?: Visivel;
   tabs?: NavTabConfig[];
+  /**
+   * O item que todo mundo usa: sai da lista e vira o botão em destaque no alto do menu (FR-008).
+   * Só um item leva a marca. Continua na busca e na conta de endereços.
+   */
+  destaque?: boolean;
 }
 
 interface NavSectionConfig {
@@ -125,7 +130,10 @@ const educamantoUso: Visivel = (user) =>
 /** Feature 363: `pode_gerir_rh` é do papel REAL (atestado é dado de saúde; o "Ver como" não o fecha). */
 const rh: Visivel = (user) => user.pode_gerir_rh === true;
 
-/** "Novo evento" é ação, não lugar: vira botão fixo acima dos grupos (FR-008). */
+/**
+ * "Novo evento" é ação, não lugar, e só de quem cria evento: vira o "+" ao lado do botão da Agenda
+ * (FR-008). O destaque do alto é da Agenda, que todos os papéis usam.
+ */
 const NOVO_EVENTO = {
   key: "novo-evento",
   label: "Novo evento",
@@ -157,6 +165,7 @@ const SECTIONS: NavSectionConfig[] = [
             path !== "/events/new" &&
             !path.startsWith("/events/cancelamentos")),
         isVisible: everyone,
+        destaque: true,
       },
       {
         // Feature 363: só para quem tem jornada vigente, decidido pelo backend (`bate_ponto` é do
@@ -597,7 +606,8 @@ export function buildNavSections(user: AuthUser, pathname: string): NavSectionDa
     label: section.label,
     collapsible: Boolean(section.label),
     items: section.items
-      .filter((item) => itemVisivel(item, user))
+      // O item em destaque é desenhado pelo shell, acima dos grupos: aqui ele se repetiria.
+      .filter((item) => !item.destaque && itemVisivel(item, user))
       .map((item) => ({
         key: item.key,
         label: item.label,
@@ -647,7 +657,26 @@ export function abasDaPagina(
   return null;
 }
 
-/** O botão "Novo evento", para quem cria evento; `null` para os demais. */
+/** O botão em destaque no alto do menu (a Agenda); `null` se a pessoa não vê o item. */
+export function itemEmDestaque(
+  user: AuthUser,
+  pathname: string,
+): { label: string; href: string; icon: ReactNode; active: boolean } | null {
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (!item.destaque || !itemVisivel(item, user)) continue;
+      return {
+        label: item.label,
+        href: item.href ?? "/",
+        icon: item.icon,
+        active: itemAtivo(item, pathname),
+      };
+    }
+  }
+  return null;
+}
+
+/** O "+" de "Novo evento", para quem cria evento; `null` para os demais. */
 export function acaoNovoEvento(
   user: AuthUser,
   pathname: string,

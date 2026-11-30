@@ -20,6 +20,11 @@ está grande, aí fica feio, porque na esquerda não tem nada mostrando."
 Em 30/11 o dono escolheu, entre três desenhos, o **modo A (caixa de entrada)** para o Início e pediu
 para soltar junto do lote da noite.
 
+No mesmo dia, ao ver o menu pronto: "não tenho certeza se o botão que vale lá em cima como
+destacado é o novo evento, que é coisa do pessoal comercial e superadmin. Uma coisa que todo mundo
+usa seria a agenda." O destaque do alto passou a ser a **Agenda**; "Novo evento" virou o "+" ao lado
+dela (FR-008).
+
 O que a pessoa vê hoje:
 
 - **Menu**: o Superadmin tem 46 itens em 9 grupos (cerca de três telas de rolagem) e a Comercial 26.
@@ -100,7 +105,8 @@ conferência de tela.
 
 No alto do menu há um campo "Ir para…". A pessoa digita parte do nome e vê os itens e as abas que
 batem; Enter abre o primeiro. Cada grupo recolhe ao clique no nome e fica como a pessoa deixou.
-"Novo evento" é um botão fixo acima dos grupos.
+A Agenda é o botão em destaque acima dos grupos, para todo mundo; quem cria evento tem um "+" ao
+lado dela ("Novo evento").
 
 **Por que esta prioridade**: juntar páginas em abas esconde nomes; a busca devolve o caminho. O
 menu funciona sem ela.
@@ -116,8 +122,9 @@ de tela.
    Histórico" e "EducaManto › Histórico", e não vê nada que o menu dela não tenha.
 3. **Dado** um grupo recolhido, **Quando** a pessoa volta no dia seguinte no mesmo navegador,
    **Então** o grupo continua recolhido; o grupo da página aberta nunca aparece fechado.
-4. **Dado** a Comercial, **Quando** clica em "Novo evento", **Então** abre a criação de evento; quem
-   não cria evento hoje não vê o botão.
+4. **Dado** qualquer pessoa, **Quando** olha o alto do menu, **Então** vê a Agenda em destaque;
+   **Dado** a Comercial, **Quando** clica no "+" ao lado ("Novo evento"), **Então** abre a criação de
+   evento; quem não cria evento hoje não vê o "+".
 5. **Dado** o computador, **Quando** a pessoa aperta Ctrl+K, **Então** o foco vai para "Ir para…".
 
 ---
@@ -141,8 +148,8 @@ de tela.
 
 **Menu**
 
-- **FR-001**: O menu DEVE ter, nesta ordem: o grupo sem nome (Início, Agenda, Meu ponto) e os
-  grupos Comercial, Elenco e produção, Marketing, Financeiro, Sistema.
+- **FR-001**: O menu DEVE ter, nesta ordem: o botão da Agenda (FR-008), o grupo sem nome (Início,
+  Meu ponto) e os grupos Comercial, Elenco e produção, Marketing, Financeiro, Sistema.
 - **FR-002**: Os itens de cada grupo DEVEM ser os da tabela "Estrutura do menu", abaixo.
 - **FR-003**: Cada item e cada aba DEVEM aparecer exatamente para quem via a página correspondente
   no menu de antes (mesmo papel efetivo, mesmo comportamento no "Ver como", mesmos sinais do
@@ -154,8 +161,10 @@ de tela.
 - **FR-006**: Todos os endereços de hoje DEVEM continuar valendo (nenhuma rota muda).
 - **FR-007**: Os rótulos do menu e das abas DEVEM ter só a primeira letra maiúscula, salvo nome
   próprio e termo de domínio (EducaManto, PIX, Tags NFC, RH, Impressão 3D).
-- **FR-008**: "Novo evento" DEVE ser um botão fixo acima dos grupos, visível para quem hoje vê o
-  item "Novo Evento".
+- **FR-008**: A Agenda DEVE ser o botão em destaque, fixo acima dos grupos, para todos os papéis
+  (é a página que todos usam), marcado quando a pessoa está na agenda ou dentro de um evento, e NÃO
+  DEVE se repetir na lista de itens. "Novo evento" DEVE ser um "+" ao lado desse botão, com o nome
+  na dica e para leitor de tela, visível para quem hoje vê o item "Novo Evento".
 - **FR-009**: O campo "Ir para…" DEVE procurar em itens e abas visíveis à pessoa, sem diferenciar
   maiúscula nem acento, mostrar a aba como "Item › Aba" e abrir o primeiro resultado no Enter;
   Ctrl+K (ou ⌘K) leva o foco ao campo.
@@ -166,8 +175,8 @@ de tela.
   toque de pelo menos 44 px no campo de busca e no botão.
 - **FR-013**: Rótulo de grupo, abas, campo de busca e linhas da lista de filas DEVEM funcionar pelo
   teclado e dizer o estado a leitor de tela (grupo aberto ou recolhido; aba e fila atuais).
-- **FR-014**: A contagem de itens dos critérios de sucesso considera os itens dos grupos; o botão
-  "Novo evento" e o campo de busca não contam.
+- **FR-014**: A contagem de itens dos critérios de sucesso considera os itens dos grupos e o botão
+  da Agenda; o "+" de "Novo evento" e o campo de busca não contam.
 - **FR-012**: Na página de Clientes, os atalhos "Avaliações ›" e "Parceiros ›" do cabeçalho DEVEM
   sair (viraram abas); "Pós-evento ›" e "Aniversários ›" ficam onde estão, porque quem os libera é
   o servidor.
@@ -204,8 +213,8 @@ elas.*
 
 | Grupo | Item | Abas (endereço de hoje) |
 |---|---|---|
+| *(botão em destaque)* | Agenda | — |
 | — | Início | — |
-| — | Agenda | — |
 | — | Meu ponto | — |
 | Comercial | Conversas | — |
 | Comercial | Orçamentos | Calculadora `/orcamento` · Histórico `/orcamento/historico` · Preços `/orcamento/configuracoes` |

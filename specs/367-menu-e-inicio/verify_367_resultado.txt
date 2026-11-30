@@ -20,8 +20,11 @@
   [PASS] grupo Comercial traz os oito itens da spec
   [PASS] nenhum rótulo repetido no mesmo menu 
   [PASS] rótulos em caixa de frase 
-  [PASS] Superadmin tem o botão 'Novo evento'
-  [PASS] Casting não tem o botão 'Novo evento'
+  [PASS] Superadmin tem o '+' de 'Novo evento'
+  [PASS] Casting não tem o '+' de 'Novo evento'
+  [PASS] o botão em destaque é a Agenda, para todo mundo 
+  [PASS] a Agenda não se repete na lista de itens 
+  [PASS] dentro de um evento o botão da Agenda fica marcado
   [PASS] Orçamentos: três abas para o Superadmin
   [PASS] Orçamentos: duas abas para a Comercial
   [PASS] Casting em Gravações: uma aba só, sem barra

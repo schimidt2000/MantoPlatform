@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Search } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn } from "@manto/ui";
 import {
@@ -7,6 +7,7 @@ import {
   acaoNovoEvento,
   buildNavSections,
   buscarNoMenu,
+  itemEmDestaque,
 } from "../lib/navigation";
 import {
   isRevendedorOnly,
@@ -178,6 +179,7 @@ export function AppShell() {
 
   const buscando = busca.trim() !== "";
   const resultados = buscando ? buscarNoMenu(user, busca) : [];
+  const destaque = itemEmDestaque(user, pathname);
   const novoEvento = acaoNovoEvento(user, pathname);
   const abas = abasDaPagina(user, pathname);
 
@@ -239,18 +241,43 @@ export function AppShell() {
               Nenhuma página encontrada.
             </p>
           )}
-          {!buscando && novoEvento && (
-            <NavLink
-              to={novoEvento.href}
-              onClick={fecharGaveta}
-              className={cn(
-                "flex h-11 items-center justify-center gap-2 rounded-md text-sm font-semibold text-sidebar-accent transition-colors lg:h-9 [&>svg]:h-4 [&>svg]:w-4",
-                novoEvento.active ? "bg-sidebar-accent/25" : "bg-sidebar-accent/15 hover:bg-sidebar-accent/25",
+          {/* O destaque é da Agenda, que todo papel usa; "Novo evento" é só de quem cria evento e
+              fica como "+" ao lado (30/11, pedido do dono). `Link`, e não `NavLink`: a Agenda
+              também fica marcada dentro de um evento, e o `NavLink` só marcaria em `/agenda`. */}
+          {!buscando && destaque && (
+            <div className="flex gap-1.5">
+              <Link
+                to={destaque.href}
+                onClick={fecharGaveta}
+                aria-current={destaque.active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-md text-sm font-semibold text-sidebar-accent transition-colors lg:h-9 [&>svg]:h-4 [&>svg]:w-4",
+                  destaque.active
+                    ? "bg-sidebar-accent/30 ring-1 ring-inset ring-sidebar-accent/60"
+                    : "bg-sidebar-accent/15 hover:bg-sidebar-accent/25",
+                )}
+              >
+                {destaque.icon}
+                {destaque.label}
+              </Link>
+              {novoEvento && (
+                <Link
+                  to={novoEvento.href}
+                  onClick={fecharGaveta}
+                  aria-label={novoEvento.label}
+                  title={novoEvento.label}
+                  aria-current={novoEvento.active ? "page" : undefined}
+                  className={cn(
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-sidebar-accent transition-colors lg:h-9 lg:w-9 [&>svg]:h-4 [&>svg]:w-4",
+                    novoEvento.active
+                      ? "bg-sidebar-accent/30 ring-1 ring-inset ring-sidebar-accent/60"
+                      : "bg-sidebar-accent/15 hover:bg-sidebar-accent/25",
+                  )}
+                >
+                  {novoEvento.icon}
+                </Link>
               )}
-            >
-              {novoEvento.icon}
-              {novoEvento.label}
-            </NavLink>
+            </div>
           )}
         </>
       )}

@@ -88,6 +88,8 @@ for (const { nome, user } of pessoas) {
     grupos: secoes.map((s) => s.label ?? null),
     itens: secoes.flatMap((s) => s.items.map((i) => ({ label: i.label, href: i.href }))),
     acao: novo.acaoNovoEvento(user, "/"),
+    destaque: novo.itemEmDestaque(user, "/"),
+    destaqueNoEvento: novo.itemEmDestaque(user, "/events/123")?.active ?? null,
     linhas: linhas.map((l) => ({ label: l.label, rotulo: l.rotulo, href: l.href })),
     busca: Object.fromEntries(TERMOS.map((t) => [t, novo.buscarNoMenu(user, t).map((r) => ({ label: r.label, href: r.href }))])),
     quatroLetras: linhas.filter((l) => !novo.buscarNoMenu(user, l.rotulo.slice(0, 4)).some((r) => r.href === l.href)).map((l) => l.label),
@@ -222,8 +224,11 @@ def cenarios_do_menu(dados: dict) -> None:
     print("\n4. Estrutura")
     comercial = pessoa(dados, "COMERCIAL|c1p1r0e0")
     checar(sa["grupos"] == [None, *GRUPOS_ESPERADOS], f"grupos do Superadmin na ordem do fluxo: {sa['grupos']}")
-    checar(len(sa["itens"]) <= LIMITE_SUPERADMIN, f"Superadmin vê {len(sa['itens'])} itens (≤ {LIMITE_SUPERADMIN})")
-    checar(len(comercial["itens"]) <= LIMITE_COMERCIAL, f"Comercial vê {len(comercial['itens'])} itens (≤ {LIMITE_COMERCIAL})")
+    # FR-014: o botão da Agenda conta como item; o "+" e a busca não.
+    total_sa = len(sa["itens"]) + (1 if sa["destaque"] else 0)
+    total_comercial = len(comercial["itens"]) + (1 if comercial["destaque"] else 0)
+    checar(total_sa <= LIMITE_SUPERADMIN, f"Superadmin vê {total_sa} itens (≤ {LIMITE_SUPERADMIN})")
+    checar(total_comercial <= LIMITE_COMERCIAL, f"Comercial vê {total_comercial} itens (≤ {LIMITE_COMERCIAL})")
     checar(comercial["grupos"][1] == "Comercial", "primeiro grupo com nome da Comercial é 'Comercial'")
     esperados = ["Conversas", "Orçamentos", "Vendas", "Clientes", "Formulários", "EducaManto", "Loja virtual", "Catálogo"]
     nomes = [i["label"] for i in comercial["itens"]]
@@ -233,8 +238,13 @@ def cenarios_do_menu(dados: dict) -> None:
     rotulos = {linha["rotulo"] for p in todas for linha in p["linhas"]} | {i["label"] for p in todas for i in p["itens"]}
     fora_da_caixa = sorted(r for r in rotulos if not rotulo_em_caixa_de_frase(r))
     checar(not fora_da_caixa, f"rótulos em caixa de frase {fora_da_caixa or ''}")
-    checar(sa["acao"] is not None and sa["acao"]["href"] == "/events/new", "Superadmin tem o botão 'Novo evento'")
-    checar(casting["acao"] is None, "Casting não tem o botão 'Novo evento'")
+    checar(sa["acao"] is not None and sa["acao"]["href"] == "/events/new", "Superadmin tem o '+' de 'Novo evento'")
+    checar(casting["acao"] is None, "Casting não tem o '+' de 'Novo evento'")
+    sem_destaque = [p["nome"] for p in todas if not p["destaque"] or p["destaque"]["href"] != "/agenda"]
+    checar(not sem_destaque, f"o botão em destaque é a Agenda, para todo mundo {sem_destaque[:2] or ''}")
+    agenda_repetida = [p["nome"] for p in todas if any(i["href"] == "/agenda" for i in p["itens"])]
+    checar(not agenda_repetida, f"a Agenda não se repete na lista de itens {agenda_repetida[:2] or ''}")
+    checar(sa["destaqueNoEvento"] is True, "dentro de um evento o botão da Agenda fica marcado")
     checar([a["label"] for a in sa["abas"]["/orcamento"]] == ["Calculadora", "Histórico", "Preços"], "Orçamentos: três abas para o Superadmin")
     checar([a["label"] for a in comercial["abas"]["/orcamento"]] == ["Calculadora", "Histórico"], "Orçamentos: duas abas para a Comercial")
     checar(casting["abas"]["/virtuais/producao"] is None, "Casting em Gravações: uma aba só, sem barra")

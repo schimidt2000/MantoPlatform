@@ -87,6 +87,7 @@ não tem backend (plan.md, Rastreamento de complexidade).
 - [x] T022 [P] `docs/02_MAPA_DE_PAGINAS_E_UX.md` (shell, menu, abas, Início) e `docs/00_MAPA_DO_SISTEMA.md` §5 (página irmã vira aba em `lib/navigation.tsx`)
 - [x] T023 `docs/05_DIVIDA_TECNICA.md`: riscar a 146 no que é menu e registrar as dívidas novas; `docs/03_HISTORICO_MUTACOES.md`: entrada no topo e linha no índice
 - [x] T024 Marcar a spec como "Implementada, sem merge" e commitar por caminho (`feat(367):`, `docs(367):`)
+- [x] T025 Ajuste pedido pelo dono ao ver o menu (30/11): em `frontend/apps/internal/src/lib/navigation.tsx` a Agenda leva `destaque` e sai da lista (`itemEmDestaque`); em `frontend/apps/internal/src/components/AppShell.tsx` o botão do alto passa a ser a Agenda, com o "+" de "Novo evento" ao lado; cenário 4 do `specs/367-menu-e-inicio/verify_367.py` cobre os dois (FR-001, FR-008, FR-014)
 
 ## Dependências e ordem
 

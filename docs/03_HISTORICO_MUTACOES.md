@@ -307,7 +307,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **367-menu-e-inicio** | *(pronta na branch, sem merge)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e botão "Novo evento"; Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
+| **367-menu-e-inicio** | *(pronta na branch, sem merge)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
@@ -575,9 +575,13 @@ mostrando". Entre três desenhos para o Início, o dono escolheu o modo A (caixa
 - `lib/navigation.tsx` reescrito em três níveis (grupo → item → aba), na ordem do trabalho: Comercial, Elenco e
   produção, Marketing, Financeiro, Sistema. Dez itens reúnem páginas irmãs em abas (Orçamentos, Vendas, Clientes,
   EducaManto, Loja virtual, Impressão 3D, Marketing, Gastos, RH, Administração). Nenhuma rota mudou. Exporta
-  `buildNavSections`, `abasDaPagina`, `acaoNovoEvento`, `linhasDoMenu`, `enderecosDoMenu` e `buscarNoMenu`.
+  `buildNavSections`, `abasDaPagina`, `itemEmDestaque`, `acaoNovoEvento`, `linhasDoMenu`, `enderecosDoMenu` e
+  `buscarNoMenu`.
 - `AppShell.tsx` desenha a barra de abas (`components/AbasDoModulo.tsx`) acima do `<Outlet/>`, o campo "Ir
-  para…" (Ctrl+K) e o botão "Novo evento". As páginas não foram editadas para isso.
+  para…" (Ctrl+K) e, em destaque, o botão da Agenda com o "+" de "Novo evento" ao lado. As páginas não foram
+  editadas para isso. O destaque nasceu em "Novo evento" e mudou no mesmo dia, a pedido do dono: criar evento é
+  da Comercial e do Superadmin, a Agenda é de todo mundo (o item marcado com `destaque` em `navigation.tsx` sai
+  da lista e vira o botão).
 - `@manto/ui` `AppLayout`: `NavSectionData.collapsible`, `collapseStorageKey` e `navHeader`, todos opcionais.
 - Início: `lib/filasDoInicio.ts` (puro: faixas e fila padrão), `components/home/ListaDeFilas.tsx`,
   `SectorPanel` com a prop `fixo`, e `DashboardPage.tsx` com a moldura nova e `?fila=`. Saiu

@@ -231,7 +231,7 @@ imprimia "Não foi possível carregar…" por conta própria. Agora um 401 em qu
 quebrado, que custou várias rodadas de investigação em cima do servidor.
 
 **Menu lateral, abas de módulo e busca (feature 367).** O menu é grupo → item → aba, declarado em
-`lib/navigation.tsx`, na ordem do trabalho: (sem nome) Início · Agenda · Meu ponto; **Comercial**
+`lib/navigation.tsx`, na ordem do trabalho: o botão da Agenda; (sem nome) Início · Meu ponto; **Comercial**
 (Conversas, Orçamentos, Vendas, Clientes, Formulários, EducaManto, Loja virtual, Catálogo, Gerenciar catálogo);
 **Elenco e produção** (Talentos, Avaliação de casting, Figurinos, Produção e compras, Impressão 3D);
 **Marketing** (Marketing, Revisão); **Financeiro** (Gastos, Comissões, PIX recebidos, Painel financeiro,
@@ -248,7 +248,9 @@ Comercial 19 (eram 27).
 - **Quem vê o quê** não mudou: cada item e aba usa a regra da rota (papel efetivo, "Ver como"; Conversas, Funil,
   Meu ponto e RH pelos sinais do servidor). A Comercial passou a ver o grupo Financeiro (Gastos, Comissões, PIX
   recebidos); "Cancelamentos" é um item só, do Financeiro e do Superadmin.
-- **"Novo evento"** é botão fixo acima dos grupos (quem cria evento). **"Ir para…"** procura itens e abas pelo
+- **Agenda** é o botão em destaque, fixo acima dos grupos, para todos os papéis (marcado na agenda e dentro de
+  um evento; não se repete na lista). **"Novo evento"** é o "+" ao lado dela, só para quem cria evento (nome na
+  dica e no `aria-label`). **"Ir para…"** procura itens e abas pelo
   nome, sem acento nem caixa ("Administração › Logs"); Enter abre o primeiro, Esc limpa, Ctrl+K foca. Sem
   resultado: "Nenhuma página encontrada.".
 - **Grupos recolhem** ao clique no rótulo, lembrados por pessoa no navegador

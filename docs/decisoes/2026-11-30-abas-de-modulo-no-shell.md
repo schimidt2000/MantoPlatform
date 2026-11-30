@@ -32,7 +32,7 @@ conserto e compra num item só, com o recorte por aba e a aba no endereço.
   dependem de `flags.pode_editar_base`): o menu não decide RBAC que o servidor não mandou.
 - O `AppLayout` (`@manto/ui`) continua sem conhecer router, papel ou busca: ganhou grupo recolhível
   (`collapsible`, `collapseStorageKey`) e um espaço fixo acima dos grupos (`navHeader`), que o app preenche com
-  a busca "Ir para…" e o botão "Novo evento".
+  a busca "Ir para…", o botão da Agenda (o item marcado com `destaque`) e o "+" de "Novo evento".
 - `specs/367-menu-e-inicio/verify_367.py` compara, pessoa a pessoa (256 combinações de papel e sinal), os
   endereços do menu novo com os do menu de antes: ninguém perde, ninguém ganha.
 

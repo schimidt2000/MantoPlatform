@@ -9,7 +9,8 @@ Nenhuma tabela, coluna ou campo de API. Os "dados" são estruturas em memória d
 | Grupo | `label?`, `items[]` | sem `label` = grupo do topo (não recolhe); grupo sem item visível some |
 | Item | `key`, `label`, `icon`, `href?`, `external?`, `hint?`, `isActive`, `isVisible`, `tabs?[]` | com `tabs`, `href` e visibilidade derivam das abas visíveis |
 | Aba | `key`, `label`, `href`, `isActive`, `isVisible` | `key` e `isVisible` iguais aos do item de antes |
-| Ação | "Novo evento": `href`, `isVisible` | fora dos grupos; mesma regra do item de antes |
+| Destaque | o item com `destaque` (a Agenda) | botão acima dos grupos, para todos; não se repete na lista |
+| Ação | "Novo evento": `href`, `isVisible` | "+" ao lado do destaque; mesma regra do item de antes |
 
 Derivados (funções puras, exportadas):
 
