@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (294 pastas, da mais nova para a mais antiga)
+## Specs numeradas (295 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`370-exportar-elenco-cache-whatsapp`](../../specs/370-exportar-elenco-cache-whatsapp/spec.md) | WhatsApp e cachê no "Exportar elenco" | — |
 | [`367-menu-e-inicio`](../../specs/367-menu-e-inicio/spec.md) | Menu lateral na ordem do fluxo e Início como caixa de entrada | 2026-11-30 |
 | [`366-ficha-figurino-margem-segura`](../../specs/366-ficha-figurino-margem-segura/spec.md) | A ficha de figurino imprime inteira, seja qual for a margem escolhida | — |
 | [`365-catalogo-e-licenca-juntos`](../../specs/365-catalogo-e-licenca-juntos/spec.md) | Catálogo e licença na mesma tela, mais rápida; fotos perdidas recuperadas | 2026-11-27 |
