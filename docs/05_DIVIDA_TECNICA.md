@@ -1093,3 +1093,12 @@ Nasceram 237 e 238 na branch; renumeradas no lote de 01/12, porque a 355 e a 356
 |---|---|---|---|---|
 | 267 | **P5** | `render.yaml` (comentário do cabeçalho) | aponta o `CONTINGENCIA_RENDER.md` na raiz de `docs/`; desde a 359 ele está em `docs/decisoes/`. Não foi corrigido para o push da 359 não fazer o Render processar o blueprint | trocar o caminho na próxima mudança que já for mexer no `render.yaml` |
 | 268 | **P4** | `docs/00_MAPA_DO_SISTEMA.md` §6, item 6 | ainda diz que renomear no Google "apaga `EventRole` e dispara e-mail de remoção" e cita `routes.py:1935`. Desde a 339 o sync não apaga vaga com artista: marca `sobrando_desde` e avisa o Casting ([regras da Agenda](regras-de-negocio/agenda-e-eventos.md), fluxo de sincronização); a função mudou de linha | reescrever o item 6 pela regra da Agenda e citar a função pelo nome |
+
+## Baixa da feature 369-frentes-por-ocasiao (2026-12-01, branch)
+
+**Nada quitado.** **Criadas** 269 e 270. Se outra branch já usar esses números, o lote renumera.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 269 | **P4** | `calendar/frente_ops._pelo_formulario_sql` | a idade do aniversariante é lida do texto do JSON `form_responses.data` por expressão regular; mudar a serialização de `formularios_ops` (`ensure_ascii`, separadores) quebra a sugestão em SQL sem erro | o `verify_369` (cenário 6) acusa; coluna extraída se a regra crescer |
+| 270 | **P4** | formulário de pré-contrato | não pergunta a ocasião: a festa adulta e o casamento sem formulário e sem a palavra no título só aparecem se a vendedora escolher | campo "Tipo de festa" (seleção), decisão do dono |

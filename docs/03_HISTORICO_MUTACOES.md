@@ -314,6 +314,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **369-frentes-por-ocasiao** | *(pronta na branch, sem push)* As frentes passam a ser sete, por ocasião: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta, EducaManto e Loja virtual ("Social" sai). A sugestão da frente lê também o formulário ligado (idade do aniversariante, formulário corporativo) | 2026-12-01 | `f369a1b2c3d4` | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
@@ -536,7 +537,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Agenda / evento / formulário de evento | 312, 299b, 306b, 306, 303, 299, 298, 233, 231, 215, 210, 208, 192, 184 |
 | Loja de Interações Virtuais | 304, 205, 205b, 205c, 205d, 205e, 205f |
 | Impressões e Acervo 3D | 265, 261, 255, 213, 202, 201, 200 |
-| Marketing e frequência | 351, 345, 256, 204, 204b |
+| Marketing e frequência | 369, 351, 345, 256, 204, 204b |
 | Catálogo e vitrine | 185b, 211, 209, 186, 185 |
 | Financeiro, comissões e pagamentos | 306, 299, 230, 228, 226, 210c, 199, 194, 189, 187 |
 | Orçamento e EducaManto | 362, 309, 307, 305, 262, 214, 191 (orçamento), 190 |
@@ -564,6 +565,50 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 369 — Frentes por ocasião e sugestão pelo formulário   (369-frentes-por-ocasiao · 2026-12-01 · migration `f369a1b2c3d4`)
+
+> **Pronta na branch em 01/12/2026, sem push** (worktree `C:\tmp\mp369`). `verify_369` 8/8 no espelho `manto_369`
+> (dump de produção de 01/12 02h + `f363a1b2c3d4` + `f369a1b2c3d4`), com o cenário que deve falhar (frente
+> "social" recusada); `verify_348` 16/16 no mesmo espelho, depois de trocar "social" pelas frentes novas nos
+> cenários 12 e 13; migration ida e volta (downgrade e upgrade); `ruff check` limpo; typecheck das três SPAs
+> limpo. Telas abertas no Browser pane: aba Comercial ("Festa adulta · sugerida pelo formulário"; seletor com as
+> sete, já marcado) e painel de marketing. Nível 1. Detalhe: `specs/369-frentes-por-ocasiao/`. Decisão:
+> [frentes por ocasião](decisoes/2026-12-01-frentes-por-ocasiao.md).
+
+**O pedido.** "Acho que precisamos revisar um pouco as frentes que decidimos: Festas infantil, Festa de 15 anos,
+Casamentos, Corporativos, Festas adultas. […] Pq aí fica mais fácil de categorizar a frente de cada evento." E:
+"Dá para saber às vezes de onde é a festa pelo formulário. […] Adicione também EducaManto e Loja Virtual, claro."
+
+**O que mudou.**
+- `MARKETING_FRENTES` (`app/constants.py`): sete frentes, nesta ordem: `festas` "Festa infantil",
+  `quinze_anos`, `casamento`, `corporativo`, `adulta`, `educamanto`, `loja`. O slug `festas` ficou para a
+  infantil, então as festas gravadas e as campanhas `FESTA` não mudaram de lugar. Prefixos de campanha: `FESTA`
+  ou `INFANTIL`, `15ANOS`, `CASAMENTO`, `CORP`, `ADULTO`, `EDU`, `LOJA` (`SOCIAL` deixou de valer).
+- Migration `f369a1b2c3d4` (só dados): entram as três frentes e os 36 meses do calendário (o foco de "social"
+  copiado para 15 anos e casamento); quem apontava para "social" fica sem frente; "social" sai. Em 01/12 nenhuma
+  linha da produção apontava para ela.
+- `calendar/frente_ops.py`: a sugestão lê, depois do título, o **formulário ligado mais recente**. Formulário
+  corporativo → Corporativo. Idade até 12 → infantil, 15 → 15 anos, 18 ou mais → adulta (vale o primeiro
+  número; 13, 14, 16 e 17 ficam para a vendedora). Em SQL é uma subconsulta em `form_responses` que tira a idade do
+  JSON por expressão regular. `sugestao_do_evento` devolve também a origem (`titulo`/`formulario`), que o bloco
+  `venda` do detalhe do evento manda em `frente.sugestao_origem`. Na regra do título, o tipo `VM`/`VIRTUAL`
+  passou a vir antes de "casamento" no título ("(VM) MICKEY CASAMENTO" é loja).
+- Aba Comercial: "Festa adulta · sugerida pelo formulário"; no seletor, "Sugerida pelo formulário. Confira antes
+  de salvar."; sem sugestão certa, "O título e o formulário não dizem a frente. Selecione a frente da venda."
+- Skill `marketing-auditor` e agente `diretor-criativo`: as frentes novas e os prefixos.
+
+**Medido no espelho (742 eventos principais).** Frente gravada ou sugerida: infantil 643, corporativo 36, loja 34,
+adulta 13, 15 anos 11, casamento 3, EducaManto 2.
+
+**Pegadinhas.**
+- A idade é lida do texto do JSON (`data`), gravado com `ensure_ascii=False` e `", "`. Mudar a serialização de
+  `formularios_ops` quebra a regra em SQL sem erro; o `verify_369` (cenário 6) compara Python e SQL em todo evento.
+- O título não diz a ocasião (lista personagens). A frente da festa adulta sem formulário só existe se a
+  vendedora escolher.
+
+**Fora.** Campo "Tipo de festa" no formulário (sugestão ao dono); gravar sozinha a frente do formulário;
+renomear campanhas na Meta e no Google.
 
 ### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · 2026-12-01 · sem migration)
 

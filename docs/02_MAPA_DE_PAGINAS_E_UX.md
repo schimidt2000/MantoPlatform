@@ -865,7 +865,12 @@ Comercial 19 (eram 27).
     **"Origem da venda"** quando a venda tem conversa: o contato que a trouxe ("Anúncio da Meta: “título” ·
     campanha · conjunto", "Publicação: …", "Site: campanha · código #XXXXX" ou "Conversa sem anúncio nos 90
     dias anteriores") e, embaixo, "Conversa com <nome>" e **"Ver conversa"** (para quem usa as Conversas:
-    Comercial e Superadmin; o Financeiro lê sem o link). Conferida em desktop e 390 px. A edição completa e a
+    Comercial e Superadmin; o Financeiro lê sem o link). Conferida em desktop e 390 px.
+    **Desde a 369** o seletor tem sete frentes (Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa
+    adulta, EducaManto, Loja virtual) e a sugestão certa também vem do formulário ligado. Marcada pela sugestão:
+    "Sugerida pelo formulário. Confira antes de salvar." (ou "pelo título"); sem sugestão certa: "O título e o
+    formulário não dizem a frente. Selecione a frente da venda.". Na leitura: "Festa adulta · sugerida pelo
+    formulário", "· sugerida pelo título" ou "· a confirmar". A edição completa e a
     criação não têm o campo (a criação grava sozinha só a sugestão certa).
   - **Feature 299 na aba Comercial**: o valor vazio ou zero aparece como "A definir" (nunca
     "R$ 0,00"), o simbólico com a marca "valor simbólico" e, no outro evento de um grupo, "no evento
@@ -1687,7 +1692,8 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   task `auditoria-marketing-semanal` (segunda 06:30, catch-up), skill local `marketing-auditor`.
   Relatório por e-mail com barras em HTML/CSS (Gmail não renderiza SVG).
 - **Feature 345 — bloco "Por frente" no topo** (`components/marketing/PainelFrentes.tsx`):
-  - Um card por frente (corporativo, social, EducaManto, festas, loja), com:
+  - Um card por frente (desde a 369: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta,
+    EducaManto, Loja virtual), com:
     - o custo por venda **misto** contra o teto (o texto diz que é misto);
     - o selo de estado: "Dentro do teto" / "Acima do teto" / "Gasto sem venda" / "Sem anúncio";
     - gasto, conversas, vendas (quantas de cliente novo) e faturamento.
