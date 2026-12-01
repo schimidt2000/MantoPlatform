@@ -552,6 +552,34 @@ def api_salary_advance_delete(adv_id: int) -> Any:
     return "", 204
 
 
+@api_bp.route("/financeiro/alteracoes-de-cache/<int:alteracao_id>/conferido", methods=["POST"])
+@api_login_required
+def api_conferir_alteracao_de_cache(alteracao_id: int) -> Any:
+    """Marca como conferida uma alteração de cachê depois do banco (feature 368).
+
+    RBAC: só Superadmin (decisão do dono, 01/12/2026) — o Financeiro vê a marca, quem confere o
+    acerto é o Superadmin. Conferir não muda valor nem situação da vaga.
+    """
+    if not _has_role(RoleName.SUPERADMIN):
+        return json_error("Só o Superadmin confere alterações de pagamento", 403)
+
+    from app.financeiro import alteracao_cache_ops
+
+    try:
+        alteracao = alteracao_cache_ops.conferir(alteracao_id, user_id=current_user.id)
+    except alteracao_cache_ops.AlteracaoJaConferida:
+        db.session.rollback()
+        return json_error("Esta alteração já foi conferida", 409, code="ja_conferida")
+    if alteracao is None:
+        return json_error("Alteração não encontrada", 404)
+    db.session.commit()
+    return jsonify({
+        "id": alteracao.id,
+        "conferido_em": alteracao.conferido_em.isoformat() if alteracao.conferido_em else None,
+        "conferido_por_nome": current_user.name,
+    })
+
+
 @api_bp.route("/financeiro/pagamentos/export")
 @api_login_required
 def api_export_pagamentos() -> Any:

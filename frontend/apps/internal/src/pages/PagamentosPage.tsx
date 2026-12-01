@@ -46,6 +46,7 @@ import {
 import { CartaoFiltro } from "../components/CartaoFiltro";
 import { PagamentoCard, PagamentoRow } from "../components/Pagamentos/PagamentoItemViews";
 import { SalaryAdvancesDialog } from "../components/Pagamentos/SalaryAdvancesDialog";
+import { AlteracoesDepoisDoBanco } from "../components/Pagamentos/AlteracoesDepoisDoBanco";
 
 /** Contagem dos cartões-filtro desta tela (o cartão é compartilhado com Gastos Extras). */
 const UNIDADE_ITEM = ["item", "itens"] as const;
@@ -470,6 +471,11 @@ export function PagamentosPage() {
               />
             ))}
           </div>
+
+          <AlteracoesDepoisDoBanco
+            alteracoes={data.alteracoes_pendentes ?? []}
+            podeConferir={data.pode_conferir_alteracoes ?? false}
+          />
 
           {mesAtual && emAbertoNoMesAtual > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-muted">

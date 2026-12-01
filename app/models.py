@@ -699,6 +699,65 @@ class EventRole(db.Model):
     autorizador = db.relationship("User", lazy=True, foreign_keys=[teto_autorizado_por])
 
 
+class AlteracaoDeCache(db.Model):
+    """Mudança numa vaga que já tinha ido ao banco ou sido paga (feature 368).
+
+    Nasceu do domingo das princesas (30/11/2026): o Casting trocou os cachês da Karen e da Sambra
+    depois de a Planilha ter mandado os dois ao banco, e o Financeiro só descobriu procurando a
+    diferença. Uma linha por mudança — valor alterado, pessoa trocada, pessoa tirada ou vaga
+    excluída —, com o antes e o depois em texto, porque a vaga pode não existir mais. Fica pendente
+    (`conferido_em IS NULL`) até um Superadmin clicar "Conferido" na Planilha.
+
+    Sem relationship com `EventRole` de propósito: ao excluir a vaga, quem anula `event_role_id` é
+    o `ON DELETE SET NULL` do banco, e o ORM não tenta apagar nem reescrever o rastro. O índice
+    parcial de pendentes está aqui E na migration `f368a1b2c3d4`. Núcleo:
+    `app/financeiro/alteracao_cache_ops.py`.
+    """
+    __tablename__ = "alteracoes_de_cache"
+    __table_args__ = (
+        db.Index("ix_alteracoes_de_cache_event_role_id", "event_role_id"),
+        db.Index(
+            "ix_alteracoes_de_cache_pendentes", "criado_em",
+            postgresql_where=db.text("conferido_em IS NULL"),
+            sqlite_where=db.text("conferido_em IS NULL"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_role_id = db.Column(
+        db.Integer, db.ForeignKey("event_roles.id", ondelete="SET NULL"), nullable=True
+    )
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    # valor_alterado | pessoa_trocada | pessoa_tirada | vaga_excluida
+    tipo = db.Column(db.String(20), nullable=False)
+    # Situação ANTES da mudança: no_banco | pago. A da vaga hoje se lê na própria vaga.
+    situacao = db.Column(db.String(20), nullable=False)
+    personagem = db.Column(db.String(120), nullable=False)
+    evento_titulo = db.Column(db.String(255), nullable=True)
+    evento_data = db.Column(db.Date, nullable=True)
+    valor_antes = db.Column(db.Numeric(10, 2), nullable=True)
+    valor_depois = db.Column(db.Numeric(10, 2), nullable=True)
+    talento_antes_id = db.Column(
+        db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True
+    )
+    talento_antes_nome = db.Column(db.String(200), nullable=True)
+    talento_depois_id = db.Column(
+        db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True
+    )
+    talento_depois_nome = db.Column(db.String(200), nullable=True)
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    autor_nome = db.Column(db.String(120), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+    conferido_em = db.Column(db.DateTime, nullable=True)
+    conferido_por = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    conferente = db.relationship("User", lazy=True, foreign_keys=[conferido_por])
+
+
 class EventLog(db.Model):
     __tablename__ = "event_logs"
     __table_args__ = (

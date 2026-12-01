@@ -474,6 +474,45 @@ export interface PagamentoItem {
   mes_origem?: string;
   /** Dias desde a data do item, contados em São Paulo (só quando `de_mes_anterior`). */
   dias_em_atraso?: number;
+  /**
+   * Feature 368: o cachê mudou depois de ir ao banco (ou de ser pago) e nenhum Superadmin conferiu.
+   * `era_*` é da primeira alteração pendente — o que estava quando o dinheiro saiu.
+   */
+  alteracao?: AlteracaoDoItem;
+}
+
+/** Feature 368 — a marca "era → agora" no item de cachê. */
+export interface AlteracaoDoItem {
+  era_valor: number | null;
+  era_pessoa: string | null;
+  situacao: "no_banco" | "pago";
+  desde: string | null;
+  quantidade: number;
+}
+
+export type AlteracaoDeCacheTipo = "valor_alterado" | "pessoa_trocada" | "pessoa_tirada" | "vaga_excluida";
+
+/** Feature 368 — uma alteração pendente na lista do alto da Planilha (de qualquer mês). */
+export interface AlteracaoDeCache {
+  id: number;
+  tipo: AlteracaoDeCacheTipo;
+  tipo_label: string;
+  situacao: "no_banco" | "pago";
+  situacao_label: string;
+  event_id: number | null;
+  event_role_id: number | null;
+  evento_titulo: string | null;
+  /** `AAAA-MM-DD`. */
+  evento_data: string | null;
+  personagem: string;
+  valor_antes: number | null;
+  valor_depois: number | null;
+  talento_antes_nome: string | null;
+  talento_depois_nome: string | null;
+  autor_nome: string;
+  criado_em: string | null;
+  /** O antes → depois pronto em pt-BR ("R$ 390,00 → R$ 890,00"). */
+  resumo: string;
 }
 
 /** Uma linha de `CommissionPayment` dentro do item de comissão da Planilha (feature 306). */
@@ -509,6 +548,24 @@ export interface PagamentosResponse {
   totals: PagamentoTotals;
   status_labels: Record<PaymentStatus, string>;
   items: PagamentoItem[];
+  /** Feature 368 — opcional: backend e bundle ficam em versões diferentes durante o deploy. */
+  alteracoes_pendentes?: AlteracaoDeCache[];
+  pode_conferir_alteracoes?: boolean;
+}
+
+/** Feature 368: o Superadmin confere uma alteração de cachê depois do banco; a marca some. */
+export function useConferirAlteracao() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiFetch<{ id: number }>(`/api/financeiro/alteracoes-de-cache/${id}/conferido`, {
+        method: "POST",
+      }),
+    // No 409 (outro Superadmin conferiu antes) a lista recarrega e a linha some do mesmo jeito.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["financeiro-pagamentos"] });
+    },
+  });
 }
 
 /** Planilha de pagamentos do mês (leitura), feature 159 — Financeiro/Superadmin. */

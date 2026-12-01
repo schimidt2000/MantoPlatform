@@ -292,6 +292,7 @@ def _reconcile_characters(
     """
     from app.calendar.casting_ops import aplicar_cache_do_formulario
     from app.calendar.routes import _talent_time_conflict
+    from app.financeiro import alteracao_cache_ops
 
     tz = tz or ZoneInfo("America/Sao_Paulo")
 
@@ -299,6 +300,17 @@ def _reconcile_characters(
         r.id: r
         for r in EventRole.query.filter_by(event_id=event.id, role_type="character").all()
     }
+    # Feature 368: cada vaga como estava, antes de o formulário mexer. O que foi ao banco (ou já foi
+    # pago) e mudar de valor, de pessoa ou sair deixa rastro e avisa os Superadmins.
+    fotos = {rid: alteracao_cache_ops.tirar_foto(r) for rid, r in existing.items()}
+    alteracoes: list = []
+
+    def _registrar(role: Any | None, foto: Any) -> None:
+        alteracoes.append(
+            alteracao_cache_ops.registrar(
+                event, role, foto, autor_id=autor_id, autor_nome=actor_name, agora=now_sp()
+            )
+        )
     submitted_ids = {c.get("role_id") for c in characters if c.get("role_id")}
     to_remove = [r for rid, r in existing.items() if rid not in submitted_ids]
 
@@ -341,6 +353,9 @@ def _reconcile_characters(
                 role.talent_id = pre_tid
                 role.assigned_at = datetime.now(tz=start.tzinfo)
                 role.escalado_pelo_comercial = True
+                # Feature 368: quem entra ainda não recebeu — a mesma regra do card. Antes o
+                # formulário deixava a pessoa nova com a situação de quem saiu ("No banco").
+                role.payment_status = "nao_pago"
                 used_talent_ids.add(pre_tid)
                 assigned_now.append((pre_tid, name))
             # Depois do talento: o limite olha quem está na vaga agora (339, `mesma_pessoa`).
@@ -350,6 +365,7 @@ def _reconcile_characters(
                     mesma_pessoa=role.talent_id == talento_antes,
                     is_superadmin=is_superadmin, actor_name=actor_name, autor_id=autor_id, tz=tz,
                 )
+            _registrar(role, fotos[role_id])
         else:
             nova = EventRole(
                 event_id=event.id,
@@ -375,6 +391,7 @@ def _reconcile_characters(
                 assigned_now.append((pre_tid, name))
 
     for role in to_remove:
+        _registrar(None, fotos[role.id])
         db.session.delete(role)
 
     coordinator = EventRole.query.filter_by(
@@ -387,9 +404,12 @@ def _reconcile_characters(
     ):
         if coordinator:
             if coordinator.talent_id != coordinator_talent_id:
+                foto_coord = alteracao_cache_ops.tirar_foto(coordinator)
                 coordinator.talent_id = coordinator_talent_id
                 coordinator.assigned_at = datetime.now(tz=start.tzinfo)
                 coordinator.escalado_pelo_comercial = True
+                coordinator.payment_status = "nao_pago"
+                _registrar(coordinator, foto_coord)
                 assigned_now.append((coordinator_talent_id, "Coordenador"))
         else:
             db.session.add(EventRole(
@@ -409,6 +429,9 @@ def _reconcile_characters(
             talent = Talent.query.get(tid)
             tname = (talent.artistic_name or talent.full_name) if talent else f"Talento {tid}"
             warnings.append(f'{tname} ({char_name}) — já em "{other.title}"')
+    frase = alteracao_cache_ops.frase_para_quem_salvou(alteracoes)
+    if frase:
+        warnings.append(frase)
     # `assigned_now` sai junto (feature 233): quem acabou de ser escalado precisa receber convite,
     # e esta é a única lista que sabe QUEM é novo — o cargo já existia antes com outra pessoa, ou
     # nem existia.
