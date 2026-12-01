@@ -72,7 +72,8 @@ export interface PessoaDaEquipe {
   email: string | null;
   foto: string | null;
   tem_acesso: boolean;
-  jornada: { resumo: string; carga_semanal_min: number } | null;
+  /** `comeca_em` só vem na jornada que ainda não vale: a que começa numa data futura. */
+  jornada: { resumo: string; carga_semanal_min: number; comeca_em?: string | null } | null;
   ficha: Ficha | null;
   ferias_saldo: number | null;
   pendencias: number;
@@ -84,6 +85,8 @@ export interface DiaDaJornada {
   entrada: string;
   saida: string;
   intervalo_min: number;
+  /** Dia que não é de toda semana: sem batida é folga, não falta. A chave só vem quando é `true`. */
+  eventual?: boolean;
 }
 
 export interface Jornada {

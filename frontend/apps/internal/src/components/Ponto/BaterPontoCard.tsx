@@ -30,11 +30,13 @@ function ultimaHora(ponto: MeuPonto, tipo: TipoDeBatida): string | null {
 
 function textoDaSituacao(ponto: MeuPonto): string {
   const { hoje } = ponto;
+  // Dia que não é de toda semana: a entrada fica disponível, mas ninguém está devendo batida.
+  const entradaPrevista = hoje.previsto?.eventual
+    ? "Hoje não é dia fixo da sua jornada. Bata o ponto só se for trabalhar."
+    : `Entrada prevista para as ${hoje.previsto?.entrada ?? ""}.`;
   const textos: Record<SituacaoDeHoje, string> = {
     sem_jornada_hoje: "Hoje não é dia da sua jornada.",
-    falta_entrada: hoje.previsto
-      ? `Entrada prevista para as ${hoje.previsto.entrada}.`
-      : "Você ainda não bateu a entrada.",
+    falta_entrada: hoje.previsto ? entradaPrevista : "Você ainda não bateu a entrada.",
     em_expediente: `Em expediente desde as ${ultimaHora(ponto, "almoco_volta") ?? ultimaHora(ponto, "entrada") ?? ""}.`,
     em_almoco: `Em almoço desde as ${ultimaHora(ponto, "almoco_saida") ?? ""}.`,
     fechado: `Dia fechado. Saída às ${ultimaHora(ponto, "saida") ?? ""}.`,

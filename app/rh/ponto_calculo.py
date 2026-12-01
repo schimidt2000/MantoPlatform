@@ -16,11 +16,16 @@ from app.rh import constantes as K
 
 @dataclass(frozen=True)
 class Previsto:
-    """O que a jornada prevê para um dia da semana."""
+    """O que a jornada prevê para um dia da semana.
+
+    ``eventual`` (363b) é o dia que não é de toda semana, como os dois sábados por mês: a batida é
+    aceita, mas o dia só cobra o previsto quando há batida. Sem batida é folga, não falta.
+    """
 
     entrada: time
     saida: time
     intervalo_min: int
+    eventual: bool = False
 
     @property
     def minutos(self) -> int:
@@ -150,9 +155,11 @@ def _janela_prevista(ctx: Contexto) -> tuple[time, time] | None:
 
 
 def previsto_do_dia(ctx: Contexto) -> int:
-    """Minutos previstos: zero fora da jornada e em dia coberto; a ausência de trecho abate o que
-    cai dentro da janela da jornada."""
+    """Minutos previstos: zero fora da jornada, em dia coberto e em dia eventual sem batida; a
+    ausência de trecho abate o que cai dentro da janela da jornada."""
     if ctx.previsto is None or ctx.em_ferias or ctx.sem_expediente:
+        return 0
+    if ctx.previsto.eventual and not ctx.batidas:
         return 0
     if _tem_ausencia_inteira(ctx, aceita=True):
         return 0
@@ -197,7 +204,8 @@ def _dia_sem_batida(ctx: Contexto, previsto: int) -> Resultado:
     cobertura = _cobertura(ctx)
     if cobertura:
         return Resultado(ctx.dia, cobertura, 0, 0, 0)
-    if ctx.previsto is None:
+    if ctx.previsto is None or ctx.previsto.eventual:
+        # Dia eventual sem batida é folga em qualquer tempo (passado, hoje ou futuro): nunca falta.
         return Resultado(ctx.dia, K.DIA_FOLGA, 0, 0, 0)
     if ctx.dia > ctx.hoje:
         return Resultado(ctx.dia, K.DIA_FUTURO, previsto)

@@ -218,9 +218,16 @@ def _carregar_mes(user_id: int, mes_ref: str | None, dia_atual: date) -> tuple[P
 # ── hoje ────────────────────────────────────────────────────────────────────────────────────────
 
 
-def _situacao_de_hoje(periodo: Periodo, user_id: int, dia: date) -> tuple[str, list[str]]:
-    """``(situação, próximas batidas)`` do dia corrente da pessoa."""
-    if jornada_ops.previsto_em(periodo.jornada(user_id, dia), dia) is None:
+def _situacao_de_hoje(
+    periodo: Periodo, user_id: int, dia: date, *, para_o_rh: bool = False
+) -> tuple[str, list[str]]:
+    """``(situação, próximas batidas)`` do dia corrente da pessoa.
+
+    No dia eventual ainda sem batida (363b) a pessoa segue podendo bater a entrada; para o RH esse
+    dia é "sem jornada hoje", porque ninguém está devendo batida.
+    """
+    previsto = jornada_ops.previsto_em(periodo.jornada(user_id, dia), dia)
+    if previsto is None:
         return K.HOJE_SEM_JORNADA, []
     tipos = [m.tipo for m in periodo.vivas(user_id, dia)]
     situacao = ponto_calculo.situacao_de_hoje(tipos)
@@ -228,6 +235,8 @@ def _situacao_de_hoje(periodo: Periodo, user_id: int, dia: date) -> tuple[str, l
         coberto = apuracao.apurar_dia(periodo, user_id, dia).situacao
         if coberto in _COBERTURAS:
             situacao = coberto
+        elif previsto.eventual and para_o_rh:
+            situacao = K.HOJE_SEM_JORNADA
     return situacao, ponto_calculo.proximas_batidas(tipos)
 
 
@@ -285,6 +294,7 @@ def _hoje(user: User, periodo: Periodo, dia: date, agora: datetime) -> dict[str,
                 "entrada": jornada_ops.hhmm(previsto.entrada),
                 "saida": jornada_ops.hhmm(previsto.saida),
                 "intervalo_min": previsto.intervalo_min,
+                "eventual": previsto.eventual,
             }
             if previsto
             else None
@@ -683,6 +693,12 @@ def _saldos_de_ferias(pessoas: list[User], periodo: Periodo, hoje: date) -> dict
     }
 
 
+def _proxima_jornada(jornadas: list[JornadaTrabalho], hoje: date) -> JornadaTrabalho | None:
+    """A jornada que começa depois de hoje, a mais próxima."""
+    futuras = [j for j in jornadas if j.inicio_em > hoje]
+    return min(futuras, key=lambda j: j.inicio_em) if futuras else None
+
+
 def equipe() -> list[dict[str, Any]]:
     """A equipe para o RH: jornada, ficha de artista, saldo de férias, pendências e o dia de hoje."""
     hoje = relogio.hoje()
@@ -701,21 +717,28 @@ def equipe() -> list[dict[str, Any]]:
     saida = []
     for p in pessoas:
         vigente = periodo.jornada(p.id, hoje)
+        # Sem jornada valendo hoje, mostra a que começa depois (363b): o cadastro feito com data
+        # futura não pode parecer que não foi feito.
+        proxima = None if vigente else _proxima_jornada(periodo.jornadas.get(p.id, []), hoje)
+        mostrada = vigente or proxima
         saida.append(
             {
                 **_cabecalho(p),
                 "jornada": (
                     {
-                        "resumo": jornada_ops.resumo(vigente.dias),
-                        "carga_semanal_min": jornada_ops.carga_semanal_min(vigente.dias),
+                        "resumo": jornada_ops.resumo(mostrada.dias),
+                        "carga_semanal_min": jornada_ops.carga_semanal_min(mostrada.dias),
+                        "comeca_em": proxima.inicio_em.isoformat() if proxima else None,
                     }
-                    if vigente
+                    if mostrada
                     else None
                 ),
                 "ficha": _foto_e_nome(fichas.get(p.talent_id)),
                 "ferias_saldo": saldos[p.id],
                 "pendencias": por_pessoa.get(p.id, 0),
-                "hoje": _situacao_de_hoje(periodo, p.id, hoje)[0] if vigente else None,
+                "hoje": (
+                    _situacao_de_hoje(periodo, p.id, hoje, para_o_rh=True)[0] if vigente else None
+                ),
             }
         )
     return saida

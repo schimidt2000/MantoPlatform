@@ -72,7 +72,8 @@ export interface Hoje {
   dia: string;
   situacao: SituacaoDeHoje;
   proximas: TipoDeBatida[];
-  previsto: { entrada: string; saida: string; intervalo_min: number } | null;
+  /** `eventual`: hoje é um dia que não é de toda semana na jornada (bate só quem for trabalhar). */
+  previsto: { entrada: string; saida: string; intervalo_min: number; eventual?: boolean } | null;
   marcacoes: Marcacao[];
   /** Ausente para quem não tem ficha de artista ligada. */
   eventos?: EventoDoDia[];
