@@ -314,6 +314,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **370-exportar-elenco-cache-whatsapp** | *(na branch, não publicada)* O "Exportar elenco" ganha WhatsApp e Cachê; a caixa "Cachê" só aparece para Casting e Superadmin | 2026-12-01 | — | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
@@ -565,6 +566,22 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
+### 370 — WhatsApp e cachê no "Exportar elenco"   (370-exportar-elenco-cache-whatsapp · 2026-12-01 · sem migration)
+
+> **Na branch, não publicada.** `verify_370` 6/6 no espelho `manto_363b` (head `f363a1b2c3d4`); typecheck das três
+> SPAs limpo; modal aberto como Casting e como Comercial. Nível 2. Detalhe: `specs/370-exportar-elenco-cache-whatsapp/spec.md`.
+
+**O pedido.** O dono: no "Exportar elenco", poder exportar também o cachê e o número de WhatsApp.
+
+**O que mudou.** Duas caixas novas no modal (`EventHeader.tsx`), desmarcadas por padrão: **WhatsApp**
+(`WhatsApp: +55…`, dígitos com DDI de `Talent.whatsapp_number`) e **Cachê** (`Cachê: R$ 200,00`, via
+`formatBRL`). Nada mudou no servidor: os dois campos já vinham no detalhe do evento.
+
+**Pegadinha.** O cachê só chega no JSON para Casting e Superadmin (`show_casting`, `_serialize_role`), mas a
+Comercial também abre o modal. A caixa "Cachê" some para quem não recebe o valor, em vez de ficar uma opção
+que sempre exporta vazio. `formatBRL` não põe o "R$": o prefixo vai no texto.
+
+---
 ### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · 2026-12-01 · sem migration)
 
 > **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `00a3ceb2`, lote com 363, 365, 362 e 359). Pronta na branch em

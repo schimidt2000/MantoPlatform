@@ -652,8 +652,9 @@ Comercial 19 (eram 27).
   - **Cabeçalho** (fora das abas): título, badge de tipo, faixa horária, badge de confirmação e
     o menu **"⋯ Ferramentas"** (`KebabMenu` com `triggerLabel`) — Sincronizar · Exportar elenco
     (modal com seleção de campos e cópia: Personagem, Nome completo, Data de nascimento, CPF, RG,
-    Link documento, Top, Bottom, Calçado e Altura — os quatro campos de documento/nascimento só
-    chegam no JSON para Casting/Comercial/Superadmin, feature 222) · Editar no Google Agenda ·
+    Link documento, Top, Bottom, Calçado, Altura, WhatsApp e Cachê — os quatro campos de
+    documento/nascimento só chegam no JSON para Casting/Comercial/Superadmin, feature 222; a caixa
+    "Cachê" só aparece para Casting/Superadmin, `show_casting`, feature 370) · Editar no Google Agenda ·
     Confirmar dados do evento ·
     Cobrança · Cobrar reembolsos · Marcar evento como confirmado · Pedir feedback da cliente ·
     **Editar tudo (formulário completo)** · **Excluir ou cancelar** (só `SUPERADMIN`) ou

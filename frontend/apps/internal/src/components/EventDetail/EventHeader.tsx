@@ -76,9 +76,18 @@ const EXPORT_FIELDS = [
   { key: "bottom", label: "Bottom" },
   { key: "shoe", label: "Calçado" },
   { key: "height", label: "Altura" },
+  { key: "whatsapp", label: "WhatsApp" },
+  { key: "cache", label: "Cachê" },
 ] as const;
 
 type ExportFieldKey = (typeof EXPORT_FIELDS)[number]["key"];
+
+/**
+ * O cachê só chega no payload para Casting e Superadmin (`show_casting`, RBAC em `_serialize_role`).
+ * A Comercial também abre o modal, mas não recebe o valor — para ela a caixa nem aparece, em vez
+ * de uma opção que sempre exporta vazio.
+ */
+const SO_CASTING: ReadonlySet<ExportFieldKey> = new Set(["cache"]);
 
 /**
  * `YYYY-MM-DD` → `DD/MM/YYYY` sem passar por `new Date()`: a data de nascimento é uma data
@@ -112,6 +121,8 @@ function ExportElencoDialog({ data, open, onOpenChange }: ExportElencoDialogProp
   const [fields, setFields] = useState<ExportFieldKey[]>(["personagem", "nome"]);
   const [copied, setCopied] = useState(false);
   const escalados = (data.elenco ?? []).filter((r) => r.talent);
+  const podeVerCache = Boolean(data.flags.show_casting);
+  const camposVisiveis = EXPORT_FIELDS.filter((f) => podeVerCache || !SO_CASTING.has(f.key));
 
   const text = escalados
     .map((role) => {
@@ -132,6 +143,12 @@ function ExportElencoDialog({ data, open, onOpenChange }: ExportElencoDialogProp
         partes.push(`Bottom: ${talent.size_bottom}`);
       if (fields.includes("shoe") && talent.shoe_size) partes.push(`Calçado: ${talent.shoe_size}`);
       if (fields.includes("height") && talent.height_cm) partes.push(`${talent.height_cm}cm`);
+      // Dígitos com DDI (`Talent.whatsapp_number`); o "+" deixa o número discável e clicável
+      // no WhatsApp de quem recebe o texto.
+      if (fields.includes("whatsapp") && talent.whatsapp)
+        partes.push(`WhatsApp: +${talent.whatsapp}`);
+      if (podeVerCache && fields.includes("cache") && role.cache_value)
+        partes.push(`Cachê: R$ ${formatBRL(role.cache_value)}`);
       return partes.join(" — ");
     })
     .join("\n");
@@ -163,7 +180,7 @@ function ExportElencoDialog({ data, open, onOpenChange }: ExportElencoDialogProp
               {escalados.length} pessoa(s) escalada(s). Selecione os campos:
             </p>
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
-              {EXPORT_FIELDS.map((field) => (
+              {camposVisiveis.map((field) => (
                 <label key={field.key} className="flex items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
