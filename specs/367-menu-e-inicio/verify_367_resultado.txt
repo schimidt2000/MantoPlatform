@@ -1,6 +1,8 @@
 
 1. Paridade por pessoa (256 pessoas)
   [PASS] ninguém perde endereço 
+  [PASS] 365: quem é só do Marketing segue com a aba Temas
+  [PASS] 365: o Superadmin acha a licença em Gerenciar catálogo, sem a aba Temas
 
 2. Nada a mais
   [PASS] ninguém ganha endereço 

@@ -11,6 +11,8 @@
 > **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e colunas em `users` e `site_settings`,
 > §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates `_require_ponto` e `_require_rh` e a pasta
 > `atestados` conferida por dono em §4.3). O head em produção segue **`f364a1b2c3d4`** até o merge.
+> Última atualização: **2026-11-27** · **365-catalogo-e-licenca-juntos** (sem migration; `GET /api/admin/catalogo`
+> ganha licença, filtros e `pagina`; rotas de lote e de fotos perdidas em §3.10; lote de licença em §4.3).
 > Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (migration **`f364a1b2c3d4`**, aditiva,
 > sobre `f360a1b2c3d4`: `catalog_conferencias.gravado_em` e `catalog_conferencia_personagens.catalog_character_id`;
 > rotas `…/conferencia/gravacao` e `…/conferencia/gravar` em §3.10).
@@ -1486,6 +1488,7 @@ Contrato completo: `specs/345-marketing-integrado/contracts/api-345.md`.
 | `GET/PATCH /api/marketing/frentes` | ler: MARKETING, SUPERADMIN · gravar: só SUPERADMIN |
 | `PATCH /api/marketing/campanhas/frente` | MARKETING, SUPERADMIN |
 | `GET /api/marketing/temas-licenca`, `POST …/confirmar` | MARKETING, SUPERADMIN |
+| `POST …/temas-licenca/lote` (feature 365 — `{ids, licenca_origem?, liberado_anuncio?}`; tudo ou nada) | MARKETING, SUPERADMIN; liberar licenciado só SUPERADMIN (403 `so_superadmin`) |
 | `PATCH …/temas-licenca/<id>` | MARKETING, SUPERADMIN; liberar licenciado só SUPERADMIN (403 `so_superadmin`) |
 | `GET /api/marketing/propostas` | MARKETING, SUPERADMIN |
 | `POST …/propostas/<id>/decidir` | **só SUPERADMIN**; 409 `ja_decidida`/`expirada` |
@@ -1717,6 +1720,10 @@ em `specs/350-base-autorizada/contracts/api.md`):
 | PATCH | **`/api/admin/catalogo/conferencia/<item_id>`** (`tipo`, `ficha_id`, `observacao`) · **`/api/admin/catalogo/conferencia/personagens/<id>`** (`nome`, `ficha_id`, `decisao`, `sem_foto`, `observacao`) |
 | DELETE | **`/api/admin/catalogo/conferencia/personagens/<id>`** (só personagem acrescentado à mão; o da leitura devolve 409 `da_leitura`) |
 | GET | **`/api/admin/catalogo/conferencia/gravacao`** (feature 364 — quanto do conferido falta gravar) |
+| GET | **`/api/admin/catalogo`** *(feature 365)* — campos novos por item: `licenca_origem`, `liberado_anuncio`, `licenca_sugestao`, `licenca_sugestao_motivo`; filtros novos `licenca`, `anuncio`, `sugestao=1`; com `pagina` devolve 60 por página e `total`, `pagina`, `paginas`, `por_pagina`; sempre devolve `resumo` (`fichas`, `licenca`, `com_sugestao` do recorte inteiro) e `pode_liberar_licenciado` |
+| POST | **`/api/admin/catalogo/lote`** e **`/api/admin/catalogo/personagens/lote`** (feature 365 — `{ids, acao: inativar|ativar|excluir}` numa transação; devolve `{feitos, ignorados}`; SUPERADMIN) |
+| GET | **`/api/admin/catalogo/personagens/fotos-perdidas`** (feature 365 — `{perdidas, com_leitura, sem_leitura}`: personagens cuja foto não existe no disco; SUPERADMIN) |
+| POST | **`/api/admin/catalogo/personagens/recuperar-fotos`** (feature 365 — trata até 40 por chamada: recorta da galeria quem tem leitura em `app/admin/dados/fotos_recuperadas.json`, limpa a foto dos demais; devolve `{recuperadas, sem_foto, restantes}`; só toca foto que não existe no disco; SUPERADMIN) |
 | POST | **`/api/admin/catalogo/conferencia/gravar`** (feature 364 — grava no catálogo um lote de até 10 itens conferidos e devolve `restantes`; **é a única rota da conferência que escreve no catálogo**: cria `catalog_characters` com foto recortada e liga `catalog_items.figurino_sheet_id` do avulso; idempotente por `gravado_em` + `catalog_character_id`) |
 
 > **Conferência de personagens (feature 360)** — módulos `admin_catalogo_conferencia_read.py` / `_write.py`, núcleo

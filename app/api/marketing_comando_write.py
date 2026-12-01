@@ -94,6 +94,27 @@ def api_marketing_temas_confirmar() -> Any:
     return jsonify({"confirmados": n})
 
 
+@api_bp.route("/marketing/temas-licenca/lote", methods=["POST"])
+@api_login_required
+def api_marketing_temas_lote() -> Any:
+    """Marca a origem e/ou o liberado de vários temas de uma vez (feature 365); tudo ou nada."""
+    denied = require_marketing_access()
+    if denied:
+        return denied
+    corpo = _corpo()
+    try:
+        n = ops.marcar_licenca_em_lote(
+            corpo.get("ids"),
+            user_id=current_user.id,
+            eh_superadmin=eh_superadmin(current_user),
+            origem=corpo["licenca_origem"] if "licenca_origem" in corpo else ...,
+            liberado=corpo["liberado_anuncio"] if "liberado_anuncio" in corpo else ...,
+        )
+    except ops.ComandoError as exc:
+        return _erro(exc)
+    return jsonify({"marcados": n})
+
+
 @api_bp.route("/marketing/temas-licenca/<int:item_id>", methods=["PATCH"])
 @api_login_required
 def api_marketing_tema_licenca(item_id: int) -> Any:

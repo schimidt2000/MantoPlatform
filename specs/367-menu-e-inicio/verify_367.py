@@ -31,6 +31,10 @@ COMMIT_BASE = "c46ce20a"
 # Endereços que o menu de antes não listava e que viraram aba: já eram atalho dentro da página-mãe,
 # com o mesmo gate dela no servidor. Só valem para quem alcançava a mãe.
 ABAS_QUE_ERAM_ATALHO = {"/clientes/parceiros": "/clientes", "/rh/configuracao": "/rh"}
+# Feature 365 (mesmo lote): para quem vê "Gerenciar catálogo", a licença dos temas mora lá (visão
+# Licença) e a aba "Temas" do Marketing sai do menu. Não é perda: o conteúdo mudou de casa. O menu
+# de antes (COMMIT_BASE) ainda mostrava "Temas" ao Superadmin.
+ABSORVIDOS_POR_OUTRA_TELA = {"/marketing/temas": "/admin/catalogo"}
 # O catálogo público é outra SPA: não tem rota no app interno.
 FORA_DO_APP = {"/catalogo/"}
 GRUPOS_ESPERADOS = ["Comercial", "Elenco e produção", "Marketing", "Financeiro", "Sistema"]
@@ -172,8 +176,12 @@ def coletar() -> dict:
 
 
 def perdas(antes: set[str], novo: set[str]) -> set[str]:
-    """Endereços que a pessoa alcançava e deixou de alcançar."""
-    return antes - novo
+    """Endereços que a pessoa alcançava e deixou de alcançar (salvo o que outra tela dela absorveu)."""
+    return {
+        e
+        for e in antes - novo
+        if not (e in ABSORVIDOS_POR_OUTRA_TELA and ABSORVIDOS_POR_OUTRA_TELA[e] in novo)
+    }
 
 
 def sobras(antes: set[str], novo: set[str]) -> set[str]:
@@ -205,6 +213,16 @@ def cenarios_do_menu(dados: dict) -> None:
     com_perda = {p["nome"]: sorted(perdas(set(p["antes"]), set(p["novo"]))) for p in todas}
     com_perda = {n: e for n, e in com_perda.items() if e}
     checar(not com_perda, f"ninguém perde endereço {dict(list(com_perda.items())[:3]) or ''}")
+    so_marketing = [p for p in todas if p["nome"].startswith("MARKETING|")]
+    checar(
+        bool(so_marketing) and all("/marketing/temas" in p["novo"] for p in so_marketing),
+        "365: quem é só do Marketing segue com a aba Temas",
+    )
+    superadmins = [p for p in todas if p["nome"].startswith("SUPERADMIN|")]
+    checar(
+        all("/marketing/temas" not in p["novo"] and "/admin/catalogo" in p["novo"] for p in superadmins),
+        "365: o Superadmin acha a licença em Gerenciar catálogo, sem a aba Temas",
+    )
 
     print("\n2. Nada a mais")
     com_sobra = {p["nome"]: sorted(sobras(set(p["antes"]), set(p["novo"]))) for p in todas}

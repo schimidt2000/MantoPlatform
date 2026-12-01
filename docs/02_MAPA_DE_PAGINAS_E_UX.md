@@ -1741,6 +1741,7 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
 - **API**: `GET /api/marketing/propostas`, `POST …/<id>/decidir`, `GET|POST /api/marketing/diario`.
 
 #### `/marketing/temas` — Temas e licença *(feature 345)*
+- **Feature 365**: para o Superadmin esta tela virou a visão **Licença** do gerenciador do catálogo (`/admin/catalogo?visao=licenca`); o endereço antigo redireciona e o item de menu some. Quem é só Marketing continua aqui, com a mesma lista (`LicencaDosTemas`). A busca agora espera 300 ms.
 - **Acesso**: `MARKETING`, `SUPERADMIN`. "Liberar para anúncio" de um licenciado só aparece para o Superadmin (o
   servidor dá 403 aos outros).
 - **Objetivo**: o que pode ir para anúncio. A origem (autoral/licenciado/não classificado) é separada do "liberado".
@@ -2376,6 +2377,7 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   conferido mostra quem e quando, "Reabrir" e "Próximo a conferir". O próximo respeita `tipo` e `q` da fila.
 - **Estados**: "Sem leitura" (item pendente que nunca foi lido), "saiu da fila" (ganhou elenco ou ficha no
   catálogo) e conferido (controles só para consulta).
+- **Gerenciador `/admin/catalogo`** *(feature 365)*: quatro visões — Cards, Árvore, Personagens e **Licença**. Cards em páginas de 60, com "N produtos" e o termômetro de fichas do recorte inteiro; filtros de licença, anúncio e "Só com sugestão" ao lado de categoria e situação; cada card mostra a licença e o menu dele marca a origem e libera ou tira do anúncio; a barra de seleção ganhou "Marcar autoral" e "Marcar licenciado". Personagens: aviso "N personagens estão com a foto perdida" com "Recuperar fotos" (some quando zera), contador "sem foto" que filtra, e a lista entra de 80 em 80 ("Mostrar mais").
 - **Gravar no catálogo** *(feature 364)*: bloco na fila, só quando há item conferido ainda não gravado. Mostra quantos itens, personagens e fichas vão entrar; "Gravar no catálogo" pede confirmação, mostra "Gravando… N de M itens" e fecha com "Gravação concluída: …" e a lista de falhas, se houver. Item gravado sai da fila.
 - **Celular**: nasce a 390 px, sem rolagem lateral; ações com 44 px ou mais (o `FigurinoPicker` compartilhado tem
   36 px — dívida 246).

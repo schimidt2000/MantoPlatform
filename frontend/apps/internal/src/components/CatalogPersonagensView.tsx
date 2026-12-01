@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Plus, Shirt, TriangleAlert, X } from "lucide-react";
@@ -7,7 +7,10 @@ import { Button, cn, Foto } from "@manto/ui";
 import { DA_LISTA } from "../lib/navegacao";
 import {
   useCatalogPersonagens,
+  useFotosPerdidas,
+  useRecuperarFotos,
   useReuseCharacter,
+  type RecuperacaoDeFotos,
   type CatalogListItem,
   type CatalogPersonagem,
 } from "../lib/adminCatalogo";
@@ -17,7 +20,75 @@ function normalize(value: string): string {
   return value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
-type Filtro = "todos" | "sem_ficha" | "varios_temas";
+type Filtro = "todos" | "sem_ficha" | "sem_foto" | "varios_temas";
+
+/**
+ * Quantas linhas entram de cada vez (feature 365). A gravação da conferência levou a lista a mais
+ * de mil personagens, e desenhar todos de uma vez, cada um com animação de layout, travava a tela.
+ */
+const PASSO = 80;
+
+/**
+ * Aviso das fotos que se perderam no banimento do Railway (28/08/2026) e botão para refazê-las a
+ * partir da galeria do tema (feature 365). Some quando não há mais foto perdida.
+ */
+function FotosPerdidas() {
+  const resumo = useFotosPerdidas();
+  const [andamento, setAndamento] = useState<RecuperacaoDeFotos | null>(null);
+  const recuperar = useRecuperarFotos(setAndamento);
+  const perdidas = resumo.data?.perdidas ?? 0;
+
+  if (recuperar.isSuccess && recuperar.data) {
+    return (
+      <p className="rounded-md bg-green-soft px-3 py-2 text-sm text-green" role="status">
+        Fotos recuperadas: {recuperar.data.recuperadas}.
+        {recuperar.data.sem_foto > 0 &&
+          ` ${recuperar.data.sem_foto} ficaram sem foto: use o filtro "sem foto" para ver quais.`}
+      </p>
+    );
+  }
+  if (!recuperar.isPending && perdidas === 0) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-gold/40 bg-gold/10 px-3 py-2.5">
+      <p className="min-w-0 flex-1 text-sm text-ink">
+        {recuperar.isPending ? (
+          <>
+            Recuperando… {(andamento?.recuperadas ?? 0) + (andamento?.sem_foto ?? 0)} de {perdidas}
+          </>
+        ) : (
+          <>
+            <strong>{perdidas} personagens estão com a foto perdida.</strong>{" "}
+            {resumo.data?.com_leitura ?? 0} podem ser refeitas a partir da galeria do tema
+            {(resumo.data?.sem_leitura ?? 0) > 0 &&
+              `; ${resumo.data?.sem_leitura} ficam sem foto, à espera de uma foto nova`}
+            .
+          </>
+        )}
+      </p>
+      <Button
+        size="sm"
+        loading={recuperar.isPending}
+        onClick={() => {
+          if (
+            window.confirm(
+              `Recuperar as fotos de ${perdidas} personagens? Foto enviada à mão não é trocada.`,
+            )
+          ) {
+            recuperar.mutate();
+          }
+        }}
+      >
+        Recuperar fotos
+      </Button>
+      {recuperar.isError && (
+        <p className="w-full text-sm text-red" role="alert">
+          Não foi possível terminar. O que já foi recuperado ficou salvo; tente de novo.
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface CatalogPersonagensViewProps {
   /** Temas disponíveis para receber um personagem (a lista já carregada da tela). */
@@ -341,6 +412,7 @@ export function CatalogPersonagensView({
   const reuse = useReuseCharacter();
   const reduceMotion = useReducedMotion();
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [limite, setLimite] = useState(PASSO);
   const [erroPorKey, setErroPorKey] = useState<Record<string, string>>({});
 
   const personagens = query.data?.personagens ?? [];
@@ -350,6 +422,7 @@ export function CatalogPersonagensView({
     const termo = normalize(busca.trim());
     return personagens.filter((p) => {
       if (filtro === "sem_ficha" && p.figurino_sheet_id) return false;
+      if (filtro === "sem_foto" && p.photo_url) return false;
       if (filtro === "varios_temas" && p.temas.length < 2) return false;
       if (!termo) return true;
       return (
@@ -358,6 +431,11 @@ export function CatalogPersonagensView({
       );
     });
   }, [personagens, busca, filtro]);
+
+  const semFoto = useMemo(() => personagens.filter((p) => !p.photo_url).length, [personagens]);
+  // Filtro ou busca novos recomeçam do topo da lista.
+  useEffect(() => setLimite(PASSO), [busca, filtro]);
+  const naTela = visiveis.slice(0, limite);
 
   function adicionar(personagem: CatalogPersonagem, temaId: number) {
     if (!personagem.figurino_sheet_id) return;
@@ -384,6 +462,7 @@ export function CatalogPersonagensView({
 
   return (
     <div className="space-y-3">
+      <FotosPerdidas />
       {totais && (
         <div className="flex flex-wrap gap-2">
           <Contador
@@ -400,6 +479,13 @@ export function CatalogPersonagensView({
             tone={totais.sem_ficha > 0 ? "red" : "neutral"}
             ativo={filtro === "sem_ficha"}
             onClick={() => setFiltro(filtro === "sem_ficha" ? "todos" : "sem_ficha")}
+          />
+          <Contador
+            valor={semFoto}
+            rotulo="sem foto"
+            tone={semFoto > 0 ? "red" : "neutral"}
+            ativo={filtro === "sem_foto"}
+            onClick={() => setFiltro(filtro === "sem_foto" ? "todos" : "sem_foto")}
           />
           <Contador
             valor={totais.em_varios_temas}
@@ -424,10 +510,12 @@ export function CatalogPersonagensView({
 
       <ul className="space-y-1.5">
         <AnimatePresence initial={false}>
-          {visiveis.map((personagem) => (
+          {naTela.map((personagem) => (
             <motion.div
               key={personagem.key}
-              layout={!reduceMotion}
+              // Animação de layout só em lista curta: em centenas de linhas ela custa mais do que
+              // mostra.
+              layout={!reduceMotion && naTela.length <= PASSO}
               initial={reduceMotion ? false : { opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
@@ -448,6 +536,17 @@ export function CatalogPersonagensView({
           ))}
         </AnimatePresence>
       </ul>
+
+      {visiveis.length > naTela.length && (
+        <div className="flex flex-col items-center gap-1 pt-1">
+          <Button variant="outline" size="sm" onClick={() => setLimite((n) => n + PASSO)}>
+            Mostrar mais {Math.min(PASSO, visiveis.length - naTela.length)}
+          </Button>
+          <p className="text-xs text-muted">
+            {naTela.length} de {visiveis.length} personagens
+          </p>
+        </div>
+      )}
 
       {visiveis.length === 0 && (
         <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-muted">

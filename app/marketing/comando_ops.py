@@ -26,7 +26,7 @@ from typing import Any
 
 from sqlalchemy import and_, case, exists, func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import aliased, lazyload
+from sqlalchemy.orm import aliased, lazyload, selectinload
 
 from app import db
 from app.calendar import frente_ops
@@ -797,8 +797,11 @@ def listar_temas_licenca(
     total = query.count()
     paginas = max(1, math.ceil(total / TEMAS_POR_PAGINA))
     pagina = min(max(1, pagina), paginas)
+    # 365: capa e autor vêm juntos. `cover_image` é property sobre `images[0]` e `licenca_por` é
+    # lazy: sem isto eram até duas consultas por tema, cem por página.
     itens = (
-        query.order_by(CatalogItem.name.asc(), CatalogItem.id.asc())
+        query.options(selectinload(CatalogItem.images), selectinload(CatalogItem.licenca_por))
+        .order_by(CatalogItem.name.asc(), CatalogItem.id.asc())
         .offset((pagina - 1) * TEMAS_POR_PAGINA)
         .limit(TEMAS_POR_PAGINA)
         .all()
@@ -842,6 +845,17 @@ def marcar_licenca(
     Trocar a origem sem mandar o liberado aplica o padrão (autoral → sim, licenciado → não). Liberar
     um licenciado é decisão do Superadmin (FR-009b); liberar sem classificar não é permitido.
     """
+    _aplicar_licenca(
+        item, user_id=user_id, eh_superadmin=eh_superadmin, origem=origem, liberado=liberado
+    )
+    db.session.commit()
+    return item
+
+
+def _aplicar_licenca(
+    item: CatalogItem, *, user_id: int, eh_superadmin: bool, origem: Any = ..., liberado: Any = ...
+) -> None:
+    """A regra de `marcar_licenca`, sem o commit: o lote (365) aplica a vários numa transação."""
     nova_origem = item.licenca_origem if origem is ... else origem
     if nova_origem not in LICENCA_ORIGENS:
         raise ComandoError("Origem inválida.", field="licenca_origem")
@@ -873,8 +887,6 @@ def marcar_licenca(
     if origem is not ...:
         item.licenca_sugestao = item.licenca_sugestao_motivo = None
     _carimbar(item, user_id)
-    db.session.commit()
-    return item
 
 
 def confirmar_sugestoes(ids: Any, *, user_id: int) -> int:
@@ -889,6 +901,35 @@ def confirmar_sugestoes(ids: Any, *, user_id: int) -> int:
         item.liberado_anuncio = _liberado_padrao(item.licenca_sugestao)
         item.licenca_sugestao = item.licenca_sugestao_motivo = None
         _carimbar(item, user_id)
+    db.session.commit()
+    return len(itens)
+
+
+def marcar_licenca_em_lote(
+    ids: Any, *, user_id: int, eh_superadmin: bool, origem: Any = ..., liberado: Any = ...
+) -> int:
+    """Aplica a mesma marcação a vários temas (feature 365), com as regras de `marcar_licenca`.
+
+    Tudo ou nada: se um tema da lista recusa (liberar licenciado sem ser Superadmin, liberar sem
+    classificar), nenhum muda. Id que não existe é ignorado.
+    """
+    if not isinstance(ids, list) or not ids:
+        raise ComandoError("Escolha ao menos um tema.", field="ids")
+    if origem is ... and liberado is ...:
+        raise ComandoError("Diga o que marcar.", field="licenca_origem")
+    try:
+        pedidos = [int(i) for i in ids]
+    except (TypeError, ValueError) as exc:
+        raise ComandoError("Lista inválida.", field="ids") from exc
+    itens = CatalogItem.query.filter(CatalogItem.id.in_(pedidos)).all()
+    try:
+        for item in itens:
+            _aplicar_licenca(
+                item, user_id=user_id, eh_superadmin=eh_superadmin, origem=origem, liberado=liberado
+            )
+    except ComandoError:
+        db.session.rollback()
+        raise
     db.session.commit()
     return len(itens)
 

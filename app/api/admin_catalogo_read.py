@@ -9,7 +9,7 @@ from flask import jsonify, request
 from flask_login import current_user
 from sqlalchemy.orm import selectinload
 
-from app.admin import catalog_ops
+from app.admin import catalog_lote_ops, catalog_ops
 from app.api import api_bp
 from app.api_utils import api_login_required, json_error
 from app.constants import RoleName
@@ -40,6 +40,12 @@ def _item_summary(item: CatalogItem) -> dict:
         "slug": item.slug,
         "is_active": item.is_active,
         "cover_url": item.cover_image.url if item.cover_image else None,
+        # Licença do tema (feature 365): a mesma marcação da tela de marketing, agora no produto.
+        # A regra de quem muda o quê continua em `comando_ops.marcar_licenca`.
+        "licenca_origem": item.licenca_origem,
+        "liberado_anuncio": item.liberado_anuncio,
+        "licenca_sugestao": item.licenca_sugestao,
+        "licenca_sugestao_motivo": item.licenca_sugestao_motivo,
         # Por `id`, explícito: `categories` não declara `order_by`, e com o carregamento antecipado
         # a ordem deixaria de ser a que o banco entregava item a item. Medido no espelho: por `id`
         # reproduz EXATAMENTE a ordem que a produção servia (0 de 458 produtos mudam) — a
@@ -82,39 +88,45 @@ def api_admin_catalogo_list() -> Any:
     denied = _require_superadmin()
     if denied:
         return denied
-    q = request.args.get("q", "").strip()
     categoria_id = request.args.get("categoria", "").strip()
-    status = request.args.get("status", "todos").strip()
-
-    query = CatalogItem.query
-    if q:
-        query = query.filter(CatalogItem.name.ilike(f"%{q}%"))
-    if categoria_id.isdigit():
-        query = query.filter(CatalogItem.categories.any(CatalogCategory.id == int(categoria_id)))
-    if status == "ativo":
-        query = query.filter_by(is_active=True)
-    elif status == "inativo":
-        query = query.filter_by(is_active=False)
+    filtrada = catalog_lote_ops.filtrar_itens(
+        q=request.args.get("q", "").strip(),
+        categoria_id=int(categoria_id) if categoria_id.isdigit() else None,
+        status=request.args.get("status", "todos").strip(),
+        licenca=request.args.get("licenca") or None,
+        anuncio=request.args.get("anuncio") or None,
+        so_sugestao=request.args.get("sugestao") == "1",
+    )
 
     # Carrega de uma vez o que `_item_summary` pede item a item. Sem isto são 4 a 6 consultas por
     # produto — 1.846 numa abertura, medido no espelho. A mais cara é a capa: `cover_image` é
     # property sobre `images[0]`, então pedir a capa carrega a coleção INTEIRA de fotos do produto.
-    items = (
-        query.options(
-            selectinload(CatalogItem.images),
-            selectinload(CatalogItem.characters),
-            selectinload(CatalogItem.categories),
-            selectinload(CatalogItem.figurino_sheet),
-            selectinload(CatalogItem.as_character).selectinload(CatalogCharacter.tema),
+    query = filtrada.options(
+        selectinload(CatalogItem.images),
+        selectinload(CatalogItem.characters),
+        selectinload(CatalogItem.categories),
+        selectinload(CatalogItem.figurino_sheet),
+        selectinload(CatalogItem.as_character).selectinload(CatalogCharacter.tema),
+    ).order_by(CatalogItem.name.asc(), CatalogItem.id.asc())
+
+    # Feature 365: com `pagina`, vem uma página de 60 e os totais do recorte inteiro. Sem `pagina`
+    # vem tudo, como sempre: Árvore e Personagens usam a lista como fonte do "mover para" e do
+    # "usar em outro tema", e uma página esconderia o tema de destino.
+    paginacao: dict = {}
+    if request.args.get("pagina"):
+        query, paginacao = catalog_lote_ops.paginar(
+            query, request.args.get("pagina", 1, type=int) or 1
         )
-        .order_by(CatalogItem.name.asc())
-        .all()
-    )
+    items = query.all()
     categories = CatalogCategory.query.order_by(CatalogCategory.name.asc()).all()
     return jsonify(
         {
             "items": [_item_summary(i) for i in items],
             "categories": [{"id": c.id, "name": c.name} for c in categories],
+            "resumo": catalog_lote_ops.totais_do_recorte(filtrada),
+            # Só o Superadmin chega aqui, e é ele quem libera tema licenciado para anúncio.
+            "pode_liberar_licenciado": True,
+            **paginacao,
         }
     )
 
@@ -212,6 +224,18 @@ def api_admin_catalogo_personagens() -> Any:
     from app.admin import catalog_character_ops
 
     return jsonify(catalog_character_ops.list_catalog_characters())
+
+
+@api_bp.route("/admin/catalogo/personagens/fotos-perdidas")
+@api_login_required
+def api_admin_catalogo_fotos_perdidas() -> Any:
+    """Quantos personagens apontam para foto que não existe no disco, e quantos têm como refazer."""
+    denied = _require_superadmin()
+    if denied:
+        return denied
+    from app.admin import catalog_foto_ops
+
+    return jsonify(catalog_foto_ops.resumo_das_fotos_perdidas())
 
 
 @api_bp.route("/admin/catalogo/tags")

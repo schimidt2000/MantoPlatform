@@ -856,7 +856,22 @@ function useInvalidateTemas() {
     void queryClient.invalidateQueries({ queryKey: TEMAS_LICENCA_KEY });
     // As opções do diálogo do card levam a licença de cada tema.
     void queryClient.invalidateQueries({ queryKey: OPTIONS_KEY });
+    // Feature 365: a licença também aparece no gerenciador do catálogo.
+    void queryClient.invalidateQueries({ queryKey: ["admin-catalogo"] });
   };
+}
+
+/** Marca a origem (ou o liberado) de vários temas de uma vez (feature 365); tudo ou nada. */
+export function useMarcarLicencaEmLote() {
+  const invalidate = useInvalidateTemas();
+  return useMutation({
+    mutationFn: (input: { ids: number[]; licenca_origem?: LicencaOrigem; liberado_anuncio?: LiberadoAnuncio }) =>
+      apiFetch<{ marcados: number }>("/api/marketing/temas-licenca/lote", {
+        method: "POST",
+        body: JSON.stringify(input),
+      }),
+    onSuccess: invalidate,
+  });
 }
 
 export function useConfirmarSugestoes() {

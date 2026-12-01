@@ -365,7 +365,7 @@ const SECTIONS: NavSectionConfig[] = [
         label: "Gerenciar catálogo",
         href: "/admin/catalogo",
         icon: <PenSquare />,
-        hint: "Criar e editar produtos do catálogo",
+        hint: "Produtos, elenco, fichas e licença para anúncio",
         isActive: comeca("/admin/catalogo"),
         isVisible: (user) => notRevendedor(user) && superadmin(user),
       },
@@ -444,7 +444,9 @@ const SECTIONS: NavSectionConfig[] = [
           // Feature 345 — o que a rotina propõe (o Superadmin aprova) e o diário do porquê.
           { key: "marketing-decisoes", label: "Decisões", href: "/marketing/decisoes", isActive: exato("/marketing/decisoes"), isVisible: marketing },
           // Feature 345 — o que pode ir para anúncio (autoral × licenciado).
-          { key: "marketing-temas", label: "Temas", href: "/marketing/temas", isActive: exato("/marketing/temas"), isVisible: marketing },
+          // Feature 365: para o Superadmin a licença mora em "Gerenciar catálogo" (visão Licença).
+          // Quem é só do Marketing não vê o gerenciador e segue com esta aba.
+          { key: "marketing-temas", label: "Temas", href: "/marketing/temas", isActive: exato("/marketing/temas"), isVisible: (user) => marketing(user) && !superadmin(user) },
         ],
       },
       {

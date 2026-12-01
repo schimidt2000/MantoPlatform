@@ -3,6 +3,11 @@ import { assetUrl } from "@manto/api-client";
 import { Card, CardContent, Foto } from "@manto/ui";
 import { KebabMenu } from "./KebabMenu";
 import type { CatalogListItem } from "../lib/adminCatalogo";
+import {
+  LICENCA_ORIGEM_LABELS,
+  type LiberadoAnuncio,
+  type LicencaOrigem,
+} from "../lib/marketing";
 import { DA_LISTA } from "../lib/navegacao";
 
 interface CatalogCardGridProps {
@@ -11,6 +16,39 @@ interface CatalogCardGridProps {
   onToggleSelect: (id: number) => void;
   onToggleActive: (item: CatalogListItem) => void;
   onDelete: (item: CatalogListItem) => void;
+  /** Marca a origem ou o "liberado para anúncio" do produto (feature 365). */
+  onLicenca: (
+    item: CatalogListItem,
+    input: { licenca_origem?: LicencaOrigem; liberado_anuncio?: LiberadoAnuncio },
+  ) => void;
+}
+
+const TOM_DA_LICENCA: Record<LicencaOrigem, string> = {
+  autoral: "bg-green-soft text-green",
+  licenciado: "bg-gold/15 text-accent-dark",
+  nao_classificado: "bg-surface-2 text-muted",
+};
+
+/** Ações de licença do menu do card: o que ainda não é, mais liberar ou tirar do anúncio. */
+function acoesDeLicenca(item: CatalogListItem, onLicenca: CatalogCardGridProps["onLicenca"]) {
+  const acoes = (["autoral", "licenciado"] as LicencaOrigem[])
+    .filter((o) => o !== item.licenca_origem)
+    .map((o) => ({
+      label: `Marcar como ${LICENCA_ORIGEM_LABELS[o].toLowerCase()}`,
+      onClick: () => onLicenca(item, { licenca_origem: o }),
+    }));
+  if (item.liberado_anuncio === "sim") {
+    acoes.push({
+      label: "Tirar do anúncio",
+      onClick: () => onLicenca(item, { liberado_anuncio: "nao" }),
+    });
+  } else if (item.licenca_origem !== "nao_classificado") {
+    acoes.push({
+      label: "Liberar para anúncio",
+      onClick: () => onLicenca(item, { liberado_anuncio: "sim" }),
+    });
+  }
+  return acoes;
 }
 
 /**
@@ -25,6 +63,7 @@ export function CatalogCardGrid({
   onToggleSelect,
   onToggleActive,
   onDelete,
+  onLicenca,
 }: CatalogCardGridProps) {
   const navigate = useNavigate();
   return (
@@ -70,6 +109,7 @@ export function CatalogCardGrid({
                       onClick: () => navigate(`/admin/catalogo/${item.id}/editar`, { state: DA_LISTA }),
                     },
                     { label: item.is_active ? "Inativar" : "Ativar", onClick: () => onToggleActive(item) },
+                    ...acoesDeLicenca(item, onLicenca),
                     { label: "Excluir", onClick: () => onDelete(item), destructive: true },
                   ]}
                 />
@@ -104,10 +144,28 @@ export function CatalogCardGrid({
                   </span>
                 )}
               </div>
+              {/* Licença (feature 365): pode ou não ir para anúncio. Antes só na tela do Marketing. */}
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-medium ${TOM_DA_LICENCA[item.licenca_origem]}`}
+                >
+                  {LICENCA_ORIGEM_LABELS[item.licenca_origem]}
+                </span>
+                {item.liberado_anuncio === "sim" && (
+                  <span className="rounded-full bg-green-soft px-1.5 py-0.5 font-medium text-green">
+                    📣 liberado para anúncio
+                  </span>
+                )}
+                {item.licenca_sugestao && (
+                  <span className="text-muted" title={item.licenca_sugestao_motivo ?? undefined}>
+                    sugestão: {LICENCA_ORIGEM_LABELS[item.licenca_sugestao].toLowerCase()}
+                  </span>
+                )}
+              </div>
               {item.characters.length > 0 && (
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                   <span>
-                    {item.characters.length} personagem{item.characters.length === 1 ? "" : "ns"}
+                    {item.characters.length} {item.characters.length === 1 ? "personagem" : "personagens"}
                   </span>
                   {/* Termômetro de fichas (feature 209): verde = elenco 100% coberto. */}
                   <span

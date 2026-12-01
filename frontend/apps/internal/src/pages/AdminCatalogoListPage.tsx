@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Button, PageHeader, Skeleton, useRestaurarRolagem } from "@manto/ui";
+import { ApiRequestError } from "@manto/api-client";
 import {
   useAdminCatalogo,
   useDeleteCatalogItem,
+  useLoteDePersonagens,
+  useLoteDeProdutos,
   useToggleCatalogItemActive,
   useUpdateCharacterActiveStandalone,
   useDeleteCharacterStandalone,
@@ -12,6 +15,13 @@ import {
   type CatalogCharacterSummary,
   type CatalogListItem,
 } from "../lib/adminCatalogo";
+import {
+  useMarcarLicenca,
+  useMarcarLicencaEmLote,
+  type LiberadoAnuncio,
+  type LicencaOrigem,
+} from "../lib/marketing";
+import { FiltrosDeLicenca, LicencaDosTemas } from "../components/catalogo/LicencaDosTemas";
 import { FigurinoPicker } from "../components/FigurinoPicker";
 import { CatalogCardGrid } from "../components/CatalogCardGrid";
 import { CatalogTreeView } from "../components/CatalogTreeView";
@@ -20,14 +30,29 @@ import { CatalogBulkActionBar } from "../components/CatalogBulkActionBar";
 import { Modal } from "../components/Modal";
 import { useChegouPeloHistorico } from "../lib/navegacao";
 
-type ViewMode = "cards" | "tree" | "personagens";
+type ViewMode = "cards" | "tree" | "personagens" | "licenca";
 const VIEW_MODE_KEY = "manto_admin_catalogo_view";
 /** Nome no endereço (`?visao=`) de cada modo — o endereço fala português, o código não muda. */
-const VISAO_NA_URL: Record<ViewMode, string> = { cards: "cards", tree: "arvore", personagens: "personagens" };
+const VISAO_NA_URL: Record<ViewMode, string> = {
+  cards: "cards",
+  tree: "arvore",
+  personagens: "personagens",
+  licenca: "licenca",
+};
+const VISOES: { modo: ViewMode; rotulo: string }[] = [
+  { modo: "cards", rotulo: "🗂️ Cards" },
+  { modo: "tree", rotulo: "🌳 Árvore" },
+  // Cards olha pelo produto, Árvore pela hierarquia — as duas repetem o mesmo personagem uma vez
+  // por tema. Personagens olha pelo personagem: uma linha por identidade.
+  { modo: "personagens", rotulo: "🎭 Personagens" },
+  // Feature 365: a licença (autoral × licenciado, liberado para anúncio) era uma tela à parte no
+  // menu do Marketing. É o mesmo produto: classificar em série fica aqui.
+  { modo: "licenca", rotulo: "🛡️ Licença" },
+];
 
 function loadViewMode(): ViewMode {
   const saved = window.localStorage.getItem(VIEW_MODE_KEY);
-  return saved === "tree" || saved === "personagens" ? saved : "cards";
+  return saved === "tree" || saved === "personagens" || saved === "licenca" ? saved : "cards";
 }
 
 function viewModeDaUrl(valor: string | null): ViewMode | null {
@@ -44,11 +69,19 @@ export function AdminCatalogoListPage() {
   const status = params.get("situacao") ?? "todos";
   const viewMode = viewModeDaUrl(params.get("visao")) ?? loadViewMode();
   const q = params.get("q") ?? "";
+  const licenca = {
+    licenca: (params.get("licenca") ?? "") as LicencaOrigem | "",
+    anuncio: (params.get("anuncio") ?? "") as LiberadoAnuncio | "",
+    sugestao: params.get("sugestao") === "1",
+  };
+  const pagina = Math.max(1, Number(params.get("pagina")) || 1);
 
   function setFiltros(mudancas: Record<string, string | null>) {
     setParams(
       (atual) => {
         const proximo = new URLSearchParams(atual);
+        // Mudar qualquer filtro volta à página 1: a página 4 do filtro antigo não existe no novo.
+        if (!("pagina" in mudancas)) proximo.delete("pagina");
         for (const [chave, valor] of Object.entries(mudancas)) {
           if (valor) proximo.set(chave, valor);
           else proximo.delete(chave);
@@ -80,10 +113,23 @@ export function AdminCatalogoListPage() {
   // Sem "manter a anterior" no modo Personagens: ali a lista é FONTE das opções do "usar em outro
   // tema", e receber por um instante a lista filtrada dos Cards oferecia opções que trocavam no
   // lugar quando a lista inteira chegava (revisão pré-deploy da 300).
+  // Feature 365: os Cards vêm em páginas de 60 (eram os 458 produtos com todo o elenco a cada
+  // filtro). A Árvore segue inteira porque o "mover para" precisa de todos os temas de destino. A
+  // visão Licença tem lista própria e não pede esta.
+  const filtrosDaLista = { q: buscaComPausa, categoria, status, ...licenca };
   const query = useAdminCatalogo(
-    viewMode === "personagens" ? {} : { q: buscaComPausa, categoria, status },
-    { manterAnterior: viewMode !== "personagens" },
+    viewMode === "personagens"
+      ? {}
+      : viewMode === "cards"
+        ? { ...filtrosDaLista, pagina }
+        : filtrosDaLista,
+    { manterAnterior: viewMode !== "personagens", ligado: viewMode !== "licenca" },
   );
+  const loteDeProdutos = useLoteDeProdutos();
+  const loteDePersonagens = useLoteDePersonagens();
+  const marcarLicenca = useMarcarLicenca();
+  const marcarLicencaEmLote = useMarcarLicencaEmLote();
+  const topoDaLista = useRef<HTMLDivElement>(null);
   const toggleActive = useToggleCatalogItemActive();
   const deleteItem = useDeleteCatalogItem();
   const toggleCharacterActive = useUpdateCharacterActiveStandalone();
@@ -117,30 +163,41 @@ export function AdminCatalogoListPage() {
     });
   }
 
+  // Feature 365: um pedido por lote. Antes era um por produto, cada um recarregando a lista
+  // inteira — e "inativar" chamava o "trocar situação", que reativava o que já estava inativo.
   async function handleBulkDeactivateTemas() {
     if (!window.confirm(`Inativar ${selectedTemaIds.size} produto(s)?`)) return;
-    await Promise.all([...selectedTemaIds].map((id) => toggleActive.mutateAsync(id)));
+    await loteDeProdutos.mutateAsync({ ids: [...selectedTemaIds], acao: "inativar" });
     setSelectedTemaIds(new Set());
   }
 
   async function handleBulkDeleteTemas() {
     if (!window.confirm(`Excluir ${selectedTemaIds.size} produto(s) definitivamente? Personagens filhos também serão excluídos.`)) return;
-    await Promise.all([...selectedTemaIds].map((id) => deleteItem.mutateAsync(id)));
+    await loteDeProdutos.mutateAsync({ ids: [...selectedTemaIds], acao: "excluir" });
     setSelectedTemaIds(new Set());
   }
 
   async function handleBulkDeactivateCharacters() {
     if (!window.confirm(`Inativar ${selectedCharacterIds.size} personagem(ns)?`)) return;
-    await Promise.all(
-      [...selectedCharacterIds].map((id) => toggleCharacterActive.mutateAsync({ id, isActive: false })),
-    );
+    await loteDePersonagens.mutateAsync({ ids: [...selectedCharacterIds], acao: "inativar" });
     setSelectedCharacterIds(new Set());
   }
 
   async function handleBulkDeleteCharacters() {
     if (!window.confirm(`Excluir ${selectedCharacterIds.size} personagem(ns) definitivamente?`)) return;
-    await Promise.all([...selectedCharacterIds].map((id) => deleteCharacter.mutateAsync(id)));
+    await loteDePersonagens.mutateAsync({ ids: [...selectedCharacterIds], acao: "excluir" });
     setSelectedCharacterIds(new Set());
+  }
+
+  async function handleBulkLicenca(origem: "autoral" | "licenciado") {
+    await marcarLicencaEmLote.mutateAsync({ ids: [...selectedTemaIds], licenca_origem: origem });
+    setSelectedTemaIds(new Set());
+  }
+
+  function irParaPagina(numero: number) {
+    setFiltros({ pagina: numero > 1 ? String(numero) : null });
+    setSelectedTemaIds(new Set());
+    topoDaLista.current?.scrollIntoView({ block: "start" });
   }
 
   async function handleBulkMove(targetItemId: number) {
@@ -156,16 +213,18 @@ export function AdminCatalogoListPage() {
   // atual: esmaece e avisa (revisão pré-deploy da 300).
   const atualizando =
     query.isPlaceholderData || (viewMode !== "personagens" && buscaComPausa !== q.trim());
+  const listaDeProdutos = viewMode === "cards" || viewMode === "tree";
 
-  // Termômetro de cobertura de fichas (feature 209): soma sobre o recorte filtrado atual.
-  const fichaTotais = items.reduce(
-    (acc, item) => {
-      acc.personagens += item.characters_total;
-      acc.comFicha += item.characters_com_ficha;
-      return acc;
-    },
-    { personagens: 0, comFicha: 0 },
-  );
+  // Termômetro de cobertura de fichas (feature 209): sobre o recorte filtrado INTEIRO. Vem somado
+  // do servidor (feature 365), porque nos Cards só uma página está na tela.
+  const fichaTotais = {
+    personagens: query.data?.resumo.fichas.personagens ?? 0,
+    comFicha: query.data?.resumo.fichas.com_ficha ?? 0,
+  };
+  const paginas = query.data?.paginas ?? 1;
+  const paginaAtual = query.data?.pagina ?? pagina;
+  const erroDeLicenca = marcarLicenca.error ?? marcarLicencaEmLote.error;
+  const erroDoLote = loteDeProdutos.error ?? loteDePersonagens.error;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-4 p-4 pb-24 sm:p-6">
@@ -185,30 +244,18 @@ export function AdminCatalogoListPage() {
         }
       />
 
-      <div className="flex items-center gap-1 rounded-md border border-line bg-surface-2 p-1 text-sm">
-        <button
-          type="button"
-          onClick={() => setViewMode("cards")}
-          className={`rounded px-3 py-1.5 font-medium ${viewMode === "cards" ? "bg-panel text-ink shadow-sm" : "text-muted"}`}
-        >
-          🗂️ Cards
-        </button>
-        <button
-          type="button"
-          onClick={() => setViewMode("tree")}
-          className={`rounded px-3 py-1.5 font-medium ${viewMode === "tree" ? "bg-panel text-ink shadow-sm" : "text-muted"}`}
-        >
-          🌳 Árvore
-        </button>
-        {/* Cards olha pelo produto, Árvore pela hierarquia — as duas repetem o mesmo personagem
-            uma vez por tema. Esta olha pelo personagem: uma linha por identidade. */}
-        <button
-          type="button"
-          onClick={() => setViewMode("personagens")}
-          className={`rounded px-3 py-1.5 font-medium ${viewMode === "personagens" ? "bg-panel text-ink shadow-sm" : "text-muted"}`}
-        >
-          🎭 Personagens
-        </button>
+      <div className="flex flex-wrap items-center gap-1 rounded-md border border-line bg-surface-2 p-1 text-sm">
+        {VISOES.map(({ modo, rotulo }) => (
+          <button
+            key={modo}
+            type="button"
+            aria-pressed={viewMode === modo}
+            onClick={() => setViewMode(modo)}
+            className={`rounded px-3 py-1.5 font-medium ${viewMode === modo ? "bg-panel text-ink shadow-sm" : "text-muted"}`}
+          >
+            {rotulo}
+          </button>
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -220,7 +267,7 @@ export function AdminCatalogoListPage() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        {query.data && viewMode !== "personagens" && (
+        {query.data && listaDeProdutos && (
           <select
             className="h-9 rounded-md border border-line bg-panel px-2 text-sm text-ink"
             value={categoria}
@@ -234,7 +281,7 @@ export function AdminCatalogoListPage() {
             ))}
           </select>
         )}
-        {viewMode !== "personagens" && (
+        {listaDeProdutos && (
           <select
             className="h-9 rounded-md border border-line bg-panel px-2 text-sm text-ink"
             value={status}
@@ -245,7 +292,29 @@ export function AdminCatalogoListPage() {
             <option value="inativo">Inativos</option>
           </select>
         )}
+        {viewMode !== "personagens" && (
+          <FiltrosDeLicenca valor={licenca} onChange={(chave, valor) => setFiltros({ [chave]: valor })} />
+        )}
       </div>
+
+      {(erroDeLicenca || erroDoLote) && (
+        <div className="rounded-md bg-red-soft px-4 py-3 text-sm text-red" role="alert">
+          {erroDeLicenca instanceof ApiRequestError
+            ? erroDeLicenca.message
+            : erroDoLote instanceof ApiRequestError
+              ? erroDoLote.message
+              : "Não foi possível salvar. Tente de novo."}
+        </div>
+      )}
+
+      {viewMode === "licenca" && (
+        <LicencaDosTemas
+          q={buscaComPausa}
+          filtros={licenca}
+          pagina={pagina}
+          onPagina={(n) => setFiltros({ pagina: n > 1 ? String(n) : null })}
+        />
+      )}
 
       {query.isLoading && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -260,13 +329,15 @@ export function AdminCatalogoListPage() {
         </div>
       )}
 
-      {query.data && !atualizando && items.length === 0 && viewMode !== "personagens" && (
+      {query.data && !atualizando && items.length === 0 && listaDeProdutos && (
         <p className="text-sm text-muted">Nenhum produto encontrado.</p>
       )}
 
       {/* No modo Personagens quem conta as fichas é o termômetro da própria visão. */}
-      {query.data && !atualizando && viewMode !== "personagens" && fichaTotais.personagens > 0 && (
+      {query.data && !atualizando && listaDeProdutos && fichaTotais.personagens > 0 && (
         <p className="text-sm text-muted">
+          {query.data.total !== undefined &&
+            `${query.data.total.toLocaleString("pt-BR")} produto${query.data.total === 1 ? "" : "s"} · `}
           👗 Fichas de figurino do elenco:{" "}
           <span className="font-semibold text-ink">
             {fichaTotais.comFicha} de {fichaTotais.personagens}
@@ -282,7 +353,8 @@ export function AdminCatalogoListPage() {
         <CatalogPersonagensView temas={items} temasCarregando={query.isPending} busca={q} />
       )}
 
-      {atualizando && items.length > 0 && viewMode !== "personagens" && (
+      <div ref={topoDaLista} className="scroll-mt-20" />
+      {atualizando && items.length > 0 && listaDeProdutos && (
         <p className="text-xs text-muted" role="status">
           Atualizando…
         </p>
@@ -309,7 +381,34 @@ export function AdminCatalogoListPage() {
                 deleteItem.mutate(item.id);
               }
             }}
+            onLicenca={(item, input) => marcarLicenca.mutate({ id: item.id, input })}
           />
+        )}
+
+        {viewMode === "cards" && query.data && paginas > 1 && (
+          <nav className="mt-4 flex items-center justify-between gap-2" aria-label="Páginas do catálogo">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={paginaAtual <= 1}
+              onClick={() => irParaPagina(paginaAtual - 1)}
+            >
+              Anterior
+            </Button>
+            <span className="text-sm text-muted">
+              Página {paginaAtual} de {paginas}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={paginaAtual >= paginas}
+              onClick={() => irParaPagina(paginaAtual + 1)}
+            >
+              Próxima
+            </Button>
+          </nav>
         )}
 
         {items.length > 0 && viewMode === "tree" && (
@@ -337,9 +436,11 @@ export function AdminCatalogoListPage() {
         onMove={viewMode === "tree" ? handleBulkMove : undefined}
         moving={moveCharacters.isPending}
         onDeactivate={viewMode === "cards" ? handleBulkDeactivateTemas : handleBulkDeactivateCharacters}
-        deactivating={toggleActive.isPending || toggleCharacterActive.isPending}
+        deactivating={loteDeProdutos.isPending || loteDePersonagens.isPending}
         onDelete={viewMode === "cards" ? handleBulkDeleteTemas : handleBulkDeleteCharacters}
-        deleting={deleteItem.isPending || deleteCharacter.isPending}
+        deleting={loteDeProdutos.isPending || loteDePersonagens.isPending}
+        onMarcarLicenca={viewMode === "cards" ? handleBulkLicenca : undefined}
+        marcandoLicenca={marcarLicencaEmLote.isPending}
         onClearSelection={() => {
           setSelectedTemaIds(new Set());
           setSelectedCharacterIds(new Set());

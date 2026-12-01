@@ -1061,3 +1061,16 @@ títulos de página).
 | 259 | **P4** | feature 367, busca "Ir para…" | procura só páginas do menu; não acha cliente, evento nem talento pelo nome | se a equipe pedir, uma busca de registros (endpoint próprio, `Combobox` assíncrono) |
 | 260 | **P5** | `docs/02` (seções A.3 a A.8) | as seções do mapa de páginas seguem a ordem do menu antigo (Casting, Produção, Marketing, Comercial, Financeiro, Ferramentas, Sistema) | reordenar o `docs/02` pelos grupos novos quando ele for reorganizado |
 | 261 | **P5** | feature 367, `DashboardPage.tsx` | os painéis das filas ficam todos montados e escondidos (para não perder o que a pessoa fez ao trocar de fila); o arquivo tem 1.700 linhas e o JSX dos painéis não foi reindentado sob a coluna nova, para o diff ficar legível | extrair cada painel para `components/home/` e montar por chave |
+## Baixa da feature 365-catalogo-e-licenca-juntos (2026-11-27)
+
+**Quitadas em parte.** 247: a visão Personagens ganhou o filtro "sem foto" (o "sem ficha" já existia); as fichas
+seguem por fazer, pelo Figurino.
+
+**Criadas.** (262–265; nasceram 250–253 na branch e foram renumeradas no lote de 01/12, porque a 363 usa 250–256 e a 367, 257–261.)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 262 | **P3** | `GET /api/admin/catalogo` sem `pagina` (Árvore e Personagens) | ainda devolve o catálogo inteiro com todo o elenco (~1.580 personagens depois da 364) | endpoint leve só com `id` e `name` dos temas para "mover para" e "usar em outro tema"; aí paginar a Árvore |
+| 263 | **P3** | `app/admin/dados/fotos_recuperadas.json` | 176 recortes entraram por leitura, sem conferência um a um; 41 têm vizinho no recorte e 37 são de confiança média (numeração "1/2" pela ordem da foto) | quem notar foto trocada corrige no formulário do tema; 15 personagens seguem sem foto (nomes que não dizem o figurino) |
+| 264 | **P4** | `AdminCatalogoListPage.tsx` | exclusão e inativação ainda confirmam por `window.confirm` | diálogo da casa, com o nome dos itens |
+| 265 | **P4** | `catalog_items` | 120 fotos de GALERIA perdidas no mesmo banimento do Railway (17 temas) seguem sem fonte | reenvio pelo marketing; lista em `recuperacao/PENDENCIAS_RECUPERACAO.txt` |

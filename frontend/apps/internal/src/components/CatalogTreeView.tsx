@@ -144,7 +144,7 @@ export function CatalogTreeView({
                 {item.name}
               </Link>
               <span className="text-xs text-muted">
-                {item.characters.length} personagem{item.characters.length === 1 ? "" : "ns"}
+                {item.characters.length} {item.characters.length === 1 ? "personagem" : "personagens"}
               </span>
               {!item.is_active && (
                 <span className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs text-muted">inativo</span>
