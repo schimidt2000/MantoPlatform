@@ -1,0 +1,14 @@
+verify_362 — primeira rodada, ANTES do núcleo (HEAD c2e8a5ca, espelho manto_362 do dump de 24/11 02h00)
+
+  FALHA  01 padrão do coral na config sem o bloco — load() sem bloco coral: None
+  FALHA  02 coral sozinho, técnica nossa = 32.300 valor único — total col 0: 700.0 ≠ 32300.0
+  FALHA  03 técnica da contratante = 26.750 — 700.0 ≠ 26750.0
+  FALHA  04 limites 8/14 e recusa 7/15 — 8 cantores: 700.0 ≠ 24900.0
+  FALHA  05 com personagem: fixo nas durações, 6h e NF — coral fixo na col 0: 0.0 ≠ 32300.0
+  FALHA  06 personalizado multiplicador não multiplica o coral — 900.0 ≠ 33200.0
+  FALHA  07 snapshot no histórico — snapshot sem coral: None
+  OK     08 sem coral = conta de hoje
+  FALHA  09 salvar tabela do coral (+ recusas) — KeyError: 'coral'
+  FALHA  10 coral desligado recusa — KeyError: 'coral'
+  OK     config real restaurada (conexão separada)
+1/10 OK

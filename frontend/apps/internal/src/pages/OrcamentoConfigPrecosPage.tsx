@@ -16,6 +16,7 @@ import { MoneyInput } from "@manto/money";
 import { DatasEspeciaisCard } from "../components/orcamento/DatasEspeciaisCard";
 import { INPUT_PRECOS, PriceTable, type PriceTableRow } from "../components/orcamento/PriceTable";
 import { ProdutosConfigCard } from "../components/orcamento/ProdutosConfigCard";
+import { CoralConfigCard } from "../components/orcamento/CoralConfigCard";
 import {
   useAddEspecial,
   useOrcamentoSettings,
@@ -37,6 +38,7 @@ const SECOES = [
   { id: "acrescimos", titulo: "Acréscimos" },
   { id: "datas-especiais", titulo: "Datas especiais" },
   { id: "produtos", titulo: "Produtos de tabela" },
+  { id: "coral", titulo: "Coral terceirizado" },
   { id: "educamanto", titulo: "EducaManto" },
 ] as const;
 
@@ -264,7 +266,8 @@ export function OrcamentoConfigPrecosPage() {
   const errosGerais = Object.entries(errosDeSalvar).filter(
     // Os erros das datas especiais e dos produtos aparecem no próprio card (campo destacado);
     // aqui só o resto. `produtos` cobre também `produtos_estimativa`.
-    ([campo]) => !campo.startsWith("datas_especiais") && !campo.startsWith("produtos"),
+    ([campo]) =>
+      !campo.startsWith("datas_especiais") && !campo.startsWith("produtos") && !campo.startsWith("coral."),
   );
 
   return (
@@ -291,7 +294,7 @@ export function OrcamentoConfigPrecosPage() {
               {[
                 ["Cachês do elenco", "Atores, bonecos, cantores, personagens especiais e coordenadores somados."],
                 ["× Markup", "Receptivo ou show. Numa data especial, vale o markup da data."],
-                ["+ Produtos de tabela", "Preço fixo do pacote, sem markup."],
+                ["+ Produtos de tabela e coral", "Preço fixo do pacote; o coral tem markup próprio."],
                 ["+ Serviços", "Brinde do show, adicional noturno, técnico de som e maquiador."],
                 ["+ Transporte e acréscimos", "Deslocamento, adicionais da equipe e acréscimos do orçamento."],
               ].map(([titulo, texto], i) => (
@@ -758,6 +761,21 @@ export function OrcamentoConfigPrecosPage() {
             avisos={save.data?.avisos ?? []}
             onChange={(produtos) => setSettings({ ...settings, produtos })}
             onEstimativaChange={(produtos_estimativa) => setSettings({ ...settings, produtos_estimativa })}
+          />
+        </Secao>
+      )}
+
+      {/* Feature 362: coral terceirizado. Sem o bloco (backend velho) não há card nem `coral` no "Salvar". */}
+      {settings.coral && (
+        <Secao
+          id="coral"
+          titulo="Coral terceirizado"
+          descricao="Pacote do fornecedor de coral, com a parte técnica opcional."
+        >
+          <CoralConfigCard
+            coral={settings.coral}
+            erros={errosDeSalvar}
+            onChange={(coral) => setSettings({ ...settings, coral })}
           />
         </Secao>
       )}

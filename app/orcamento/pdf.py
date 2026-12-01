@@ -155,6 +155,24 @@ def gerar_orcamento_pdf(quote: dict[str, Any]) -> bytes:
                 y -= 3
         y -= 4
 
+    # Feature 362: coral terceirizado — preço de uma apresentação, como a linha do produto. `.get`: orçamentos
+    # antigos não têm a chave.
+    coral = quote.get("coral")
+    if coral:
+        c.setFont(_FONT_NORMAL, 8.5)
+        c.setFillColor(_GRAY)
+        c.drawString(
+            _LEFT + 8, y,
+            f"• Coral — {coral['cantores']} cantores (uma apresentação): {_fmt_brl(float(coral.get('preco') or 0))}",
+        )
+        y -= 13
+        if coral.get("tecnica") == "cliente":
+            c.setFont(_FONT_ITALIC, 7.5)
+            c.setFillColor(_LIGHT)
+            c.drawString(_LEFT + 16, y, "Sonorização do coral (microfones, pedestais e retornos) por conta da contratante.")
+            y -= 10
+        y -= 4
+
     # ── Investimento ───────────────────────────────────────────────────────
     y = _section_title(c, y, "Investimento")
 

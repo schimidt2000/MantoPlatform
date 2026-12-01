@@ -67,7 +67,7 @@
 > Extras, §3.7; o bloqueio `cancelamentos` na exclusão de usuário, §3.11; kinds `evento.cancelado`
 > e `evento.cancelado_escala`, §3.13.5; a regra única do cancelado, o gate e o 409 de cada porta e
 > os 18 códigos de 409, §4.3; a trava `CALENDAR_SUPPRESS_EVENT_WRITES` passa a cobrir a remoção do
-> Google no cancelamento, §2.4.1 e §5.4). Antes: **2026-10-20** · **309-produtos-de-tabela** (EM PRODUÇÃO desde 20/10/2026 ~09:15, a pedido do dono; sem migration — head
+> Google no cancelamento, §2.4.1 e §5.4). Antes: **2026-11-24** · **362-coral-terceirizado** (sem migration; bloco `coral` no `pricing_config`, §2.10; `coral` no payload, `quote` e `snapshot` de `/orcamento/calcular`, com `produtos_total` passando a ser a parte fixa — produtos + coral —, e validação do bloco em `/orcamento/settings`, §3.13). Antes: **2026-10-20** · **309-produtos-de-tabela** (EM PRODUÇÃO desde 20/10/2026 ~09:15, a pedido do dono; sem migration — head
 > continua `a7c3e91f4d28`; blocos `produtos` e `produtos_estimativa` no `pricing_config` e "Papai Noel"/
 > "Ajudante do Noel" de volta a 600/270, §2.10; `produtos` no payload, `quote` e `snapshot` de
 > `/orcamento/calcular`, validação do bloco em `/orcamento/settings`, teto das vagas do produto no
@@ -844,7 +844,7 @@ especial|ator|coordenador|maquiador, cache: null|R$, needs_makeup}], inclui_notu
 "visita padrão, até 1h" por "visita de até 30 minutos" e dá o texto da arte a Visita salva sem a chave) (preço FIXO
 por visita, fora do markup; `cache: null` = pela tabela vigente na data do evento; labels de
 coordenador/maquiador forçados a "Coordenador"/"Maquiador") e `produtos_estimativa {fator_cache,
-markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); os dois
+markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); desde a **362** tem o bloco `coral` `{ativo, cache_por_cantor, fixo_producao, min_cantores, max_cantores, markup, microfone, pedestal, retorno, retornos_qtd}` (coral terceirizado: preço = (cantores × cachê + fixo + [técnica nossa] cantores × (microfone + pedestal) + retornos × retorno) × markup, UM valor por apresentação; padrão 600/3.500/8–14/2,5/100/40/180×3; `_migrate` normaliza campo a campo); os dois
 produtos padrão "Visita Mágica — Papai Noel" (2.500; natal 5.000; vagas Papai Noel com make,
 Coordenador, Maquiador) e "… + Ajudante" (3.600; natal 6.500; + Ajudante do Noel) entram pelo
 `setdefault` só quando a chave está AUSENTE; `_migrar_309` normaliza o bloco na defensiva e DESFAZ a

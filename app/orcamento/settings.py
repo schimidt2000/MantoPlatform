@@ -11,6 +11,8 @@ import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from . import coral as _coral
+
 logger = logging.getLogger(__name__)
 
 # Feature 307: limites do markup de uma faixa de data especial (um 33,4 digitado no lugar de 3,34
@@ -207,6 +209,8 @@ DEFAULTS: dict = {
     # Feature 309: produtos de tabela (preço de venda fixo + vagas com cachê pela tabela).
     "produtos": copy.deepcopy(_PRODUTOS_PADRAO),
     "produtos_estimativa": copy.deepcopy(_ESTIMATIVA_PADRAO),
+    # Feature 362: coral terceirizado (pacote do fornecedor + técnica opcional, markup próprio).
+    "coral": copy.deepcopy(_coral.CORAL_PADRAO),
 }
 
 # Especiais que têm checkbox de show (técnico de som é adicionado se marcado)
@@ -345,6 +349,8 @@ def _migrate(data: dict) -> dict:
 
     _migrar_307(data)
     _migrar_309(data)
+    # Feature 362: config salva antes do coral recebe o padrão; campo inválido volta ao padrão.
+    data["coral"] = _coral.normalizar(data.get("coral"))
 
     return data
 

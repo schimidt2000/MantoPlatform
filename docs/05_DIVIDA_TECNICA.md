@@ -1074,3 +1074,12 @@ seguem por fazer, pelo Figurino.
 | 263 | **P3** | `app/admin/dados/fotos_recuperadas.json` | 176 recortes entraram por leitura, sem conferência um a um; 41 têm vizinho no recorte e 37 são de confiança média (numeração "1/2" pela ordem da foto) | quem notar foto trocada corrige no formulário do tema; 15 personagens seguem sem foto (nomes que não dizem o figurino) |
 | 264 | **P4** | `AdminCatalogoListPage.tsx` | exclusão e inativação ainda confirmam por `window.confirm` | diálogo da casa, com o nome dos itens |
 | 265 | **P4** | `catalog_items` | 120 fotos de GALERIA perdidas no mesmo banimento do Railway (17 temas) seguem sem fonte | reenvio pelo marketing; lista em `recuperacao/PENDENCIAS_RECUPERACAO.txt` |
+## Baixa da feature 362-coral-terceirizado (2026-11-24, branch)
+
+**Quitadas.** Nenhuma da lista.
+
+**Criadas.** (266; nasceu 247 na branch e foi renumerada no lote de 01/12, porque a 364 já usa 247.)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 266 | **P4** | `components/orcamento/PerformersEditor.tsx` (calculadora) | com o coral sozinho, a tabela da Equipe continua mostrando "Coordenador · obrigatório" e o contador em 1, mas a conta não cobra coordenador (o servidor zera); a vendedora pode achar que o coordenador está no preço | a Equipe ler `snapshot.coordenador_qty` (ou um `quote.coordenadores_cobrados`) e mostrar "sem coordenador: coral terceirizado" quando for zero |

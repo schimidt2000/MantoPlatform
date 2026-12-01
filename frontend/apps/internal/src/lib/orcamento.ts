@@ -70,6 +70,43 @@ export interface ProdutoAplicado {
   vagas: string[];
 }
 
+/**
+ * Feature 362 — tabela do coral terceirizado: cachê por cantor + fixo de produtor/diretor, limites de cantores,
+ * markup próprio e a técnica (microfone e pedestal por cantor + retornos) quando é por nossa conta.
+ */
+export interface CoralTabela {
+  ativo: boolean;
+  cache_por_cantor: number;
+  fixo_producao: number;
+  min_cantores: number;
+  max_cantores: number;
+  markup: number;
+  microfone: number;
+  pedestal: number;
+  retorno: number;
+  retornos_qtd: number;
+}
+
+/** Feature 362 — quem cuida de microfones, pedestais e retornos do coral. */
+export type CoralTecnica = "manto" | "cliente";
+
+/** Feature 362 — o que a vendedora escolhe na calculadora (vai no payload como `coral`). */
+export interface CoralSelecao {
+  cantores: number;
+  tecnica: CoralTecnica;
+}
+
+/** Feature 362 — o coral precificado pelo servidor (`quote.coral`). */
+export interface CoralAplicado extends CoralSelecao {
+  cantores_valor: number;
+  fixo_producao: number;
+  tecnica_valor: number;
+  retornos_qtd: number;
+  custo: number;
+  markup: number;
+  preco: number;
+}
+
 /** "MM-DD" (como a tabela guarda) → "DD/MM" (como o time lê) — feature 307. */
 export const diaParaTela = (mmdd: string) => `${mmdd.slice(3, 5)}/${mmdd.slice(0, 2)}`;
 
@@ -127,6 +164,8 @@ export interface PricingSettings {
    */
   produtos?: Record<string, ProdutoDeTabela>;
   produtos_estimativa?: ProdutosEstimativa;
+  /** Feature 362: coral terceirizado. Opcional: backend velho na janela de deploy (sem ele, sem card). */
+  coral?: CoralTabela;
 }
 
 export interface OrcamentoOpcoes {
@@ -173,6 +212,8 @@ export interface CalcularOrcamentoInput {
   performers: Performer[];
   /** Feature 309: produtos de tabela selecionados (repetição permitida); ausente = conta de hoje. */
   produtos?: { chave: string }[];
+  /** Feature 362: coral terceirizado; ausente = sem coral. */
+  coral?: CoralSelecao;
   coordenador_qty?: number;
   fora_sp?: boolean;
   /** Só relevante com `fora_sp` — ausente/undefined equivale a "manto". */
@@ -260,7 +301,10 @@ export interface Quote {
    * trava o "Gerar Orçamento" em vez de gravar um preço sem o produto.
    */
   produtos?: ProdutoAplicado[];
+  /** Parte fixa do orçamento: produtos de tabela + coral (362). */
   produtos_total?: number;
+  /** Feature 362 — o coral vendido; `null` sem coral; ausente em backend velho/orçamento antigo. */
+  coral?: CoralAplicado | null;
   coordenadores_inclusos?: number;
   /** Avisos da conta em pt-BR (Noel avulso sem produto, preço estimado, vaga sem cachê). */
   avisos?: string[];
@@ -543,6 +587,8 @@ export interface OrcamentoFormSnapshot {
     estimado: boolean;
     vagas: VagaDoProduto[];
   }[];
+  /** Feature 362 — o coral vendido (preço congelado); o "Recalcular" relê só cantores e técnica. */
+  coral?: (CoralSelecao & { custo: number; markup: number; preco: number }) | null;
   /** Feature 313 — o desconto como foi digitado; ausente em orçamento salvo antes (o "Recalcular" zera). */
   desconto_pct_digitado?: number | null;
   desconto_valor?: number | null;
