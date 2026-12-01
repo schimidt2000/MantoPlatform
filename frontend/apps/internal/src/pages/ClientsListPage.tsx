@@ -82,11 +82,10 @@ export function ClientsListPage() {
         }
         actions={
           <>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/clientes/avaliacoes">Avaliações ›</Link>
-            </Button>
             {/* Feature 350: o servidor diz quem abre o pós-evento e os aniversários (dado de
-                criança); Parceiros também abre para o Financeiro, que consulta a comissão. */}
+                criança). "Avaliações" e "Parceiros" saíram daqui na 367: viraram abas do módulo,
+                desenhadas pelo shell (`lib/navigation.tsx`). Estas duas ficam porque o menu não
+                recebe `pode_editar_base`. */}
             {query.data?.flags?.pode_editar_base && (
               <>
                 <Button asChild variant="ghost" size="sm">
@@ -96,11 +95,6 @@ export function ClientsListPage() {
                   <Link to="/clientes/aniversarios">Aniversários ›</Link>
                 </Button>
               </>
-            )}
-            {query.data?.flags && (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/clientes/parceiros">Parceiros ›</Link>
-              </Button>
             )}
             <NovaClienteDialog />
           </>

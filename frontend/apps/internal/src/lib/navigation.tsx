@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 import {
   BarChart3,
   BookOpen,
-  Boxes,
-  CircleDollarSign,
   Calculator,
   CalendarDays,
   Clapperboard,
@@ -11,60 +9,73 @@ import {
   Clock,
   ContactRound,
   DollarSign,
-  FileSpreadsheet,
-  Filter,
+  Drama,
   FileText,
   GraduationCap,
-  Handshake,
-  History,
   Home,
-  LineChart,
-  ListChecks,
   Megaphone,
   MessageCircle,
-  Nfc,
-  Package,
   PenSquare,
   Plus,
   Printer,
   QrCode,
   Receipt,
-  RefreshCw,
-  Repeat,
   Scissors,
   Settings,
-  ShieldCheck,
   Shirt,
-  SlidersHorizontal,
-  Star,
-  Target,
   Trash2,
+  UserCog,
   Users,
   Video,
   Wallet,
   WalletCards,
 } from "lucide-react";
-import type { NavSectionData } from "@manto/ui";
+import type { NavItemData, NavSectionData } from "@manto/ui";
 import type { AuthUser } from "./types";
 
 /**
- * Config declarativa da navegação do shell (feature 173), portada de
- * `app/templates/base.html` — mesma ordem, mesmos rótulos e mesmas regras de
- * visibilidade por papel EFETIVO. Migração 177 fechou os últimos itens que ainda
- * apontavam para telas clássicas (Gastos, Orçamento, Formulários, Avaliação de
- * Casting) — `external: true` só resta no link "Catálogo" (superfície pública,
- * intencionalmente fora da SPA interna).
+ * Config declarativa da navegação do shell. Feature 367: o menu segue a ordem do trabalho
+ * (Comercial → Elenco e produção → Marketing → Financeiro → Sistema) e as páginas irmãs viram UM
+ * item com abas. É a generalização do que a 225f fez à mão em "Produção e compras": um item, o
+ * recorte por aba, a aba no endereço.
+ *
+ * Regras que este arquivo guarda sozinho (o shell só desenha):
+ * - Página irmã nova entra como ABA de um item que já existe, com a mesma `isVisible` que teria
+ *   como item. Não se cria item novo para página irmã.
+ * - Cada aba aponta para uma rota-raiz de `App.tsx`; nenhuma rota mudou.
+ * - A visibilidade é do papel EFETIVO ("Ver como" conta), salvo os sinais que o servidor manda
+ *   prontos (`conversas_ligadas`, `bate_ponto`, `pode_gerir_rh`). Quem autoriza de verdade é cada
+ *   rota da API; o menu só não mostra o que a pessoa não abriria.
+ * - `verify_367.py` compara, pessoa a pessoa, os endereços deste menu com os do menu de antes.
  */
+
+type Visivel = (user: AuthUser) => boolean;
+type Ativo = (pathname: string) => boolean;
+
+interface NavTabConfig {
+  key: string;
+  label: string;
+  href: string;
+  isActive: Ativo;
+  isVisible: Visivel;
+}
 
 interface NavItemConfig {
   key: string;
   label: string;
-  href: string;
   icon: ReactNode;
+  /** Item simples. Com `tabs`, o endereço é o da primeira aba que a pessoa vê. */
+  href?: string;
   external?: boolean;
   hint?: string;
-  isActive: (pathname: string) => boolean;
-  isVisible: (user: AuthUser) => boolean;
+  isActive?: Ativo;
+  isVisible?: Visivel;
+  tabs?: NavTabConfig[];
+  /**
+   * O item que todo mundo usa: sai da lista e vira o botão em destaque no alto do menu (FR-008).
+   * Só um item leva a marca. Continua na busca e na conta de endereços.
+   */
+  destaque?: boolean;
 }
 
 interface NavSectionConfig {
@@ -88,18 +99,58 @@ function isRevendedorOnly(user: AuthUser): boolean {
   return roles.includes("REVENDEDOR_EDUCAMANTO") && roles.length === 1;
 }
 
-const everyone = () => true;
-const notRevendedor = (user: AuthUser) => !isRevendedorOnly(user);
+const everyone: Visivel = () => true;
+const notRevendedor: Visivel = (user) => !isRevendedorOnly(user);
+const exato =
+  (href: string): Ativo =>
+  (path) =>
+    path === href;
+const comeca =
+  (prefixo: string): Ativo =>
+  (path) =>
+    path.startsWith(prefixo);
+
+// Gates que se repetem (os mesmos do menu de antes; o nome diz quem passa).
+const comercial: Visivel = (user) => hasRole(user, "COMERCIAL", "SUPERADMIN");
+const comercialInterno: Visivel = (user) => notRevendedor(user) && comercial(user);
+const vendaOuFinanceiro: Visivel = (user) =>
+  notRevendedor(user) && hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN");
+/** Pipeline e Comissões também abrem para o responsável EducaManto (feature 109). */
+const vendaOuResponsavel: Visivel = (user) =>
+  notRevendedor(user) &&
+  (hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN") || user.is_educamanto_responsavel);
+/** Feature 325: quem decide é o servidor (papel REAL Comercial/Superadmin E o módulo configurado). */
+const conversas: Visivel = (user) => notRevendedor(user) && user.conversas_ligadas === true;
+const financeiro: Visivel = (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN");
+const superadmin: Visivel = (user) => hasRole(user, "SUPERADMIN");
+const artista3d: Visivel = (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN");
+const marketing: Visivel = (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN");
+const educamantoUso: Visivel = (user) =>
+  hasRole(user, "COMERCIAL", "SUPERADMIN", "ENSAIO", "REVENDEDOR_EDUCAMANTO");
+/** Feature 363: `pode_gerir_rh` é do papel REAL (atestado é dado de saúde; o "Ver como" não o fecha). */
+const rh: Visivel = (user) => user.pode_gerir_rh === true;
+
+/**
+ * "Novo evento" é ação, não lugar, e só de quem cria evento: vira o "+" ao lado do botão da Agenda
+ * (FR-008). O destaque do alto é da Agenda, que todos os papéis usam.
+ */
+const NOVO_EVENTO = {
+  key: "novo-evento",
+  label: "Novo evento",
+  href: "/events/new",
+  icon: <Plus />,
+  isVisible: comercialInterno,
+};
 
 const SECTIONS: NavSectionConfig[] = [
   {
     items: [
       {
         key: "home",
-        label: "Home",
+        label: "Início",
         href: "/",
         icon: <Home />,
-        isActive: (path) => path === "/",
+        isActive: exato("/"),
         isVisible: notRevendedor,
       },
       {
@@ -107,11 +158,199 @@ const SECTIONS: NavSectionConfig[] = [
         label: "Agenda",
         href: "/agenda",
         icon: <CalendarDays />,
+        // Os cancelados têm item próprio (Financeiro): sem a exceção, dois itens acenderiam juntos.
         isActive: (path) =>
-          path === "/agenda" || (path.startsWith("/events/") && path !== "/events/new"),
+          path === "/agenda" ||
+          (path.startsWith("/events/") &&
+            path !== "/events/new" &&
+            !path.startsWith("/events/cancelamentos")),
         isVisible: everyone,
+        destaque: true,
       },
       {
+        // Feature 363: só para quem tem jornada vigente, decidido pelo backend (`bate_ponto` é do
+        // papel REAL: com "Ver como" ligado o Superadmin continua vendo e batendo o próprio ponto).
+        key: "meu-ponto",
+        label: "Meu ponto",
+        href: "/ponto",
+        icon: <Clock />,
+        isActive: exato("/ponto"),
+        isVisible: (user) => user.bate_ponto === true,
+      },
+    ],
+  },
+  {
+    // A venda começa aqui: conversa → orçamento → venda → cliente. Tudo o que a Comercial usa no
+    // dia fica neste grupo (antes estava em quatro).
+    label: "Comercial",
+    items: [
+      {
+        key: "conversas",
+        label: "Conversas",
+        href: "/conversas",
+        icon: <MessageCircle />,
+        isActive: comeca("/conversas"),
+        isVisible: conversas,
+      },
+      {
+        key: "orcamentos-modulo",
+        label: "Orçamentos",
+        icon: <Calculator />,
+        tabs: [
+          {
+            key: "calc-orcamento",
+            label: "Calculadora",
+            href: "/orcamento",
+            // O resultado de um orçamento (`/orcamento/<id>`) pertence à calculadora.
+            isActive: (path) =>
+              path === "/orcamento" ||
+              (path.startsWith("/orcamento/") &&
+                path !== "/orcamento/historico" &&
+                path !== "/orcamento/configuracoes"),
+            isVisible: comercial,
+          },
+          {
+            key: "orcamentos",
+            label: "Histórico",
+            href: "/orcamento/historico",
+            isActive: exato("/orcamento/historico"),
+            isVisible: comercial,
+          },
+          {
+            key: "config-precos",
+            label: "Preços",
+            href: "/orcamento/configuracoes",
+            isActive: exato("/orcamento/configuracoes"),
+            isVisible: superadmin,
+          },
+        ],
+      },
+      {
+        key: "vendas-modulo",
+        label: "Vendas",
+        icon: <BarChart3 />,
+        tabs: [
+          {
+            key: "vendas",
+            label: "Pipeline",
+            href: "/vendas",
+            isActive: comeca("/vendas"),
+            isVisible: vendaOuResponsavel,
+          },
+          {
+            // Feature 335: até onde chegou cada conversa nova do período. O mesmo acesso das Conversas.
+            key: "funil",
+            label: "Funil",
+            href: "/funil",
+            isActive: comeca("/funil"),
+            isVisible: conversas,
+          },
+        ],
+      },
+      {
+        key: "clientes-modulo",
+        label: "Clientes",
+        icon: <Users />,
+        tabs: [
+          {
+            key: "clientes",
+            label: "Lista",
+            href: "/clientes",
+            // Ficha, pós-evento e aniversários são da lista. As duas últimas não são abas: quem as
+            // libera é `flags.pode_editar_base`, que só a API de clientes devolve (o menu não decide
+            // RBAC que o servidor não mandou).
+            isActive: (path) =>
+              path.startsWith("/clientes") &&
+              path !== "/clientes/parceiros" &&
+              path !== "/clientes/avaliacoes",
+            isVisible: vendaOuFinanceiro,
+          },
+          {
+            key: "clientes-parceiros",
+            label: "Parceiros",
+            href: "/clientes/parceiros",
+            isActive: exato("/clientes/parceiros"),
+            isVisible: vendaOuFinanceiro,
+          },
+          {
+            key: "avaliacoes-clientes",
+            label: "Avaliações",
+            href: "/clientes/avaliacoes",
+            isActive: exato("/clientes/avaliacoes"),
+            isVisible: vendaOuFinanceiro,
+          },
+        ],
+      },
+      {
+        key: "formularios",
+        label: "Formulários",
+        href: "/formularios",
+        icon: <FileText />,
+        isActive: exato("/formularios"),
+        isVisible: vendaOuFinanceiro,
+      },
+      {
+        key: "educamanto-modulo",
+        label: "EducaManto",
+        icon: <GraduationCap />,
+        tabs: [
+          {
+            key: "educamanto",
+            label: "Calculadora",
+            href: "/educamanto",
+            isActive: exato("/educamanto"),
+            isVisible: educamantoUso,
+          },
+          {
+            key: "educamanto-musicais",
+            label: "Musicais",
+            href: "/educamanto/musicais",
+            isActive: comeca("/educamanto/musicais"),
+            isVisible: comercial,
+          },
+          {
+            key: "educamanto-historico",
+            label: "Histórico",
+            href: "/educamanto/historico",
+            isActive: exato("/educamanto/historico"),
+            isVisible: educamantoUso,
+          },
+        ],
+      },
+      {
+        // Feature 205: o canal de venda self-service é operado pelo Comercial (estava em Marketing).
+        key: "loja-virtual",
+        label: "Loja virtual",
+        icon: <Video />,
+        hint: "Chamadas ao vivo e vídeos gravados",
+        tabs: [
+          {
+            key: "virtuais-campanhas",
+            label: "Campanhas",
+            href: "/virtuais/campanhas",
+            isActive: comeca("/virtuais/campanhas"),
+            isVisible: comercialInterno,
+          },
+          {
+            // US5 da 205: o Casting acompanha daqui o que precisa ser gravado e entregue.
+            key: "virtuais-producao",
+            label: "Gravações",
+            href: "/virtuais/producao",
+            isActive: exato("/virtuais/producao"),
+            isVisible: (user) =>
+              notRevendedor(user) && hasRole(user, "COMERCIAL", "CASTING", "SUPERADMIN"),
+          },
+          {
+            key: "virtuais-devolucoes",
+            label: "Devoluções",
+            href: "/virtuais/devolucoes",
+            isActive: exato("/virtuais/devolucoes"),
+            isVisible: comercialInterno,
+          },
+        ],
+      },
+      {
+        // Superfície pública, fora da SPA interna: é o link que a Comercial manda para a cliente.
         key: "catalogo-publico",
         label: "Catálogo",
         href: "/catalogo/",
@@ -122,49 +361,35 @@ const SECTIONS: NavSectionConfig[] = [
         isVisible: everyone,
       },
       {
-        key: "gastos-extras",
-        label: "Gastos Extras",
-        href: "/gastos",
-        icon: <Receipt />,
-        isActive: (path) => path === "/gastos",
-        isVisible: notRevendedor,
-      },
-      {
-        // Feature 363: só para quem tem jornada vigente, decidido pelo backend (`bate_ponto` é do
-        // papel REAL: com "Ver como" ligado o Superadmin continua vendo e batendo o próprio ponto).
-        key: "meu-ponto",
-        label: "Meu ponto",
-        href: "/ponto",
-        icon: <Clock />,
-        isActive: (path) => path === "/ponto",
-        isVisible: (user) => user.bate_ponto === true,
+        key: "admin-catalogo",
+        label: "Gerenciar catálogo",
+        href: "/admin/catalogo",
+        icon: <PenSquare />,
+        hint: "Criar e editar produtos do catálogo",
+        isActive: comeca("/admin/catalogo"),
+        isVisible: (user) => notRevendedor(user) && superadmin(user),
       },
     ],
   },
   {
-    label: "Casting",
+    label: "Elenco e produção",
     items: [
       {
         key: "talents",
-        label: "Banco de Talentos",
+        label: "Talentos",
         href: "/talents",
-        icon: <Users />,
-        isActive: (path) => path.startsWith("/talents"),
+        icon: <Drama />,
+        isActive: comeca("/talents"),
         isVisible: notRevendedor,
       },
       {
         key: "avaliacao-casting",
-        label: "Avaliação de Casting",
+        label: "Avaliação de casting",
         href: "/casting/avaliacoes",
         icon: <ClipboardCheck />,
-        isActive: (path) => path === "/casting/avaliacoes",
+        isActive: exato("/casting/avaliacoes"),
         isVisible: notRevendedor,
       },
-    ],
-  },
-  {
-    label: "Produção",
-    items: [
       {
         key: "figurinos",
         label: "Figurinos",
@@ -175,357 +400,127 @@ const SECTIONS: NavSectionConfig[] = [
         isVisible: notRevendedor,
       },
       {
-        // Feature 225 — ao lado das fichas de propósito: uma descreve o figurino pronto, a
-        // outra acompanha o que ainda está sendo feito.
+        // Feature 225 — ao lado das fichas de propósito: uma descreve o figurino pronto, a outra
+        // acompanha o que ainda está sendo feito. São objetos diferentes e uso diário, por isso
+        // NÃO viraram abas de um item só (367).
         //
-        // 225f: um item só para os três tipos de pedido (produção, manutenção e compra). Eles
-        // são o MESMO objeto no banco, discriminado por `kind`, e dois itens de menu para uma
-        // tabela só era porta duplicada. O rótulo cita a compra porque este é o único letreiro
-        // que ela tem — quem procura onde pedir uma compra não clicaria em "Produção de
-        // Figurinos". O recorte por tipo virou aba, e a aba mora na URL (`?tipo=compra`).
+        // 225f: um item só para os três tipos de pedido (produção, manutenção e compra). O recorte
+        // por tipo é aba dentro da página, e a aba mora na URL (`?tipo=compra`).
         key: "figurinos-producao",
-        label: "Produção e Compras",
+        label: "Produção e compras",
         href: "/figurinos/producao",
         icon: <Scissors />,
         hint: "Pedidos de produção, conserto e compra",
-        isVisible: notRevendedor,
         isActive: (path) => path.startsWith("/figurinos/producao") || path.startsWith("/compras"),
+        isVisible: notRevendedor,
       },
-    ],
-  },
-  {
-    // Feature 200 — visível só para quem opera as impressões (Artista 3D) e o Superadmin.
-    label: "Impressão 3D",
-    items: [
       {
-        key: "3d-fila",
-        label: "Fila de Impressão",
-        href: "/3d/fila",
+        // Feature 200 — só para quem opera as impressões (Artista 3D) e o Superadmin.
+        key: "impressao-3d",
+        label: "Impressão 3D",
         icon: <Printer />,
-        hint: "Presentes 3D pendentes dos eventos SHOW",
-        isActive: (path) => path === "/3d/fila",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN"),
-      },
-      {
-        key: "3d-acervo",
-        label: "Acervo 3D",
-        href: "/3d/acervo",
-        icon: <Boxes />,
-        hint: "Catálogo dos modelos base",
-        isActive: (path) => path === "/3d/acervo",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN"),
-      },
-      {
-        // Feature 255 — as tags NFC embutidas nas peças entregues (luminárias).
-        key: "3d-tags",
-        label: "Tags NFC",
-        href: "/3d/tags",
-        icon: <Nfc />,
-        hint: "Códigos das tags das peças entregues",
-        isActive: (path) => path === "/3d/tags",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN"),
+        tabs: [
+          { key: "3d-fila", label: "Fila", href: "/3d/fila", isActive: exato("/3d/fila"), isVisible: artista3d },
+          { key: "3d-acervo", label: "Acervo", href: "/3d/acervo", isActive: exato("/3d/acervo"), isVisible: artista3d },
+          // Feature 255 — as tags NFC embutidas nas peças entregues (luminárias).
+          { key: "3d-tags", label: "Tags NFC", href: "/3d/tags", isActive: exato("/3d/tags"), isVisible: artista3d },
+        ],
       },
     ],
   },
   {
-    // Feature 204 — visível só para quem opera o marketing e o Superadmin.
     label: "Marketing",
     items: [
       {
-        key: "marketing-painel",
-        label: "Painel de Marketing",
-        href: "/marketing/painel",
+        // Feature 204 — só para quem opera o marketing e o Superadmin.
+        key: "marketing-modulo",
+        label: "Marketing",
         icon: <Megaphone />,
-        hint: "Planejamento das postagens (Kanban ou tabela)",
-        isActive: (path) => path === "/marketing/painel",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
+        tabs: [
+          { key: "marketing-painel", label: "Painel", href: "/marketing/painel", isActive: exato("/marketing/painel"), isVisible: marketing },
+          { key: "marketing-metas", label: "Metas", href: "/marketing/metas", isActive: exato("/marketing/metas"), isVisible: marketing },
+          // Feature 256 — histórico do auditor de marketing (exports da Meta/Google, reembolso).
+          { key: "marketing-desempenho", label: "Desempenho", href: "/marketing/desempenho", isActive: exato("/marketing/desempenho"), isVisible: marketing },
+          // Feature 345 — o que a rotina propõe (o Superadmin aprova) e o diário do porquê.
+          { key: "marketing-decisoes", label: "Decisões", href: "/marketing/decisoes", isActive: exato("/marketing/decisoes"), isVisible: marketing },
+          // Feature 345 — o que pode ir para anúncio (autoral × licenciado).
+          { key: "marketing-temas", label: "Temas", href: "/marketing/temas", isActive: exato("/marketing/temas"), isVisible: marketing },
+        ],
       },
       {
-        key: "marketing-metas",
-        label: "Metas de Frequência",
-        href: "/marketing/metas",
-        icon: <Target />,
-        hint: "Quais assuntos estão pedindo post",
-        isActive: (path) => path === "/marketing/metas",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
-      },
-      {
-        // Feature 256 — histórico do auditor de marketing (exports da Meta/Google, reembolso).
-        key: "marketing-desempenho",
-        label: "Desempenho",
-        href: "/marketing/desempenho",
-        icon: <LineChart />,
-        hint: "Alcance, gasto por campanha, leads e rodadas do auditor",
-        isActive: (path) => path === "/marketing/desempenho",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
-      },
-      {
-        // Feature 345 — o que a rotina propõe (o Superadmin aprova) e o diário do porquê.
-        key: "marketing-decisoes",
-        label: "Decisões",
-        href: "/marketing/decisoes",
-        icon: <ListChecks />,
-        hint: "Propostas da rotina para aprovar e diário de decisões",
-        isActive: (path) => path === "/marketing/decisoes",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
-      },
-      {
-        // Feature 345 — o que pode ir para anúncio (autoral × licenciado).
-        key: "marketing-temas",
-        label: "Temas e licença",
-        href: "/marketing/temas",
-        icon: <ShieldCheck />,
-        hint: "Autoral ou licenciado; o que está liberado para anúncio",
-        isActive: (path) => path === "/marketing/temas",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN"),
-      },
-      {
-        // A revisão de mídia é etapa do marketing (feature 088), não da produção de figurino —
-        // mora ao lado do painel que planeja a postagem que essa mídia vai virar. Segue visível
-        // para toda a equipe interna: quem grava e quem aprova nem sempre é do marketing.
+        // A revisão de mídia é etapa do marketing (feature 088). Segue visível para toda a equipe
+        // interna: quem grava e quem aprova nem sempre é do marketing.
         key: "revisao",
         label: "Revisão",
         href: "/revisao",
         icon: <Clapperboard />,
         hint: "Espaços de revisão de mídia",
-        isActive: (path) => path.startsWith("/revisao"),
+        isActive: comeca("/revisao"),
         isVisible: notRevendedor,
-      },
-      {
-        // Feature 205 — o canal de venda self-service é operado pelo Comercial.
-        key: "virtuais-campanhas",
-        label: "Interações Virtuais",
-        href: "/virtuais/campanhas",
-        icon: <Video />,
-        hint: "Campanhas de chamadas ao vivo e vídeos gravados",
-        isActive: (path) => path.startsWith("/virtuais/campanhas"),
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "COMERCIAL", "SUPERADMIN"),
-      },
-      {
-        // Feature 205 US5 — o talento e a produção acompanham daqui o que precisa ser gravado.
-        key: "virtuais-producao",
-        label: "Fila de Produção",
-        href: "/virtuais/producao",
-        icon: <Clapperboard />,
-        hint: "O que precisa ser gravado e entregue",
-        isActive: (path) => path === "/virtuais/producao",
-        isVisible: (user) =>
-          notRevendedor(user) && hasRole(user, "COMERCIAL", "CASTING", "SUPERADMIN"),
-      },
-      {
-        key: "virtuais-devolucoes",
-        label: "Devoluções Virtuais",
-        href: "/virtuais/devolucoes",
-        icon: <CircleDollarSign />,
-        hint: "Pagamentos a devolver por horário indisponível",
-        isActive: (path) => path === "/virtuais/devolucoes",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "COMERCIAL", "SUPERADMIN"),
       },
     ],
   },
   {
-    label: "Comercial",
+    // Tudo o que é dinheiro num grupo só. A Comercial passa a ver este grupo (Gastos, Comissões e
+    // PIX recebidos); o resto continua só do Financeiro e do Superadmin.
+    label: "Financeiro",
     items: [
       {
-        key: "novo-evento",
-        label: "Novo Evento",
-        href: "/events/new",
-        icon: <Plus />,
-        isActive: (path) => path === "/events/new",
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "COMERCIAL", "SUPERADMIN"),
-      },
-      {
-        key: "vendas",
-        label: "Pipeline de Vendas",
-        href: "/vendas",
-        icon: <BarChart3 />,
-        isActive: (path) => path.startsWith("/vendas"),
-        isVisible: (user) =>
-          notRevendedor(user) &&
-          (hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN") ||
-            user.is_educamanto_responsavel),
-      },
-      {
-        // Feature 325: o WhatsApp da Manto dentro da Plataforma. Quem decide é o servidor
-        // (`conversas_ligadas` = papel REAL Comercial/Superadmin E o módulo configurado); sem o
-        // módulo ligado, o item não existe (FR-015).
-        key: "conversas",
-        label: "Conversas",
-        href: "/conversas",
-        icon: <MessageCircle />,
-        isActive: (path) => path.startsWith("/conversas"),
-        isVisible: (user) => notRevendedor(user) && user.conversas_ligadas === true,
-      },
-      {
-        // Feature 335: até onde chegou cada conversa nova do período. O mesmo acesso das Conversas.
-        key: "funil",
-        label: "Funil",
-        href: "/funil",
-        icon: <Filter />,
-        isActive: (path) => path.startsWith("/funil"),
-        isVisible: (user) => notRevendedor(user) && user.conversas_ligadas === true,
-      },
-      {
-        key: "clientes",
-        label: "Clientes",
-        href: "/clientes",
-        icon: <Users />,
-        isActive: (path) => path.startsWith("/clientes") && !path.includes("avaliacoes"),
-        isVisible: (user) =>
-          notRevendedor(user) && hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN"),
-      },
-      {
-        key: "avaliacoes-clientes",
-        label: "Avaliações",
-        href: "/clientes/avaliacoes",
-        icon: <Star />,
-        isActive: (path) => path === "/clientes/avaliacoes",
-        isVisible: (user) =>
-          notRevendedor(user) && hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN"),
-      },
-      {
-        key: "admin-catalogo",
-        label: "Gerenciar catálogo",
-        href: "/admin/catalogo",
-        icon: <PenSquare />,
-        hint: "Criar e editar produtos do catálogo",
-        isActive: (path) => path.startsWith("/admin/catalogo"),
-        isVisible: (user) => notRevendedor(user) && hasRole(user, "SUPERADMIN"),
+        key: "gastos-modulo",
+        label: "Gastos",
+        icon: <Receipt />,
+        tabs: [
+          // Toda a equipe lança gasto extra; para quem não é do Financeiro o item abre direto aqui.
+          { key: "gastos-extras", label: "Extras", href: "/gastos", isActive: exato("/gastos"), isVisible: notRevendedor },
+          { key: "gastos-recorrentes", label: "Recorrentes", href: "/gastos/recorrentes", isActive: exato("/gastos/recorrentes"), isVisible: financeiro },
+          // Feature 352: o cadastro que preenche o gasto extra; arrumar é do Financeiro.
+          { key: "fornecedores", label: "Fornecedores", href: "/gastos/fornecedores", isActive: exato("/gastos/fornecedores"), isVisible: financeiro },
+        ],
       },
       {
         key: "comissoes",
         label: "Comissões",
         href: "/financeiro/comissoes",
         icon: <DollarSign />,
-        isActive: (path) => path === "/financeiro/comissoes",
-        isVisible: (user) =>
-          notRevendedor(user) &&
-          (hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN") ||
-            user.is_educamanto_responsavel),
+        isActive: exato("/financeiro/comissoes"),
+        isVisible: vendaOuResponsavel,
       },
       {
         // Feature 318: o "É esta?" do PIX lido do aviso do banco — Comercial, Financeiro e
-        // Superadmin respondem (decisão do dono). Fica aqui porque a seção Financeiro não aparece
-        // para a Comercial.
+        // Superadmin respondem (decisão do dono).
         key: "pix-recebidos",
         label: "PIX recebidos",
         href: "/pix",
         icon: <QrCode />,
-        isActive: (path) => path === "/pix",
-        isVisible: (user) =>
-          notRevendedor(user) && hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN"),
+        isActive: exato("/pix"),
+        isVisible: vendaOuFinanceiro,
       },
-      {
-        key: "formularios",
-        label: "Formulários",
-        href: "/formularios",
-        icon: <FileText />,
-        isActive: (path) => path === "/formularios",
-        isVisible: (user) =>
-          notRevendedor(user) && hasRole(user, "COMERCIAL", "FINANCEIRO", "SUPERADMIN"),
-      },
-    ],
-  },
-  {
-    label: "Financeiro",
-    items: [
       {
         key: "financeiro",
-        label: "Painel Financeiro",
+        label: "Painel financeiro",
         href: "/financeiro",
         icon: <Wallet />,
-        isActive: (path) => path === "/financeiro",
-        isVisible: (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN"),
+        isActive: exato("/financeiro"),
+        isVisible: financeiro,
       },
       {
         key: "pagamentos",
         label: "Pagamentos",
         href: "/financeiro/pagamentos",
         icon: <WalletCards />,
-        isActive: (path) => path === "/financeiro/pagamentos",
-        isVisible: (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN"),
+        isActive: exato("/financeiro/pagamentos"),
+        isVisible: financeiro,
       },
       {
-        key: "gastos-recorrentes",
-        label: "Gastos Recorrentes",
-        href: "/gastos/recorrentes",
-        icon: <Repeat />,
-        isActive: (path) => path === "/gastos/recorrentes",
-        isVisible: (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN"),
-      },
-      {
-        // Feature 352: o cadastro que preenche o gasto extra; arrumar é do Financeiro.
-        key: "fornecedores",
-        label: "Fornecedores",
-        href: "/gastos/fornecedores",
-        icon: <Handshake />,
-        isActive: (path) => path === "/gastos/fornecedores",
-        isVisible: (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN"),
-      },
-      {
-        // Feature 312: o Financeiro lê a página de Cancelamentos (devoluções a pagar, retido do
-        // mês). Para ele o item mora aqui; o Superadmin continua achando-o em Sistema.
-        key: "financeiro-cancelamentos",
-        label: "Cancelamentos", // o nome da página (feature 315)
+        // Features 224 e 312: os cancelados saem da agenda e das listas e se veem aqui (devoluções
+        // a pagar, retido do mês, pedido do Comercial esperando decisão). Era um item em Financeiro
+        // para o Financeiro e outro em Sistema para o Superadmin; agora é um só, para os dois.
+        key: "events-cancelamentos",
+        label: "Cancelamentos",
         href: "/events/cancelamentos",
         icon: <Trash2 />,
-        isActive: (path) => path.startsWith("/events/cancelamentos"),
-        isVisible: (user) => hasRole(user, "FINANCEIRO") && !hasRole(user, "SUPERADMIN"),
-      },
-    ],
-  },
-  {
-    label: "Ferramentas",
-    items: [
-      {
-        key: "calc-orcamento",
-        label: "Calc. Orçamento",
-        href: "/orcamento",
-        icon: <Calculator />,
-        isActive: (path) => path === "/orcamento",
-        isVisible: (user) => hasRole(user, "COMERCIAL", "SUPERADMIN"),
-      },
-      {
-        key: "config-precos",
-        label: "Config. Preços",
-        href: "/orcamento/configuracoes",
-        icon: <SlidersHorizontal />,
-        isActive: (path) => path === "/orcamento/configuracoes",
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
-      },
-      {
-        key: "orcamentos",
-        label: "Orçamentos",
-        href: "/orcamento/historico",
-        icon: <FileSpreadsheet />,
-        isActive: (path) => path === "/orcamento/historico",
-        isVisible: (user) => hasRole(user, "COMERCIAL", "SUPERADMIN"),
-      },
-      {
-        key: "educamanto",
-        label: "EducaManto",
-        href: "/educamanto",
-        icon: <GraduationCap />,
-        isActive: (path) => path === "/educamanto",
-        isVisible: (user) =>
-          hasRole(user, "COMERCIAL", "SUPERADMIN", "ENSAIO", "REVENDEDOR_EDUCAMANTO"),
-      },
-      {
-        key: "educamanto-musicais",
-        label: "Musicais EducaManto",
-        href: "/educamanto/musicais",
-        icon: <Package />,
-        isActive: (path) => path.startsWith("/educamanto/musicais"),
-        isVisible: (user) => hasRole(user, "COMERCIAL", "SUPERADMIN"),
-      },
-      {
-        key: "educamanto-historico",
-        label: "Histórico EducaManto",
-        href: "/educamanto/historico",
-        icon: <History />,
-        isActive: (path) => path === "/educamanto/historico",
-        isVisible: (user) =>
-          hasRole(user, "COMERCIAL", "SUPERADMIN", "ENSAIO", "REVENDEDOR_EDUCAMANTO"),
+        isActive: comeca("/events/cancelamentos"),
+        isVisible: financeiro,
       },
     ],
   },
@@ -533,90 +528,240 @@ const SECTIONS: NavSectionConfig[] = [
     label: "Sistema",
     items: [
       {
-        // Feature 363: jornada, ponto, ausências e férias da equipe. `pode_gerir_rh` é do papel
-        // REAL (o mesmo gate das rotas): atestado é dado de saúde, e o "Ver como" não o fecha.
-        key: "rh",
-        label: "RH",
-        href: "/rh",
-        icon: <ContactRound />,
-        isActive: (path) => path.startsWith("/rh"),
-        isVisible: (user) => user.pode_gerir_rh === true,
-      },
-      {
         key: "admin-usuarios",
         label: "Usuários",
         href: "/admin/usuarios",
-        icon: <Users />,
-        isActive: (path) => path.startsWith("/admin/usuarios"),
+        icon: <UserCog />,
+        isActive: comeca("/admin/usuarios"),
         isVisible: (user) => hasRole(user, "SUPERADMIN", "FINANCEIRO"),
       },
       {
-        key: "admin-config",
+        // Feature 363: jornada, ponto, ausências e férias da equipe.
+        key: "rh-modulo",
+        label: "RH",
+        icon: <ContactRound />,
+        tabs: [
+          {
+            key: "rh",
+            label: "Equipe",
+            href: "/rh",
+            isActive: (path) => path.startsWith("/rh") && path !== "/rh/configuracao",
+            isVisible: rh,
+          },
+          {
+            key: "rh-configuracao",
+            label: "Configuração",
+            href: "/rh/configuracao",
+            isActive: exato("/rh/configuracao"),
+            isVisible: rh,
+          },
+        ],
+      },
+      {
+        key: "admin-modulo",
         label: "Administração",
-        href: "/admin/configuracoes",
         icon: <Settings />,
-        isActive: (path) =>
-          path.startsWith("/admin") &&
-          !path.startsWith("/admin/usuarios") &&
-          !path.startsWith("/admin/catalogo") &&
-          !path.startsWith("/admin/desempenho") &&
-          !path.startsWith("/admin/logs") &&
-          !path.startsWith("/admin/sync"),
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
-      },
-      {
-        key: "admin-desempenho",
-        label: "Desempenho",
-        href: "/admin/desempenho",
-        icon: <LineChart />,
-        isActive: (path) => path.startsWith("/admin/desempenho"),
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
-      },
-      {
-        key: "admin-logs",
-        label: "Logs",
-        href: "/admin/logs",
-        icon: <ListChecks />,
-        isActive: (path) => path.startsWith("/admin/logs"),
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
-      },
-      {
-        key: "admin-sync",
-        label: "Sincronização Agenda",
-        href: "/admin/sync",
-        icon: <RefreshCw />,
-        isActive: (path) => path.startsWith("/admin/sync"),
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
-      },
-      {
-        // Feature 224: a página dos cancelados — eles saem da agenda e das listas de propósito
-        // (feature 312) e se veem aqui, no card do período e na tela de cada um —, e é aqui que se
-        // vê o pedido do Comercial esperando decisão. O Financeiro a acha na seção Financeiro.
-        key: "events-cancelamentos",
-        label: "Cancelamentos",
-        href: "/events/cancelamentos",
-        icon: <Trash2 />,
-        isActive: (path) => path.startsWith("/events/cancelamentos"),
-        isVisible: (user) => hasRole(user, "SUPERADMIN"),
+        tabs: [
+          {
+            key: "admin-config",
+            label: "Configurações",
+            href: "/admin/configuracoes",
+            // As páginas soltas de `/admin` (anúncio do portal, migrar arquivos, importar catálogo)
+            // se abrem a partir das Configurações.
+            isActive: (path) =>
+              path.startsWith("/admin") &&
+              !path.startsWith("/admin/usuarios") &&
+              !path.startsWith("/admin/catalogo") &&
+              !path.startsWith("/admin/desempenho") &&
+              !path.startsWith("/admin/logs") &&
+              !path.startsWith("/admin/sync"),
+            isVisible: superadmin,
+          },
+          { key: "admin-desempenho", label: "Desempenho", href: "/admin/desempenho", isActive: comeca("/admin/desempenho"), isVisible: superadmin },
+          { key: "admin-logs", label: "Logs", href: "/admin/logs", isActive: comeca("/admin/logs"), isVisible: superadmin },
+          { key: "admin-sync", label: "Sincronização", href: "/admin/sync", isActive: comeca("/admin/sync"), isVisible: superadmin },
+        ],
       },
     ],
   },
 ];
 
+function abasVisiveis(item: NavItemConfig, user: AuthUser): NavTabConfig[] {
+  return (item.tabs ?? []).filter((tab) => tab.isVisible(user));
+}
+
+function itemVisivel(item: NavItemConfig, user: AuthUser): boolean {
+  if (item.tabs) return abasVisiveis(item, user).length > 0;
+  return item.isVisible ? item.isVisible(user) : true;
+}
+
+function itemAtivo(item: NavItemConfig, pathname: string): boolean {
+  if (item.tabs) return item.tabs.some((tab) => tab.isActive(pathname));
+  return item.isActive ? item.isActive(pathname) : false;
+}
+
 /** Monta as seções visíveis para o usuário na rota atual (grupos vazios somem). */
 export function buildNavSections(user: AuthUser, pathname: string): NavSectionData[] {
   return SECTIONS.map((section) => ({
     label: section.label,
+    collapsible: Boolean(section.label),
     items: section.items
-      .filter((item) => item.isVisible(user))
+      // O item em destaque é desenhado pelo shell, acima dos grupos: aqui ele se repetiria.
+      .filter((item) => !item.destaque && itemVisivel(item, user))
       .map((item) => ({
         key: item.key,
         label: item.label,
-        href: item.href,
+        // Item com abas leva à primeira que a pessoa vê (FR-004).
+        href: item.tabs ? abasVisiveis(item, user)[0].href : (item.href ?? "/"),
         icon: item.icon,
         external: item.external,
         hint: item.hint,
-        active: item.isActive(pathname),
+        active: itemAtivo(item, pathname),
       })),
   })).filter((section) => section.items.length > 0);
+}
+
+export interface AbaDaPagina {
+  key: string;
+  label: string;
+  href: string;
+  active: boolean;
+}
+
+/**
+ * Abas da página atual, para o shell desenhar acima do conteúdo. Só existe barra quando a pessoa
+ * vê duas ou mais abas E o endereço é a raiz de uma delas: página de detalhe (ficha de cliente,
+ * edição de musical) fica sem barra, com o item do menu marcado.
+ */
+export function abasDaPagina(
+  user: AuthUser,
+  pathname: string,
+): { titulo: string; abas: AbaDaPagina[] } | null {
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (!item.tabs) continue;
+      const visiveis = abasVisiveis(item, user);
+      if (visiveis.length < 2) continue;
+      if (!visiveis.some((tab) => tab.href === pathname)) continue;
+      return {
+        titulo: item.label,
+        abas: visiveis.map((tab) => ({
+          key: tab.key,
+          label: tab.label,
+          href: tab.href,
+          active: tab.isActive(pathname),
+        })),
+      };
+    }
+  }
+  return null;
+}
+
+/** O botão em destaque no alto do menu (a Agenda); `null` se a pessoa não vê o item. */
+export function itemEmDestaque(
+  user: AuthUser,
+  pathname: string,
+): { label: string; href: string; icon: ReactNode; active: boolean } | null {
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (!item.destaque || !itemVisivel(item, user)) continue;
+      return {
+        label: item.label,
+        href: item.href ?? "/",
+        icon: item.icon,
+        active: itemAtivo(item, pathname),
+      };
+    }
+  }
+  return null;
+}
+
+/** O "+" de "Novo evento", para quem cria evento; `null` para os demais. */
+export function acaoNovoEvento(
+  user: AuthUser,
+  pathname: string,
+): { label: string; href: string; icon: ReactNode; active: boolean } | null {
+  if (!NOVO_EVENTO.isVisible(user)) return null;
+  return {
+    label: NOVO_EVENTO.label,
+    href: NOVO_EVENTO.href,
+    icon: NOVO_EVENTO.icon,
+    active: pathname === NOVO_EVENTO.href,
+  };
+}
+
+/** Uma linha alcançável pelo menu: item simples, aba ("Item › Aba") ou o botão "Novo evento". */
+export interface LinhaDoMenu extends NavItemData {
+  /** O nome próprio da linha, sem o do item-mãe ("Histórico"). */
+  rotulo: string;
+}
+
+/** Tudo o que a pessoa alcança pelo menu, achatado. É a base da busca e do verify. */
+export function linhasDoMenu(user: AuthUser): LinhaDoMenu[] {
+  const linhas: LinhaDoMenu[] = [];
+  if (NOVO_EVENTO.isVisible(user)) {
+    linhas.push({
+      key: NOVO_EVENTO.key,
+      label: NOVO_EVENTO.label,
+      rotulo: NOVO_EVENTO.label,
+      href: NOVO_EVENTO.href,
+      icon: NOVO_EVENTO.icon,
+    });
+  }
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (!itemVisivel(item, user)) continue;
+      if (!item.tabs) {
+        linhas.push({
+          key: item.key,
+          label: item.label,
+          rotulo: item.label,
+          href: item.href ?? "/",
+          icon: item.icon,
+          external: item.external,
+          hint: item.hint,
+        });
+        continue;
+      }
+      const visiveis = abasVisiveis(item, user);
+      for (const tab of visiveis) {
+        // Com uma aba só não há barra: a linha leva o nome do item ("Loja virtual").
+        const sozinha = visiveis.length === 1;
+        linhas.push({
+          key: tab.key,
+          label: sozinha ? item.label : `${item.label} › ${tab.label}`,
+          rotulo: sozinha ? item.label : tab.label,
+          href: tab.href,
+          icon: item.icon,
+        });
+      }
+    }
+  }
+  return linhas;
+}
+
+/** Endereços que a pessoa alcança pelo menu (itens, abas e o botão). */
+export function enderecosDoMenu(user: AuthUser): string[] {
+  return [...new Set(linhasDoMenu(user).map((linha) => linha.href))];
+}
+
+/** Minúsculas e sem acento: "Histórico" e "historico" são a mesma busca. */
+export function normalizarBusca(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Busca "Ir para…": procura o termo no nome de itens e abas que a pessoa vê. Quem começa com o
+ * termo vem antes de quem só o contém. Termo vazio não devolve nada (o menu volta aos grupos).
+ */
+export function buscarNoMenu(user: AuthUser, termo: string): LinhaDoMenu[] {
+  const alvo = normalizarBusca(termo);
+  if (!alvo) return [];
+  const achadas = linhasDoMenu(user).filter((linha) => normalizarBusca(linha.label).includes(alvo));
+  const comecam = achadas.filter((linha) => normalizarBusca(linha.rotulo).startsWith(alvo));
+  return [...comecam, ...achadas.filter((linha) => !comecam.includes(linha))];
 }

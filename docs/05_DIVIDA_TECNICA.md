@@ -716,7 +716,7 @@ e `docs/02` (a integração do CRM tinha saído na 021).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 145 | **P4** | `app/api/figurino_producao_write.py:223` × `app/figurino/producao_ops.py:875` | o endpoint decide o 403 por `"super admin" in exc.message.lower()`: a mensagem "Só um super admin aprova um pedido…" ficou fora da padronização para "Superadmin" porque trocar o texto viraria 400 | a exceção carrega um código (`ProducaoValidationError.code`), e o endpoint decide por ele, não pelo texto |
-| 146 | **P5** | `lib/navigation.tsx` e títulos de módulo ("Banco de Talentos", "Calculadora de Orçamento", "Planilha de Pagamentos", "Calc. Orçamento", "Config. Preços") | nome de seção em Title Case convivendo com "Gerenciar catálogo" e "Exclusões e cancelamentos"; a 316 padronizou cartão e botão, não o menu | decisão de produto: um padrão para o menu inteiro, sidebar e título de página juntos |
+| 146 | **P5** | títulos de módulo (`PageHeader`: "Calculadora de Orçamento", "Planilha de Pagamentos", "Banco de Talentos") | ✅ **o menu foi quitado na feature 367** (rótulos em caixa de frase, decisão do dono em 30/11; o `verify_367` confere). **Sobra** o título das páginas, que segue em Title Case e às vezes repete a aba ("Calculadora de Orçamento" sob a aba "Calculadora") | passar os títulos de página para caixa de frase e encurtar os que repetem o item do menu, tela a tela |
 | 147 | **P5** | mensagens da API com enum ou campo em texto (`"Status inválido (use: …)"`, `form_response_id inválido`, `Envie a lista completa em \`items\``), "Google Calendar" × "Google Agenda" (`agenda_write`, `event_ops`), cabeçalho do CSV de comissões (`lib/financeiro.ts`: "Status", "Qtd de Vendas") | ficaram fora da 316: as duas primeiras só aparecem com o frontend quebrado; o CSV pode ser lido por planilha externa pelo nome da coluna | tratar ao mexer em cada endpoint; o CSV só com o dono confirmando que nenhuma planilha depende do cabeçalho |
 | 150 | **P5** | `app/email_service.py` (todos os e-mails menos o de gasto extra) | texto digitado por usuário (título de evento, nome, descrição) entra no HTML sem `escape`; um "&" ou "<" no título quebra a linha e um `<a>` colado vira link no e-mail. A 319 escapou só o aviso de gasto extra | escapar em `_info_row`/`_paragraph` exige rever quem já passa HTML pronto (negrito, links) |
 
@@ -1046,3 +1046,18 @@ ligado ao Natal Thermas pela palavra "Natal").
 | 254 | **P3** | feature 363, `notificacoes_ops.notificar_ajuste_decidido` / `notificar_ausencia_decidida` | a decisão do RH chega à pessoa só pelo sino: o aviso no celular (`push_ops._aparelhos`) só entrega a quem tem Conversas. O pedido de ajuste chega ao celular do Superadmin | abrir o registro de aparelho e a entrega a toda a equipe (é outra feature) |
 | 255 | **P4** | feature 363, `rh_leitura.pendencias` | cada dia sem batida é um item da lista: quem falta duas semanas sem avisar gera dez itens. Não há ação em lote | agrupar por pessoa e oferecer "Manter todas como falta" se o uso mostrar que precisa |
 | 256 | **P4** | feature 363, `PageHeader` (`@manto/ui`) e `Combobox` | nas telas do RH o crumb "RH" tem 16 px de altura e o `Combobox` da ficha de artista, 36 px: abaixo dos 44 px de toque. São componentes compartilhados | mesma ação da dívida 246 |
+
+## Baixa da feature 367-menu-e-inicio (2026-11-30, branch)
+
+**Quitadas.** 146 no que é menu (rótulos do menu lateral em caixa de frase; a linha da 146 passou a falar só dos
+títulos de página).
+
+**Criadas.** (257–261)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 257 | **P4** | feature 367, `lib/navigation.tsx` (Clientes) | "Pós-evento" e "Aniversários" não viraram abas: quem os libera é `flags.pode_editar_base`, que só `GET /api/clientes` devolve. Seguem como atalhos no cabeçalho da lista, ao lado de abas que fazem o mesmo papel | devolver o sinal em `/api/auth/me` (como `conversas_ligadas`) e declarar as duas como abas |
+| 258 | **P4** | feature 367, rodapé do menu (`AppShell.SidebarFooter`) | "Ver como", tema e sair ocupam cerca de 250 px fixos; somados à busca e ao botão "Novo evento", sobra pouca altura para os grupos em notebook (o Superadmin ainda rola cerca de duas telas com tudo aberto) | recolher "Ver como" num menu do avatar, ou deixar o rodapé rolar junto |
+| 259 | **P4** | feature 367, busca "Ir para…" | procura só páginas do menu; não acha cliente, evento nem talento pelo nome | se a equipe pedir, uma busca de registros (endpoint próprio, `Combobox` assíncrono) |
+| 260 | **P5** | `docs/02` (seções A.3 a A.8) | as seções do mapa de páginas seguem a ordem do menu antigo (Casting, Produção, Marketing, Comercial, Financeiro, Ferramentas, Sistema) | reordenar o `docs/02` pelos grupos novos quando ele for reorganizado |
+| 261 | **P5** | feature 367, `DashboardPage.tsx` | os painéis das filas ficam todos montados e escondidos (para não perder o que a pessoa fez ao trocar de fila); o arquivo tem 1.700 linhas e o JSX dos painéis não foi reindentado sob a coluna nova, para o diff ficar legível | extrair cada painel para `components/home/` e montar por chave |

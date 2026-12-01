@@ -5,7 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { estaComoAppInstalado } from "../lib/app-instalado";
 
@@ -26,6 +26,11 @@ export interface NavItemData {
 export interface NavSectionData {
   label?: string;
   items: NavItemData[];
+  /**
+   * O grupo recolhe ao clique no rótulo (feature 367). Só vale com `label` e quando o app liga a
+   * lembrança (`collapseStorageKey`).
+   */
+  collapsible?: boolean;
 }
 
 interface RenderLinkArgs {
@@ -57,7 +62,39 @@ export interface AppLayoutProps {
    * vez (`hidden lg:block` × `lg:hidden`); o app é quem garante que as duas leem o mesmo dado.
    */
   headerActions?: ReactNode;
+  /**
+   * Liga os grupos recolhíveis e diz onde lembrar quais estão recolhidos (chave do `localStorage`;
+   * o app põe o id da pessoa nela). Sem a prop, nenhum grupo recolhe.
+   */
+  collapseStorageKey?: string;
+  /**
+   * Espaço fixo acima dos grupos, fora da rolagem (feature 367: a busca "Ir para…" e o botão "Novo
+   * evento"). Recebe o `onNavigate` que fecha a gaveta do celular. Desenhado duas vezes, como o
+   * rodapé: o app guarda o estado fora daqui.
+   */
+  navHeader?: (onNavigate: () => void) => ReactNode;
   children: ReactNode;
+}
+
+/** Lê a lista de grupos recolhidos. Armazenamento bloqueado ou lixo = nenhum recolhido. */
+function lerRecolhidos(chave: string | undefined): string[] {
+  if (!chave) return [];
+  try {
+    const bruto = window.localStorage.getItem(chave);
+    const lista: unknown = bruto ? JSON.parse(bruto) : [];
+    return Array.isArray(lista) ? lista.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    // Aba anônima ou armazenamento bloqueado: o menu funciona com tudo aberto.
+    return [];
+  }
+}
+
+function gravarRecolhidos(chave: string, recolhidos: string[]): void {
+  try {
+    window.localStorage.setItem(chave, JSON.stringify(recolhidos));
+  } catch {
+    // Sem armazenamento a escolha vale só até recarregar; não é erro para a pessoa.
+  }
 }
 
 const NAV_ITEM_CLASS =
@@ -85,26 +122,60 @@ function NavItemContent({ item }: { item: NavItemData }) {
   );
 }
 
+// white/35 sobre a sidebar #1f1a30 dava 3.19:1 a 11px — reprovava AA. white/60 dá 6.75:1; o
+// `uppercase`/`tracking-wider` já entrega a discrição que a opacidade baixa buscava, e a
+// hierarquia se mantém pelo branco puro dos itens.
+const SECTION_LABEL_CLASS =
+  "px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-white/60";
+
 function SidebarNav({
   sections,
   renderLink,
   onNavigate,
-}: Pick<AppLayoutProps, "sections" | "renderLink"> & { onNavigate: () => void }) {
+  recolhidos,
+  onAlternar,
+}: Pick<AppLayoutProps, "sections" | "renderLink"> & {
+  onNavigate: () => void;
+  /** `null` = grupos não recolhem (o app não ligou a lembrança). */
+  recolhidos: string[] | null;
+  onAlternar: (label: string) => void;
+}) {
   // O modo da janela não muda com ela aberta: lê uma vez.
   const [comoApp] = useState(estaComoAppInstalado);
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
-      {sections.map((section, index) => (
+      {sections.map((section, index) => {
+        // O grupo da página aberta nunca aparece fechado (senão o item marcado some e a pessoa
+        // perde onde está). Por isso ele nem vira botão: um rótulo que recebe o clique e não
+        // recolhe seria botão morto.
+        const temAtivo = section.items.some((item) => item.active);
+        const recolhe = Boolean(
+          section.label && section.collapsible && recolhidos && !temAtivo,
+        );
+        const aberto = !recolhe || !(recolhidos ?? []).includes(section.label as string);
+        return (
         <div key={section.label ?? `top-${index}`} className="space-y-0.5">
-          {section.label && (
-            // white/35 sobre a sidebar #1f1a30 dava 3.19:1 a 11px — reprovava AA. white/60
-            // dá 6.75:1; o `uppercase`/`tracking-wider` já entrega a discrição que a
-            // opacidade baixa buscava, e a hierarquia se mantém pelo branco puro dos itens.
-            <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-white/60">
-              {section.label}
-            </div>
-          )}
-          {section.items.map((item) =>
+          {section.label &&
+            (recolhe ? (
+              <button
+                type="button"
+                onClick={() => onAlternar(section.label as string)}
+                aria-expanded={aberto}
+                className={cn(
+                  SECTION_LABEL_CLASS,
+                  "flex w-full items-center justify-between rounded-md text-left hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                )}
+              >
+                {section.label}
+                <ChevronDown
+                  aria-hidden
+                  className={cn("h-3.5 w-3.5 transition-transform", aberto ? "" : "-rotate-90")}
+                />
+              </button>
+            ) : (
+              <div className={SECTION_LABEL_CLASS}>{section.label}</div>
+            ))}
+          {aberto && section.items.map((item) =>
             item.external ? (
               // No app instalado (iPhone pela Tela de Início) "outra aba" vira uma janela sem saída:
               // abre na mesma janela, e o catálogo mostra "← Voltar ao sistema" (feature 320).
@@ -130,7 +201,8 @@ function SidebarNav({
             ),
           )}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -147,11 +219,33 @@ function AppLayout({
   renderLink,
   mobileTitle = "Manto",
   headerActions,
+  collapseStorageKey,
+  navHeader,
   children,
 }: AppLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  // Grupos recolhidos: um estado só para a sidebar e a gaveta. A chave muda quando outra pessoa
+  // entra no mesmo navegador, então relê.
+  const [recolhidos, setRecolhidos] = useState<string[]>(() => lerRecolhidos(collapseStorageKey));
+  useEffect(() => {
+    setRecolhidos(lerRecolhidos(collapseStorageKey));
+  }, [collapseStorageKey]);
+  const alternarGrupo = useCallback(
+    (label: string) => {
+      if (!collapseStorageKey) return;
+      setRecolhidos((atual) => {
+        const proximo = atual.includes(label)
+          ? atual.filter((item) => item !== label)
+          : [...atual, label];
+        gravarRecolhidos(collapseStorageKey, proximo);
+        return proximo;
+      });
+    },
+    [collapseStorageKey],
+  );
 
   // Fecha o drawer com Esc e quando o viewport cresce para desktop (sem overlay órfão).
   useEffect(() => {
@@ -179,7 +273,16 @@ function AppLayout({
         {brand}
         {comAcoes && headerActions}
       </div>
-      <SidebarNav sections={sections} renderLink={renderLink} onNavigate={closeDrawer} />
+      {navHeader && (
+        <div className="space-y-2 border-b border-white/10 px-3 py-3">{navHeader(closeDrawer)}</div>
+      )}
+      <SidebarNav
+        sections={sections}
+        renderLink={renderLink}
+        onNavigate={closeDrawer}
+        recolhidos={collapseStorageKey ? recolhidos : null}
+        onAlternar={alternarGrupo}
+      />
       {footer && <div className="border-t border-white/10 px-3 py-3">{footer}</div>}
     </div>
   );

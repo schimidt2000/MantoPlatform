@@ -207,6 +207,13 @@ sem isso a rota não é registrada e **não há erro nenhum**.
 
 **Novo componente em `@manto/ui`** só existe se for exportado em `packages/ui/src/index.ts`.
 
+**Página irmã vira aba, não item de menu (feature 367).** O menu do app interno é grupo → item → aba,
+tudo em `frontend/apps/internal/src/lib/navigation.tsx`. Tela nova que é irmã de outra (mesmo assunto,
+mesma pessoa) entra em `tabs` do item existente, com a `isVisible` da rota; o shell desenha a barra de abas
+acima da página (`AbasDoModulo`), sem a página saber. O `specs/367-menu-e-inicio/verify_367.py` confere que
+todo endereço do menu existe em `App.tsx`. Decisão:
+`docs/decisoes/2026-11-30-abas-de-modulo-no-shell.md`.
+
 ---
 
 ## 6. Armadilhas transversais

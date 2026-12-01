@@ -230,6 +230,33 @@ imprimia "Não foi possível carregar…" por conta própria. Agora um 401 em qu
 `ME_KEY`, o `RequireAuth` vê `user` nulo e leva ao `/login` — em vez da tela logada com conteúdo
 quebrado, que custou várias rodadas de investigação em cima do servidor.
 
+**Menu lateral, abas de módulo e busca (feature 367).** O menu é grupo → item → aba, declarado em
+`lib/navigation.tsx`, na ordem do trabalho: o botão da Agenda; (sem nome) Início · Meu ponto; **Comercial**
+(Conversas, Orçamentos, Vendas, Clientes, Formulários, EducaManto, Loja virtual, Catálogo, Gerenciar catálogo);
+**Elenco e produção** (Talentos, Avaliação de casting, Figurinos, Produção e compras, Impressão 3D);
+**Marketing** (Marketing, Revisão); **Financeiro** (Gastos, Comissões, PIX recebidos, Painel financeiro,
+Pagamentos, Cancelamentos); **Sistema** (Usuários, RH, Administração). O Superadmin vê 28 itens (eram 47) e a
+Comercial 19 (eram 27).
+- **Item com abas**: Orçamentos (Calculadora · Histórico · Preços), Vendas (Pipeline · Funil), Clientes (Lista ·
+  Parceiros · Avaliações), EducaManto (Calculadora · Musicais · Histórico), Loja virtual (Campanhas · Gravações ·
+  Devoluções), Impressão 3D (Fila · Acervo · Tags NFC), Marketing (Painel · Metas · Desempenho · Decisões ·
+  Temas), Gastos (Extras · Recorrentes · Fornecedores), RH (Equipe · Configuração), Administração
+  (Configurações · Desempenho · Logs · Sincronização). Cada aba é a rota de sempre; o `AppShell` desenha a barra
+  (`AbasDoModulo`) acima da página quando a pessoa vê duas ou mais abas e está na raiz de uma delas. Com uma aba
+  só (Casting em "Loja virtual", quem não é do Financeiro em "Gastos") o item é link direto, sem barra. Em 390 px
+  as abas quebram linha.
+- **Quem vê o quê** não mudou: cada item e aba usa a regra da rota (papel efetivo, "Ver como"; Conversas, Funil,
+  Meu ponto e RH pelos sinais do servidor). A Comercial passou a ver o grupo Financeiro (Gastos, Comissões, PIX
+  recebidos); "Cancelamentos" é um item só, do Financeiro e do Superadmin.
+- **Agenda** é o botão em destaque, fixo acima dos grupos, para todos os papéis (marcado na agenda e dentro de
+  um evento; não se repete na lista). **"Novo evento"** é o "+" ao lado dela, só para quem cria evento (nome na
+  dica e no `aria-label`). **"Ir para…"** procura itens e abas pelo
+  nome, sem acento nem caixa ("Administração › Logs"); Enter abre o primeiro, Esc limpa, Ctrl+K foca. Sem
+  resultado: "Nenhuma página encontrada.".
+- **Grupos recolhem** ao clique no rótulo, lembrados por pessoa no navegador
+  (`localStorage["manto.menu.recolhidos.<id>"]`); o grupo da página aberta fica aberto e com o rótulo sem clique.
+- As seções A.3 a A.8 abaixo seguem a ordem do menu antigo (dívida 260).
+
 ### A.1 Acesso
 
 #### `/login` — Login
@@ -318,6 +345,21 @@ quebrado, que custou várias rodadas de investigação em cima do servidor.
 - **Acesso**: todos exceto `REVENDEDOR_EDUCAMANTO` puro.
 - **API**: `GET /api/dashboard` (`dashboard_service.py`).
 - **Vínculos**: cards levam a Agenda, Casting, Figurino e Financeiro.
+- **Feature 367 — o Início é uma caixa de entrada.** Saíram os cartões do topo e a grade de painéis em duas
+  colunas (um fechado ao lado de um aberto deixava meia tela vazia). À esquerda, a **lista de filas**
+  (`components/home/ListaDeFilas.tsx`): primeiro as que têm urgência ou não carregaram, depois as que têm
+  pendência, e as demais numa linha "Em dia ✓" (cada nome abre a fila); sob "Consultar", "Desempenho do período"
+  e "Cargos dispensados" (Superadmin). Cada linha traz a contagem, o selo "N urgentes" e o detalhe ("R$ … em
+  aberto"). À direita, **uma fila aberta por vez**, em largura cheia, com o conteúdo e as ações de sempre
+  (`SectorPanel fixo`, sem recolher). A fila escolhida mora no endereço (`/?fila=comercial`); sem escolha abre a
+  primeira urgente, senão a primeira com pendência; sem nenhuma, "Tudo em dia ✓". Chave desconhecida cai na
+  padrão. Chaves: `notas`, `minhas_pecas`, `oficina`, `casting`, `cancelados`, `confirmacoes`, `figurino`,
+  `ensaio`, `pix_conferir`, `pix_sem_comprovante`, `comercial`, `contratos`, `sem_valor`, `formularios`,
+  `recorrentes`, `desempenho`, `dispensados`. A ordem e a fila padrão vêm de `lib/filasDoInicio.ts` (puro). Os
+  números de cada fila e a linha "N pendências no total" são os de antes; "Cancelados a avisar" e as duas de PIX
+  aparecem com a própria contagem e não entram nessa soma. **No celular** é uma coisa de cada vez: a lista e, ao
+  tocar, a fila com "‹ Filas" para voltar (o voltar do aparelho também devolve à lista). Onde os textos abaixo
+  dizem "card" e "o painel abre sozinho", leia "linha da lista" e "a fila sobe para o topo".
 - **Feature 323 — painel "🧾 Notas a emitir"**, o primeiro da Home, só do Superadmin real (some no "Ver como").
   Toda nota pedida e ainda não emitida, **sempre urgente** (card "Notas a emitir" no topo com N urgentes; o painel
   abre sozinho). Cada linha: valor (ou "Valor a definir"), selo "Urgente", "ISS retido · <município>" e "Evento
