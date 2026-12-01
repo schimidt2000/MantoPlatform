@@ -95,7 +95,7 @@ CENTAVO = Decimal("0.01")
 _NUMERO = re.compile(r"\d[\d.,]*")
 # Foco do mês no calendário (351): uma ou duas frases, não um plano.
 FOCO_MAX = 500
-# A regra da frente social (Clarification 1) mora em `calendar/frente_ops` desde a 348.
+# A regra da frente do evento (título e, desde a 369, formulário) mora em `calendar/frente_ops` desde a 348.
 
 
 class ComandoError(Exception):

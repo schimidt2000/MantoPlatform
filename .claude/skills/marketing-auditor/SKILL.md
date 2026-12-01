@@ -178,7 +178,11 @@ número e a `evidencia`. Critérios:
     jan–mar; SIPAT em abr e ago. Anda por prospecção; mídia só de presença, com teto fixo.
   - EducaManto (escolas): a escola monta o plano do ano seguinte em jun–ago e fecha fornecedor em
     out–dez; open house em ago–out. Anda por prospecção, não por mídia.
-  - Social (15 anos, casamento): vende com 6–12 meses de antecedência.
+  - Festa de 15 anos e Casamento (frentes separadas desde a 369): vendem com 6–12 meses de
+    antecedência.
+  - Festa adulta (369): aniversário de adulto, Halloween, revelação; o tema muda a cada festa.
+  - Nome da campanha começa pela frente: `FESTA` (ou `INFANTIL`), `15ANOS`, `CASAMENTO`, `CORP`,
+    `ADULTO`, `EDU`, `LOJA`. Sem prefixo, a campanha cai em "sem frente".
 
 **11. Pedidos de criativo** (1 a 3 por semana). Quem escreve o pedido é o agente
 **`diretor-criativo`** (`.claude/agents/diretor-criativo.md`), nunca você direto.

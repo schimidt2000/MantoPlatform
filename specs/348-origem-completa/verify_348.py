@@ -882,14 +882,14 @@ def cen_12() -> None:
         r.status_code == 400 and "frente" in r.get_json()["error"]["fields"],
         f"inválida → {r.status_code}",
     )
-    r = c.patch(url, json=_corpo_comercial(ev, frente="social"))
-    _garante(r.status_code == 200, f"social → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    r = c.patch(url, json=_corpo_comercial(ev, frente="casamento"))
+    _garante(r.status_code == 200, f"casamento → {r.status_code} {r.get_data(as_text=True)[:200]}")
     _garante(
-        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev).frente == "social",
+        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev).frente == "casamento",
         "não gravou",
     )
     frente = r.get_json()["venda"]["frente"]
-    _garante(frente["frente"] == "social" and frente["definida"] is True, f"detalhe {frente}")
+    _garante(frente["frente"] == "casamento" and frente["definida"] is True, f"detalhe {frente}")
     _garante(
         frente["sugestao"] == "festas" and frente["sugestao_certa"] is False, f"sugestão {frente}"
     )
@@ -899,7 +899,7 @@ def cen_12() -> None:
     r = c.patch(url, json=_corpo_comercial(ev, frente=None))
     _garante(r.status_code == 200, f"null → {r.status_code}")
     _garante(
-        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev).frente == "social",
+        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev).frente == "casamento",
         "apagou",
     )
     # Criação: a sugestão certa é gravada; a frente do corpo vence.
@@ -909,9 +909,9 @@ def cen_12() -> None:
         == "corporativo",
         "CORP",
     )
-    ev_soc = _criar_evento(_corpo_criacao("Festa da Lia", extra={"frente": "social"}))
+    ev_soc = _criar_evento(_corpo_criacao("Festa da Lia", extra={"frente": "casamento"}))
     _garante(
-        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev_soc).frente == "social",
+        _no_banco("SELECT frente FROM calendar_events WHERE id=:i", i=ev_soc).frente == "casamento",
         "corpo",
     )
     r = _criar_evento(_corpo_criacao("Festa inválida", extra={"frente": "xyz"}), esperado=400)
@@ -936,8 +936,8 @@ def cen_13() -> None:
         (("(EDU) Escola Aurora", "R&I"), ("educamanto", True)),
         (("Teatro", "EDUCAMANTO"), ("educamanto", True)),
         (("Convenção", "CORP"), ("corporativo", True)),
-        (("Debutante 15 anos da Lia", "R&I"), ("social", True)),
-        (("Casamento Ana e Leo", "SHOW"), ("social", True)),
+        (("Debutante 15 anos da Lia", "R&I"), ("quinze_anos", True)),  # 369: social virou duas
+        (("Casamento Ana e Leo", "SHOW"), ("casamento", True)),
         (("Papai Noel", "VM"), ("loja", True)),
         (("Festa da Sofia", "R&I"), ("festas", False)),
         ((None, None), ("festas", False)),
@@ -958,7 +958,7 @@ def cen_13() -> None:
         db.session.add(satelite)
         db.session.commit()
         _garante(
-            frente_ops.frente_do_evento(satelite)["frente"] == "social",
+            frente_ops.frente_do_evento(satelite)["frente"] == "casamento",
             "o satélite não leu o principal",
         )
         # Python = SQL em todos os eventos reais (principais), e a função = a regra de 16/11 sem frente gravada.
@@ -977,7 +977,12 @@ def cen_13() -> None:
             text(f"SELECT id, {_REGRA_DE_16_11} AS regra FROM calendar_events WHERE frente IS NULL")
         ).fetchall()
         _garante(len(antigos) > 100, f"poucos eventos reais para comparar ({len(antigos)})")
-        mudaram = [i for i, regra in antigos if pelo_sql.get(i, regra) != regra]
+        # Desde a 369 "social" virou 15 anos e casamento, e a festa por exclusão pode vir do formulário: só
+        # EducaManto, corporativo e loja da regra de 16/11 têm de ficar onde estavam.
+        mudaram = [
+            i for i, regra in antigos
+            if regra in ("educamanto", "corporativo", "loja") and pelo_sql.get(i, regra) != regra
+        ]
         _garante(not mudaram, f"a frente mudou em eventos sem frente gravada: {mudaram[:10]}")
 
 

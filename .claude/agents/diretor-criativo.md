@@ -51,8 +51,10 @@ Ele não diz qual fada, qual foto, qual momento, qual texto nem qual tamanho do 
   - Ela teme fantasia de baixa qualidade, personagem que assusta a criança, atraso e festa igual às
     outras.
   - Ela quer o filho maravilhado, foto bonita para guardar e zero preocupação no dia.
-- **Social** (15 anos e casamento): a debutante ou os noivos e a família. Fecha com 6 a 12 meses de
-  antecedência e quer momento de cena e impacto na pista.
+- **Festa de 15 anos** e **Casamento** (duas frentes desde a 369): a debutante ou os noivos e a família.
+  Fecham com 6 a 12 meses de antecedência e querem momento de cena e impacto na pista.
+- **Festa adulta** (369): o aniversário de adulto e a festa temática (Halloween, anos 80). Quem compra
+  quer a pista animada e a foto engraçada, não a criança maravilhada.
 - **Corporativo e EducaManto:** quem decide é RH, marketing de shopping ou a coordenação da escola.
   Compra segurança e roteiro, e anda mais por prospecção do que por anúncio.
   - Só faça peça para essas frentes quando o chamador pedir.

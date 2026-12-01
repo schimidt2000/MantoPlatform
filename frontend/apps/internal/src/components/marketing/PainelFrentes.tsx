@@ -128,7 +128,7 @@ function SemFrente({ campanhas, opcoes }: { campanhas: CampanhaSemFrente[]; opco
     <Card className="px-4 py-3">
       <p className="text-sm font-semibold text-ink">Campanhas sem frente</p>
       <p className="text-[11px] text-muted">
-        O nome não começa com CORP, SOCIAL, EDU, FESTA ou LOJA. Escolha a frente; vale para as próximas leituras.
+        O nome não começa com FESTA, 15ANOS, CASAMENTO, CORP, ADULTO, EDU ou LOJA. Escolha a frente; vale para as próximas leituras.
       </p>
       <ul className="mt-2 divide-y divide-line">
         {campanhas.map((c) => (
