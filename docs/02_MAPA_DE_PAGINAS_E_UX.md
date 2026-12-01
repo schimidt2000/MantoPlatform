@@ -1077,6 +1077,12 @@ Comercial 19 (eram 27).
   - **"Editar tudo".** O formulário completo (`EventEditPage`) não mostra o campo de cachê a quem não
     tem Casting (`ElencoBlock cacheOculto`). O cachê de cada vaga só vai no PATCH se foi alterado no
     formulário.
+- **Pagamento que já foi ao banco (feature 368)**: o "Salvar" do card não tira mais a vaga de "No banco"
+  nem de "Pago" quando a pessoa é a mesma. Se o valor ou a pessoa mudou numa vaga assim, o próprio card
+  mostra, logo abaixo do Salvar, a caixa dourada "Este pagamento já estava no banco. Os Superadmins foram
+  avisados da alteração." (ou "já estava pago"), com "Fechar". A caixa some quando o card volta a ter
+  alteração não salva. O "Remover vaga" e o "Editar tudo" mostram a mesma frase no banner de avisos que
+  já tinham.
 - **API**: `GET /api/events/<id>` (payload único da tela) · `POST /api/roles/<id>/payment-status`
   · `POST /api/roles/<id>/figurino-sheet` · `POST|DELETE /api/roles/<id>/figurino-done` ·
   `POST /api/events/<id>/travel-estimate` · `POST /api/events/<id>/materials` ·
@@ -2630,6 +2636,14 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
 
 #### `/financeiro/pagamentos` — Planilha de Pagamentos *(paridade restaurada na feature 189; visualização e filtro por faixa na feature 194; celular, busca e janela de adiantamentos na 226)*
 - **Acesso**: `FINANCEIRO`, `SUPERADMIN`.
+- **Alterações depois do banco** *(feature 368)*: logo abaixo dos cartões-filtro, um bloco dourado
+  "Alterações depois do banco · N pendentes" lista, em qualquer mês, o cachê alterado, a pessoa
+  trocada ou tirada e a vaga excluída depois de a vaga ir ao banco ou ser paga. Cada linha mostra
+  "Valor alterado: R$ 390,00 → R$ 890,00", personagem, pessoa, evento (link) e data, e "Estava no
+  banco · alterado por X em dd/mm/aaaa hh:mm". O botão **"Conferido"** (44 px no celular) só aparece
+  para o Superadmin e tira a linha. O bloco some quando não há pendência. O item de cachê da vaga
+  ganha, sob o valor, a marca "Valor alterado depois do banco: era R$ X, agora R$ Y" ou "Pessoa
+  trocada depois do banco: era Fulana, R$ X", nas duas caras.
 - **Gasto parcelado** *(feature 353)*: cada parcela é um item próprio (`expense_parcela`, selo "Gasto"), na data dela,
   com o valor dela e "{descrição} · Parcela N de M" na segunda linha; marca-se sozinha (seletor e lote) e entra nos
   atrasados pelo mês da data. O gasto parcelado não aparece inteiro. Marcar uma parcela recarrega também Gastos Extras.

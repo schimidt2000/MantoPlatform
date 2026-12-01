@@ -287,6 +287,10 @@ ato (306), não da vaga de hoje.
     log. Vazio ou igual ao gravado não é alteração: quem não recebe o cachê na tela devolve `null`, e
     `null` nunca apaga. `assigned_at` ("Atribuído em") é o dia em que a pessoa **entrou** na vaga:
     só muda quando a pessoa muda.
+    **Feature 368 — a situação de pagamento também só muda com a pessoa.** O "Salvar" do card e o
+    "Editar tudo" põem Não pago só em quem **entra**. Mudar valor ou pessoa de vaga No banco/Paga, ou
+    excluí-la, avisa os Superadmins e vai para a Planilha (regra em
+    [financeiro](financeiro.md), "Cachê alterado depois do banco").
 10b. **Título ↔ vagas ↔ ensaio (feature 339, `app/calendar/titulo_ops.py`).** O título conta
     personagens com repetição (`parse_characters` + `orcamento_evento_ops._chave`). O que **sai** do
     título (antigo × novo, por sync ou edição) mexe nas vagas; diferença antiga de grafia nunca.

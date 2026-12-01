@@ -314,6 +314,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **368-cache-alterado-no-banco** | *(pronta na branch, não publicada)* Cachê alterado, pessoa trocada ou tirada e vaga excluída depois de a vaga ir ao banco (ou ser paga): a mudança vale, a situação não volta sozinha a Não pago, os Superadmins são avisados no sino, quem salvou vê "Este pagamento já estava no banco…" e a Planilha mostra o antes → depois até o "Conferido" do Superadmin | 2026-12-01 | `f368a1b2c3d4` | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
@@ -564,6 +565,46 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 368 — Cachê alterado depois do banco avisa os Superadmins   (368-cache-alterado-no-banco · 2026-12-01 · migration `f368a1b2c3d4`)
+
+> **Pronta na branch `368-cache-alterado-no-banco`** (worktree `C:\tmp\mp368`, da `main` `0c70fdcf`), **não publicada**.
+> `verify_368` 11/11 no espelho próprio `manto_368` (dump de produção de 01/12 02h + `f363a1b2c3d4` + `f368a1b2c3d4`);
+> `verify_356` 12/12 e `verify_339` 37/37 no mesmo espelho (as portas do cachê não regrediram); typecheck das três SPAs
+> limpo; `ruff check` sem erro novo. Telas abertas com Superadmin descartável no espelho, refazendo o caso real do evento
+> 1532: card da Karen (Coordenador) e da Sambra (Fada Madrinha) com a frase e a situação "No banco" mantida, Planilha de
+> novembro com o bloco e as marcas, "Conferido" em 390 px (sem rolagem lateral, botões de 44 px). Nível 1. Detalhe:
+> `specs/368-cache-alterado-no-banco/`. Decisão: [docs/decisoes/2026-12-01-alteracao-de-cache-depois-do-banco.md](decisoes/2026-12-01-alteracao-de-cache-depois-do-banco.md).
+
+**O pedido.** Conversa do dono com a Maria Gabriella em 01/12 (12h11–12h17): no evento de domingo 29/11 (Fada Madrinha +
+Bela + Cinderela, id 1532), a Karen e a Sambra já estavam No banco quando o Casting trocou os cachês (Karen R$ 390 → R$ 890,
+Sambra R$ 890 → R$ 390). Ninguém avisou, e a Maria Gabriella foi procurar os valores de antes. O dono: "se o valor já está no
+banco e o cachê muda, ele pode até mudar, mas isso gera um alerta para os superadmins e deve aparecer lá na planilha de
+pagamentos também […] mostra talvez o que era antes e o que ficou depois". Decisões do mesmo dia: a situação continua No
+banco; vale para No banco e Pago; troca e retirada da pessoa também avisam; a marca só sai com o "Conferido" do Superadmin.
+O espelho confirmou a dívida 238: as duas vagas estavam de volta em "Não pago" depois do "Salvar".
+
+**O que mudou.**
+- Tabela nova `alteracoes_de_cache` (`AlteracaoDeCache`), aditiva, todas as FKs `SET NULL`.
+- Núcleo `app/financeiro/alteracao_cache_ops.py`: `tirar_foto` antes de mexer, `registrar` antes do commit (grava, avisa
+  os Superadmins menos o autor, `urgent` quando estava No banco), `frase_para_quem_salvou`, `pendentes`, `anotar_itens` e
+  `conferir` (UPDATE condicional). Aviso novo `cache.alterado_depois_do_banco` no catálogo da 272.
+- Portas: `casting_ops.assign_role` (Não pago só para quem entra; parâmetro `avisos`), `casting_ops.delete_role`,
+  `event_ops._reconcile_characters` (personagens, retirada pelo formulário e coordenador; o formulário passou a pôr Não pago
+  em quem entra, antes deixava a situação de quem saiu). `POST /api/roles/<id>/assign` devolve `warnings`.
+- `GET /api/financeiro/pagamentos`: `alteracoes_pendentes`, `pode_conferir_alteracoes` e `item.alteracao`. Endpoint novo
+  `POST /api/financeiro/alteracoes-de-cache/<id>/conferido`, só Superadmin.
+- Tela: a frase no próprio card do Casting (`useAssignRole(eventId, onAvisos)`); na Planilha, o bloco
+  `components/Pagamentos/AlteracoesDepoisDoBanco.tsx` e a marca `AlteracaoHint` nas duas caras do item.
+- Dívida **238 quitada**.
+
+**Pegadinhas.**
+- Porta nova que escreva `cache_value` ou `talent_id` de vaga existente precisa da foto e do `registrar`, senão escapa
+  do aviso. Ficaram de fora de propósito: o sync do Google, a saída de SHOW, a exclusão do evento e o "Excluir" da
+  Planilha.
+- O `registrar` do card roda antes de `resolver_sobra`, que pode excluir a vaga na mesma gravação. A vaga excluída já nasce
+  com `event_role_id` nulo.
+- O `MoneyInput` lê dígitos como centavos: no Browser pane, "890" vira R$ 8,90. Digite "89000".
 
 ### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · 2026-12-01 · sem migration)
 
