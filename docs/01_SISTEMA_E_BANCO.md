@@ -7,7 +7,9 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-01** · lote de 01/12 (~03h02) em produção; head **`f363a1b2c3d4`**.
+> Última atualização: **2026-12-01** · **363b-sabado-eventual** (pronta na branch, sem merge; sem migration:
+> o dia da jornada ganha a chave opcional `eventual` no `dias_json`). Antes: lote de 01/12 (~03h02) em
+> produção; head **`f363a1b2c3d4`**.
 > **363-ponto-digital** (migration **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e
 > colunas em `users` e `site_settings`, §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates
 > `_require_ponto` e `_require_rh` e a pasta `atestados` conferida por dono em §4.3).
@@ -949,7 +951,7 @@ barra a exclusão de quem tem histórico ("ponto e RH"). Autor e quem decidiu s�
 
 | Tabela | Model | O que guarda | Chaves e restrições |
 |---|---|---|---|
-| `rh_jornadas` | `JornadaTrabalho` | jornada com vigência: `inicio_em`, `fim_em` (NULL = vigente), `dias_json` (lista `{dia 0–6, entrada, saida, intervalo_min}`, lida por `dias`) | `user_id`→`users`; **índice parcial único** `uq_rh_jornadas_vigente (user_id) WHERE fim_em IS NULL` |
+| `rh_jornadas` | `JornadaTrabalho` | jornada com vigência: `inicio_em`, `fim_em` (NULL = vigente), `dias_json` (lista `{dia 0–6, entrada, saida, intervalo_min}`, lida por `dias`; desde a 363b o dia que não é de toda semana leva também `"eventual": true`, e a chave só existe nele) | `user_id`→`users`; **índice parcial único** `uq_rh_jornadas_vigente (user_id) WHERE fim_em IS NULL` |
 | `ponto_marcacoes` | `PontoMarcacao` | a batida ou o ajuste: `dia` (gravado, não derivado), `tipo` (`entrada`·`almoco_saida`·`almoco_volta`·`saida`), `marcado_em`, `origem` (`batida`·`ajuste`), `lat`/`lng` `Numeric(9,6)`, `precisao_m`, `distancia_m`, `evento_titulo` (cópia), `motivo`, `anulada_*`, `revista_*` | `event_id`→`calendar_events` (SET NULL), `pedido_id`→`ponto_pedidos_ajuste` (SET NULL), `substitui_id`→a própria tabela; **índice parcial único** `uq_ponto_marcacao_viva (user_id, dia, tipo) WHERE anulada_em IS NULL` (a idempotência do toque duplo) |
 | `ponto_tentativas` | `PontoTentativa` | batida recusada pela localização ou pelo horário do evento: `tentado_em`, `tipo`, posição lida, `distancia_m`, `motivo_recusa` | `event_id` (SET NULL); não é marcação e não entra em conta nenhuma |
 | `ponto_pedidos_ajuste` | `PontoPedidoAjuste` | pedido de ajuste: `dia`, `tipo`, `hora`, `motivo`, `evento_titulo`, `situacao` (`a_decidir`·`aceito`·`recusado`·`cancelado`), `decidido_*`, `motivo_recusa` | `event_id` (SET NULL) |
@@ -1016,10 +1018,10 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 >
 > | Quem | Método | Rota |
 > |---|---|---|
-> | a própria pessoa | GET | `/api/ponto/meu?mes=` (hoje, semana, mês, pedidos, férias) · `/api/ponto/ausencias` · `/api/ponto/eventos?dia=` (os eventos do dia em que a pessoa está na escala, para vincular ao pedido de ajuste) |
+> | a própria pessoa | GET | `/api/ponto/meu?mes=` (hoje, semana, mês, pedidos, férias; desde a 363b `hoje.previsto` traz `eventual`) · `/api/ponto/ausencias` · `/api/ponto/eventos?dia=` (os eventos do dia em que a pessoa está na escala, para vincular ao pedido de ajuste) |
 > | a própria pessoa | POST | `/api/ponto/ciencia` · `/api/ponto/marcacoes` (`{tipo, lat, lng, precisao_m, event_id?}`; a hora é do servidor; 201, ou 200 no reenvio) · `/api/ponto/pedidos` · `/api/ponto/ausencias` (multipart) · `/api/ponto/ausencias/<id>/anexos` |
 > | a própria pessoa | DELETE | `/api/ponto/pedidos/<id>` · `/api/ponto/ausencias/<id>` (só enquanto `a_decidir`) |
-> | RH | GET | `/api/rh/dashboard` (ganhou `sede` e `pendencias_total`) · `/api/rh/pendencias` · `/api/rh/equipe` · `/api/rh/pessoas/<id>` · `/api/rh/pessoas/<id>/ponto?mes=` · `/api/rh/ausencias?situacao=&pessoa=` · `/api/rh/pessoas/<id>/ferias` · `/api/rh/dias-sem-expediente?ano=` |
+> | RH | GET | `/api/rh/dashboard` (ganhou `sede` e `pendencias_total`) · `/api/rh/pendencias` · `/api/rh/equipe` (363b: `jornada.comeca_em` na jornada que começa depois de hoje) · `/api/rh/pessoas/<id>` · `/api/rh/pessoas/<id>/ponto?mes=` · `/api/rh/ausencias?situacao=&pessoa=` · `/api/rh/pessoas/<id>/ferias` · `/api/rh/dias-sem-expediente?ano=` |
 > | RH | POST | `/api/rh/pessoas/<id>/jornadas` · `/api/rh/jornadas/<id>/encerrar` · `/api/rh/pedidos/<id>/decidir` · `/api/rh/pessoas/<id>/marcacoes` · `/api/rh/pessoas/<id>/faltas` · `/api/rh/marcacoes/<id>/anular` · `/api/rh/marcacoes/<id>/revista` · `/api/rh/ausencias/<id>/decidir` · `/api/rh/pessoas/<id>/ferias` · `/api/rh/sede/do-endereco` · `/api/rh/dias-sem-expediente` |
 > | RH | PATCH, PUT, DELETE | `PATCH /api/rh/pessoas/<id>` (`talent_id`, `admitido_em`, `ferias_dias_por_ano`) · `PUT /api/rh/sede` · `DELETE /api/rh/ferias/<id>` (remoção lógica) · `DELETE /api/rh/dias-sem-expediente/<id>` |
 >

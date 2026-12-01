@@ -58,6 +58,14 @@
 - **Falta** é dia de jornada, passado, sem marcação e sem cobertura (férias, ausência aceita, dia sem
   expediente). Hoje nunca é falta. A pendência some quando o RH mantém a falta (ausência `tipo="falta"`, já
   `recusada`), desconta das férias, ou lança a batida.
+- **Dia eventual** (363b, [decisão](../decisoes/2026-12-01-dia-eventual-na-jornada.md)): o dia da jornada
+  marcado "Nem toda semana" (`"eventual": true` no `dias_json`; os dois sábados por mês da Lucimara e do Ruan)
+  aceita batida, mas só cobra o previsto quando há batida. Sem batida é folga em qualquer tempo (passado, hoje,
+  futuro): nunca falta, nunca pendência, previsto zero. Fica fora da carga semanal. Para o RH esse dia sem
+  batida é "Sem jornada hoje"; para a pessoa, a entrada segue disponível. Ninguém confere quantos dias
+  eventuais a pessoa trabalhou no mês: é leitura do RH.
+- **Jornada que começa depois** aparece na lista da equipe com `comeca_em` ("a partir de DD/MM/AAAA"); a pessoa
+  só vê o ponto quando a data chega (`acesso.bate_ponto`).
 - **Escala do evento**: critério único em `ponto_ops._filtro_da_escala` (vaga da pessoa, convite não recusado,
   evento não cancelado, não é ensaio), usado na lista do dia, na batida, no pedido e na decisão do RH. Recusar o
   convite não limpa `talent_id`, por isso o filtro por `invite_status`.

@@ -14,7 +14,7 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (295 pastas, da mais nova para a mais antiga)
+## Specs numeradas (296 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
@@ -23,6 +23,7 @@
 | [`366-ficha-figurino-margem-segura`](../../specs/366-ficha-figurino-margem-segura/spec.md) | A ficha de figurino imprime inteira, seja qual for a margem escolhida | — |
 | [`365-catalogo-e-licenca-juntos`](../../specs/365-catalogo-e-licenca-juntos/spec.md) | Catálogo e licença na mesma tela, mais rápida; fotos perdidas recuperadas | 2026-11-27 |
 | [`364-gravar-conferido-no-catalogo`](../../specs/364-gravar-conferido-no-catalogo/spec.md) | Gravar no catálogo o que a conferência de personagens aprovou | 2026-11-27 |
+| [`363b-sabado-eventual`](../../specs/363b-sabado-eventual/spec.md) | Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan) | 2026-12-01 |
 | [`363-ponto-digital`](../../specs/363-ponto-digital/spec.md) | A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias | 2026-11-25 |
 | [`362-coral-terceirizado`](../../specs/362-coral-terceirizado/spec.md) | Coral terceirizado na calculadora de orçamentos | 2026-11-24 |
 | [`360-conferencia-de-personagens`](../../specs/360-conferencia-de-personagens/spec.md) | Conferência de personagens do catálogo: a leitura das fotos é conferida dentro do sistema, com o progresso salvo | 2026-11-24 |

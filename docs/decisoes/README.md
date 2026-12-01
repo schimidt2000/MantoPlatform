@@ -49,6 +49,7 @@
 | [`produtos_total` é a parte fixa do orçamento: produtos de tabela + coral](2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md) | financeiro | 2026-11-24 | vigente |
 | [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
 | [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |
+| [Dia que não é de toda semana é uma marca no dia da jornada, não uma escala por data](2026-12-01-dia-eventual-na-jornada.md) | rh | 2026-12-01 | vigente |
 
 ## De onde vieram
 

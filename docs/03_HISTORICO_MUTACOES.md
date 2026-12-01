@@ -4,7 +4,10 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-01** · **370-exportar-elenco-cache-whatsapp** (WhatsApp e Cachê no "Exportar
+> Última atualização: **2026-12-01** · **363b-sabado-eventual** (dia da jornada que não é de toda semana, o
+> sábado da Lucimara e do Ruan; sem migration) **pronta na branch, sem merge**: `verify_363b` 12/12 e
+> `verify_363` 31/31 no `manto_363b`. Sobe à noite (backend), quando o dono pedir. Head segue **`f363a1b2c3d4`**.
+> Antes: **2026-12-01** · **370-exportar-elenco-cache-whatsapp** (WhatsApp e Cachê no "Exportar
 > elenco"; só tela, sem migration) **EM PRODUÇÃO desde 01/12/2026 ~14h15**, de dia, a pedido do dono ("Publica
 > esse rapidamente"): só frontend e docs, troca sem queda. `verify_370` 6/6 no `manto_363b`. Head segue
 > **`f363a1b2c3d4`**.
@@ -318,6 +321,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **363b-sabado-eventual** | *(pronta na branch, sem merge)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
 | **370-exportar-elenco-cache-whatsapp** | *(EM PRODUÇÃO 01/12 ~14h15)* O "Exportar elenco" ganha WhatsApp e Cachê; a caixa "Cachê" só aparece para Casting e Superadmin | 2026-12-01 | — | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
@@ -570,6 +574,56 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
+### 363b — Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan)   (363b-sabado-eventual · 2026-12-01 · sem migration)
+
+> **Pronta na branch, sem merge.** Mexe no backend: sobe à noite, quando o dono pedir. `verify_363b` 12/12 e
+> regressão `verify_363` 31/31 no espelho `manto_363b` (head `f363a1b2c3d4`); antes do código, 7 FALHA pelo
+> motivo certo (o sábado sem batida saía como falta de 7 horas com pendência). Typecheck das três SPAs e
+> `ruff check` limpos. Telas abertas a 375 px com usuário descartável e o relógio do RH num sábado: "Meu
+> ponto", formulário da jornada e lista da equipe, sem rolagem lateral. Nível 2. Detalhe:
+> `specs/363b-sabado-eventual/spec.md`.
+
+**O pedido.** O dono, ao passar os horários para o cadastro: "Lucimara das 9 as 17h de segunda a sexta e 2
+sabados por mes das 8 as 16. Mesma coisa para o Ruan". A jornada da 363 é por dia da semana e recusa a batida
+em dia fora dela: sábado fora da jornada não registrava o sábado trabalhado, e sábado dentro dela transformava
+toda folga em falta. Entre ajustar o sistema, cadastrar as folgas como dia sem expediente ou deixar o sábado
+fora do ponto, ele escolheu ajustar.
+
+**O que mudou.**
+- `jornada_ops`: o dia aceita `"eventual": true` (a chave só é gravada quando verdadeira; valor que não é
+  booleano → 400 em `fields.dias`). `carga_semanal_min` soma só os dias fixos; `resumo` passou a dizer
+  "seg a sex, 9h às 17h; sáb em algumas semanas, 8h às 16h".
+- `ponto_calculo`: `Previsto.eventual`. Dia eventual sem batida é folga em qualquer tempo e tem previsto zero;
+  com batida, vale o previsto do dia (saldo, tolerância, almoço e dia incompleto como nos outros).
+- `rh_leitura`: `hoje.previsto.eventual` para a tela; na lista da equipe o dia eventual sem batida é "Sem
+  jornada hoje"; e a jornada que começa depois aparece com `comeca_em`.
+- Telas: caixa "Nem toda semana" em cada dia do `JornadaForm`, com a frase "A pessoa bate o ponto só nos dias
+  em que trabalhar. Sem batida, o dia conta como folga."; no `BaterPontoCard`, "Hoje não é dia fixo da sua
+  jornada. Bata o ponto só se for trabalhar."; na lista do RH, "…, a partir de 07/12/2026".
+
+**Decisão.** [Dia que não é de toda semana é uma marca no dia da jornada, não uma escala por data](decisoes/2026-12-01-dia-eventual-na-jornada.md).
+Regra em [regras do RH](regras-de-negocio/rh.md), invariante "Dia eventual".
+
+**Dois defeitos da 363 achados no primeiro cadastro em produção, corrigidos aqui.**
+- A lista da equipe dizia "Sem jornada cadastrada" para quem tinha a jornada salva com início futuro (as quatro
+  primeiras foram salvas com início em 07/12): `equipe()` só olhava a jornada que vale hoje.
+- No celular o formulário cortava os minutos dos campos de hora ("10:0"): três colunas a 375 px. Agora são duas
+  colunas no celular e três do `sm` para cima.
+
+**Pegadinhas.**
+- O sistema não confere os "2 por mês": sábado combinado e não trabalhado é folga e não aparece em lugar nenhum
+  (dívida 269).
+- O `verify_363b` reaproveita a semente e os dublês do `verify_363` (`import verify_363 as v`, usuários
+  `__v363_*`): os dois não rodam ao mesmo tempo.
+- A jornada com início futuro pode ser regravada com a mesma data (`criar_vigencia` troca os dias da vigente):
+  é assim que o sábado entra na jornada da Lucimara e do Ruan depois do deploy, sem criar vigência nova.
+
+**Para publicar.** Merge na `main` e push à noite (reinicia o backend ~1 min). Depois: sonda `GET /api/ponto/meu`
+(401 em JSON sem sessão) e regravar em produção a jornada da Lucimara e do Ruan (início 07/12/2026) com o
+sábado das 8h às 16h, intervalo de 60 minutos, marcado "Nem toda semana". Tem de ser antes de 12/12, o
+primeiro sábado.
+
+---
 ### 370 — WhatsApp e cachê no "Exportar elenco"   (370-exportar-elenco-cache-whatsapp · 2026-12-01 · sem migration)
 
 > **EM PRODUÇÃO desde 01/12/2026 ~14h15** (de dia, a pedido do dono; só frontend, sem queda). `verify_370` 6/6 no espelho `manto_363b` (head `f363a1b2c3d4`); typecheck das três
