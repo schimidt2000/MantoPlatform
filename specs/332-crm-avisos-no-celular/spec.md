@@ -3,7 +3,7 @@
 **Branch**: `332-crm-avisos-no-celular` (da `330-crm-instagram-direct`, fora da `main`: o dono adiou a publicação) ·
 **Created**: 2026-11-03 · **Status**: Rascunho · **Migration**: sim, aditiva (1 tabela nova) · **Nível**: 1 (feature)
 
-**Input**: pedido do dono (03/11): "Começar a 2c". É a Fase 2c do `docs/PLANO_CRM_PROPRIO.md`, o aviso no celular,
+**Input**: pedido do dono (03/11): "Começar a 2c". É a Fase 2c do `docs/specs/PLANO_CRM_PROPRIO.md`, o aviso no celular,
 com as decisões do mesmo dia (Clarifications).
 
 ## O pedido, nas palavras do dono *(obrigatório)*
@@ -169,7 +169,7 @@ conferir o texto), o manifesto e o service worker servidos.
 - `docs/03`: entrada no topo.
 - `docs/04`: invariantes do aviso no celular na linha "Conversas".
 - `docs/05`: o recurso desligado até as chaves.
-- `docs/PLANO_CRM_PROPRIO.md`: Fase 2c.
+- `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 2c.
 
 ## Premissas
 

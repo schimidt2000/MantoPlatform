@@ -1,15 +1,14 @@
 <!-- Sync Impact Report
-Version change: 3.1.0 → 3.2.0 (MINOR: Operação e Deploy materialmente ampliada — quarto serviço
-`manto-avisos`, deploy só de quem mudou, frontend com healthcheck, aviso de pagamento fora do
-caminho do deploy; feature 340)
-Modified principles: nenhum
-Modified sections: Operação e Deploy (item 1 reescrito, item 1a novo); Stack e Restrições ("Banco")
-sem mudança
+Version change: 3.2.0 → 3.3.0 (MINOR: Princípio VII ampliado — regra de negócio e decisão de
+arquitetura ganham casa própria em docs/ e entram no ciclo; feature 359)
+Modified principles: VII (Living Spec) — item novo "Regra de negócio e decisão"
+Modified sections: Portões de Qualidade ("Documentação viva por fonte única")
 Removed sections: nenhuma
-Templates requiring updates: nenhum (o plan-template não cita a regra de horário); CLAUDE.md §2,
-DEVELOPMENT.md e skill manto-deploy atualizados na mesma feature
-Follow-up TODOs: tirar o disco do manto-backend em janeiro (dívida 202 do docs/05), quando o item 1
-perde a ressalva do backend
+Templates requiring updates: ✅ spec-template ("Docs a atualizar" e o que se leu antes),
+✅ tasks-template e ✅ checklist-template (item de docs); plan-template sem mudança (não lista
+documentos). Modelos novos do vault em docs/templates/ (decisao.md, spec.md); CLAUDE.md §0.1 e §6 e
+docs/00 §3, §8 e §10 atualizados na mesma feature
+Follow-up TODOs: nenhum
 -->
 # Constituição da Plataforma Manto
 
@@ -62,7 +61,7 @@ A separação entre backend e frontend é total:
   padronizados (`jsonify`), erro no envelope único de `json_error`
   (`{"error": {"message", "fields"}}`). O Jinja legado continua registrado e vivo em parte dos
   domínios (`docs/00` §7, `docs/04`); sua remoção está **pausada por decisão do dono**
-  (`docs/PARADA_REMOCAO_JINJA.md`) — não apague nem "limpe" blueprint Jinja de passagem.
+  (`docs/decisoes/PARADA_REMOCAO_JINJA.md`) — não apague nem "limpe" blueprint Jinja de passagem.
 * **Camadas reais, dependência só para baixo**: endpoint (`app/api/<dominio>_read.py` |
   `_write.py` — só valida RBAC, chama o núcleo e serializa) → núcleo de negócio
   (`app/<dominio>/<nome>_ops.py` — funções puras, sem `flask.request`/`render_template`/`flash`,
@@ -150,6 +149,12 @@ O modelo adotado para o ciclo de vida das features é o **Living Spec**.
   ou revisados a partir dela. A especificação não é descartável: é o contrato atualizado do produto.
 * **A constituição também é Living Spec**: mudança de infraestrutura, de esteira ou de padrão
   obrigatório entra aqui **no mesmo ciclo** da mudança, com bump de versão e Sync Impact Report.
+* **Regra de negócio e decisão também são** (feature 359): antes de implementar, lê-se a regra do
+  domínio em `docs/regras-de-negocio/`, as decisões que valem para o que vai mudar em
+  `docs/decisoes/` e a spec. Invariante de domínio que muda se reescreve na nota do domínio, e
+  toda decisão de arquitetura tomada no ciclo vira nota em `docs/decisoes/`
+  (`docs/templates/decisao.md`) no mesmo ciclo. Decisão que muda não se apaga: a nota antiga é
+  marcada como substituída e aponta para a nova.
 
 ### VIII. Verificação antes do núcleo (Test-First)
 Não há pytest nem `tests/`. A verificação funcional é `specs/NNN-nome/verify_NNN.py`, executado
@@ -330,7 +335,7 @@ resto da tela. Uma mensagem de erro continua dizendo o que aconteceu e o que faz
   start derrubaria a produção.
 * **Jinja legado**: proibido em código novo (`render_template`, templates, HTML/CSS/JS vanilla,
   jQuery, Bootstrap, `querySelector`). O que existe continua registrado e vivo em parte dos
-  domínios; a remoção está pausada por decisão do dono (`docs/PARADA_REMOCAO_JINJA.md`).
+  domínios; a remoção está pausada por decisão do dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 * **Ambiente de desenvolvimento**: Windows 11 + PowerShell 5.1 + Git Bash (regras de ferramental
   no `CLAUDE.md`); produção é Linux.
 * **Segredos**: nunca commitar senhas, tokens ou chaves. Vivem no `.env` local do dono e no painel
@@ -386,8 +391,10 @@ Uma tarefa só está concluída quando:
   (tela, e-mail, PDF, erro da API): tom da superfície e glossário, lido na tela aberta junto dos
   vizinhos.
 * [ ] **Documentação viva por fonte única** (`docs/00` §10): `docs/01` (contrato/schema/deploy),
-  `docs/02` (tela) e `docs/03` (entrada nova no topo, append-only) sempre; `docs/00`, `docs/04` e
-  `docs/05` quando a mudança tocar topologia/convenção, invariante de domínio ou dívida.
+  `docs/02` (tela) e `docs/03` (entrada nova no topo, append-only) sempre;
+  `docs/regras-de-negocio/<domínio>.md` quando a mudança tocar fluxo ou invariante de domínio;
+  `docs/decisoes/` quando houver decisão de arquitetura (nota nova, linkada da entrada do 03);
+  `docs/00`, `docs/04` (arquitetura) e `docs/05` quando tocar topologia/convenção ou dívida.
 * [ ] **Nível 1**: `/speckit-converge` executado sem gaps. **Nível 2**: `spec.md` marcada
   "Entregue" com o resultado do verify.
 * [ ] **Antes de "em produção"**: `git status --short` limpo, `git log -1` = cabeçalho do
@@ -410,9 +417,15 @@ Uma tarefa só está concluída quando:
   `docs/03` é o registro. A constituição chega às skills `speckit-*` em tempo de execução — o que
   está aqui é o que o plano e as tarefas vão cobrar.
 
-**Versão**: 3.2.0 | **Ratificada**: 2026-07-20 | **Última alteração**: 2026-11-10
+**Versão**: 3.3.0 | **Ratificada**: 2026-07-20 | **Última alteração**: 2026-11-23
 
 **Changelog**
+* **3.3.0** (2026-11-23): Princípio VII e portão "Documentação viva", feature 359. O dono abriu
+  `docs/` como vault do Obsidian e pediu casa própria para regra de negócio e decisão. As seções
+  de domínio do `docs/04` viraram notas em `docs/regras-de-negocio/`, as decisões de arquitetura
+  ganharam nota em `docs/decisoes/` (12 extraídas do `docs/03`), e ler a regra, as decisões e a
+  spec antes de implementar virou parte do ciclo. O `docs/03` segue como registro da entrega.
+  Pedido do dono no plano aprovado em 23/11 ("Executa o plano").
 * **3.2.0** (2026-11-10): Operação e Deploy, feature 340. O dono não podia publicar de dia na
   campanha de Natal (R-20 da 310): cada push derrubava os dois serviços web por ~1 min e o aviso
   de pagamento que pegava o 502 se perdia. Item 1 reescrito (deploy só de quem mudou; só o backend,

@@ -4,7 +4,7 @@ O sistema está em produção no **Render** desde 28/08/2026 (auto-deploy do Git
 `main` dispara build e deploy, ~60s). O blueprint é o `render.yaml` na raiz — é o único arquivo que
 descreve produção. A conta do Railway foi banida em definitivo em 28/08/2026; nenhuma instrução
 antiga que o cite continua válida (história em `docs/03`, entrada 264; registro do incidente em
-`docs/CONTINGENCIA_RENDER.md`).
+`docs/decisoes/CONTINGENCIA_RENDER.md`).
 
 Este guia é o **como**: rodar localmente, escrever a verificação, publicar e operar a produção.
 Princípios e portões: `.specify/memory/constitution.md`. Regras de trabalho do agente:
@@ -361,6 +361,12 @@ ensaios.
   `Desktop\Manto_Platform_arquivo\` (nada foi apagado na limpeza de 19/08/2026; está lá).
 - A pasta é sincronizada pelo Google Drive Desktop (`.tmp.drive*` na raiz). Se for intencional,
   exclua `.git/`, `instance/` e `backups/` do sync — são segredos e dados reais.
+- **Gancho de segredos (359).** `scripts/hooks/pre-commit` (copie para `.git/hooks/pre-commit` em
+  máquina nova) barra o commit que leva arquivo de segredo (`.env*`, tokens, `*.pfx`, dump — mesmo
+  com `git add -f`) ou linha nova com senha de Postgres remoto, chave de API ou chave privada. A
+  regra mora em `scripts/hooks/checar_segredos.py`; falso positivo se corrige lá, nunca com
+  `--no-verify`. O Claude também não lê `.env`, tokens nem `.railway-db-url*` (`deny` em
+  `.claude/settings.json`); o `.local-db-url` fica liberado porque os verifies precisam dele.
 
 ---
 

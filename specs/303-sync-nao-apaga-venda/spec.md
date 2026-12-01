@@ -4,7 +4,7 @@
 **Migration**: `a7c3e91f4d28` (aditiva: uma coluna e um índice parcial em `calendar_events`) ·
 **Nível**: 1 (feature — agenda, notificações e portal) — constituição, Princípio VI
 
-**Input**: plano do backlog de setembro (`docs/PLANO_BACKLOG_SETEMBRO.md`), decisões D1 (parte), D17,
+**Input**: plano do backlog de setembro (`docs/specs/PLANO_BACKLOG_SETEMBRO.md`), decisões D1 (parte), D17,
 D18, D21, D24 e D29, e as respostas do dono de 29 e 30/09.
 
 **Esta é a primeira de três entregas.** Em 30/09 o dono dividiu o trabalho: esta feature para de
@@ -648,7 +648,7 @@ marca preenchida e não cancelado; evento marcado que reaparece sozinho: vale o 
 devolução faz valer o sistema; todo elemento fixo no topo soma a altura da faixa; relógio de cada
 carimbo); `docs/05` (riscar a dívida 49; registrar as dívidas de Fora de escopo e as listadas em
 `research.md` §"O que fica registrado como dívida" — o relógio do `EventLog` vale para os três
-registros de `cancel_ops`: solicitar, recusar e cancelar); `docs/PLANO_EXTRACAO_CALENDAR.md` (o
+registros de `cancel_ops`: solicitar, recusar e cancelar); `docs/specs/PLANO_EXTRACAO_CALENDAR.md` (o
 núcleo novo tira a limpeza do corte "consulta/sync"; a injeção `delete_event_row` prevista para
 `cleanup_stale_events` deixa de valer como descrita; e a nota de que o `verify_151` "continua
 funcionando" passa a ser falsa); `DEVELOPMENT.md`, `CLAUDE.md` §4 e a skill `manto-verify` (a trava

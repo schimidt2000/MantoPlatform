@@ -80,7 +80,7 @@ portal; ~16 arquivos de backend e ~14 de frontend tocados; verify com ~35 cenár
 
 | Princípio / seção | Como o plano cumpre (ou por que não se aplica) |
 |---|---|
-| I. Reutilizar antes de criar | Reusa `emitir`, `marcar_lidas_por_entidade` e `apagar_por_entidade` (sino); `total_recebido` (224); `sync_events` para aplicar data nova (sem copiar a regra); `_push_cabecalho_ao_google`; `_log_sync`; `_role_flags` e `_can_delete`; `insert_event`; `ConfirmDialog`, `Badge`, `AccordionRow`; o molde de polling do sino. Uma fonte para "marcado" (`filtro_marcados`), para "o que está preso" (`PresoAoEvento`) e para a situação (`CalendarEvent.situacao`). O núcleo novo **substitui** a fatia "cleanup" prevista em `docs/PLANO_EXTRACAO_CALENDAR.md` — registrado lá. |
+| I. Reutilizar antes de criar | Reusa `emitir`, `marcar_lidas_por_entidade` e `apagar_por_entidade` (sino); `total_recebido` (224); `sync_events` para aplicar data nova (sem copiar a regra); `_push_cabecalho_ao_google`; `_log_sync`; `_role_flags` e `_can_delete`; `insert_event`; `ConfirmDialog`, `Badge`, `AccordionRow`; o molde de polling do sino. Uma fonte para "marcado" (`filtro_marcados`), para "o que está preso" (`PresoAoEvento`) e para a situação (`CalendarEvent.situacao`). O núcleo novo **substitui** a fatia "cleanup" prevista em `docs/specs/PLANO_EXTRACAO_CALENDAR.md` — registrado lá. |
 | II. Padrões de código | Type hints e docstrings; `sumico_ops` fatiado em funções de até ~30 linhas e 3 níveis (`limpar_mes` + `_decidir_candidato`; `devolver_ao_google` + cinco helpers); situações, kind e desfechos como constantes; `ruff check` nos tocados, `ruff format` só no arquivo novo; TS sem `any`; zero CSS solto e zero `style` inline (a faixa tem altura fixa para o offset ser classe) |
 | III. Camadas / API First | Núcleo em `app/calendar/sumico_ops.py`, puro (sem `flask.request`); views em `app/api/agenda.py` e `agenda_write.py` só com gate, chamada e serialização; nenhum módulo novo em `app/api/` (nada a registrar); nenhuma rota pública nova (nada em `BACKEND_PREFIXES`). `routes.py` de calendar recebe seis toques pontuais, nenhum move função |
 | IV. Não quebrar o que funciona | Migration aditiva e nullable; campos de payload opcionais; `_cleanup_stale_events` mantém nome e entrada (os imports tardios e os verifies antigos continuam achando); `fetch_single_event` intocada (o Meet da Loja Virtual depende dela); `verify_205` ajustado e rodado de novo; mudanças de comportamento declaradas: depois de um erro de banco num mês, o `except` faz `rollback` e os meses seguintes passam a sincronizar (erro que não é de banco segue como hoje); e `_delete_event` passa a limpar ensaio-filho com histórico e avisos do sino em **toda** exclusão, inclusive o Excluir da 224 |
@@ -175,7 +175,7 @@ frontend/apps/portal/src/
 
 specs/205-loja-interacoes-virtuais/verify_205.py     # passa os outros eventos vivos + credencial nula
                                                      #   + espião da consulta
-docs/01, 02, 03, 04, 05; docs/PLANO_EXTRACAO_CALENDAR.md; DEVELOPMENT.md; CLAUDE.md §4;
+docs/01, 02, 03, 04, 05; docs/specs/PLANO_EXTRACAO_CALENDAR.md; DEVELOPMENT.md; CLAUDE.md §4;
 .claude/skills/manto-verify/SKILL.md
 ```
 

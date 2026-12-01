@@ -95,7 +95,7 @@ Ressalva de consumidor: a justificativa 'FK mantido não esbarra em exclusão' s
 
 6. api_delete_event recusa evento cancelado com 409 — uma linha, fecha o caminho do estorno órfão.
 
-**Evidência da revisão.** app/calendar/cancel_ops.py:64-74 (pode_excluir), :139-155 (aplicar_estorno_comissao sem ramo no_banco), :272-274 (ordem atual); app/api/agenda_write.py:504-538 (DELETE sem checar cancelado); app/calendar/routes.py:320-337; frontend/apps/internal/src/components/EventDetail/EventHeader.tsx:306 (botão só se !cancelado); app/financeiro/comissoes_ops.py:540-548, 732-738; docs/PARADA_REMOCAO_JINJA.md:112-116
+**Evidência da revisão.** app/calendar/cancel_ops.py:64-74 (pode_excluir), :139-155 (aplicar_estorno_comissao sem ramo no_banco), :272-274 (ordem atual); app/api/agenda_write.py:504-538 (DELETE sem checar cancelado); app/calendar/routes.py:320-337; frontend/apps/internal/src/components/EventDetail/EventHeader.tsx:306 (botão só se !cancelado); app/financeiro/comissoes_ops.py:540-548, 732-738; docs/decisoes/PARADA_REMOCAO_JINJA.md:112-116
 
 ## C2 — (b) Como 'primeiro repasse do beneficiário ainda não liquidado' vira sale_date/payable_from, de modo que Planilha e Comissões mostrem a mesma coisa sem reabrir repasse pago?
 
@@ -261,7 +261,7 @@ def _beneficiario_comissionado(event, settings) -> User | None
 - docs/04_GUIA_DE_DOMINIOS.md:206-230 (regra de comissão: ramo 'cancelado' muda)
 
 **Riscos.**
-- Extração em código de dinheiro: a PARADA (docs/PARADA_REMOCAO_JINJA.md:89-91) pede comparação main × branch. Sem ela, uma inversão de condição muda comissão em silêncio.
+- Extração em código de dinheiro: a PARADA (docs/decisoes/PARADA_REMOCAO_JINJA.md:89-91) pede comparação main × branch. Sem ela, uma inversão de condição muda comissão em silêncio.
 - Evento cancelado antes da 303 que ainda tenha linha a_pagar com `event_id` (não deveria existir, porque a 224 desvincula) deixaria de ser cancelada pelo resync. Contar no espelho antes do deploy: linhas a_pagar ligadas a evento com `cancelled_at`.
 
 **Verify.** **Cenário 35, com prova por mutação:** depois do cancelamento, abrir `GET /api/financeiro/comissoes` e `GET /api/financeiro/pagamentos` DUAS vezes cada e conferir, por conexão separada, que a linha do retido continua a_pagar com 20,00 (18,00 com BV) e que o ajuste de +15 continua a_pagar. Sem o retorno antecipado, esse cenário tem de falhar.
@@ -286,7 +286,7 @@ Risco residual não listado: some a autocorreção. Hoje o resync conserta qualq
 
 A comparação main × branch da PARADA é obrigatória para a extração, como a proposta já diz.
 
-**Evidência da revisão.** app/financeiro/comissoes_ops.py:656-686, 804-839, 879-901; app/calendar/event_ops.py:946-956, 1136-1137; app/calendar/group_ops.py:180-183; app/calendar/orcamento_evento_ops.py:406-408; app/figurino/producao_ops.py:896, 906; docs/PARADA_REMOCAO_JINJA.md:89-91
+**Evidência da revisão.** app/financeiro/comissoes_ops.py:656-686, 804-839, 879-901; app/calendar/event_ops.py:946-956, 1136-1137; app/calendar/group_ops.py:180-183; app/calendar/orcamento_evento_ops.py:406-408; app/figurino/producao_ops.py:896, 906; docs/decisoes/PARADA_REMOCAO_JINJA.md:89-91
 
 ## C5 — (e) O que `comissao_exibida_do_evento` devolve para evento cancelado?
 
@@ -413,7 +413,7 @@ Fora da alçada desta frente: 'não registra devolução' para venda virtual. É
 
 5. Em cancelar_evento esta frente diz só 'satélite e venda virtual: não congela e não reconcilia'; a devolução fica com a outra frente.
 
-**Evidência da revisão.** app/financeiro/comissoes_ops.py:713-729, 755-773, 828, 841-858; app/financeiro/routes.py:939-944; app/calendar/cancel_ops.py:267-270; app/calendar/group_ops.py:173-183, 204-231; docs/PARADA_REMOCAO_JINJA.md:115-116; specs/303-sync-nao-apaga-venda/spec.md:393-395, 508-510
+**Evidência da revisão.** app/financeiro/comissoes_ops.py:713-729, 755-773, 828, 841-858; app/financeiro/routes.py:939-944; app/calendar/cancel_ops.py:267-270; app/calendar/group_ops.py:173-183, 204-231; docs/decisoes/PARADA_REMOCAO_JINJA.md:115-116; specs/303-sync-nao-apaga-venda/spec.md:393-395, 508-510
 
 ## C7 — (g) Qual é o mínimo a tocar no Jinja legado de app/financeiro/routes.py?
 
@@ -840,7 +840,7 @@ Manter aplicar_estorno_comissao para _delete_event se sustenta. Mas o caminho se
 - Predicado único de 'linha que abre ciclo' (a_pagar com valor ≠ 0 e que não seja estorno órfão), compartilhado por primeiro_repasse_aberto (C2), month_status e o continue do builder (C10). A proposta usa três definições ligeiramente diferentes.
 - Defeito pré-existente de exibição de data em ComissoesPage.tsx:40-43: new Date('AAAA-MM-DD') é lido como UTC e exibido um dia antes em Brasília. Com as datas de borda de mês que a C2 cria (dia 1º do ciclo), a linha aparece num mês com data do mês anterior. Decidir se a 303 corrige (uma função) ou registra no docs/05. Afirmação pela semântica do Date; não rodei a tela.
 - Contagens pré-deploy que faltam, todas só leitura: (a) linhas a_pagar negativas COM event_id (esperado 0, senão a C3 as esconde do mês corrente); (b) linhas no_banco por mês e vendedor, para dimensionar a mudança da C9; (c) eventos já cancelados sem congelamento (a spec registra zero uso do cancelamento da 224, spec.md:40 — confirmar); (d) eventos cancelados com CommissionPayment ainda ligada.
-- Os eventos 69, 62 e 203 têm venda e nenhuma linha, e estão listados como 'decisão do dono, nada foi tocado' (docs/PARADA_REMOCAO_JINJA.md:112-114). Pela C1, cancelar um deles com retido > 0 CRIA a linha de comissão. É a letra da FR-016, mas o plano deve dizer explicitamente que o cancelamento passa a resolver essa pendência para o evento cancelado.
+- Os eventos 69, 62 e 203 têm venda e nenhuma linha, e estão listados como 'decisão do dono, nada foi tocado' (docs/decisoes/PARADA_REMOCAO_JINJA.md:112-114). Pela C1, cancelar um deles com retido > 0 CRIA a linha de comissão. É a letra da FR-016, mas o plano deve dizer explicitamente que o cancelamento passa a resolver essa pendência para o evento cancelado.
 - Comportamento quando o beneficiário não tem repasse futuro (usuário desativado ou sem vendas). O desconto vira item negativo isolado e o único gesto disponível na Planilha é 'marcar pago' — que liquida sem ter descontado de nada, o defeito que a História 4 descreve. A spec aceita o item negativo (spec.md:408-409), mas o plano deve registrar no docs/05 que não há prova de abatimento, junto da D20.
 
 ## Perguntas em aberto da frente

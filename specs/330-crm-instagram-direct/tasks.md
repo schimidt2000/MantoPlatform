@@ -219,7 +219,7 @@ push.
   - `docs/03`: entrada no topo, **NÃO PUBLICADO**, e índice;
   - `docs/04`: invariantes do Instagram;
   - `docs/05`: o canal desligado e os pontos a confirmar no teste;
-  - `docs/PLANO_CRM_PROPRIO.md`: a 2b feita e a ligação pela Página no lugar do "Instagram Login".
+  - `docs/specs/PLANO_CRM_PROPRIO.md`: a 2b feita e a ligação pela Página no lugar do "Instagram Login".
 - [X] T029 Gates CHK001–CHK011 do `checklists/instagram-roteamento-janela.md` e o quickstart §1–2 executados.
 
 ---

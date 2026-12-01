@@ -324,6 +324,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | **357-diretor-criativo** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* O pedido de peça (foto/vídeo) sai concreto: agente `diretor-criativo` (tema, arquivo exato do Drive, festa da agenda ou foto do catálogo, roteiro por segundo, textos prontos, medida A/B), `scripts/marketing/criativo_dados.py` (leitura da produção sem dado de cliente) e `scripts/marketing/drive_indice.py` (índice do acervo do Drive, só pastas de marketing); a skill `marketing-auditor` passa o passo 11 para o agente; cards 68 e 69 reescritos | 2026-11-19 | — | aqui | Registro |
 | **356-cache-nao-se-perde** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* O cachê do elenco não some nem muda por fora do card do Casting: "Editar tudo" só mexe no cachê de quem o vê, pelo teto e com log; o card guarda o que foi digitado e avisa "Alteração não salva"; "Atribuído em" só muda quando a pessoa muda | 2026-11-19 | — | (aqui) | ver Registro |
 | **355-luminaria-anuncia-papai-noel** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Cartão do Papai Noel no menu de toda tag NFC das luminárias até 06/12 (São Paulo), só com vaga de verdade na vitrine; link `?origem=luminaria`, que vira a linha "Luminária" no card "Visitas e vendas" | 2026-11-19 | — | (aqui) | ver Registro |
+| **359-docs-vault-obsidian** | *(branch, sem push)* `docs/` como vault do Obsidian: `00-inicio.md`, `regras-de-negocio/` (as seções §1–§6 do docs/04, uma nota por domínio), `decisoes/` (13 notas de decisão), `specs/` (índice gerado + planos), `templates/`; constituição 3.3.0; gancho de segredos no commit, `.gitignore` e `deny` de leitura; `docs/backlog/` versionado | 2026-11-23 | — | (aqui) | ver Registro |
 | **341c-horario-indisponivel** | *(EM PRODUÇÃO 19/11 ~11h58)* Horário indisponível à mão (cadeado na tela da campanha) para reserva combinada fora do site; a loja mostra riscados os indisponíveis, vendidos e em pagamento; pagamento atrasado num horário marcado vira devolução; remover pede confirmação | 2026-11-19 | — | (aqui) | ver Registro |
 | **353-gasto-extra-parcelado** | *(EM PRODUÇÃO 17/11 ~22h52, lote)* Gasto extra parcelado: várias datas e valores num gasto só, uma nota fiscal; cada parcela é um item na Planilha de Pagamentos, na data dela, paga sozinha; a DRE segue a "Data do gasto"; parcela paga trava na edição | 2026-11-17 | `f353a1b2c3d4` | (aqui) | ver Registro |
 | **352-fornecedores-gastos-extras** | *(EM PRODUÇÃO 17/11 ~22h52, lote)* Cadastro de fornecedores ligado aos gastos extras: digitar três letras sugere o fornecedor e escolher preenche nome, PIX e categoria; nome novo vira fornecedor ao salvar; tela "Fornecedores" do Financeiro (alterar, arquivar, juntar); a migration importa o histórico (65 grafias → 41 fornecedores, nomes arrumados) | 2026-11-17 | `f352a1b2c3d4` | (aqui) | ver Registro |
@@ -538,7 +539,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Orçamento e EducaManto | 362, 309, 307, 305, 262, 214, 191 (orçamento), 190 |
 | Portal do Artista | 303 (aviso "em confirmação"; cancelado fora da avaliação), 233, 232, 231, 230, 229, 227, 216, 191 (portal) |
 | Design system, tema e acessibilidade | 228, 217, 216, 212 |
-| Documentação e economia de token | 217 |
+| Documentação e economia de token | 359 (vault do Obsidian, decisões em notas), 217 |
 | Formulários e pré-contrato | 210b, 188, 193 |
 | Avaliações e dashboards | 232, 197, 196 |
 | Infra, deploy, proxy e cache de bundle | 340, 210d, 206, 206b, 212 |
@@ -885,7 +886,7 @@ coral terceirizado (R$ 600 por cantor + R$ 3.500 de produtor e diretor, 8 a 14 c
 - React: `CoralCard` na calculadora (cantores com − e +, técnica nossa ou da contratante, preço do servidor) e
   `CoralConfigCard` em Configurações de Preços.
 
-**Decisão de arquitetura** (vira nota em `docs/decisoes/` quando a 359 estiver na `main`). `produtos_total`, no quote e
+**Decisão de arquitetura** ([nota](decisoes/2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md)). `produtos_total`, no quote e
 no snapshot, passa a significar a **parte fixa** do orçamento: produtos de tabela + coral. Quem o lê (régua de duração
 do prefill e do evento em `calendar/orcamento_evento_ops.py` e `calendar/routes.py`, `quote_ops.preco_na_duracao`) já
 o trata como "não escala com a duração", que é o que o coral precisa. Alternativa recusada: uma chave `coral_total`
@@ -1106,6 +1107,50 @@ payload da tag (255, "hoje sempre null") ficou intocado: é do sistema de campan
 anúncio com data para acabar. (4) Painel do navegador oculto congela o Framer Motion na opacidade 0:
 o print da tela sai vazio com a página certa (conferir por `get_page_text`/medidas, ou mostrar o
 painel). (5) Postgres local parado de novo: banco descartável na porta 5435 com o dump de 19/11 02h.
+### 359 — `docs/` como vault do Obsidian, decisões em notas e as proteções do git   (359-docs-vault-obsidian · 2026-11-23 · sem migration)
+
+> **Branch, sem push** (`verify_359.py` 13/13). Nível 2, docs/harness. Publicar **reinicia o
+> backend**: `CLAUDE.md`, `DEVELOPMENT.md`, `.gitignore` e `scripts/` não estão no `buildFilter`.
+> Vai no lote da noite. Detalhe: `specs/359-docs-vault-obsidian/spec.md`. Decisão:
+> [`docs/decisoes/2026-11-23-docs-como-vault-obsidian.md`](decisoes/2026-11-23-docs-como-vault-obsidian.md).
+
+**O pedido.** O dono abriu `docs/` como vault do Obsidian e pediu: `00-inicio.md`,
+`regras-de-negocio/`, `decisoes/` (uma nota por decisão), `specs/` e `templates/`; links Markdown
+relativos; uma seção no `CLAUDE.md` (ler regra e spec antes de implementar; decisão de arquitetura
+vira nota); e "o que precisamos proteger no git". Aprovou o plano com "Executa o plano".
+
+**O que mudou.**
+- **Regras de negócio.** As seções §1–§6 do 04 viraram seis notas em `docs/regras-de-negocio/`,
+  movidas por script e conferidas linha a linha. O 04 ficou com a arquitetura e com o endereço de
+  cada seção, na mesma numeração.
+- **Decisões.** 13 notas em `docs/decisoes/`: 12 extraídas por dois agentes de leitura (Render,
+  disco, env com default, API + SPAs, `*_ops`, migration à mão, `@manto/money`, esteira em dois
+  níveis, verify, Google/303, CRM próprio, caixa de avisos) e a desta reorganização. Entraram ali
+  também PARADA e CONTINGENCIA.
+- **Specs.** Os quatro `PLANO_*` foram para `docs/specs/`, ao lado de um índice gerado por
+  `scripts/indice_specs.py`. As 282 pastas de specs não saem da raiz.
+- **Conteúdo comercial.** `planos.md` e `EspecificacoesEducamanto.md` foram para
+  `regras-de-negocio/`.
+- **Citações.** 186 caminhos `docs/<arquivo>` trocados em arquivo vivo.
+- **Normas.** `CLAUDE.md` §0.1 e §6, `docs/00` §3, §8 e §10, constituição 3.3.0 (Princípio VII e
+  o portão de docs) e `.specify/templates/` (spec, tasks e checklist).
+- **Git.**
+  - `.gitignore` passa a cobrir `.env.*` (menos o exemplo), `*.pfx`/`*.p12`/`*.pem`/`*.key` (o
+    A1 da 329) e `.marketing-agent-token*`. De `docs/.obsidian/` só versionam `app.json`,
+    `core-plugins.json` e `templates.json`.
+  - `scripts/hooks/pre-commit` com `checar_segredos.py`, instalado em `.git/hooks/`.
+  - `deny` de leitura do Claude para `.env`, tokens e `.railway-db-url*`.
+  - `docs/backlog/` (22 arquivos, as respostas do dono no `DUVIDAS.md`) passou a ser versionado.
+
+**Pegadinhas.**
+1. Mover os 00–05 quebraria 1.361 citações em 314 arquivos sem erro nenhum. Por isso ficaram onde
+   estão, e o `scripts/novidades.py` lê o 03 por caminho.
+2. O comentário do `render.yaml` ficou com o caminho velho de propósito (dívida 267): mexer nele
+   faz o Render processar o blueprint.
+3. As branches 329 (§2) e 356 (§1) acrescentam texto ao 04. Quem entrar depois da 359 leva o
+   trecho para a nota do domínio.
+4. O agente achou o `docs/00` §6 item 6 desatualizado desde a 339 (dívida 268).
+5. O Obsidian não abre link para fora do vault, então as specs numeradas abrem no editor.
 
 ### 341c — Horário indisponível à mão, que continua aparecendo na loja   (341c-horario-indisponivel · 2026-11-19 · sem migration)
 

@@ -143,7 +143,7 @@
   - nunca `selectinload(CalendarEvent.cancelamento)` como constante de módulo;
   - `cancel_ops` fica "folha": no topo só importa `models`, `constants` e `db`; o resto vem por import tardio;
   - os imports de `routes.py` continuam tardios.
-- **Jinja**: só ganha recusas com `flash`, as duas guardas da Planilha/Comissões e a linha da DRE (`docs/PARADA_REMOCAO_JINJA.md`).
+- **Jinja**: só ganha recusas com `flash`, as duas guardas da Planilha/Comissões e a linha da DRE (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 
 **Escala/escopo**:
 - **Dados**: 3 tabelas novas, 0 colunas em tabela existente.
@@ -994,7 +994,7 @@ O `tasks.md` fecha as fases **nesta ordem**, cada uma com os seus cenários verd
 
 | Violação ou desvio | Por que é necessário | Alternativa mais simples rejeitada porque |
 |---|---|---|
-| Ramos novos em handlers Jinja vivos: despachante `event_detail`, `delete_calendar_event`, grupo, `_compute_drg`/`dashboard()`, `_build_*_items`, `set_payment_status` (BV e gasto), `set_commission_status` (guarda de uma linha), `/vendas/`; e uma linha em `dashboard.html` | A FR-040/041 exige Planilha e DRE "nova e antiga" iguais ao centavo, e a P-27/FR-047 exige que o Jinja não fure a regra única nem a invariante por beneficiário | Desligar ou limpar o Jinja é a remoção pausada pelo dono (`docs/PARADA_REMOCAO_JINJA.md`); deixar o ramo velho faria a DRE antiga mostrar −600 e deixaria o Jinja cancelar a linha do retido |
+| Ramos novos em handlers Jinja vivos: despachante `event_detail`, `delete_calendar_event`, grupo, `_compute_drg`/`dashboard()`, `_build_*_items`, `set_payment_status` (BV e gasto), `set_commission_status` (guarda de uma linha), `/vendas/`; e uma linha em `dashboard.html` | A FR-040/041 exige Planilha e DRE "nova e antiga" iguais ao centavo, e a P-27/FR-047 exige que o Jinja não fure a regra única nem a invariante por beneficiário | Desligar ou limpar o Jinja é a remoção pausada pelo dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`); deixar o ramo velho faria a DRE antiga mostrar −600 e deixaria o Jinja cancelar a linha do retido |
 | `dre_ops.py` importa helpers de `financeiro/routes.py` por import tardio (núcleo → routes) | Uma conta só para a API e o Jinja | Mover `_compute_drg`/helpers está proibido pela PARADA |
 | Comissão cheia em duas camadas (`_base_da_comissao` + `comissao_cheia_do_evento`) ao lado da casca `_event_commission` | A FR-027 zera cortesia e evento sem vendedor, mas a casca não pode mudar número (cenários 1 e 23): hoje o evento sem vendedor tem comissão na DRE | Pôr o portão na casca mudaria a DRE de hoje; deixar a cheia sem portão congelaria comissão em cortesia com valor (FR-049) |
 | Mudanças fora da 306 por concorrência: os oito ajustes da seção Travas ("Fora da 306", a lista única) | Sem elas, a ordem evento → linhas da 306 fecha deadlock (40P01 = 500) ou deixa o resync regravar a linha do retido (cenário 30) | Travar só o evento no resync seguraria até 72 eventos no GET; tratar só o 40P01 como 409 não evita a perda de dado |

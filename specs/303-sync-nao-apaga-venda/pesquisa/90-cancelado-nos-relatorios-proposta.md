@@ -289,7 +289,7 @@ A limpeza continua sendo o último cenário.
 - **Remoção do Jinja pausada.**
   - Não extrair nem apagar a view `dashboard()`.
   - Não mover `_compute_drg` nem `_event_commission`.
-  - Não tocar `_compute_performer_caches` nem `_create_event_row` (`docs/PARADA_REMOCAO_JINJA.md:62-68`).
+  - Não tocar `_compute_performer_caches` nem `_create_event_row` (`docs/decisoes/PARADA_REMOCAO_JINJA.md:62-68`).
   - Na tela antiga entram só três coisas: os números via helper, uma linha no template e o ajuste do ticket médio.
   - A comparação `main` × branch que a parada exige para código de dinheiro (`:89-91`) é o cenário 36.
 - **Na DRE:** não ler `CommissionPayment` e não lançar nela o desconto (72) nem o estorno.

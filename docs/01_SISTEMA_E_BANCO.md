@@ -2373,7 +2373,7 @@ segredo; recadastrar guarda o anterior 24 h; travado numa cópia local). Roteiro
 
 ### 3.13.7 Conversas (WhatsApp e Instagram) — `whatsapp_webhook.py` / `instagram_webhook.py` / `conversas_read.py` / `conversas_write.py` / `conversas_equipe_write.py` (features 325, 328 e 330)
 
-A Plataforma recebe e envia WhatsApp pela Cloud API da Meta (Fase 1 do `docs/PLANO_CRM_PROPRIO.md`).
+A Plataforma recebe e envia WhatsApp pela Cloud API da Meta (Fase 1 do `docs/specs/PLANO_CRM_PROPRIO.md`).
 
 - **Fluxo e invariantes**: `docs/04` §6, linha "Conversas".
 - **Contrato completo**: `specs/325-crm-whatsapp-fundacao/contracts/api.md`.
@@ -3369,7 +3369,7 @@ da InfinitePay e só guarda (contrato em §3.13.4 "Feature 340"). Plano `starter
 → 200. O `startCommand` dele não passa pelo `validar_startcommand.py` (que lê só o backend); o
 `verify_340.py` o valida com o mesmo parser.
 
-**Variáveis que sobrevivem da migração** (`docs/CONTINGENCIA_RENDER.md`, passo 4):
+**Variáveis que sobrevivem da migração** (`docs/decisoes/CONTINGENCIA_RENDER.md`, passo 4):
 `GOOGLE_OAUTH_REDIRECT_URI` recebe a URL pública registrada no Google Cloud Console +
 `/google/callback`, nunca a local; `AUDIT_AGENT_TOKEN` e `MARKETING_AGENT_TOKEN` **não foram
 preenchidos** na migração — os agentes semanais respondem 404 desde 28/08 (`docs/05`); `TALENTS_*`,

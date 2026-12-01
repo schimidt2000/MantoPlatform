@@ -5,7 +5,7 @@
 constituição, Princípio VI
 
 **Input**: pedido do dono: "CRM próprio — Fase 1: fundação do WhatsApp na Plataforma (substituir o
-Kommo, plano em docs/PLANO_CRM_PROPRIO.md)…" (texto completo no topo da conversa de 30/10/2026;
+Kommo, plano em docs/specs/PLANO_CRM_PROPRIO.md)…" (texto completo no topo da conversa de 30/10/2026;
 resumo abaixo).
 
 ## O pedido, nas palavras do dono *(obrigatório)*
@@ -20,7 +20,7 @@ resumo abaixo).
 > "Se tornarmos a nossa usabilidade boa o suficiente, a ideia é que 3 pessoas usem sempre pelo
 > mesmo número."
 
-O panorama aprovado (`docs/PLANO_CRM_PROPRIO.md`) divide o CRM em seis fases. **Esta é a Fase 1**:
+O panorama aprovado (`docs/specs/PLANO_CRM_PROPRIO.md`) divide o CRM em seis fases. **Esta é a Fase 1**:
 a Plataforma passa a receber e enviar WhatsApp pela API oficial da Meta, com uma tela mínima de
 conversas. Ela é testada no **número de teste grátis da Meta**. O número principal (+55 11
 97057-0577, hoje em coexistência com o app WhatsApp Business e com o Kommo) **não é tocado** nesta
@@ -376,7 +376,7 @@ desktop e em viewport mobile 375×812, porque a equipe usa no celular.
 - `docs/04`: domínio novo Conversas, com a janela de 24h, a idempotência e o nono dígito.
 - `docs/05`: módulo desligado até o dono preencher as variáveis no Render.
 - `docs/00` §3: domínio novo na tabela de domínios.
-- `docs/PLANO_CRM_PROPRIO.md`: a Fase 1 marcada.
+- `docs/specs/PLANO_CRM_PROPRIO.md`: a Fase 1 marcada.
 
 ## Premissas
 

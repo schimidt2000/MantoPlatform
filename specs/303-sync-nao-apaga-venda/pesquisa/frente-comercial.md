@@ -380,7 +380,7 @@ Tela: linha cancelada com `opacity-60`, título e cachê riscados, selo (RC-11) 
 
 **Decisão.** Uma linha: a consulta da view antiga passa a filtrar evento cancelado. O template não muda e nada é movido nem apagado.
 
-**Porquê.** A view `pipeline()` lista todo evento que não é ensaio, sem filtro de cancelado, com a comissão cheia de `_event_commission` (app/financeiro/routes.py:1445-1454); o template mostra venda, custo, lucro e comissão como evento normal (app/templates/vendas/pipeline.html:27-69). Ela está registrada e responde pelo domínio direto do backend, embora o `server.js` não a repasse (docs/PARADA_REMOCAO_JINJA.md:31-34). Deixar como está contraria a SC-008 ('em nenhuma tela o cancelado aparece como evento normal') e a FR-020 (R$ 90 ali contra R$ 18 no resto). O filtro é a mesma expressão que as outras views Jinja do financeiro já usam (routes.py:282, :701).
+**Porquê.** A view `pipeline()` lista todo evento que não é ensaio, sem filtro de cancelado, com a comissão cheia de `_event_commission` (app/financeiro/routes.py:1445-1454); o template mostra venda, custo, lucro e comissão como evento normal (app/templates/vendas/pipeline.html:27-69). Ela está registrada e responde pelo domínio direto do backend, embora o `server.js` não a repasse (docs/decisoes/PARADA_REMOCAO_JINJA.md:31-34). Deixar como está contraria a SC-008 ('em nenhuma tela o cancelado aparece como evento normal') e a FR-020 (R$ 90 ali contra R$ 18 no resto). O filtro é a mesma expressão que as outras views Jinja do financeiro já usam (routes.py:282, :701).
 
 **Alternativas rejeitadas.** (a) Não tocar e registrar dívida: rejeitado, fica uma rota viva mostrando comissão cheia de cancelado. (b) Levar selo, retido e botão ao template: rejeitado, é fazer crescer uma tela cuja remoção está pausada.
 
@@ -389,7 +389,7 @@ Tela: linha cancelada com `opacity-60`, título e cachê riscados, selo (RC-11) 
 **Pontos de toque.**
 - app/financeiro/routes.py:1438-1466 (view pipeline; consulta em :1445)
 - app/templates/vendas/pipeline.html (sem mudança)
-- docs/PARADA_REMOCAO_JINJA.md:31-34, 58-69 (o que está vivo e o que não mover)
+- docs/decisoes/PARADA_REMOCAO_JINJA.md:31-34, 58-69 (o que está vivo e o que não mover)
 
 **Riscos.**
 - A tela antiga fica sem nenhum jeito de ver o cancelado nem o retido; é aceito, porque ela não é alcançável pela porta pública.
@@ -400,7 +400,7 @@ Tela: linha cancelada com `opacity-60`, título e cachê riscados, selo (RC-11) 
 
 **Emenda.** Manter. No verify, âncora pelo título único do evento e prova por mutação, como a própria proposta descreve. Se o plano precisar cortar, esta é a decisão mais barata de virar dívida no docs/05.
 
-**Evidência da revisão.** app/financeiro/routes.py:1438-1466 (consulta em :1445, comissão cheia em :1454), :282 (mesma expressão no painel Jinja); app/templates/vendas/pipeline.html:27-69 (sem totais); docs/PARADA_REMOCAO_JINJA.md:31-34.
+**Evidência da revisão.** app/financeiro/routes.py:1438-1466 (consulta em :1445, comissão cheia em :1454), :282 (mesma expressão no painel Jinja); app/templates/vendas/pipeline.html:27-69 (sem totais); docs/decisoes/PARADA_REMOCAO_JINJA.md:31-34.
 
 ## O que a frente deixou de decidir (revisão)
 

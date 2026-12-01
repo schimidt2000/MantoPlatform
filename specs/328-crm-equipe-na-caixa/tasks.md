@@ -366,7 +366,7 @@ por responsável.
   - `docs/03`: entrada 328 no topo, **NÃO PUBLICADO**, e linha no índice;
   - `docs/04` §6: invariantes de responsável e espera;
   - `docs/05`: dívida criada ou quitada;
-  - `docs/PLANO_CRM_PROPRIO.md`: Fase 2a.
+  - `docs/specs/PLANO_CRM_PROPRIO.md`: Fase 2a.
 - [X] T045 `quickstart.md` executado e gates CHK001–CHK011 de `checklists/equipe-alerta-ux.md` marcados
   (CHK006 e CHK011 como "não se aplica" e "não publicado").
 

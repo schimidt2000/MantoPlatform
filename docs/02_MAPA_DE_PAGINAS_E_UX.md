@@ -2458,7 +2458,7 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   módulo configurado (`conversas_ligadas` de `/api/auth/me`); o "Ver como" não abre a caixa. Sem as chaves
   `WHATSAPP_*`, a tela diz "O WhatsApp ainda não foi configurado. Peça ao Superadmin para preencher as chaves no
   Render." (desligado em produção até o dono configurar — `docs/05` 178).
-- **Objetivo**: ler e responder o WhatsApp da Manto dentro da Plataforma (Fase 1 do `docs/PLANO_CRM_PROPRIO.md`). Por
+- **Objetivo**: ler e responder o WhatsApp da Manto dentro da Plataforma (Fase 1 do `docs/specs/PLANO_CRM_PROPRIO.md`). Por
   enquanto só com o número de teste da Meta; o número principal continua no Kommo e no app do celular.
 - **Layout**: no computador, a lista (360 px) e a conversa lado a lado; no celular (até 767 px), uma de cada vez, com
   a seta de voltar. `?c=<id>` e `?busca=` ficam no endereço (feature 320).
@@ -3052,7 +3052,7 @@ avaliar). Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de
 
 > **Corrigido em 2026-09-22 (feature 302).** Esta seção dizia que as 20 rotas Jinja do portal
 > "continuam de pé em paralelo (strangler-fig)". **Não continuam.** Elas foram removidas na fase 2
-> da remoção do Jinja (`docs/PLANO_REMOCAO_JINJA.md`), e `app/talent_portal/routes.py` tem hoje
+> da remoção do Jinja (`docs/specs/PLANO_REMOCAO_JINJA.md`), e `app/talent_portal/routes.py` tem hoje
 > **82 linhas** definindo uma coisa só. O texto antigo sobreviveu porque ninguém tinha motivo para
 > reabrir a seção — e quase virou premissa de uma feature: quatro artefatos da 302 justificavam uma
 > linha de regressão com "o Jinja legado tem consultas próprias". É o mesmo mecanismo que causou a

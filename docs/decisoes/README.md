@@ -1,0 +1,58 @@
+# Decisões — índice
+
+> Uma nota por decisão de arquitetura: **contexto, decisão, alternativas e consequências**. O
+> nome é `AAAA-MM-DD-assunto.md` (data da decisão) e o modelo é
+> [`templates/decisao.md`](../templates/decisao.md). Toda decisão de arquitetura tomada numa
+> sessão vira nota aqui, e a entrada da feature no [docs/03](../03_HISTORICO_MUTACOES.md) aponta
+> para ela. O 03 continua sendo o registro de **o que** entrou e **quando**; aqui fica o **porquê**.
+>
+> Antes de implementar, leia as decisões do domínio que você vai tocar. Decisão que mudou não se
+> apaga: a nota antiga vira `situacao: substituída` e aponta para a nova.
+
+## Infraestrutura e deploy
+
+| Decisão | Data | Situação |
+|---|---|---|
+| [Produção no Render; o Railway está banido](2026-08-28-producao-no-render.md) | 2026-08-28 | vigente |
+| [Registro da contingência Railway → Render](CONTINGENCIA_RENDER.md) (documento anterior ao formato) | 2026-08-28 | histórico |
+| [Arquivos no disco do backend; armazenamento externo só depois do Natal](2026-06-24-arquivos-no-disco-do-backend.md) | 2026-06-24 | provisória |
+| [Variável de ambiente nova nasce com default real](2026-09-08-env-nova-nasce-com-default.md) | 2026-09-08 | vigente |
+
+## Arquitetura do código
+
+| Decisão | Data | Situação |
+|---|---|---|
+| [Flask como API JSON e três SPAs React](2026-07-20-api-json-e-tres-spas-react.md) | 2026-07-20 | vigente |
+| [Remoção do Jinja pausada](PARADA_REMOCAO_JINJA.md) (documento anterior ao formato) | 2026-08-20 | vigente |
+| [Núcleo em `*_ops.py`; endpoint só valida RBAC; sem repositório](2026-07-21-nucleo-em-ops-sem-repositorio.md) | 2026-07-21 | vigente |
+| [Migration se escreve à mão](2026-07-03-migrations-escritas-a-mao.md) | 2026-07-03 | vigente |
+| [Dinheiro só pelo `@manto/money`](2026-06-04-dinheiro-so-pelo-manto-money.md) | 2026-06-04 | vigente |
+| [A pessoa da equipe se liga à própria ficha de artista por `users.talent_id`](2026-11-25-pessoa-da-equipe-ligada-a-ficha-de-artista.md) | 2026-11-25 | vigente |
+| [O gate do RH é uma função sobre o papel real, sem `permissions`](2026-11-25-rh-por-funcao-e-papel-real.md) | 2026-11-25 | vigente |
+| [Página irmã vira aba, e quem desenha a aba é o shell](2026-11-30-abas-de-modulo-no-shell.md) | 2026-11-30 | vigente |
+
+## Esteira, verificação e documentação
+
+| Decisão | Data | Situação |
+|---|---|---|
+| [Esteira em dois níveis (feature × correção)](2026-09-08-esteira-em-dois-niveis.md) | 2026-09-08 | vigente |
+| [Sem pytest: `verify_NNN.py` contra o espelho](2026-07-03-verificacao-por-verify-sem-pytest.md) | 2026-07-03 | vigente |
+| [`docs/` como vault do Obsidian](2026-11-23-docs-como-vault-obsidian.md) | 2026-11-23 | vigente |
+
+## Domínios
+
+| Decisão | Domínio | Data | Situação |
+|---|---|---|---|
+| [O Google manda no elenco; o sync não apaga evento com dinheiro](2026-09-30-google-manda-no-elenco-sync-nao-apaga-venda.md) | agenda | 2026-09-30 | vigente |
+| [CRM próprio no lugar do Kommo](2026-10-30-crm-proprio-no-lugar-do-kommo.md) | crm | 2026-10-30 | vigente |
+| [Aviso de pagamento em serviço próprio](2026-11-10-aviso-de-pagamento-em-servico-proprio.md) | loja | 2026-11-10 | vigente |
+| [`produtos_total` é a parte fixa do orçamento: produtos de tabela + coral](2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md) | financeiro | 2026-11-24 | vigente |
+| [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
+| [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |
+
+## De onde vieram
+
+As notas de 2026-06 a 2026-11 foram extraídas pela 359 do [docs/03](../03_HISTORICO_MUTACOES.md),
+das specs e da constituição. São as decisões que mais regem o trabalho de todo dia, não todas: o
+03 tem cerca de 270 entradas, por feature. Achou no 03 uma decisão que ainda manda no código e
+não tem nota? Escreva a nota pelo modelo e liste aqui.

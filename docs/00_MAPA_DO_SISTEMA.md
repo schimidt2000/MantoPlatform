@@ -82,7 +82,8 @@ o `JSON.parse` estoura e o erro vira lista vazia em silêncio.
 
 ⚠️ = o núcleo do domínio **não** está num `*_ops.py`, contrariando a arquitetura declarada. Ver §7.
 
-Detalhamento de fluxos, invariantes e armadilhas por domínio: **`docs/04_GUIA_DE_DOMINIOS.md`**.
+Detalhamento de fluxos, invariantes e armadilhas por domínio: **`docs/regras-de-negocio/`**, uma
+nota por domínio (até a 359 era o `docs/04`, que hoje guarda só a arquitetura).
 
 ---
 
@@ -358,17 +359,18 @@ Inventário completo, com o que é morto, o que é duplicado e como fatiar: **`d
 
 | Tarefa | Leia, nesta ordem |
 |---|---|
-| **Qualquer tarefa** | este arquivo (§4, §5, §6) |
-| Campo novo no evento | `docs/04` §Agenda → `app/models.py` (`CalendarEvent`, 217-361) → `app/api/agenda_read.py:502` (`serialize_event_detail`) → `internal/src/lib/agenda.ts` → `components/EventDetail/` |
+| **Qualquer tarefa** | este arquivo (§4, §5, §6) → nota do domínio em `docs/regras-de-negocio/` → decisões que tocam o assunto (`docs/decisoes/README.md`) → a spec |
+| Campo novo no evento | `docs/regras-de-negocio/agenda-e-eventos.md` → `app/models.py` (`CalendarEvent`, 217-361) → `app/api/agenda_read.py:502` (`serialize_event_detail`) → `internal/src/lib/agenda.ts` → `components/EventDetail/` |
 | Endpoint novo | `docs/01` §3 (inventário) → módulo `app/api/<dominio>_{read,write}.py` → **registrar em `app/api/__init__.py`** |
-| Regra de comissão / DRE | `docs/04` §Financeiro (a regra completa está lá, em 9 pontos) → `app/financeiro/routes.py:120-350` |
-| Mexer no sync do Google | `docs/04` §Agenda → `app/calendar/sync.py` (moldura) → `sync_events` em `app/calendar/routes.py` → limpeza, marca e devolução em `app/calendar/sumico_ops.py` (303) |
-| Pedido de cancelamento (o Comercial pede, o Superadmin decide) | `docs/04` §Agenda "Antes do ato" → `app/calendar/solicitacao_ops.py` (315: o único que escreve as cinco colunas do pedido) → o fecho em `cancel_ops.ao_cancelar` → `components/EventDetail/PedirCancelamentoDialog.tsx` e `QuadroDoPedido.tsx` |
+| Regra de comissão / DRE | `docs/regras-de-negocio/financeiro.md` (a regra completa está lá, em 9 pontos) → `app/financeiro/routes.py:120-350` |
+| Mexer no sync do Google | `docs/regras-de-negocio/agenda-e-eventos.md` + `docs/decisoes/2026-09-30-google-manda-no-elenco-sync-nao-apaga-venda.md` → `app/calendar/sync.py` (moldura) → `sync_events` em `app/calendar/routes.py` → limpeza, marca e devolução em `app/calendar/sumico_ops.py` (303) |
+| Pedido de cancelamento (o Comercial pede, o Superadmin decide) | `docs/regras-de-negocio/agenda-e-eventos.md` "Antes do ato" → `app/calendar/solicitacao_ops.py` (315: o único que escreve as cinco colunas do pedido) → o fecho em `cancel_ops.ao_cancelar` → `components/EventDetail/PedirCancelamentoDialog.tsx` e `QuadroDoPedido.tsx` |
 | Tela nova no ERP | `docs/02` (telas vizinhas) → rota em `internal/src/App.tsx` → item em `lib/navigation.tsx` (`isVisible`) → módulo em `lib/` → página em `pages/` |
 | Componente compartilhado | `packages/ui/src/components/` → **exportar em `packages/ui/src/index.ts`** |
-| Loja Virtual / pagamento | `docs/04` §Loja Virtual → `app/marketing/virtuais_ops.py` → `app/integracoes/infinitepay_client.py` |
+| Loja Virtual / pagamento | `docs/regras-de-negocio/loja-virtual.md` → `app/marketing/virtuais_ops.py` → `app/integracoes/infinitepay_client.py` |
 | Portal do Artista | `app/talent_portal/portal_ops.py` (o padrão a copiar) — **não** `app/talent_portal/routes.py` |
-| Entender uma decisão antiga | `docs/03` (índice) → `Read` com `offset` só na entrada da feature |
+| Entender uma decisão antiga | `docs/decisoes/README.md` → se não houver nota, `docs/03` (índice) → `Read` com `offset` só na entrada da feature |
+| Tomar uma decisão de arquitetura | nota nova em `docs/decisoes/` pelo modelo `docs/templates/decisao.md` + linha no índice + link na entrada do 03 |
 | RBAC de um endpoint | docstring de **topo** do módulo (é onde a intenção está escrita) → `docs/01` §4.3 |
 | Shape do JSON de um endpoint | não há atalho nem OpenAPI: ache o serializer (`serialize_*`/`_*_dict`) no `_read.py` e cruze com a interface TS em `frontend/apps/*/src/lib/` |
 
@@ -395,24 +397,31 @@ Produção é PostgreSQL. Verificação contra o SQLite vazio de `instance/` nã
 
 ## 10. Mapa dos documentos
 
+`docs/` é um vault do Obsidian (feature 359). Links entre notas são Markdown com caminho relativo,
+e o índice para humanos é o `00-inicio.md`.
+
 | Documento | Contém | Custo |
 |---|---|---|
+| `00-inicio.md` | índice do vault, com link para tudo (para humanos; o Claude começa por este 00) | ~1k |
 | `00_MAPA_DO_SISTEMA.md` | este arquivo: topologia, RBAC, convenções, armadilhas, por onde começar | ~5k tokens |
 | `01_SISTEMA_E_BANCO.md` | schema por domínio, inventário de endpoints, tabela de gates de RBAC, build/deploy e operação no Render (§5) | ~25k |
 | `02_MAPA_DE_PAGINAS_E_UX.md` | uma entrada por tela: objetivo, acesso, UX, API consumida, vínculos | ~25k |
 | `03_HISTORICO_MUTACOES.md` | **índice** de features + as mais recentes (append-only) | ~4k o índice |
 | `docs/historico/*.md` | entradas arquivadas por faixa de feature — leia só por `offset` | — |
-| `04_GUIA_DE_DOMINIOS.md` | fluxos, invariantes e armadilhas por domínio (última revisão 2026-08-06) | ~12k |
+| `04_GUIA_DE_DOMINIOS.md` | arquitetura: estágios (§0), núcleo transversal do backend (§7), frontend (§8); §1–§6 só apontam para as regras de negócio | ~4k |
+| `regras-de-negocio/*.md` | fluxos, invariantes e armadilhas por domínio: agenda-e-eventos, financeiro, gastos, loja-virtual, portal-do-artista, rh, demais-dominios; e o conteúdo comercial (`planos.md`, `EspecificacoesEducamanto.md`) | agenda ~10k; as demais até ~7k |
+| `decisoes/*.md` | uma nota por decisão de arquitetura (contexto, decisão, alternativas, consequências); índice em `decisoes/README.md`. Inclui a `PARADA_REMOCAO_JINJA.md` (leia antes de retomar a remoção do Jinja) e a `CONTINGENCIA_RENDER.md` (registro da migração Railway → Render; não é runbook) | ~1k cada |
+| `specs/README.md` | índice gerado (`scripts/indice_specs.py`) das pastas de `specs/` da raiz; os planos multi-feature ficam ao lado: `PLANO_CRM_PROPRIO.md` e, **pausados**, `PLANO_REMOCAO_JINJA.md` e `PLANO_EXTRACAO_CALENDAR.md`; mais o `PLANO_BACKLOG_SETEMBRO.md` | — |
+| `templates/` | modelos de nota de decisão (`decisao.md`) e de spec curta do Nível 2 (`spec.md`) | — |
+| `backlog/` | um plano por item antes de virar spec; `DUVIDAS.md` com as respostas do dono | — |
 | `05_DIVIDA_TECNICA.md` | achados priorizados, com arquivo:linha e ação concreta; pendências operacionais | ~9k |
 | `render.yaml` (raiz) | **não é doc, é o que roda**: blueprint de produção; prevalece sobre qualquer texto | — |
-| `CONTINGENCIA_RENDER.md` | registro histórico da migração Railway → Render (28/08/2026); não é runbook | ~2k |
-| `PLANO_REMOCAO_JINJA.md`, `PARADA_REMOCAO_JINJA.md`, `PLANO_EXTRACAO_CALENDAR.md` | planos **pausados** por decisão do dono; leia a PARADA antes de retomar | — |
 | `archive/` | morto: `CLAUDE_2026-07.md`, `constitution-2.1.0.md`, `changelog.html` (congelado) | — |
-| `planos.md`, `EspecificacoesEducamanto.md` | conteúdo comercial (pacotes/planos), não é doc de sistema | — |
 
 **Fonte única por tipo de fato** (para as cópias não divergirem): contrato de API e schema só no 01;
 infra/deploy/operação só no 01 §5 (o `render.yaml` prevalece sobre o texto); fluxo de tela só no 02;
-motivação/decisão/pegadinha histórica só no 03; fluxo e invariante de domínio só no 04; dívida só no
+entrega, motivação e pegadinha histórica só no 03; decisão de arquitetura só em `decisoes/` (a entrada
+do 03 aponta para a nota); fluxo e invariante de domínio só em `regras-de-negocio/`; dívida só no
 05. Regras de trabalho do agente: `CLAUDE.md`; princípios: constituição; procedimento: `DEVELOPMENT.md`.
 Citação `arquivo:linha` se confere contra HEAD na hora de escrever — arquivo que muda na mesma
 rodada (`.gitignore`, `render.yaml`) se cita pela entrada/chave, não pela linha.

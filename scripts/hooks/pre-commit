@@ -1,0 +1,10 @@
+#!/bin/sh
+# Gancho pre-commit da Manto (feature 359): barra o commit que leva segredo para o git — arquivo
+# da lista de segredos (mesmo forçado com `git add -f`) ou linha nova com cara de senha/token.
+# A regra mora em `scripts/hooks/checar_segredos.py`; este arquivo só acha o Python e chama.
+# Instalar: copiar para .git/hooks/pre-commit (DEVELOPMENT.md §Publicar). Em worktree, vale o
+# hook do repositório principal; branch antiga sem o script passa direto (nunca trava à toa).
+raiz=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -f "$raiz/scripts/hooks/checar_segredos.py" ] || exit 0
+if command -v python >/dev/null 2>&1; then py=python; elif command -v py >/dev/null 2>&1; then py=py; else exit 0; fi
+PYTHONUTF8=1 "$py" "$raiz/scripts/hooks/checar_segredos.py"

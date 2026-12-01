@@ -1135,7 +1135,7 @@ def create_app():
     # Quem cuida desse host hoje é `PORTAL_HOSTS` em `frontend/server.js`, na porta pública.
 
     # ✅ Importa blueprints AQUI (depois do db existir)
-    # Saíram na fase 3 da remoção do Jinja (docs/PLANO_REMOCAO_JINJA.md): rh, admin, talents,
+    # Saíram na fase 3 da remoção do Jinja (docs/specs/PLANO_REMOCAO_JINJA.md): rh, admin, talents,
     # orcamento, gastos, revisao, clientes e formularios. As telas equivalentes vivem no React e
     # a lógica de negócio já estava (ou foi movida para) os módulos `*_ops.py`.
     from .auth.routes import auth_bp

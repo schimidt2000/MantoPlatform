@@ -9,7 +9,7 @@
 
 **Input**: pedido do dono: item 3a do backlog de setembro ("BV do orçamento chega ao evento", apelido
 "099b"). Plano revisado em nove rodadas de respostas: `docs/backlog/3a-bv-do-orcamento-no-evento-099b.md`
-(seções 1–10; nenhuma dúvida aberta). Decisões D2 e D15 em `docs/PLANO_BACKLOG_SETEMBRO.md`.
+(seções 1–10; nenhuma dúvida aberta). Decisões D2 e D15 em `docs/specs/PLANO_BACKLOG_SETEMBRO.md`.
 
 ## O pedido, nas palavras do dono *(obrigatório)*
 

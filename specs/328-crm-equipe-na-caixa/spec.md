@@ -14,7 +14,7 @@ frente". As quatro decisões de equipe foram respondidas no mesmo dia (Clarifica
 
 > "Dá para continuar a implementação sem fazer o push?? Vou deixar mais pra frente" (03/11)
 
-É a Fase 2 do `docs/PLANO_CRM_PROPRIO.md`, primeira parte: a **equipe** na caixa de conversas. O plano
+É a Fase 2 do `docs/specs/PLANO_CRM_PROPRIO.md`, primeira parte: a **equipe** na caixa de conversas. O plano
 chamava de "Caixa de conversas" e dividia em três pedaços; o dono escolheu este primeiro.
 - **Esta feature:** responsável e transferência, alerta de cliente esperando, notas internas, respostas
   rápidas e áudio gravado no navegador.
@@ -262,7 +262,7 @@ rápidas, gravar áudio), em desktop e em 375×812.
 - `docs/03`: entrada no topo.
 - `docs/04`: invariantes de responsável e de espera, na linha "Conversas".
 - `docs/05`: o que ficar de dívida.
-- `docs/PLANO_CRM_PROPRIO.md`: a Fase 2a marcada.
+- `docs/specs/PLANO_CRM_PROPRIO.md`: a Fase 2a marcada.
 
 ## Premissas
 
