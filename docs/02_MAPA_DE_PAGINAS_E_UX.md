@@ -6,7 +6,7 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-11-25** · **363-ponto-digital** (pronta na branch, sem merge): telas `/ponto`, `/rh`
+> Última atualização: **2026-11-25** · **363-ponto-digital** (em produção desde 01/12/2026 ~03h02, no lote com 367, 365, 362 e 359): telas `/ponto`, `/rh`
 > (deixa de ser "em construção"), `/rh/pessoas/:id` e `/rh/configuracao`, o cartão do ponto no Início e o atalho
 > "Bater ponto" no ícone do app — §A.8.
 > Antes: **2026-11-24** · **360-conferencia-de-personagens**: telas `/admin/catalogo/conferencia` (fila)

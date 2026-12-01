@@ -7,12 +7,13 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-11-30** · **363-ponto-digital** (**pronta na branch, sem merge**; migration
-> **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e colunas em `users` e `site_settings`,
-> §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates `_require_ponto` e `_require_rh` e a pasta
-> `atestados` conferida por dono em §4.3). O head em produção segue **`f364a1b2c3d4`** até o merge.
-> Última atualização: **2026-11-27** · **365-catalogo-e-licenca-juntos** (sem migration; `GET /api/admin/catalogo`
-> ganha licença, filtros e `pagina`; rotas de lote e de fotos perdidas em §3.10; lote de licença em §4.3).
+> Última atualização: **2026-12-01** · lote de 01/12 (~03h02) em produção; head **`f363a1b2c3d4`**.
+> **363-ponto-digital** (migration **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e
+> colunas em `users` e `site_settings`, §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates
+> `_require_ponto` e `_require_rh` e a pasta `atestados` conferida por dono em §4.3).
+> **365-catalogo-e-licenca-juntos** (sem migration; `GET /api/admin/catalogo` ganha licença, filtros e `pagina`;
+> rotas de lote e de fotos perdidas em §3.10; lote de licença em §4.3). **362-coral-terceirizado** (sem
+> migration; bloco `coral` no `pricing_config` e no quote).
 > Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (migration **`f364a1b2c3d4`**, aditiva,
 > sobre `f360a1b2c3d4`: `catalog_conferencias.gravado_em` e `catalog_conferencia_personagens.catalog_character_id`;
 > rotas `…/conferencia/gravacao` e `…/conferencia/gravar` em §3.10).

@@ -4,21 +4,25 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-11-30** · **367-menu-e-inicio** (menu lateral na ordem do trabalho, com páginas
-> irmãs em abas, busca e grupos recolhíveis; Início como caixa de entrada; só frontend, sem migration) **pronta
-> na branch, sem merge e sem deploy** (`verify_367` verde com 256 pessoas na matriz; typecheck das três SPAs
-> limpo; telas abertas em 1440×900 e 390×844). Nasceu da `363-ponto-digital` e sobe no mesmo lote.
-> Antes: **2026-11-30** · **363-ponto-digital** (a equipe bate o ponto pelo celular e o RH controla
-> jornada, ausência e férias; migration `f363a1b2c3d4`, aditiva, sobre `f364a1b2c3d4`) **pronta na branch, sem
-> merge e sem deploy** (telas abertas a 390 px e em tela larga; verify e typecheck na entrada do Registro).
-> Falta, antes de ligar a equipe, conferir a permissão de localização em um iPhone e em um Android (dívida 250).
-> O head em produção segue **`f364a1b2c3d4`**.
+> Última atualização: **2026-12-01** · Estado do repositório: pós-**deploy em lote de 01/12/2026 ~03h02**, a
+> pedido do dono ("Pode subir"), num push só, na ordem dos merges: **363-ponto-digital** (merge `f73f7f6f`;
+> `verify_363` 31/31; migration **`f363a1b2c3d4`**, aditiva), **367-menu-e-inicio** (merge `00a3ceb2`;
+> `verify_367` verde, 47 conferências e 256 pessoas na matriz), **365-catalogo-e-licenca-juntos** (merge
+> `2dce3339`; `verify_365` 13/13), **362-coral-terceirizado** (merge `418b9902`; `verify_362` 10/10) e
+> **359-docs-vault-obsidian** (merge `361ff3af`; `verify_359` 13/13). Verifies rodados no lote já mesclado, no
+> espelho `manto_363b` (dump de produção de 30/11 02h + `f363a1b2c3d4`); typecheck das três SPAs limpo; `ruff
+> check` sem erro novo; telas abertas no lote (menu, Início, catálogo com a visão Licença, coral na calculadora,
+> RH) e de novo em produção depois do deploy. Head em produção: **`f363a1b2c3d4`**.
+> No merge: o menu ficou com o arquivo da 367 e a aba "Temas" do Marketing saiu para o Superadmin (365); o que
+> entrou no `docs/04` desde 19/11 foi para o vault (`regras-de-negocio/rh.md` novo, linhas de 317c, 360, 363 e 365
+> em `demais-dominios.md`, parágrafo da 356 em `agenda-e-eventos.md`); a decisão da 362 virou nota e as notas da
+> 363 e da 367 entraram no índice de decisões. Dívidas renumeradas: 365 → 262–265, 362 → 266, 359 → 267–268.
+> Depende do dono: o ponto (363) só funciona depois de ele definir a sede em `/rh/configuracao` e a jornada de
+> cada pessoa, e a localização ainda não foi conferida em aparelho (dívida 250); as fotos da 365 só voltam quando
+> alguém clicar "Recuperar fotos" na visão Personagens do gerenciador do catálogo.
 > Antes: **2026-11-30** · **366-ficha-figurino-margem-segura** (a ficha de figurino imprime inteira
 > com qualquer margem; só template, sem migration) **EM PRODUÇÃO desde 30/11/2026 ~15h31** (merge `2e1609ad`, de
 > dia, a pedido do dono: "Publica agora, por favor"; `verify_366` 7/7). Head segue **`f364a1b2c3d4`**.
-> Última atualização: **2026-11-27** · **365-catalogo-e-licenca-juntos** (licença dentro do gerenciador do
-> catálogo, lista em páginas, lotes numa requisição e recuperação das 191 fotos perdidas no Railway; sem
-> migration) **pronta na branch, sem merge** (`verify_365` 13/13).
 > Antes: **2026-11-27** · **364-gravar-conferido-no-catalogo** (a conferência de personagens passa a
 > ser gravada no catálogo; migration `f364a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 27/11/2026 ~01h30** (merge
 > `a3df9461`; `verify_364` 10/10) e **gravação feita em produção às ~01h35**: 352 itens, 904 personagens criados e
@@ -27,7 +31,6 @@
 > e outro sem nota; a cliente não escolhe a nota; sem migration) **EM PRODUÇÃO desde 27/11/2026 ~00h29** (merge
 > `59efebeb`, a pedido do dono: "já pode subir quando terminar"; sonda: versão inválida → 404). Head segue
 > **`f360a1b2c3d4`**. Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
-> Última atualização: **2026-11-24** · **362-coral-terceirizado** (coral terceirizado na calculadora de orçamentos; sem migration) **pronta na branch, sem merge** (`verify_362` 10/10 no espelho `manto_362` do dump de 24/11 02h; regressão da 309 igual à `main`). Antes: **2026-11-24** · **360-conferencia-de-personagens** (a leitura das fotos do catálogo passa a ser
 > conferida dentro do sistema; migration `f360a1b2c3d4`, aditiva) **EM PRODUÇÃO desde 24/11/2026 ~16h42** (merge
 > `096cd33e`, a pedido do dono: "Publicar agora"; `verify_360` 18/18 no espelho `manto_360` do dump de 24/11 02h;
 > leitura carregada em produção: 356 itens e 717 personagens). Head: **`f360a1b2c3d4`**. Antes: **2026-11-24** · **345c-origem-por-botao** (origem do tema por botão em "Temas e
@@ -311,20 +314,20 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **367-menu-e-inicio** | *(pronta na branch, sem merge)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
-| **363-ponto-digital** | *(pronta na branch, sem merge)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
+| **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
+| **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
 | **366-ficha-figurino-margem-segura** | *(EM PRODUÇÃO 30/11 ~15h31)* A ficha de figurino imprime inteira com qualquer opção de margem: a margem de segurança mora na ficha, não no `@page`; a coluna M não corta mais | 2026-11-30 | — | (aqui) | ver Registro |
-| **365-catalogo-e-licenca-juntos** | *(pronta na branch, sem merge)* Licença (autoral × licenciado, liberado para anúncio) dentro do gerenciador do catálogo, num menu só; Cards em páginas de 60; lotes numa requisição; 176 das 191 fotos perdidas no Railway refeitas a partir da galeria | 2026-11-27 | — | (aqui) | ver Registro |
+| **365-catalogo-e-licenca-juntos** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Licença (autoral × licenciado, liberado para anúncio) dentro do gerenciador do catálogo, num menu só; Cards em páginas de 60; lotes numa requisição; 176 das 191 fotos perdidas no Railway refeitas a partir da galeria | 2026-11-27 | — | (aqui) | ver Registro |
 | **364-gravar-conferido-no-catalogo** | *(EM PRODUÇÃO 27/11 ~01h30; gravado ~01h35)* O que a conferência de personagens aprovou vira catálogo: elenco com foto recortada nos temas e duplas, ficha nos avulsos; grava direto, sem ficha entra sem ficha | 2026-11-27 | `f364a1b2c3d4` | (aqui) | ver Registro |
 | **342b-formulario-com-e-sem-nota** | Formulário com nota e sem nota: `/f/pre-contrato/com-nota` e `/sem-nota` (idem corporativo); a versão do link fixa "Preciso de nota fiscal" no servidor, a cliente não escolhe; a tela Formulários e a conversa oferecem as duas versões; o link antigo segue com a caixa | 2026-11-27 | — | (aqui) | ver Registro |
-| **362-coral-terceirizado** | *(pronta na branch, sem merge)* Coral terceirizado na calculadora: 8 a 14 cantores, técnica nossa ou da contratante, markup 2,5, UM valor por apresentação somado como parte fixa; tabela editável em Configurações de Preços | 2026-11-24 | — | (aqui) | ver Registro |
+| **362-coral-terceirizado** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Coral terceirizado na calculadora: 8 a 14 cantores, técnica nossa ou da contratante, markup 2,5, UM valor por apresentação somado como parte fixa; tabela editável em Configurações de Preços | 2026-11-24 | — | (aqui) | ver Registro |
 | **360-conferencia-de-personagens** | *(EM PRODUÇÃO 24/11 ~16h42)* A leitura das fotos do catálogo (356 itens, 717 personagens propostos) é conferida dentro do sistema, com progresso salvo, numa fila calculada contra o catálogo vivo; só Superadmin; não altera o catálogo | 2026-11-24 | `f360a1b2c3d4` | (aqui) | ver Registro |
 | **345c-origem-por-botao** | *(EM PRODUÇÃO 24/11, tarde)* Em "Temas e licença", a origem de cada tema se marca por botão (Autoral, Licenciado) em vez de lista: um toque por tema | 2026-11-24 | — | (aqui) | ver Registro |
 | **317c-vinculo-por-tema** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Contrato da ClickSign não se liga mais à venda por palavra de ocasião ("Natal", "Papai Noel"), e o vínculo automático fraco passa sozinho para a venda que ganha a data e o telefone do contrato; auditoria dos 226 contratos ligados (os 3 de "Natal" não se sustentavam) | 2026-11-23 | — | (aqui) | ver Registro |
 | **357-diretor-criativo** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* O pedido de peça (foto/vídeo) sai concreto: agente `diretor-criativo` (tema, arquivo exato do Drive, festa da agenda ou foto do catálogo, roteiro por segundo, textos prontos, medida A/B), `scripts/marketing/criativo_dados.py` (leitura da produção sem dado de cliente) e `scripts/marketing/drive_indice.py` (índice do acervo do Drive, só pastas de marketing); a skill `marketing-auditor` passa o passo 11 para o agente; cards 68 e 69 reescritos | 2026-11-19 | — | aqui | Registro |
 | **356-cache-nao-se-perde** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* O cachê do elenco não some nem muda por fora do card do Casting: "Editar tudo" só mexe no cachê de quem o vê, pelo teto e com log; o card guarda o que foi digitado e avisa "Alteração não salva"; "Atribuído em" só muda quando a pessoa muda | 2026-11-19 | — | (aqui) | ver Registro |
 | **355-luminaria-anuncia-papai-noel** | *(EM PRODUÇÃO 23/11 ~19h06, lote)* Cartão do Papai Noel no menu de toda tag NFC das luminárias até 06/12 (São Paulo), só com vaga de verdade na vitrine; link `?origem=luminaria`, que vira a linha "Luminária" no card "Visitas e vendas" | 2026-11-19 | — | (aqui) | ver Registro |
-| **359-docs-vault-obsidian** | *(branch, sem push)* `docs/` como vault do Obsidian: `00-inicio.md`, `regras-de-negocio/` (as seções §1–§6 do docs/04, uma nota por domínio), `decisoes/` (13 notas de decisão), `specs/` (índice gerado + planos), `templates/`; constituição 3.3.0; gancho de segredos no commit, `.gitignore` e `deny` de leitura; `docs/backlog/` versionado | 2026-11-23 | — | (aqui) | ver Registro |
+| **359-docs-vault-obsidian** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* `docs/` como vault do Obsidian: `00-inicio.md`, `regras-de-negocio/` (as seções §1–§6 do docs/04, uma nota por domínio), `decisoes/` (13 notas de decisão), `specs/` (índice gerado + planos), `templates/`; constituição 3.3.0; gancho de segredos no commit, `.gitignore` e `deny` de leitura; `docs/backlog/` versionado | 2026-11-23 | — | (aqui) | ver Registro |
 | **341c-horario-indisponivel** | *(EM PRODUÇÃO 19/11 ~11h58)* Horário indisponível à mão (cadeado na tela da campanha) para reserva combinada fora do site; a loja mostra riscados os indisponíveis, vendidos e em pagamento; pagamento atrasado num horário marcado vira devolução; remover pede confirmação | 2026-11-19 | — | (aqui) | ver Registro |
 | **353-gasto-extra-parcelado** | *(EM PRODUÇÃO 17/11 ~22h52, lote)* Gasto extra parcelado: várias datas e valores num gasto só, uma nota fiscal; cada parcela é um item na Planilha de Pagamentos, na data dela, paga sozinha; a DRE segue a "Data do gasto"; parcela paga trava na edição | 2026-11-17 | `f353a1b2c3d4` | (aqui) | ver Registro |
 | **352-fornecedores-gastos-extras** | *(EM PRODUÇÃO 17/11 ~22h52, lote)* Cadastro de fornecedores ligado aos gastos extras: digitar três letras sugere o fornecedor e escolher preenche nome, PIX e categoria; nome novo vira fornecedor ao salvar; tela "Fornecedores" do Financeiro (alterar, arquivar, juntar); a migration importa o histórico (65 grafias → 41 fornecedores, nomes arrumados) | 2026-11-17 | `f352a1b2c3d4` | (aqui) | ver Registro |
@@ -562,9 +565,10 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
-### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · sem merge · sem migration)
+### 367 — Menu lateral na ordem do trabalho e Início como caixa de entrada   (367-menu-e-inicio · 2026-12-01 · sem migration)
 
-> **Pronta na branch `367-menu-e-inicio`, sem merge e sem deploy** (30/11/2026). A branch nasceu da
+> **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `00a3ceb2`, lote com 363, 365, 362 e 359). Pronta na branch em
+> 30/11/2026. A branch nasceu da
 > `363-ponto-digital` (commit `c46ce20a`), que já tinha a `main` de 30/11 e mexe nos mesmos dois arquivos; sobe no
 > mesmo lote. `verify_367` verde (42 conferências, 256 pessoas na matriz; sem banco, porque a feature não tem
 > backend); typecheck das três SPAs limpo; `ruff check` limpo no verify. Telas abertas em 1440×900 e 390×844 com
@@ -620,9 +624,10 @@ mesmo gate: Clientes › Parceiros e RH › Configuração.
 **Decisão de arquitetura.** `docs/decisoes/2026-11-30-abas-de-modulo-no-shell.md`. **Dívidas**: quitada a 146 no
 que é menu; criadas 257 a 261 (`docs/05`).
 
-### 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias   (363-ponto-digital · sem merge · migration `f363a1b2c3d4`)
+### 363 — A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias   (363-ponto-digital · 2026-12-01 · migration `f363a1b2c3d4`)
 
-> **Pronta na branch `363-ponto-digital`, sem merge e sem deploy** (25/11/2026; `main` trazida para a branch em
+> **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `f73f7f6f`, lote), inerte até o dono definir a sede e a jornada de
+> cada pessoa. Pronta na branch desde 25/11/2026 ( `main` trazida para a branch em
 > 30/11, com 342b, 364 e 366). `verify_363` 31/31 no espelho `manto_363` (dump de produção de 25/11 02h, revisão
 > `f360a1b2c3d4`), rodado duas vezes seguidas; com a distância forçada a zero, falham os cenários do bloqueio.
 > **Em 30/11, com a migration reencadeada sobre `f364a1b2c3d4`**: `flask db upgrade && python seed.py` ensaiado
@@ -737,7 +742,8 @@ verify; a prova final é uma ficha impressa na Manto.
 ---
 ### 365 — Catálogo e licença na mesma tela, lista em páginas, lotes de verdade e fotos perdidas refeitas   (365-catalogo-e-licenca-juntos · 2026-11-27 · sem migration)
 
-> **Pronta na branch, sem merge.** `verify_365` 13/13 no espelho `manto_364` (dump de produção de 26/11);
+> **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `2dce3339`, lote). Falta alguém clicar "Recuperar fotos" na visão
+> Personagens. `verify_365` 13/13 no espelho `manto_364` (dump de produção de 26/11);
 > typecheck das três SPAs limpo; tela aberta a 375 px (Cards, Licença, Personagens) e "Recuperar fotos"
 > acionado de ponta a ponta no espelho (176 refeitas). Nível 1. Detalhe: `specs/365-catalogo-e-licenca-juntos/`.
 
@@ -865,7 +871,7 @@ o que foi enviado para ela." Vale para o pré-contrato e para o corporativo.
 passou a ser (`tipo`, `versao`).
 ### 362 — Coral terceirizado na calculadora de orçamentos   (362-coral-terceirizado · 2026-11-24 · sem migration)
 
-> **Pronta na branch `362-coral-terceirizado`, sem merge** (worktree `C:\tmp\mp362`). `verify_362` 10/10 no espelho
+> **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `418b9902`, lote). `verify_362` 10/10 no espelho
 > `manto_362` (dump de produção de 24/11 02h + `f360a1b2c3d4`); `verify_309` igual na `main` e na branch (18/19, a
 > falha do cenário 1 é a mensagem que mudou depois do gabarito de 6356b80); typecheck das três SPAs limpo; telas
 > abertas a 390×844. Nível 1. Detalhe: `specs/362-coral-terceirizado/`. Publicar mexe no backend (janela da noite).
@@ -1109,7 +1115,7 @@ o print da tela sai vazio com a página certa (conferir por `get_page_text`/medi
 painel). (5) Postgres local parado de novo: banco descartável na porta 5435 com o dump de 19/11 02h.
 ### 359 — `docs/` como vault do Obsidian, decisões em notas e as proteções do git   (359-docs-vault-obsidian · 2026-11-23 · sem migration)
 
-> **Branch, sem push** (`verify_359.py` 13/13). Nível 2, docs/harness. Publicar **reinicia o
+> **EM PRODUÇÃO desde 01/12/2026 ~03h02** (merge `361ff3af`, lote; `verify_359.py` 13/13). Nível 2, docs/harness. Publicar **reinicia o
 > backend**: `CLAUDE.md`, `DEVELOPMENT.md`, `.gitignore` e `scripts/` não estão no `buildFilter`.
 > Vai no lote da noite. Detalhe: `specs/359-docs-vault-obsidian/spec.md`. Decisão:
 > [`docs/decisoes/2026-11-23-docs-como-vault-obsidian.md`](decisoes/2026-11-23-docs-como-vault-obsidian.md).
