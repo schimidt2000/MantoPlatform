@@ -35,6 +35,20 @@ def trava_do_cancelado(event: Any) -> tuple[Response, int] | None:
     return None
 
 
+def json_recusa_rh(exc: Any) -> tuple[Response, int]:
+    """A tradução única de uma recusa do núcleo do RH (`RhRecusa`, feature 363) em `json_error`.
+
+    Desfaz a transação antes de responder: a recusa pode ter nascido com uma linha travada
+    (`FOR UPDATE`) ou com escrita pendente, e nada disso pode vazar para a próxima requisição. A
+    tentativa de batida recusada não se perde: `ponto_ops._recusar` a comita antes de levantar.
+    """
+    from app import db
+
+    db.session.rollback()
+    codigo = {"codigo": exc.codigo} if exc.codigo else {}
+    return json_error(exc.message, exc.status, fields=exc.fields, **codigo, **exc.extras)
+
+
 def json_error(
     message: str,
     status: int,

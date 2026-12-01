@@ -23,6 +23,12 @@ export interface AuthUser {
    * Opcional: backend e bundle ficam em versões diferentes por minutos em todo deploy.
    */
   conversas_ligadas?: boolean;
+  /**
+   * Feature 363: tem jornada vigente (mostra "Meu ponto") e gere o RH (mostra "RH"). Papel REAL nos
+   * dois: o "Ver como" não muda de quem é o ponto. Opcionais pelo mesmo motivo do campo acima.
+   */
+  bate_ponto?: boolean;
+  pode_gerir_rh?: boolean;
 }
 
 /** Referência enxuta de um evento/cargo dentro do resumo do dashboard. */

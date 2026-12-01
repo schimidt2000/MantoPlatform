@@ -258,7 +258,7 @@ exclusão. **Documentar a decisão no docstring de `_delete_event_flow`.**
 | Banners de seção só a partir da linha 1162; as primeiras 1.160 linhas são um bloco indiviso | `:1162` | aplicar os mesmos banners `── Domínio ──` na primeira metade. **Reordenar não muda schema nem exige migration** (`TalentMedia`:653 junto de `Talent`; `FigurinoSheet`:363 junto do bloco de figurino) |
 | `@login_manager.user_loader` enterrado a 1.105 linhas de `User`, e é o único `def` sem type hints do bloco | `:1157` | mover para logo abaixo de `class User`, com `-> User \| None` |
 | `SiteSetting` singleton `id=1` sem docstring; 45 de 47 acessos usam `.query.get(1)`, um usa `.first()` (`email_service.py:543`) | `:691` | docstring declarando o singleton + ponteiro para o schema de `pricing_config` em `app/orcamento/settings.py`; padronizar num helper `get_settings()` |
-| `Permission`/`role_permissions`/`has_permission` **vestigiais** (2 códigos, 2 arquivos) sem nada dizendo isso | `:46` | marcar como legado na docstring ou remover se `/rh` migrar para papéis |
+| `Permission`/`role_permissions`/`has_permission` **vestigiais** sem nada dizendo isso. ~~`rh.view` nunca semeado~~ **quitado na 363**: o RH passou para `app/rh/acesso.pode_gerir_rh` (papel real). Sobra um código, `user.manage`, lido só pelo painel do RH para mostrar o atalho "Gerenciar usuários" | `:46` | marcar como legado na docstring; trocar o último uso por papel e remover as tabelas |
 | 12 `def` sem anotação de retorno; docstrings remanescentes em inglês | `:386` e outros | corrigir |
 | Campos cujo significado só se descobre no consumidor: `acrescimo_value`(288) × tabela `EventAcrescimo`(1585) — qual é a fonte de verdade?; `cache_cap`(472) é **teto**; quatro colunas `payment_status` sem lista de valores declarada (só `RecurringExpenseEntry`:1124 declara `STATUSES`); `Talent.has_visa`(139) "deprecated" sem desde quando | — | anotar o consumidor canônico e declarar as constantes de STATUSES |
 
@@ -1029,3 +1029,20 @@ ligado ao Natal Thermas pela palavra "Natal").
 | 247 | **P3** | `catalog_characters` criados pela 364 | 553 personagens nasceram sem ficha de figurino e uns 180 sem foto; não há filtro "Sem foto" nem "Sem ficha" na visão Personagens do gerenciador | filtro na visão Personagens; o Figurino faz as fichas quando houver evento ou folga (decisão do dono de 27/11) |
 | 248 | **P4** | `app/admin/catalog_gravacao_ops.py` | não há como desfazer a gravação pela tela; o vínculo `catalog_character_id` permite desfazer por script | botão de desfazer por item, se um dia for preciso |
 | 249 | **P4** | avulsos sem ficha e genéricos da conferência | ficam na fila como conferidos para sempre: a regra da fila não sabe que já foram decididos | a fila esconder item com `gravado_em`, ou o genérico ganhar marca própria no catálogo |
+
+## Baixa da feature 363-ponto-digital (2026-11-30, branch)
+
+**Quitadas.** `rh.view` nunca semeado (achado de `app/models.py`, na tabela de models): o RH passou para
+`app/rh/acesso.pode_gerir_rh`, sobre o papel real.
+
+**Criadas.** (250–256; nasceram 247–253 na branch e foram renumeradas ao trazer a `main` em 30/11, porque a 364 já usa 247–249.)
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 250 | **P2** | feature 363, `lib/geolocalizacao.ts` + `BaterPontoCard` | a permissão de localização **não foi conferida em aparelho**: o Browser pane não entrega posição, então só o caminho da recusa foi visto na tela. Falta abrir em iPhone e em Android, com o sistema instalado na tela de início: permitir, negar e voltar a permitir, bater dentro e fora do raio | roteiro em `specs/363-ponto-digital/quickstart.md` §5, **antes de ligar a equipe** |
+| 251 | **P3** | feature 363, registro de ponto | o ponto é controle interno, **não é registrador homologado** (Portaria 671/2021: não emite comprovante nem o arquivo fiscal de um REP-P). O dono está ciente (25/11/2026) | se a empresa passar de 20 registrados ou o contador pedir, avaliar um REP-P de mercado ou os artefatos da portaria |
+| 252 | **P3** | feature 363, `ferias_ops.descontar_falta` | o RH pode descontar falta das férias. Para quem é registrado em carteira a CLT veda esse desconto (art. 130, §1º) e prevê reduzir o direito pela quantidade de faltas no ano. Levantado ao dono em 25/11/2026, **ainda sem resposta** | confirmar com o contador; se a regra mudar, trocar o desconto por redução do direito e manter os lançamentos antigos |
+| 253 | **P3** | feature 363, `ponto_marcacoes`, `ponto_tentativas`, `rh_ausencia_anexos` | sem prazo de guarda nem expurgo: posição lida e atestado (dado de saúde) ficam para sempre | definir o prazo com o dono e o contador e criar a rotina de expurgo |
+| 254 | **P3** | feature 363, `notificacoes_ops.notificar_ajuste_decidido` / `notificar_ausencia_decidida` | a decisão do RH chega à pessoa só pelo sino: o aviso no celular (`push_ops._aparelhos`) só entrega a quem tem Conversas. O pedido de ajuste chega ao celular do Superadmin | abrir o registro de aparelho e a entrega a toda a equipe (é outra feature) |
+| 255 | **P4** | feature 363, `rh_leitura.pendencias` | cada dia sem batida é um item da lista: quem falta duas semanas sem avisar gera dez itens. Não há ação em lote | agrupar por pessoa e oferecer "Manter todas como falta" se o uso mostrar que precisa |
+| 256 | **P4** | feature 363, `PageHeader` (`@manto/ui`) e `Combobox` | nas telas do RH o crumb "RH" tem 16 px de altura e o `Combobox` da ficha de artista, 36 px: abaixo dos 44 px de toque. São componentes compartilhados | mesma ação da dívida 246 |

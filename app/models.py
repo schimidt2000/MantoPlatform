@@ -78,6 +78,21 @@ class User(db.Model, UserMixin):
     pix_key = db.Column(db.String(120), nullable=True)
     pix_key_type = db.Column(db.String(30), nullable=True)
 
+    # ── RH (feature 363) ─────────────────────────────────────────────────────
+    # A ficha de artista da MESMA pessoa: quem é da equipe e também trabalha em evento. É o que
+    # permite conferir a escala na batida do ponto no evento. `unique` = uma ficha por pessoa (vários
+    # NULL não colidem no Postgres). Sem backref em `Talent`: excluir a ficha só anula a ligação,
+    # pelo `ON DELETE SET NULL` do banco.
+    talent_id = db.Column(
+        db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    # Data de início na empresa e dias de férias por ano completo. O controle de férias da pessoa só
+    # existe com os dois preenchidos.
+    admitido_em = db.Column(db.Date, nullable=True)
+    ferias_dias_por_ano = db.Column(db.Integer, nullable=True)
+    # Quando a pessoa leu o aviso de coleta da localização (hora de parede de SP).
+    ponto_ciencia_em = db.Column(db.DateTime, nullable=True)
+
     roles = db.relationship(
         "Role",
         secondary=user_roles,
@@ -1070,6 +1085,13 @@ class SiteSetting(db.Model):
     # para a equipe não achar que está coberta quando não está.
     pix_email_ultimo_erro = db.Column(db.Text, nullable=True)
     pix_email_ultimo_erro_em = db.Column(db.DateTime, nullable=True)
+    # ── Ponto da equipe (feature 363) ────────────────────────────────────────
+    # Posição da sede e raios aceitos na batida. Enquanto a posição for NULL ninguém bate ponto na
+    # sede. A posição nunca vai ao navegador de quem bate: quem decide dentro ou fora é o servidor.
+    ponto_sede_lat = db.Column(db.Numeric(9, 6), nullable=True)
+    ponto_sede_lng = db.Column(db.Numeric(9, 6), nullable=True)
+    ponto_raio_sede_m = db.Column(db.Integer, nullable=False, default=300, server_default="300")
+    ponto_raio_evento_m = db.Column(db.Integer, nullable=False, default=500, server_default="500")
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
@@ -5222,3 +5244,300 @@ class ConversaMidia(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     mensagem = db.relationship("ConversaMensagem", lazy=True, back_populates="midia")
+
+
+# ── RH: jornada, ponto, ausência e férias (feature 363) ─────────────────────────────────────────
+# Toda coluna de data e hora destas tabelas é hora de parede de São Paulo (`now_sp`), um relógio só.
+# O dono do registro (`user_id`) não tem `ondelete`: excluir quem tem histórico de ponto é barrado em
+# `user_ops.delete_user`. Autor e quem decidiu são `SET NULL`: nunca travam a exclusão de ninguém.
+
+
+class JornadaTrabalho(db.Model):
+    """A jornada de uma pessoa da equipe, com vigência (FR-001, FR-002).
+
+    Mudar a jornada cria outra linha a partir de uma data e fecha a anterior na véspera: os dias
+    passados seguem calculados pela jornada da época. ``dias_json`` é a lista dos dias trabalhados,
+    ``[{"dia": 0, "entrada": "10:00", "saida": "17:00", "intervalo_min": 60}]`` com ``dia`` de 0
+    (segunda) a 6 (domingo). A carga semanal é calculada, nunca gravada.
+    """
+
+    __tablename__ = "rh_jornadas"
+    __table_args__ = (
+        db.Index("ix_rh_jornadas_user_id", "user_id"),
+        # Uma vigente por pessoa. Declarado aqui e na migration f363a1b2c3d4, para um autogenerate
+        # futuro não propor o drop do índice parcial.
+        db.Index(
+            "uq_rh_jornadas_vigente", "user_id", unique=True,
+            postgresql_where=db.text("fim_em IS NULL"),
+            sqlite_where=db.text("fim_em IS NULL"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    inicio_em = db.Column(db.Date, nullable=False)
+    fim_em = db.Column(db.Date, nullable=True)  # NULL = vigente
+    dias_json = db.Column(db.Text, nullable=False, default="[]", server_default="[]")
+    criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+    @property
+    def dias(self) -> list[dict]:
+        """Os dias trabalhados; ``[]`` se o JSON estiver ausente ou corrompido."""
+        import json as _json
+
+        try:
+            dados = _json.loads(self.dias_json) if self.dias_json else []
+        except (ValueError, TypeError):
+            return []
+        return [d for d in dados if isinstance(d, dict)] if isinstance(dados, list) else []
+
+
+class PontoPedidoAjuste(db.Model):
+    """O pedido de ajuste de marcação: o único caminho de quem foi barrado ou esqueceu (FR-018).
+
+    Só o RH decide. Aceito, nasce uma ``PontoMarcacao`` de origem ``ajuste`` apontando para cá.
+    """
+
+    __tablename__ = "ponto_pedidos_ajuste"
+    __table_args__ = (
+        db.Index("ix_ponto_pedidos_ajuste_user_dia", "user_id", "dia"),
+        db.CheckConstraint(
+            "tipo IN ('entrada','almoco_saida','almoco_volta','saida')", name="ck_ponto_pedidos_tipo"
+        ),
+        db.CheckConstraint(
+            "situacao IN ('a_decidir','aceito','recusado','cancelado')",
+            name="ck_ponto_pedidos_situacao",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    dia = db.Column(db.Date, nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    hora = db.Column(db.Time, nullable=False)
+    motivo = db.Column(db.Text, nullable=False)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    evento_titulo = db.Column(db.String(500), nullable=True)
+    situacao = db.Column(db.String(20), nullable=False, default="a_decidir", server_default="a_decidir")
+    decidido_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decidido_em = db.Column(db.DateTime, nullable=True)
+    motivo_recusa = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+    # Duas FKs para `users` na mesma tabela: sem `foreign_keys` o mapper quebra no boot.
+    user = db.relationship("User", lazy=True, foreign_keys=[user_id])
+
+
+class PontoMarcacao(db.Model):
+    """Uma batida de ponto, ou o ajuste que o RH aceitou (FR-006 a FR-015, FR-020).
+
+    A pessoa não edita nem apaga. Correção nunca apaga: anula a antiga (``anulada_*``) e cria a nova
+    com ``substitui_id``. ``dia`` é gravado, não derivado de ``marcado_em``: a saída depois da
+    meia-noite pertence ao dia da entrada. ``evento_titulo`` é cópia: sobrevive à exclusão do evento.
+    """
+
+    __tablename__ = "ponto_marcacoes"
+    __table_args__ = (
+        db.Index("ix_ponto_marcacoes_user_dia", "user_id", "dia"),
+        db.Index("ix_ponto_marcacoes_event_id", "event_id"),
+        # A idempotência da batida (FR-014) e a garantia de uma batida de cada tipo por dia. Também
+        # na migration f363a1b2c3d4.
+        db.Index(
+            "uq_ponto_marcacao_viva", "user_id", "dia", "tipo", unique=True,
+            postgresql_where=db.text("anulada_em IS NULL"),
+            sqlite_where=db.text("anulada_em IS NULL"),
+        ),
+        db.CheckConstraint(
+            "tipo IN ('entrada','almoco_saida','almoco_volta','saida')", name="ck_ponto_marcacoes_tipo"
+        ),
+        db.CheckConstraint("origem IN ('batida','ajuste')", name="ck_ponto_marcacoes_origem"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    dia = db.Column(db.Date, nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    marcado_em = db.Column(db.DateTime, nullable=False)
+    origem = db.Column(db.String(10), nullable=False, default="batida", server_default="batida")
+    lat = db.Column(db.Numeric(9, 6), nullable=True)
+    lng = db.Column(db.Numeric(9, 6), nullable=True)
+    precisao_m = db.Column(db.Integer, nullable=True)
+    distancia_m = db.Column(db.Integer, nullable=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    evento_titulo = db.Column(db.String(500), nullable=True)
+    pedido_id = db.Column(
+        db.Integer, db.ForeignKey("ponto_pedidos_ajuste.id", ondelete="SET NULL"), nullable=True
+    )
+    substitui_id = db.Column(
+        db.Integer, db.ForeignKey("ponto_marcacoes.id", ondelete="SET NULL"), nullable=True
+    )
+    motivo = db.Column(db.Text, nullable=True)
+    criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+    anulada_em = db.Column(db.DateTime, nullable=True)
+    anulada_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    anulada_motivo = db.Column(db.Text, nullable=True)
+    # O RH viu a marcação que pedia revisão (evento mudou depois; batida em dia de férias).
+    revista_em = db.Column(db.DateTime, nullable=True)
+    revista_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+
+class PontoTentativa(db.Model):
+    """A batida recusada pela localização ou pelo horário do evento (FR-013).
+
+    Não é marcação e não entra em conta nenhuma: existe para o RH ver, ao lado do pedido de ajuste,
+    a que horas e a que distância a pessoa tentou.
+    """
+
+    __tablename__ = "ponto_tentativas"
+    __table_args__ = (db.Index("ix_ponto_tentativas_user_dia", "user_id", "dia"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    dia = db.Column(db.Date, nullable=False)
+    tentado_em = db.Column(db.DateTime, nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    lat = db.Column(db.Numeric(9, 6), nullable=True)
+    lng = db.Column(db.Numeric(9, 6), nullable=True)
+    precisao_m = db.Column(db.Integer, nullable=True)
+    distancia_m = db.Column(db.Integer, nullable=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    motivo_recusa = db.Column(db.String(30), nullable=False)
+
+
+class Ausencia(db.Model):
+    """A ausência avisada pela pessoa (FR-022) ou a falta mantida pelo RH (FR-020a).
+
+    Aceita, abona: dia inteiro zera as horas previstas; trecho (``hora_inicio``/``hora_fim``, só com
+    um dia) abate os minutos que caem na jornada. A falta mantida é ``tipo="falta"``, já nascida
+    ``recusada``: o mesmo fato da ausência que o RH não abonou.
+    """
+
+    __tablename__ = "rh_ausencias"
+    __table_args__ = (
+        db.Index("ix_rh_ausencias_user_inicio", "user_id", "inicio"),
+        db.CheckConstraint(
+            "tipo IN ('atestado','combinada','outro','falta')", name="ck_rh_ausencias_tipo"
+        ),
+        db.CheckConstraint(
+            "situacao IN ('a_decidir','aceita','recusada','cancelada')", name="ck_rh_ausencias_situacao"
+        ),
+        db.CheckConstraint("fim >= inicio", name="ck_rh_ausencias_periodo"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    inicio = db.Column(db.Date, nullable=False)
+    fim = db.Column(db.Date, nullable=False)
+    hora_inicio = db.Column(db.Time, nullable=True)
+    hora_fim = db.Column(db.Time, nullable=True)
+    motivo = db.Column(db.Text, nullable=True)
+    situacao = db.Column(db.String(20), nullable=False, default="a_decidir", server_default="a_decidir")
+    decidido_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    decidido_em = db.Column(db.DateTime, nullable=True)
+    motivo_recusa = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+    user = db.relationship("User", lazy=True, foreign_keys=[user_id])
+    anexos = db.relationship(
+        "AusenciaAnexo",
+        backref="ausencia",
+        lazy=True,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="AusenciaAnexo.id",
+    )
+
+
+class AusenciaAnexo(db.Model):
+    """O atestado ou outro anexo de uma ausência. Dado de saúde: só o dono e o RH abrem (FR-025).
+
+    ``path`` é ``atestados/<arquivo>``, relativo a ``instance/uploads/`` — a string que
+    ``/uploads/<path>`` compara para decidir quem é o dono.
+    """
+
+    __tablename__ = "rh_ausencia_anexos"
+    __table_args__ = (db.Index("ix_rh_ausencia_anexos_path", "path"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    ausencia_id = db.Column(
+        db.Integer, db.ForeignKey("rh_ausencias.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    path = db.Column(db.String(300), nullable=False)
+    nome_original = db.Column(db.String(200), nullable=True)
+    enviado_em = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+
+class DiaSemExpediente(db.Model):
+    """Feriado ou recesso: vale para toda a equipe e não consome férias de ninguém (FR-005)."""
+
+    __tablename__ = "rh_dias_sem_expediente"
+
+    id = db.Column(db.Integer, primary_key=True)
+    dia = db.Column(db.Date, nullable=False, unique=True)
+    nome = db.Column(db.String(120), nullable=False)
+    criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+
+class FeriasLancamento(db.Model):
+    """Um movimento no saldo de férias de uma pessoa (FR-038 a FR-043).
+
+    ``dias`` leva o sinal do efeito no saldo: ``periodo`` = −(dias corridos), ``falta`` = −1,
+    ``ajuste`` = ± o informado. Lançamento não se edita: remove-se (``removido_*``, o registro fica)
+    e lança-se outro.
+    """
+
+    __tablename__ = "rh_ferias_lancamentos"
+    __table_args__ = (
+        db.Index("ix_rh_ferias_lancamentos_user_id", "user_id"),
+        # Uma falta não é descontada duas vezes. Também na migration f363a1b2c3d4.
+        db.Index(
+            "uq_ferias_falta_viva", "user_id", "inicio", unique=True,
+            postgresql_where=db.text("tipo = 'falta' AND removido_em IS NULL"),
+            sqlite_where=db.text("tipo = 'falta' AND removido_em IS NULL"),
+        ),
+        db.CheckConstraint("tipo IN ('periodo','falta','ajuste')", name="ck_rh_ferias_tipo"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    inicio = db.Column(db.Date, nullable=True)
+    fim = db.Column(db.Date, nullable=True)
+    dias = db.Column(db.Integer, nullable=False)
+    motivo = db.Column(db.Text, nullable=True)
+    criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
+    removido_em = db.Column(db.DateTime, nullable=True)
+    removido_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    autor = db.relationship("User", lazy=True, foreign_keys=[criado_por])
+
+
+class EventoPosicao(db.Model):
+    """A coordenada do endereço de um evento, para não consultar o mapa a cada batida (FR-030).
+
+    Tabela à parte, e não colunas em ``calendar_events``, para não tocar o model mais consumido do
+    sistema. Vale enquanto ``endereco`` for igual a ``CalendarEvent.location``; ``lat``/``lng`` NULL
+    quer dizer que o mapa não achou. O ``ON DELETE CASCADE`` cobre a exclusão do evento sem depender
+    de ``_clear_event_side_tables``.
+    """
+
+    __tablename__ = "evento_posicoes"
+
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), primary_key=True
+    )
+    endereco = db.Column(db.String(500), nullable=True)
+    lat = db.Column(db.Numeric(9, 6), nullable=True)
+    lng = db.Column(db.Numeric(9, 6), nullable=True)
+    consultado_em = db.Column(db.DateTime, nullable=False, default=now_sp)

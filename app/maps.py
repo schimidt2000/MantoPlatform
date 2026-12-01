@@ -119,6 +119,45 @@ def cidade_do_endereco(endereco: str) -> tuple[str | None, str | None]:
     return None, None
 
 
+def coordenadas_do_endereco(endereco: str):
+    """Latitude e longitude de um endereço pelo Geocoding do Google (feature 363).
+
+    Usada para saber onde fica o evento (batida do ponto no evento) e a sede. Mesmo cliente e mesma
+    chave de ``cidade_do_endereco``; aqui o que interessa é a ``geometry.location`` do primeiro
+    resultado. Quem chama guarda o resultado: não se consulta o mapa a cada batida.
+
+    Args:
+        endereco: Endereço livre, como está no evento ou nas configurações.
+
+    Returns:
+        ``(lat, lng)`` em ``Decimal`` com 6 casas, ou ``None`` quando não há chave, o Google não
+        reconhece o endereço ou a consulta falha.
+    """
+    from decimal import Decimal
+
+    termo = (endereco or "").strip()
+    api_key = _api_key()
+    if not termo or not api_key:
+        return None
+    try:
+        import googlemaps
+
+        gmaps = googlemaps.Client(key=api_key, timeout=_GMAPS_TIMEOUT, retry_timeout=_GMAPS_RETRY_TIMEOUT)
+        resultados = gmaps.geocode(termo, region="br", language="pt-BR")
+    except ImportError:
+        return None
+    except Exception as exc:  # noqa: BLE001 — sem posição a batida é recusada; o erro real vai para o log
+        logger.warning("Falha no Geocoding (coordenadas) para %r: %s", termo, exc)
+        return None
+
+    for resultado in resultados or []:
+        ponto = (resultado.get("geometry") or {}).get("location") or {}
+        if "lat" in ponto and "lng" in ponto:
+            casas = Decimal("0.000001")
+            return Decimal(str(ponto["lat"])).quantize(casas), Decimal(str(ponto["lng"])).quantize(casas)
+    return None
+
+
 def _componente(componentes: list, tipo: str, *, curto: bool = False) -> str | None:
     """Nome (longo ou curto) do primeiro `address_component` que tem ``tipo`` em `types`."""
     for componente in componentes:

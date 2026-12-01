@@ -51,6 +51,7 @@ import {
   type ResultadoVinculo,
 } from "../lib/formulariosAdmin";
 import { HomeOverview, type HomeOverviewItem } from "../components/HomeOverview";
+import { PontoNoInicio } from "../components/Ponto/PontoNoInicio";
 import { HomePerformance, type PerformancePeriod } from "../components/HomePerformance";
 
 /** Urgência "vermelha" (evento em ≤2 dias) — mesmo corte visual das linhas. */
@@ -1165,6 +1166,9 @@ export function DashboardPage() {
   return (
     <div className="w-full px-6 py-6 sm:px-8">
       <PageHeader title="Início" subtitle={user ? `Olá, ${user.name}` : undefined} />
+
+      {/* Feature 363: quem tem jornada bate o ponto daqui, antes de qualquer lista. */}
+      {user?.bate_ponto === true && <PontoNoInicio />}
 
       {dashboard.isLoading && <DashboardSkeleton />}
 

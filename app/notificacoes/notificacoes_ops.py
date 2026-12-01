@@ -54,7 +54,7 @@ from app.money import format_brl
 
 if TYPE_CHECKING:
     from app.calendar.sumico_ops import PresoAoEvento
-    from app.models import CalendarEvent
+    from app.models import Ausencia, CalendarEvent, PontoPedidoAjuste
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +94,12 @@ KIND_MARKETING_PROPOSTA = "marketing.proposta"
 # (2, 5 e 9 dias). Só sino e celular da equipe: nada sai para a cliente.
 KIND_CONVERSA_LEMBRETE = "conversa.lembrete"
 KIND_CONVERSA_ORCAMENTO_PARADO = "conversa.orcamento_parado"
+
+# Feature 363: o ponto e a ausência. O pedido e o aviso vão a quem gere o RH; a decisão, só à pessoa.
+KIND_PONTO_PEDIDO_AJUSTE = "ponto.pedido_ajuste"
+KIND_PONTO_PEDIDO_DECIDIDO = "ponto.pedido_decidido"
+KIND_RH_AUSENCIA_NOVA = "rh.ausencia_nova"
+KIND_RH_AUSENCIA_DECIDIDA = "rh.ausencia_decidida"
 
 #: Quem é avisado de cada fato. Nenhum `kind` endereça "todo mundo": a decisão 5 da 266 vale para a
 #: caixa — aviso que vira ruído deixa de avisar.
@@ -139,6 +145,12 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     # Feature 349: o lembrete é de quem marcou (explícito); a régua, de quem atende ou da equipe.
     KIND_CONVERSA_LEMBRETE: (),
     KIND_CONVERSA_ORCAMENTO_PARADO: (RoleName.COMERCIAL, RoleName.SUPERADMIN),
+    # Feature 363: só o Superadmin gere o RH (`app/rh/acesso.pode_gerir_rh`); a resposta vai sempre
+    # explícita, para a própria pessoa.
+    KIND_PONTO_PEDIDO_AJUSTE: (RoleName.SUPERADMIN,),
+    KIND_PONTO_PEDIDO_DECIDIDO: (),
+    KIND_RH_AUSENCIA_NOVA: (RoleName.SUPERADMIN,),
+    KIND_RH_AUSENCIA_DECIDIDA: (),
 }
 
 SEVERIDADES = ("info", "urgent")
@@ -676,6 +688,106 @@ def notificar_pedido_decidido(
         entidade=("calendar_event", event_id) if com_link else None,
         dedupe_key=f"{KIND_EVENTO_PEDIDO_DECIDIDO}:{event_id}:{decisao}:{carimbo:%Y%m%d%H%M%S%f}",
         destinatarios=[autor],
+    )
+
+
+# ── Ponto e ausência (feature 363) ─────────────────────────────────────────────────────────────
+
+_BATIDAS = {
+    "entrada": "entrada",
+    "almoco_saida": "saída para o almoço",
+    "almoco_volta": "volta do almoço",
+    "saida": "saída",
+}
+
+
+def _para_a_pessoa(pessoa: User | None, quem_decidiu_id: int | None) -> list[User]:
+    """A resposta do RH vai só a quem pediu, se ainda tem acesso e não decidiu o próprio pedido."""
+    if pessoa is None or not (pessoa.is_active and pessoa.has_access) or pessoa.id == quem_decidiu_id:
+        return []
+    return [pessoa]
+
+
+def notificar_pedido_de_ajuste(pedido: PontoPedidoAjuste, pessoa: User) -> int:
+    """A pessoa pediu o ajuste de uma batida → quem gere o RH. Regime A, sem commit.
+
+    Com a batida bloqueada fora do local, o pedido é a única porta de quem estava lá e o GPS
+    falhou: nasce na mesma transação do pedido, para não existir pedido sem aviso.
+    """
+    _garante_id(pedido)
+    onde = f" no evento {pedido.evento_titulo}" if pedido.evento_titulo else ""
+    return emitir(
+        KIND_PONTO_PEDIDO_AJUSTE,
+        title=f"Ajuste de ponto pedido — {pessoa.name}",
+        body=(
+            f"{pedido.dia:%d/%m} · {_BATIDAS.get(pedido.tipo, pedido.tipo)} às "
+            f"{pedido.hora:%H:%M}{onde} · {pedido.motivo}"
+        ),
+        link_path="/rh",
+        entidade=("ponto_pedido", pedido.id),
+        dedupe_key=f"{KIND_PONTO_PEDIDO_AJUSTE}:{pedido.id}",
+    )
+
+
+def notificar_ajuste_decidido(pedido: PontoPedidoAjuste, quem_decidiu: User) -> int:
+    """O RH aceitou ou recusou o pedido → só quem pediu. Sem commit."""
+    aceito = pedido.situacao == "aceito"
+    corpo = f"{pedido.dia:%d/%m} · {_BATIDAS.get(pedido.tipo, pedido.tipo)} às {pedido.hora:%H:%M}"
+    if not aceito and pedido.motivo_recusa:
+        corpo = f"{corpo} · {pedido.motivo_recusa}"
+    return emitir(
+        KIND_PONTO_PEDIDO_DECIDIDO,
+        title="Ajuste de ponto aceito" if aceito else "Ajuste de ponto recusado",
+        body=corpo,
+        link_path="/ponto",
+        entidade=("ponto_pedido", pedido.id),
+        dedupe_key=f"{KIND_PONTO_PEDIDO_DECIDIDO}:{pedido.id}",
+        destinatarios=_para_a_pessoa(pedido.user, quem_decidiu.id),
+    )
+
+
+def _periodo_da_ausencia(ausencia: Ausencia) -> str:
+    if ausencia.inicio == ausencia.fim:
+        trecho = (
+            f", das {ausencia.hora_inicio:%H:%M} às {ausencia.hora_fim:%H:%M}"
+            if ausencia.hora_inicio and ausencia.hora_fim
+            else ""
+        )
+        return f"{ausencia.inicio:%d/%m}{trecho}"
+    return f"{ausencia.inicio:%d/%m} a {ausencia.fim:%d/%m}"
+
+
+def notificar_ausencia_nova(ausencia: Ausencia, pessoa: User) -> int:
+    """A pessoa avisou uma ausência → quem gere o RH. Regime A, sem commit.
+
+    O corpo leva o período e nunca o motivo: o sino não tem corte por papel, e o motivo de um
+    atestado é dado de saúde.
+    """
+    _garante_id(ausencia)
+    return emitir(
+        KIND_RH_AUSENCIA_NOVA,
+        title=f"Ausência avisada — {pessoa.name}",
+        body=_periodo_da_ausencia(ausencia),
+        link_path="/rh",
+        entidade=("rh_ausencia", ausencia.id),
+        dedupe_key=f"{KIND_RH_AUSENCIA_NOVA}:{ausencia.id}",
+    )
+
+
+def notificar_ausencia_decidida(ausencia: Ausencia, quem_decidiu: User) -> int:
+    """O RH aceitou ou recusou a ausência → só a própria pessoa. Sem commit."""
+    aceita = ausencia.situacao == "aceita"
+    corpo = _periodo_da_ausencia(ausencia)
+    if not aceita and ausencia.motivo_recusa:
+        corpo = f"{corpo} · {ausencia.motivo_recusa}"
+    return emitir(
+        KIND_RH_AUSENCIA_DECIDIDA,
+        title="Ausência aceita" if aceita else "Ausência recusada",
+        body=corpo,
+        link_path="/ponto",
+        entidade=("rh_ausencia", ausencia.id),
+        dedupe_key=f"{KIND_RH_AUSENCIA_DECIDIDA}:{ausencia.id}",
+        destinatarios=_para_a_pessoa(ausencia.user, quem_decidiu.id),
     )
 
 

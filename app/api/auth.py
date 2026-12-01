@@ -49,7 +49,16 @@ def serialize_user(user: User) -> dict[str, Any]:
         # Feature 325: o item "Conversas" do menu só existe com o papel E o módulo ligado
         # (FR-015). Papel REAL, como o gate dos endpoints: o "Ver como" não abre a caixa.
         "conversas_ligadas": _conversas_ligadas(user),
+        # Feature 363: "Meu ponto" só existe para quem tem jornada vigente, e "RH" para quem o
+        # gere. Papel REAL nos dois: ninguém bate ponto nem abre atestado pelo "Ver como".
+        **_flags_do_rh(user),
     }
+
+
+def _flags_do_rh(user: User) -> dict[str, bool]:
+    from app.rh.acesso import bate_ponto, pode_gerir_rh
+
+    return {"bate_ponto": bate_ponto(user), "pode_gerir_rh": pode_gerir_rh(user)}
 
 
 def _conversas_ligadas(user: User) -> bool:
