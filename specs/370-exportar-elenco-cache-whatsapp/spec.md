@@ -1,6 +1,6 @@
 # 370 — WhatsApp e cachê no "Exportar elenco"
 
-**Branch** `370-exportar-elenco-cache-whatsapp` · **Created** 2026-12-01 · **Status** na branch, não publicada · **Migration** nenhuma · Nível 2 (ajuste de tela na Agenda, um domínio)
+**Branch** `370-exportar-elenco-cache-whatsapp` · **Created** 2026-12-01 · **Status** em produção (01/12 ~14h15) · **Migration** nenhuma · Nível 2 (ajuste de tela na Agenda, um domínio)
 
 ## O pedido
 
