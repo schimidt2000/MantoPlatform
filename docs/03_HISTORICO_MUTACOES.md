@@ -6,7 +6,7 @@
 >
 > Última atualização: **2026-12-05** · **372-loja-novas-datas-em-breve** (a loja `alo.*` entre uma edição e
 > outra: "Novas datas em breve", Instagram e a edição de Natal como encerrada; só frontend, sem migration) **EM
-> PRODUÇÃO desde 05/12/2026 ~18h15**, a pedido do dono ("Pode fechar a página por enquanto"): troca sem queda.
+> PRODUÇÃO desde 05/12/2026 ~18h45**, a pedido do dono ("Pode fechar a página por enquanto"): troca sem queda.
 > No mesmo dia, em produção: campanha `papai-noel` pausada, venda de teste do dono (pedido 9) desfeita e o
 > anúncio da Meta pausado. Head segue **`f363a1b2c3d4`**.
 > Antes: **2026-12-01** · **370-exportar-elenco-cache-whatsapp** (WhatsApp e Cachê no "Exportar
@@ -323,7 +323,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **372-loja-novas-datas-em-breve** | *(EM PRODUÇÃO 05/12 ~18h15)* A loja `alo.*` sem campanha publicada mostra "Alô · Novas datas em breve" (Instagram, próximo tema e data, edição de Natal encerrada); campanha do Papai Noel pausada e venda de teste desfeita | 2026-12-05 | — | (aqui) | ver Registro |
+| **372-loja-novas-datas-em-breve** | *(EM PRODUÇÃO 05/12 ~18h45)* A loja `alo.*` sem campanha publicada mostra "Alô · Novas datas em breve" (Instagram, próximo tema e data, edição de Natal encerrada); campanha do Papai Noel pausada e venda de teste desfeita | 2026-12-05 | — | (aqui) | ver Registro |
 | **370-exportar-elenco-cache-whatsapp** | *(EM PRODUÇÃO 01/12 ~14h15)* O "Exportar elenco" ganha WhatsApp e Cachê; a caixa "Cachê" só aparece para Casting e Superadmin | 2026-12-01 | — | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
@@ -578,7 +578,7 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 372 — Loja entre uma edição e outra: "Novas datas em breve"   (372-loja-novas-datas-em-breve · 2026-12-05 · sem migration)
 
-> **EM PRODUÇÃO desde 05/12/2026 ~18h15** (de dia, a pedido do dono; só frontend, sem queda). Typecheck das três
+> **EM PRODUÇÃO desde 05/12/2026 ~18h45** (de dia, a pedido do dono; só frontend, sem queda). Typecheck das três
 > SPAs limpo; página aberta em 390 px e 320 px. Nível 2. Detalhe: `specs/372-loja-novas-datas-em-breve/spec.md`.
 
 **Motivação.** A primeira campanha da loja (chamada com o Papai Noel, 06/12) fechou sem venda de verdade: 6

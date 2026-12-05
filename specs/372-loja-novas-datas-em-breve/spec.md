@@ -1,6 +1,6 @@
 # 372 — Loja entre uma edição e outra: "Novas datas em breve"
 
-**Branch** `372-loja-novas-datas-em-breve` · **Created** 2026-12-05 · **Status** em produção (05/12 ~18h15) · **Migration** nenhuma · Nível 2 (ajuste de tela na loja virtual, um domínio, só frontend)
+**Branch** `372-loja-novas-datas-em-breve` · **Created** 2026-12-05 · **Status** em produção (05/12 ~18h45) · **Migration** nenhuma · Nível 2 (ajuste de tela na loja virtual, um domínio, só frontend)
 
 ## O pedido
 
