@@ -522,13 +522,17 @@ const OG_SOURCES = {
   // horizontal da estação, já em 1200×630 e ~140 KB, servida do próprio bundle público
   // (`apps/public/public/loja/`). Trocar de estação = trocar a imagem e estes textos, junto com
   // `apps/public/src/lib/lojaTema.ts`.
+  //
+  // 372: a loja está entre uma edição e outra. A arte do Natal (`og-natal.jpg`) diz "Reservas
+  // abertas" e "Agende esse momento", então a prévia sai sem imagem até a próxima edição ter a
+  // dela — o arquivo fica no bundle e `imagePath` continua apontando para ele.
   loja: {
     staticMeta: {
-      title: "Uma chamada com o Papai Noel",
+      title: "Alô: novas datas em breve",
       description:
-        "Videochamada ao vivo ou vídeo gravado do Papai Noel para a sua criança, sem sair de casa. Reservas abertas para o Natal.",
-      hasImage: true,
-      imageSize: { width: 1200, height: 630 },
+        "A chamada de vídeo com personagens da Manto Produções. A edição de Natal terminou; o próximo tema e a próxima data saem no Instagram @mantoproducoes.",
+      hasImage: false,
+      imageSize: null,
     },
     pagePath: (slug) => slug,
     imagePath: () => "/catalogo/loja/og-natal.jpg",

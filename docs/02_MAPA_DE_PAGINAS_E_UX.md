@@ -1885,6 +1885,13 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   campanhas publicadas; esgotada continua listada) → FAQ da loja → WhatsApp.
 - **API**: `GET /api/virtuais/vitrine`.
 - **Prévia de link** (crawler): `<title>`/`og:*` fixos da estação, imagem 1200×630 do bundle.
+- **Sem campanha publicada (372)**: no lugar de tudo acima entra `EntreTemporadas`
+  (`components/loja/EntreTemporadas.tsx`): "Alô · Novas datas em breve", "Próximo tema" e "Próxima
+  data" como "Em breve", botão "Acompanhar no Instagram" (`@mantoproducoes`), "Como é uma chamada do
+  Alô" e "Já passou pelo Alô" com a edição de Natal de 2026 ("Edição encerrada"). O link de uma
+  campanha fechada (`/v/:slug` com 410) abre a mesma página com "As reservas desta edição estão
+  encerradas." no topo. Texto em `ENTRE_TEMPORADAS` (`lib/lojaTema.ts`). Desde a 372 a prévia de link
+  sai sem imagem ("Alô: novas datas em breve"). **É o estado em produção desde 05/12/2026.**
 
 #### `/v/:slug` — Landing e checkout da campanha *(app público, feature 205 US2)*
 

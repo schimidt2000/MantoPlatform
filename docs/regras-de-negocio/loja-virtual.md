@@ -29,6 +29,15 @@ falso), aparece riscado na loja (`listar_slots_indisponiveis`, junto com vendido
 **conta como tomado** em `decidir_pagamento`: o pagamento atrasado de quem abandonou aquele horário vira
 devolução, nunca venda por cima de uma reserva combinada fora do site.
 
+### Loja entre edições (372)
+
+Fechar a loja é **pausar a campanha** (`alterar_status(campanha, "pausada")`), não desligar o pagamento:
+pausada, `GET /api/virtuais/campanhas/<slug>` responde 410 e ela sai de `listar_vitrine`. Com a vitrine
+vazia, a raiz de `alo.*` mostra a página "Alô · Novas datas em breve" (`EntreTemporadas`), e o link da
+campanha fechada mostra a mesma página com o aviso de reservas encerradas. Publicar qualquer campanha
+listada devolve a landing da estação, com o texto de `lojaTema.ts` — por isso edição nova troca esse
+arquivo antes de publicar. A página entre edições nunca descreve resultado de edição passada, só a oferta.
+
 ### Medição e privacidade (344)
 
 - **Contagem anônima.** `registrar_visita` soma 1 em `virtual_campaign_visits` (campanha + dia de São
