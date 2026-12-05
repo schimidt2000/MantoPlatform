@@ -10,6 +10,7 @@ import {
   PASSOS,
   whatsappLink,
 } from "../lib/lojaTema";
+import { EntreTemporadas } from "../components/loja/EntreTemporadas";
 import {
   BOTAO_PRINCIPAL,
   BOTAO_SECUNDARIO,
@@ -44,6 +45,20 @@ export function VitrineVirtualPage() {
   // Com uma campanha só (o Natal tem uma), o botão do topo leva direto aos horários dela em vez
   // de rolar até uma lista de um item.
   const unica = campanhas.length === 1 ? campanhas[0] : null;
+
+  // 372: sem campanha publicada, a loja está entre uma edição e outra. A landing abaixo é a da
+  // estação (vende a chamada do Papai Noel) e mostraria uma oferta que não existe mais. Enquanto
+  // a vitrine carrega não dá para saber qual das duas páginas é a certa, então nenhuma aparece.
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 px-4 pt-8" aria-busy="true">
+        <div className="mx-auto h-5 w-1/2 animate-pulse rounded bg-alo-surface" />
+        <div className="mx-auto h-16 w-2/3 animate-pulse rounded bg-alo-surface" />
+        <div className="h-64 animate-pulse rounded-2xl bg-alo-surface" />
+      </div>
+    );
+  }
+  if (!isError && campanhas.length === 0) return <EntreTemporadas />;
 
   return (
     <div className="mx-auto max-w-lg px-4 pt-8">
@@ -128,30 +143,11 @@ export function VitrineVirtualPage() {
       <section id="reservas" className="mt-12 scroll-mt-4">
         <TituloSecao>Reservas abertas para o Natal</TituloSecao>
 
-        {isLoading && (
-          <div className="mt-4 space-y-4">
-            <div className="h-64 animate-pulse rounded-2xl bg-alo-surface" />
-          </div>
-        )}
-
         {isError && (
           <p className="mt-4 text-[14px] text-alo-muted">
             Não conseguimos carregar agora. Atualize a página em instantes — ou fale com a gente
             pelo WhatsApp, que resolvemos por lá.
           </p>
-        )}
-
-        {!isLoading && !isError && campanhas.length === 0 && (
-          // O endereço vai em story e bio: alguém vai cair aqui antes de a agenda abrir.
-          <div className="mt-4 rounded-2xl border border-alo-line bg-alo-surface p-6 text-center">
-            <p className="font-alo-display text-[20px] text-alo-gold">
-              A agenda do Papai Noel abre em breve
-            </p>
-            <p className="mt-2 text-[14px] text-alo-muted">
-              Estamos acertando os horários. Volte em alguns dias — ou chame a gente no WhatsApp
-              para avisarmos quando abrir.
-            </p>
-          </div>
         )}
 
         {campanhas.length > 0 && (
