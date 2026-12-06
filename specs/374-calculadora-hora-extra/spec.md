@@ -52,8 +52,32 @@ Composição vendida: 6 personagens de show, 1 apresentador cantor, 1 coordenado
 | Técnico de som | R$ 850 | R$ 220 | R$ 440 |
 
 - Cachês a mais: R$ 1.200 + R$ 280 + R$ 200 + R$ 440 = **R$ 2.120**.
-- Cliente: (R$ 1.200 + R$ 280 + R$ 200) × 2,5 + R$ 440 × 1,5 = R$ 4.200 + R$ 660 = **R$ 4.860**.
+- Cliente, com o markup da venda: (R$ 1.200 + R$ 280 + R$ 200) × 2,5 + R$ 440 × 1,5 = R$ 4.200 +
+  R$ 660 = **R$ 4.860**. O dono achou esse valor alto demais para a cliente (06/12, depois de ver a
+  conta); o multiplicador do cliente está em aberto (FR-011).
 - Pela tabela seriam R$ 450 de cachês e R$ 740 para o cliente.
+
+### Dois casos reais, para calibrar o valor do cliente
+
+Lidos em 06/12 no CRM e no sistema (sem dados pessoais).
+
+| Caso | O que foi pedido | Cobrado do cliente | Pago a mais ao elenco | Como foi a conta |
+|---|---|---|---|---|
+| Receptivo de 4h, 4 artistas + coordenador (29/11) | 1h a mais; só 2 artistas e o coordenador puderam ficar | R$ 1.472,50 cobrados antes de confirmar o elenco; metade devolvida, ficou **R$ 736,25** | R$ 90 por artista e R$ 100 ao coordenador = **R$ 280** | Cliente: venda ÷ 4 horas ÷ metade do elenco ("pagamento proporcional"). Elenco: cachê combinado ÷ 4, arredondado |
+| Show de 2h, 8 artistas + técnico (06/12) | 2h a mais, elenco inteiro | **R$ 2.800**, combinado por telefone, com termo de aceite | ainda não lançado no sistema | não registrada |
+
+O que os dois casos mostram:
+
+- **A ordem importa.** Em 29/11 a cliente pagou antes de o elenco confirmar e metade do valor teve de
+  ser devolvida. O fluxo desta spec põe o Casting antes da cobrança.
+- **O proporcional só fecha em contrato longo.** Em 4 horas, uma hora a mais custou 25% da venda. Em
+  2 horas o mesmo critério dobraria o evento, e o que se cobrou foi um terço da venda.
+- **O valor do cliente pela regra ficou acima do praticado**: R$ 4.860 contra R$ 2.800 no caso de
+  06/12. Multiplicando os cachês a mais por 1,5 no lugar do markup da venda, a conta dá R$ 3.180; por
+  1,3, R$ 2.756.
+- **Função especial paga como ator**: em 29/11 a tabela da função dava R$ 500 em 4 horas, e as pessoas
+  estavam combinadas a R$ 350. Pela regra da tabela a hora extra seria R$ 130; o Casting pagou R$ 90.
+  Fica para o `/speckit-clarify`.
 
 ## Cenários e Verificação *(obrigatório)*
 
@@ -82,6 +106,9 @@ de 30 minutos vale metade da hora, e a resposta dada ao Casting não traz nenhum
    da lista de quem recebe, o total cai e o valor do cliente (que o Casting não vê) cai junto.
 5. **Dado** qualquer cálculo, **Quando** o Casting olha a tela ou a resposta do sistema, **Então** não
    existe ali valor de venda, markup nem margem.
+6. **Dado** que o elenco topou, **Quando** o Casting toca em "Elenco confirmado", **Então** a conta
+   fica guardada com quem fica, a Comercial é avisada com o valor a cobrar, e nada muda ainda na
+   venda, nos cachês nem no horário.
 
 ---
 
@@ -97,6 +124,9 @@ senão a operação volta a não fechar.
 **Verificação**: cenários 4, 5 e 6 — valor do cliente pela regra, markup da venda, e mudança do valor do
 cliente quando alguém é desmarcado.
 
+*Os valores de cliente desta história (R$ 4.860, as duas linhas, o markup da venda) são os da primeira
+versão da regra e serão refeitos quando a FR-011 for respondida.*
+
 **Cenários de aceite**:
 
 1. **Dado** o show do exemplo, **Quando** a Comercial calcula 2 horas a mais, **Então** vê R$ 4.860
@@ -111,9 +141,10 @@ cliente quando alguém é desmarcado.
 
 ### História 3 — "Aplicar" atualiza a venda, os cachês e o horário de uma vez (Prioridade: P1)
 
-Com o elenco de acordo e o cliente de acordo, alguém toca em "Aplicar hora extra", confere o resumo e
-confirma. O evento passa a ter: o acréscimo "Hora extra" na venda, o cachê de cada pessoa que ficou
-somado do valor dela, o horário de término estendido e o registro da conta. Quem não aplicou é avisado.
+O Casting calcula, combina com o elenco e marca "Elenco confirmado". Quando a cliente confirma, a
+Comercial (ou o Superadmin) abre a conta que o Casting deixou, confere o resumo e toca em "Aplicar hora
+extra". O evento passa a ter: o acréscimo "Hora extra" na venda, o cachê de cada pessoa que ficou somado
+do valor dela, o horário de término estendido e o registro da conta. O Casting não aplica.
 
 **Por que esta prioridade**: é o que impede o evento de ficar com valor desatualizado, que foi a queixa
 original do dono.
@@ -126,10 +157,14 @@ separada), nada gravado se uma parte falha, aviso ao outro lado, e a recusa para
 1. **Dado** a conta do exemplo, **Quando** é aplicada, **Então** o valor da venda sobe R$ 4.860 e ganha
    a linha de acréscimo "Hora extra" nesse valor, cada personagem que ficou passa de R$ 350 para R$ 550
    de cachê, o término vai de 14h para 16h e o histórico do evento ganha a frase da hora extra.
-2. **Dado** que o Casting aplicou, **Quando** a Comercial abre os avisos, **Então** encontra "Hora extra
-   no evento …: cobrar R$ 4.860 do cliente", com link para o evento.
+2. **Dado** que o Casting marcou "Elenco confirmado", **Quando** a Comercial abre os avisos, **Então**
+   encontra "Hora extra no evento …: elenco confirmado, valor a cobrar da cliente R$ …", com link para
+   a conta pronta.
 3. **Dado** que a Comercial aplicou, **Quando** o Casting abre os avisos, **Então** encontra a hora
-   extra com o valor de cada pessoa, sem o valor do cliente.
+   extra aplicada com o valor de cada pessoa, sem o valor do cliente.
+3a. **Dado** que a cliente desistiu, **Quando** a Comercial descarta a conta pronta, **Então** nada muda
+   no evento e o Casting é avisado de que a hora extra não vai acontecer.
+3b. **Dado** alguém do Casting, **Quando** tenta aplicar, **Então** o sistema recusa.
 4. **Dado** que o evento mudou desde que a tela abriu (alguém foi escalado, o horário mudou), **Quando**
    se tenta aplicar, **Então** o sistema recusa, mostra a conta refeita e pede nova confirmação.
 5. **Dado** uma hora extra já aplicada, **Quando** o cliente pede mais 30 minutos, **Então** uma segunda
@@ -241,9 +276,11 @@ testar em alguns eventos, sem pedir mudança no sistema.
 
 **A conta do cliente**
 
-- **FR-011**: O valor a cobrar do cliente DEVE ser a soma dos valores a mais do elenco e da
-  coordenação vezes o markup da venda, mais a soma dos valores a mais de técnico de som vezes 1,5,
-  arredondado para o real de cima.
+- **FR-011**: O valor a cobrar do cliente DEVE sair dos valores a mais do elenco, por um
+  multiplicador, arredondado para o real de cima. [NEEDS CLARIFICATION: qual multiplicador? A primeira
+  versão usava o markup da venda no elenco e 1,5 no técnico (R$ 4.860 no caso de 06/12) e o dono achou
+  alto. Alternativas: um "markup da hora extra" único, editável nas Configurações de Preços — 1,5 dá
+  R$ 3.180 e 1,3 dá R$ 2.756 no mesmo caso, em que se cobrou R$ 2.800.]
 - **FR-012**: O markup da venda DEVE ser o do orçamento ligado ao evento, para a duração vendida. Sem
   orçamento ligado, o da tabela de hoje para o tipo e a duração do evento, e a tela diz qual usou.
 - **FR-013**: A hora extra NÃO recebe desconto de pagamento à vista nem adicional noturno.
@@ -274,12 +311,16 @@ testar em alguns eventos, sem pedir mudança no sistema.
   pago ou no banco.
 - **FR-020**: Se o evento mudou desde que a tela abriu, "Aplicar" DEVE recusar, mostrar a conta
   refeita e pedir nova confirmação.
-- **FR-021**: [NEEDS CLARIFICATION: quem pode tocar em "Aplicar hora extra"? A premissa desta spec é
-  que Casting, Comercial e Superadmin aplicam, e o outro lado é avisado. A alternativa é só a Comercial
-  aplicar, depois de confirmar que o cliente aceitou; nesse caso o Casting só consulta.]
-- **FR-022**: Quando o Casting aplica, a Comercial DEVE receber um aviso com o evento e o valor a
-  cobrar. Quando a Comercial aplica, o Casting DEVE receber um aviso com o valor de cada pessoa, sem o
-  valor do cliente.
+- **FR-021**: Só Comercial e Superadmin DEVEM poder tocar em "Aplicar hora extra", depois de a cliente
+  confirmar. O Casting calcula e combina com o elenco, e não aplica (decisão do dono, 06/12).
+- **FR-021a**: O Casting DEVE poder marcar "Elenco confirmado": a conta fica guardada com o tempo e
+  quem fica, na situação "aguardando a cliente", sem mudar venda, cachê nem horário. A Comercial abre
+  essa conta pronta para aplicar ou descartar. Enquanto houver uma conta aguardando, a calculadora do
+  evento abre nela.
+- **FR-021b**: A Comercial e o Superadmin DEVEM poder calcular e aplicar sem a conta do Casting,
+  marcando eles mesmos quem fica.
+- **FR-022**: "Elenco confirmado" DEVE avisar a Comercial com o evento e o valor a cobrar. "Aplicar"
+  e "Descartar" DEVEM avisar o Casting, sem o valor do cliente.
 - **FR-023**: Uma segunda hora extra no mesmo evento DEVE somar sobre a primeira e ficar como registro
   separado.
 
@@ -315,7 +356,8 @@ testar em alguns eventos, sem pedir mudança no sistema.
 
 - **Hora extra do evento**: uma aplicação de hora extra num evento. Guarda evento, quem aplicou,
   quando, minutos, término antes e depois, total de cachês, markup, ajuste, valor do cliente, o
-  acréscimo que criou e a situação (aplicada ou desfeita, com quem e quando desfez) — modelo em
+  acréscimo que criou e a situação (aguardando a cliente, aplicada, descartada ou desfeita, com quem
+  e quando em cada passo) — modelo em
   `app/models.py`, migration à mão.
 - **Linha da hora extra**: uma por pessoa que ficou. Guarda a vaga, a pessoa, a função de referência,
   o valor da hora, o valor a mais e o cachê antes e depois.
@@ -328,9 +370,9 @@ testar em alguns eventos, sem pedir mudança no sistema.
 - Calcular a hora extra do evento (leitura) — papéis: Casting, Comercial, Financeiro, Superadmin. Para
   o Casting a resposta não traz valor de cliente, markup nem margem (Princípio XIII: o corte é na
   resposta, não só na tela).
-- Aplicar a hora extra — papéis: Casting, Comercial, Superadmin (sujeito à FR-021). Hoje o Casting não
-  altera horário nem venda e o Financeiro não altera o valor da venda; por este caminho o Casting passa
-  a mexer nos três de uma vez, só pela conta da regra, sem digitar valor.
+- Marcar "Elenco confirmado" (guardar a conta para a Comercial) — papéis: Casting, Superadmin.
+- Aplicar ou descartar a hora extra — papéis: Comercial, Superadmin. O Casting recebe 403. O Financeiro
+  consulta e não aplica, porque hoje ele não altera o valor da venda.
 - Desfazer a hora extra — papéis: Comercial, Superadmin.
 - Listar as horas extras do evento — os mesmos papéis do cálculo, com o mesmo corte para o Casting.
 - Alterar o ajuste nas Configurações de Preços — Superadmin, pelo caminho que as Configurações já usam.
@@ -355,7 +397,9 @@ semeada com personagem inventado: o verify assume vagas que já existem.
 | 7a | Aplicar com pessoa de cachê pago ou no banco marcada | recusa com os nomes; nada gravado | **sim** |
 | 7b | Aplicar com "O horário já está certo" | tudo gravado, término intocado | não |
 | 8 | Aplicar com falha no meio | nada fica gravado | não |
-| 9 | Casting aplica | aviso para a Comercial com o valor a cobrar; aviso do Casting sem valor de cliente | não |
+| 9 | Casting marca "Elenco confirmado"; Comercial aplica a conta pronta | conta guardada sem mexer no evento; aviso à Comercial com o valor a cobrar; ao aplicar, aviso ao Casting sem valor de cliente | não |
+| 9a | Casting tenta aplicar | 403, nada gravado | **sim** |
+| 9b | Comercial descarta a conta pronta | evento intocado; Casting avisado | não |
 | 10 | Casting pede o cálculo | resposta sem valor de cliente, markup ou margem | **sim** (a chave não pode existir) |
 | 11 | Papel sem permissão (Figurino) calcula ou aplica | 403 | **sim** |
 | 12 | Antes do dia do evento; evento cancelado; evento de grupo | recusa com a mensagem certa, nada gravado | **sim** |
@@ -380,8 +424,8 @@ Configurações de Preços com o bloco novo.
   os três mudam juntos ou nenhum muda.
 - **SC-004**: Qualquer pessoa da Comercial consegue dizer, semanas depois, de onde saiu o valor da
   hora extra de um evento, só abrindo o evento.
-- **SC-005**: No evento de 06/12, a conta dá R$ 200 a mais por personagem e R$ 4.860 para o cliente,
-  no lugar de R$ 50 e R$ 740.
+- **SC-005**: No evento de 06/12, a conta dá R$ 200 a mais por personagem, no lugar de R$ 50, e um
+  valor de cliente que o dono reconhece como cobrável (a fechar na FR-011; cobrou-se R$ 2.800).
 - **SC-006**: O Casting nunca vê valor de venda por este caminho.
 
 ## Fora de escopo
@@ -428,4 +472,8 @@ vaga paga para "A pagar").
 - **Financeiro** consulta a conta e não aplica: hoje ele não altera o valor da venda.
 - **Cachê já pago** bloqueia a aplicação até a feature que trata cachê alterado depois do pagamento
   (368, pronta em branch, ainda não publicada) entrar; quando entrar, esta regra pode ser revista.
-- **Quem aplica**: ver FR-021.
+- **"Elenco confirmado"** (FR-021a) é leitura minha do fluxo que o dono descreveu ("o Casting calcula
+  e passa aos artistas; quando a cliente confirmar, Comercial ou Superadmin confirmam"): sem a conta
+  guardada, a Comercial teria de marcar de novo quem fica.
+- **Técnico de som** entra no mesmo multiplicador do elenco quando a FR-011 for respondida, salvo o
+  dono dizer o contrário.

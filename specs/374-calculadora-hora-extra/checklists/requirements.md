@@ -14,8 +14,9 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] — **resta 1**: FR-021, quem pode tocar em "Aplicar hora
-      extra" (Casting, Comercial e Superadmin, com aviso ao outro lado; ou só a Comercial)
+- [ ] Nenhum marcador [NEEDS CLARIFICATION] — **resta 1**: FR-011, o multiplicador do valor do
+      cliente (o markup da venda deu R$ 4.860 no caso de 06/12 e o dono achou alto; cobrou-se
+      R$ 2.800). A FR-021 foi respondida em 06/12: só Comercial e Superadmin aplicam
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
@@ -43,4 +44,8 @@
   a linha (FR-017).
 - Achado que virou regra de bloqueio: alterar cachê de vaga paga devolve a vaga inteira para "A pagar"
   (dívida 238); a aplicação recusa pessoa com cachê pago ou no banco (FR-019a).
-- Pendente de resposta do dono antes do plano: FR-021.
+- Dois casos reais lidos no CRM em 06/12 entraram na spec para calibrar o cliente: 29/11 (receptivo
+  de 4h, 1h a mais, R$ 736,25 por metade do elenco, R$ 280 de cachês) e 06/12 (show de 2h, 2h a mais,
+  R$ 2.800).
+- Pendente de resposta do dono antes do plano: FR-011. Para o `/speckit-clarify`: função especial
+  paga como ator (a tabela dá R$ 130 por hora; o Casting pagou R$ 90).
