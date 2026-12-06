@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como bater o ponto</title>
+<style>
+  /* Guia de celular, uma coluna: texto grande, um passo por bloco, tela real logo abaixo do passo.
+     Cores e formas vêm da própria Plataforma Manto, para a pessoa reconhecer o que vê no aparelho. */
+  :root {
+    color-scheme: light;
+    --tinta: #1c1b22;
+    --suave: #5b5966;
+    --fundo: #f3f4f7;
+    --painel: #ffffff;
+    --linha: #e0deec;
+    --roxo: #544594;
+    --roxo-claro: #edebf5;
+    --verde: #1e6b3a;
+    --verde-claro: #d9efe0;
+    --vermelho: #b3362b;
+    --vermelho-claro: #fbe6e6;
+    --ouro: #7a5600;
+    --ouro-claro: #fdf1cf;
+    --fonte: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--tinta);
+    font-family: var(--fonte);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .guia { max-width: 460px; margin: 0 auto; padding: 0 18px 40px; display: flex; flex-direction: column; gap: 28px; }
+  img { max-width: 100%; height: auto; display: block; }
+  strong { font-weight: 700; }
+  a { color: var(--roxo); }
+  a:focus-visible { outline: 3px solid var(--roxo); outline-offset: 2px; border-radius: 4px; }
+
+  /* Abertura */
+  .abertura { padding: 30px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .marca { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--suave); letter-spacing: .02em; }
+  .marca b {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 9px;
+    background: #2b2438; color: #f2c66d; font-size: 18px; font-weight: 700;
+  }
+  h1 { margin: 0; font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+  .abertura p { margin: 0; font-size: 19px; color: var(--suave); }
+
+  /* Resumo do dia */
+  .resumo { background: var(--roxo); color: #fff; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .resumo h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #d9d3f3; }
+  .resumo ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .resumo li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: baseline; }
+  .resumo .quando { font-size: 16px; color: #d9d3f3; }
+  .resumo .toque { font-size: 20px; font-weight: 700; line-height: 1.25; }
+  .resumo .toque small { display: block; font-size: 15px; font-weight: 400; color: #d9d3f3; }
+  .resumo p { margin: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .25); font-size: 16px; }
+
+  /* Partes e passos */
+  .parte { display: flex; flex-direction: column; gap: 14px; }
+  .parte > h2 { margin: 0; font-size: 25px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
+  .parte > .entrada { margin: -6px 0 0; color: var(--suave); }
+  .passo {
+    background: var(--painel); border: 1px solid var(--linha); border-radius: 20px;
+    padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .passo h3 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; display: flex; gap: 12px; align-items: flex-start; }
+  .num {
+    flex: none; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--roxo-claro); color: var(--roxo);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .passo p { margin: 0; }
+  .passo ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+  .botao { font-weight: 700; color: var(--roxo); white-space: nowrap; }
+  .tela { margin: 0; border: 1px solid var(--linha); border-radius: 16px; overflow: hidden; background: var(--fundo); }
+  .tela img { width: 100%; }
+  .endereco {
+    display: block; padding: 12px 14px; border-radius: 12px; background: var(--roxo-claro);
+    font-size: 19px; font-weight: 700; color: var(--roxo); text-decoration: none; overflow-wrap: anywhere;
+  }
+  .nota { border-radius: 14px; padding: 12px 14px; font-size: 17px; }
+  .nota.calma { background: var(--verde-claro); color: var(--verde); }
+  .nota.dica { background: var(--ouro-claro); color: var(--ouro); }
+  .nota.atencao { background: var(--vermelho-claro); color: var(--vermelho); }
+  .nota strong { color: inherit; }
+  .rodape { text-align: center; color: var(--suave); font-size: 16px; display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+  .rodape strong { color: var(--tinta); font-size: 19px; }
+
+  /* PDF: folhas do tamanho de uma tela de celular, sem cortar um passo no meio. */
+  @page { size: 400px 840px; margin: 0; }
+  @media print {
+    body { font-size: 16.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .guia { max-width: none; padding: 22px 20px; gap: 20px; }
+    .abertura { padding-top: 6px; }
+    .parte { break-before: page; }
+    .parte > h2 { break-after: avoid; }
+    .passo, .resumo, .rodape { break-inside: avoid; }
+    .tela { align-self: center; }
+    .tela img { width: auto; max-height: 520px; }
+    .passo.alto .tela img { max-height: 570px; }
+  }
+</style>
+</head>
+<body>
+<main class="guia">
+
+  <header class="abertura">
+    <div class="marca"><b>M</b> Plataforma Manto · Guia rápido</div>
+    <h1>Como bater o ponto</h1>
+    <p>O ponto é batido pelo celular, dentro da sede. São dois toques por dia: um ao chegar e um ao sair.</p>
+  </header>
+
+  <section class="resumo" aria-label="O dia em resumo">
+    <h2>O dia em resumo</h2>
+    <ol>
+      <li><span class="quando">Chegou</span><span class="toque">Bater entrada</span></li>
+      <li><span class="quando">Almoço</span><span class="toque">Sair para o almoço<small>e Voltar do almoço. É opcional.</small></span></li>
+      <li><span class="quando">Foi embora</span><span class="toque">Bater saída</span></li>
+    </ol>
+    <p>O ponto só marca com você na sede e com a localização do celular ligada. A hora que vale é a do sistema.</p>
+  </section>
+
+  <section class="parte">
+    <h2>Só na primeira vez</h2>
+
+    <article class="passo">
+      <h3><span class="num">1</span>Entre no sistema</h3>
+      <p>No celular, abra o navegador (Chrome ou Safari) e digite este endereço:</p>
+      <a class="endereco" href="https://app.mantoproducoes.com.br">app.mantoproducoes.com.br</a>
+      <p>Informe seu e-mail e sua senha e toque em <span class="botao">Entrar</span>.</p>
+      <figure class="tela"><img src="img/entrar.png" alt="Tela de entrada da Plataforma Manto, com os campos E-mail e Senha e o botão Entrar."></figure>
+      <p class="nota dica">Se o celular perguntar se quer salvar a senha, aceite. Assim você não digita toda vez.</p>
+    </article>
+
+    <article class="passo alto">
+      <h3><span class="num">2</span>Leia o aviso e toque em Entendi</h3>
+      <p>O cartão do ponto fica no topo da tela Início. Na primeira vez, ele explica como a localização é usada.</p>
+      <figure class="tela"><img src="img/aviso-localizacao.png" alt="Tela Início com o cartão do ponto mostrando o aviso sobre a localização e o botão Entendi."></figure>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">3</span>Permita a localização</h3>
+      <p>Na primeira batida, o celular pergunta se o site pode usar a sua localização. Toque em <span class="botao">Permitir</span>.</p>
+      <p class="nota calma">O sistema não acompanha você ao longo do dia. A localização é lida só no instante da batida, e só você e o RH veem.</p>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">4</span>Deixe o sistema na tela inicial</h3>
+      <p>Assim ele abre com um toque, como um aplicativo.</p>
+      <ul>
+        <li><strong>Android (Chrome):</strong> toque nos três pontinhos e em <span class="botao">Adicionar à tela inicial</span>.</li>
+        <li><strong>iPhone (Safari):</strong> toque em Compartilhar e em <span class="botao">Adicionar à Tela de Início</span>.</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Todos os dias</h2>
+
+    <article class="passo">
+      <h3><span class="num">1</span>Ao chegar, bata a entrada</h3>
+      <p>Abra o sistema. O cartão do ponto já aparece no topo. Toque em <span class="botao">Bater entrada</span>.</p>
+      <figure class="tela"><img src="img/bater-entrada.png" alt="Tela Início com o cartão do ponto: Entrada prevista para as 09:00 e o botão Bater entrada."></figure>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">2</span>Confira a confirmação</h3>
+      <p>A faixa verde mostra a hora registrada. Se ela não aparecer, o ponto não foi marcado.</p>
+      <figure class="tela"><img src="img/entrada-registrada.png" alt="Cartão do ponto com a faixa verde: Entrada registrada às 08:58."></figure>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">3</span>Almoço, se quiser registrar</h3>
+      <p>Toque em <span class="botao">Sair para o almoço</span> ao sair e em <span class="botao">Voltar do almoço</span> ao voltar.</p>
+      <figure class="tela"><img src="img/almoco.png" alt="Cartão do ponto em almoço desde as 12:03, com o botão Voltar do almoço."></figure>
+      <p class="nota calma">Não bateu o almoço? O sistema desconta sozinho a sua 1 hora de almoço. Se bater, vale o tempo real.</p>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">4</span>Ao sair, bata a saída</h3>
+      <p>Toque em <span class="botao">Bater saída</span>. O cartão mostra o dia fechado.</p>
+      <figure class="tela"><img src="img/saida.png" alt="Cartão do ponto: Dia fechado. Saída às 17:02, com a faixa verde Saída registrada às 17:02."></figure>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Se o ponto não marcar</h2>
+    <p class="entrada">O cartão fica vermelho e diz o motivo. Nesse caso, nada foi marcado.</p>
+
+    <article class="passo">
+      <h3>Você não está no local de trabalho</h3>
+      <p>O ponto só marca perto da sede. Chegue mais perto e toque em <span class="botao">Tentar novamente</span>.</p>
+      <figure class="tela"><img src="img/fora-do-local.png" alt="Cartão vermelho: Você não está no local de trabalho. Distância lida: 2,0 km. O ponto não foi marcado."></figure>
+    </article>
+
+    <article class="passo">
+      <h3>Não foi possível ler a sua localização</h3>
+      <p>Ligue a localização do celular, vá para um lugar aberto e toque em <span class="botao">Tentar novamente</span>.</p>
+      <figure class="tela"><img src="img/sem-localizacao.png" alt="Cartão vermelho: Não foi possível ler a sua localização. A localização está bloqueada para este site."></figure>
+    </article>
+
+    <article class="passo alto">
+      <h3>Não resolveu, ou esqueceu de bater?</h3>
+      <p>Toque em <span class="botao">Pedir ajuste</span>, informe a hora certa e o motivo e toque em <span class="botao">Enviar pedido</span>. O RH recebe e decide.</p>
+      <figure class="tela"><img src="img/pedir-ajuste.png" alt="Formulário Pedir ajuste de batida, com dia, hora, batida e motivo preenchidos."></figure>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Faltas e atestado</h2>
+    <p class="entrada">Vai faltar, tem consulta ou atestado? Avise pelo sistema.</p>
+    <p class="nota atencao">Dia de trabalho sem batida e sem aviso conta como falta.</p>
+
+    <article class="passo">
+      <h3><span class="num">1</span>Abra o menu e toque em Meu ponto</h3>
+      <p>O menu fica nos três risquinhos, no alto da tela.</p>
+      <figure class="tela"><img src="img/menu.png" alt="Menu aberto com o item Meu ponto em destaque."></figure>
+    </article>
+
+    <article class="passo">
+      <h3><span class="num">2</span>Toque em Avisar ausência</h3>
+      <figure class="tela"><img src="img/meu-ponto.png" alt="Tela Meu ponto com os botões Pedir ajuste e Avisar ausência abaixo do cartão do ponto."></figure>
+    </article>
+
+    <article class="passo alto">
+      <h3><span class="num">3</span>Preencha e envie</h3>
+      <p>Escolha o tipo e os dias, escreva o motivo e, se tiver, insira a foto do atestado. Depois toque em <span class="botao">Avisar ausência</span>. O atestado só abre para você e para o RH.</p>
+      <figure class="tela"><img src="img/avisar-ausencia.png" alt="Formulário Avisar ausência com tipo Atestado médico, primeiro e último dia, motivo e o campo do atestado."></figure>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Acompanhe a sua semana</h2>
+    <p class="entrada">A tela Meu ponto mostra quanto você deve ou tem a mais.</p>
+
+    <article class="passo">
+      <figure class="tela"><img src="img/semana.png" alt="Cartão Esta semana: Você deve 12 min nesta semana. Para fechar a semana em dia, saia hoje às 17:11."></figure>
+      <ul>
+        <li>Até 5 minutos de diferença na entrada ou na saída não contam.</li>
+        <li>Atrasou? Compense na mesma semana. O sistema diz a que horas sair para fechar em dia.</li>
+        <li>Cada semana começa do zero, de segunda a domingo.</li>
+      </ul>
+    </article>
+
+    <article class="passo">
+      <p>Mais abaixo fica o ponto do mês, dia a dia.</p>
+      <figure class="tela"><img src="img/mes.png" alt="Cartão do mês de dezembro com as batidas de cada dia e a situação Fechado ou Hoje."></figure>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Sábado, para quem trabalha em alguns</h2>
+
+    <article class="passo">
+      <p>No sábado em que você for trabalhar, bata a entrada e a saída como nos outros dias.</p>
+      <figure class="tela"><img src="img/sabado.png" alt="Cartão do ponto no sábado: Hoje não é dia fixo da sua jornada. Bata o ponto só se for trabalhar."></figure>
+      <p class="nota calma">No sábado de folga, não faça nada. O dia conta como folga, não como falta.</p>
+    </article>
+
+    <footer class="rodape">
+      <strong>Ficou com dúvida? Fale com o RH.</strong>
+      <span>As telas são de exemplo. Os horários seguem a sua jornada.</span>
+    </footer>
+  </section>
+
+</main>
+</body>
+</html>
