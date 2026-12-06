@@ -26,6 +26,8 @@ export interface DadosEventoBlockProps {
    * conferência — o Salvar nunca fica desabilitado por causa dela.
    */
   confirmacaoDaData?: { marcada: boolean; onChange: (marcada: boolean) => void };
+  /** Feature 375: orientação sob os horários (orçamento feito sem horário informado pela cliente). */
+  orientacaoDoHorario?: string;
   hasReembolso: boolean;
   onHasReembolsoChange: (value: boolean) => void;
   reembolsoDescription: string;
@@ -52,6 +54,7 @@ export function DadosEventoBlock({
   doFormulario,
   alertas,
   confirmacaoDaData,
+  orientacaoDoHorario,
 }: DadosEventoBlockProps) {
   const {
     register,
@@ -137,6 +140,7 @@ export function DadosEventoBlock({
           <AlertasDoCampo campo="end" alertas={alertas} />
         </div>
       </div>
+      {orientacaoDoHorario && <p className={HELP}>{orientacaoDoHorario}</p>}
       <div>
         <label className={LABEL} htmlFor="location">
           Local/Endereço do evento <DoFormulario campo="location" doFormulario={doFormulario} />

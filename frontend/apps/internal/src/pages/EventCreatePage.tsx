@@ -923,6 +923,11 @@ export function EventCreatePage() {
             <DadosEventoBlock
               doFormulario={doFormulario}
               alertas={alertas}
+              orientacaoDoHorario={
+                prefill.data?.horario_nao_informado
+                  ? "A cliente não informou o horário no orçamento. Informe o horário combinado: o adicional noturno só entra no limite de cachê se o evento começar às 19h ou depois."
+                  : undefined
+              }
               confirmacaoDaData={
                 pedeConferirData
                   ? {

@@ -472,7 +472,7 @@ def _data_pedida_pelo_vinculo(entry_id: int, start_at: datetime | None) -> str |
     capturado: dict = {}
     original = cal_routes._compute_performer_caches
 
-    def espiao(snapshot, horas_extra=None, data_evento=None):
+    def espiao(snapshot, horas_extra=None, data_evento=None, inicio_evento=None):  # 375: parâmetro novo
         capturado["data_evento"] = data_evento
         raise _Capturado()
 

@@ -379,7 +379,13 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     if deslocamento_responsavel != "cliente":
         deslocamento_responsavel = "manto"
     event_time = payload.get("event_time") or ""
-    noturno = _is_noturno(event_time)
+    # Feature 375: a Comercial marcou "Cliente não informou o horário". O adicional noturno é cobrado
+    # mesmo sem horário (decisão do dono, 06/12/2026) e nenhum horário é gravado: a caixa vence o campo,
+    # para o evento não nascer às 19h de mentira. Só `True` liga; chave ausente = orçamento de sempre.
+    horario_nao_informado = payload.get("horario_nao_informado") is True
+    if horario_nao_informado:
+        event_time = ""
+    noturno = horario_nao_informado or _is_noturno(event_time)
     # Feature 307: a faixa de data especial (24 e 25/12 na tabela de preços) é resolvida UMA vez
     # pela data do evento e passada aos getters. Sem faixa (data vazia, chave ausente em snapshot
     # antigo, EducaManto) a conta é a de sempre, byte a byte.
@@ -615,10 +621,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         if adicional_noturno:
             for i in range(4):
                 totals[i] = round(totals[i] + adicional_noturno, 2)
-            _linha_fixa(
-                "Adicional noturno", adicional_noturno, "pos",
-                f"{pessoas_noturno} pessoa(s) × {_fmt_brl(_ADICIONAL_NOTURNO)}",
-            )
+            detalhe_noturno = f"{pessoas_noturno} pessoa(s) × {_fmt_brl(_ADICIONAL_NOTURNO)}"
+            if horario_nao_informado:
+                detalhe_noturno += " · horário não informado pela cliente"
+            _linha_fixa("Adicional noturno", adicional_noturno, "pos", detalhe_noturno)
 
     if event_has_show:
         tecnico = get_tecnico_prices()
@@ -989,6 +995,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     nota_faixa = (faixa or {}).get("nota_mensagem") or ""
     nota_especial = f"\n\n_{nota_faixa}_" if nota_faixa else ""
 
+    # Feature 375: sem horário informado, a linha some da proposta (o resto do texto não muda).
+    linha_horario = "" if horario_nao_informado else f"• Horário: {fmt_time}\n"
+
     message = (
         f"{saudacao} ✨ É um prazer preparar a proposta para o seu evento.\n\n"
         f"Estamos prontos para levar toda a magia da Manto Produções para o seu dia especial! "
@@ -996,7 +1005,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         f"📍 *DETALHES DO EVENTO*\n"
         f"• Data: {fmt_date}\n"
         f"• Local: {event_location}\n"
-        f"• Horário: {fmt_time}\n"
+        f"{linha_horario}"
         f"• Modalidade: {tipo_evento}\n\n"
         f"🎭 *PERSONAGENS E EXPERIÊNCIA*\n"
         f"{team_text}\n\n"
@@ -1085,6 +1094,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         **{f"bv_pix_{i + 1}h": bv_pix[i] for i in range(4)},
         "bv_pix_custom": bv_pix_custom,
     }
+    if horario_nao_informado:
+        # A tela confere esta chave: servidor antigo (janela de deploy) ignora a caixa e não a devolve.
+        quote["horario_nao_informado"] = True
 
     snapshot = {
         "performers": performers,
@@ -1135,6 +1147,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             **({"custom": bruto_custom} if bruto_custom else {}),
         },
     }
+    if horario_nao_informado:
+        # Só quando marcada: orçamento sem a caixa segue byte a byte. O teto de cachê das vagas lê esta
+        # chave para decidir o noturno pelo horário real do evento (`teto_ops.noturno_do_teto`).
+        snapshot["horario_nao_informado"] = True
 
     return {"quote": quote, "snapshot": snapshot}
 

@@ -29,6 +29,47 @@ from app.money import format_brl
 #: (`_compute_performer_caches` força `show=True`), então não entra.
 TIPOS_COM_SHOW = ("ator", "especial")
 
+#: Hora de início (São Paulo) a partir da qual o evento é noturno, e quanto o limite da vaga ganha por isso.
+#: A venda tem a sua cópia em `quote_ops` (`_is_noturno`, `_ADICIONAL_NOTURNO`) — dívida registrada no docs/05.
+HORA_DO_NOTURNO = 19
+ADICIONAL_NOTURNO_DO_TETO = 50
+
+#: Chave do `form_snapshot` gravada quando a Comercial marca "Cliente não informou o horário" (375).
+MARCA_SEM_HORARIO = "horario_nao_informado"
+
+
+def sem_horario_informado(snapshot: dict | None) -> bool:
+    """O orçamento foi feito com a caixa "Cliente não informou o horário" (feature 375)?"""
+    return bool(snapshot) and snapshot.get(MARCA_SEM_HORARIO) is True
+
+
+def noturno_do_teto(snapshot: dict, inicio_evento: datetime | None = None) -> int:
+    """Quanto de adicional noturno entra no limite de cachê de cada vaga (feature 375).
+
+    - Orçamento **com** a caixa "Cliente não informou o horário": a cliente pagou o noturno sem dizer o
+      horário; o artista só o recebe se o evento de fato começar às 19h ou depois. Sem início conhecido
+      (prefill do "Novo evento", evento sem `start_at`) o limite sai sem o adicional.
+    - Orçamento **sem** a caixa: a regra de sempre, pelo horário gravado no orçamento.
+
+    Args:
+        snapshot: O `form_snapshot` do orçamento.
+        inicio_evento: `CalendarEvent.start_at` (hora de parede de São Paulo), quando há evento.
+
+    Returns:
+        `ADICIONAL_NOTURNO_DO_TETO` ou `0`.
+    """
+    if sem_horario_informado(snapshot):
+        if inicio_evento is not None and inicio_evento.hour >= HORA_DO_NOTURNO:
+            return ADICIONAL_NOTURNO_DO_TETO
+        return 0
+    horario = (snapshot.get("event_time") or "").strip()
+    try:
+        if horario and int(horario.split(":")[0]) >= HORA_DO_NOTURNO:
+            return ADICIONAL_NOTURNO_DO_TETO
+    except (ValueError, IndexError):
+        pass
+    return 0
+
 
 @dataclass(frozen=True)
 class MudancaDeTeto:
@@ -164,12 +205,11 @@ def recalcular_tetos_pelo_tipo(event: Any, *, show: bool) -> tuple[list[MudancaD
         esses não foram recalculados.
     """
     from app.calendar.orcamento_evento_ops import (
-        _chave,
         _chave_cache,
         _duracao_do_evento,
         data_do_evento,
     )
-    from app.calendar.routes import SOUND_TECH_CHARACTER, _compute_performer_caches
+    from app.calendar.routes import _compute_performer_caches
     from app.models import OrcamentoHistory
 
     personagens = [r for r in event.roles if r.role_type != "extra"]
@@ -187,10 +227,32 @@ def recalcular_tetos_pelo_tipo(event: Any, *, show: bool) -> tuple[list[MudancaD
         _snapshot_com_show(entry, show),
         horas_extra=duracao if duracao > 4 else None,
         data_evento=data_do_evento(event),
+        inicio_evento=event.start_at,
     )
     mudancas: list[MudancaDeTeto] = []
+    pares, livres = _casar_vagas(event, itens)
+    for role, item in pares:
+        _aplicar(role, item, chave, mudancas)
+    nao_recalculadas = [r.character_name for r in livres if r.cache_cap is not None]
+    return mudancas, nao_recalculadas
 
-    livres = list(personagens)
+
+def _casar_vagas(event: Any, itens: list[dict]) -> tuple[list[tuple[Any, dict]], list[Any]]:
+    """Casa cada vaga do evento com o item do orçamento que lhe dá o teto (a regra do vínculo 273).
+
+    Personagem por nome normalizado, cada item servindo uma vaga; coordenadores na ordem (os mais
+    antigos primeiro); Técnico de Som pelo nome. A vaga de presença do som tem outro nome normalizado
+    ("tecnico de som (presenca)") e nunca casa: ela não tem valor nem teto (239).
+
+    Returns:
+        `(pares, livres)`: os pares `(vaga, item)` na ordem personagens → coordenadores → técnico, e
+        as vagas de personagem que não casaram com item nenhum.
+    """
+    from app.calendar.orcamento_evento_ops import _chave
+    from app.calendar.routes import SOUND_TECH_CHARACTER
+
+    pares: list[tuple[Any, dict]] = []
+    livres = [r for r in event.roles if r.role_type != "extra"]
     for item in itens:
         if (item.get("role_type") or "character") != "character":
             continue
@@ -199,24 +261,152 @@ def recalcular_tetos_pelo_tipo(event: Any, *, show: bool) -> tuple[list[MudancaD
         )
         if alvo is not None:
             livres.remove(alvo)
-            _aplicar(alvo, item, chave, mudancas)
-    nao_recalculadas = [r.character_name for r in livres if r.cache_cap is not None]
+            pares.append((alvo, item))
 
     extras = [i for i in itens if (i.get("role_type") or "character") == "extra"]
     apoio = sorted((r for r in event.roles if r.role_type == "extra"), key=lambda r: r.id or 0)
     coord_itens = [i for i in extras if _chave(i.get("label")).startswith("coordenador")]
     coord_vagas = [r for r in apoio if _chave(r.character_name).startswith("coordenador")]
-    for item, role in zip(coord_itens, coord_vagas, strict=False):
-        _aplicar(role, item, chave, mudancas)
+    pares.extend((role, item) for item, role in zip(coord_itens, coord_vagas, strict=False))
 
-    # A vaga de presença tem outro nome normalizado ("tecnico de som (presenca)"), então nunca casa:
-    # ela não tem valor nem teto (239).
     som = _chave(SOUND_TECH_CHARACTER)
     tecnico_item = next((i for i in extras if _chave(i.get("label")) == som), None)
     tecnico_vaga = next((r for r in apoio if _chave(r.character_name) == som), None)
     if tecnico_item is not None and tecnico_vaga is not None:
-        _aplicar(tecnico_vaga, tecnico_item, chave, mudancas)
-    return mudancas, nao_recalculadas
+        pares.append((tecnico_vaga, tecnico_item))
+    return pares, livres
+
+
+#: O que a nota do limite ganha quando o ajuste pelo horário (375) não bate com a conta canônica — o
+#: limite veio de outro caminho (troca de tipo, duração da criação) e só a parcela do noturno mudou.
+_SUFIXO_COM_NOTURNO = " · noturno R$ 50 (início às 19h ou depois)"
+_SUFIXO_SEM_NOTURNO = " · sem noturno R$ 50 (início antes das 19h)"
+
+
+def recalcular_tetos_pelo_horario(
+    event: Any, inicio_antigo: datetime | None
+) -> tuple[list[MudancaDeTeto], bool]:
+    """O início do evento cruzou as 19h: o limite das vagas ganha ou perde o adicional noturno (375).
+
+    Só age em evento vivo, com orçamento marcado "Cliente não informou o horário": nesse orçamento a
+    cliente pagou o noturno sem dizer o horário, e o artista só o recebe se o evento começar às 19h ou
+    depois. Orçamento sem a marca não é tocado (o noturno dele vem do horário do orçamento, como sempre).
+
+    O ajuste é por **diferença**, não um recálculo: o limite gravado depende do caminho (troca de tipo
+    com o "show" forçado, duração do dia da criação), mas a parcela do noturno não escala com a duração
+    nem muda com o show. A diferença sai da própria conta do teto, calculada à noite e de dia: R$ 50
+    para personagem avulso e coordenador; zero para produto com noturno embutido, técnico e maquiador.
+
+    Não toca `cache_value` (o cachê de quem está escalado nunca muda sozinho — regra da 339) nem
+    `teto_autorizado` (fica por cima no `teto_efetivo`). Vaga sem limite continua sem limite.
+
+    Args:
+        event: O `CalendarEvent`, com o `start_at` novo já atribuído.
+        inicio_antigo: O `start_at` de antes da edição.
+
+    Returns:
+        `(mudancas, subiu)`: os limites que mudaram e o sentido (`True` = passou a ser noturno).
+    """
+    from app.calendar.orcamento_evento_ops import (
+        _cap_e_nota,
+        _chave_cache,
+        _duracao_do_evento,
+        data_do_evento,
+        snapshot_do_orcamento,
+    )
+    from app.calendar.routes import _compute_performer_caches
+    from app.models import OrcamentoHistory
+
+    inicio = event.start_at
+    if inicio is None or inicio_antigo is None:
+        return [], False
+    subiu = inicio.hour >= HORA_DO_NOTURNO
+    if subiu == (inicio_antigo.hour >= HORA_DO_NOTURNO):
+        return [], subiu
+    if event.is_cancelled or not event.orcamento_history_id:
+        return [], subiu
+    entry = OrcamentoHistory.query.get(event.orcamento_history_id)
+    if entry is None:
+        return [], subiu
+    snap = snapshot_do_orcamento(entry)
+    if not sem_horario_informado(snap):
+        return [], subiu
+
+    duracao = _duracao_do_evento(event)
+    chave = _chave_cache(duracao)
+
+    def _itens(hora: int) -> list[dict]:
+        return _compute_performer_caches(
+            snap,
+            horas_extra=duracao if duracao > 4 else None,
+            data_evento=data_do_evento(event),
+            inicio_evento=inicio.replace(hour=hora),
+        )
+
+    de_noite, de_dia = _itens(HORA_DO_NOTURNO), _itens(0)
+    # As duas listas saem da mesma função, na mesma ordem: o par dia × noite é posicional.
+    par_de_dia = {id(noite): dia for noite, dia in zip(de_noite, de_dia, strict=True)}
+    pares, _livres = _casar_vagas(event, de_noite)
+
+    mudancas: list[MudancaDeTeto] = []
+    for role, item_noite in pares:
+        if role.cache_cap is None:
+            continue
+        item_dia = par_de_dia[id(item_noite)]
+        cap_noite, nota_noite = _cap_e_nota(item_noite, chave)
+        cap_dia, nota_dia = _cap_e_nota(item_dia, chave)
+        if cap_noite is None or cap_dia is None:
+            continue
+        diferenca = _dec(cap_noite) - _dec(cap_dia)
+        if diferenca <= 0:
+            continue
+        antes = _dec(role.cache_cap)
+        depois = max(antes + diferenca if subiu else antes - diferenca, Decimal("0"))
+        canonico, nota_canonica = (cap_noite, nota_noite) if subiu else (cap_dia, nota_dia)
+        if depois == _dec(canonico):
+            role.cache_cap_note = nota_canonica
+        else:
+            role.cache_cap_note = _nota_ajustada(role.cache_cap_note, subiu)
+        role.cache_cap = depois
+        mudancas.append(MudancaDeTeto(role.id, role.character_name, antes, depois))
+    return mudancas, subiu
+
+
+def _nota_ajustada(nota: str | None, subiu: bool) -> str:
+    """A nota de um limite fora da conta canônica: desfaz o sufixo do sentido oposto ou acrescenta o seu."""
+    texto = (nota or "").strip()
+    oposto, proprio = (
+        (_SUFIXO_SEM_NOTURNO, _SUFIXO_COM_NOTURNO) if subiu else (_SUFIXO_COM_NOTURNO, _SUFIXO_SEM_NOTURNO)
+    )
+    if oposto in texto:
+        return texto.replace(oposto, "")
+    if proprio in texto:
+        return texto
+    return f"{texto}{proprio}" if texto else proprio.removeprefix(" · ")
+
+
+def frase_do_horario(event: Any, mudancas: list[MudancaDeTeto], subiu: bool) -> str:
+    """A linha do histórico do evento para o ajuste pelo horário (375)."""
+    inicio = event.start_at
+    hora = f"{inicio.hour}h{inicio.minute:02d}"
+    sentido = "com o adicional noturno" if subiu else "sem o adicional noturno"
+    return (
+        f"Horário de início passou para {hora}: limites de cachê recalculados {sentido}: "
+        f"{frase_das_mudancas(mudancas)}."
+    )
+
+
+def aviso_do_horario(subiu: bool) -> str:
+    """O aviso a quem editou o horário (375) — o mesmo texto nas duas portas de edição."""
+    if subiu:
+        return (
+            "O evento passou a começar às 19h ou depois: o limite de cachê das vagas subiu com o "
+            "adicional noturno. O cachê de quem já está escalado não foi alterado."
+        )
+    return (
+        "O evento passou a começar antes das 19h: o limite de cachê das vagas desceu sem o adicional "
+        "noturno. O cachê de quem já está escalado não foi alterado."
+    )
 
 
 def frase_das_mudancas(mudancas: list[MudancaDeTeto]) -> str:
