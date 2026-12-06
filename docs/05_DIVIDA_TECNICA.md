@@ -1104,3 +1104,10 @@ dono (pedido 9).
 |---|---|---|---|---|
 | 269 | **P5** | `frontend/server.js` (`OG_SOURCES.loja`) | a prévia de link da loja sai sem imagem: a arte `og-natal.jpg` diz "Reservas abertas para o Natal" e não há arte neutra | arte 1200×630 da próxima edição (ou uma neutra do Alô) e `hasImage: true` de volta |
 | 270 | **P4** | `specs/310-pagamento-loja-virtual/limpar_venda_teste.py` | desfaz a venda mas não devolve a vaga de vídeo: pedido `gravado` cancelado deixa `recorded_sold` com 1 a mais (em 05/12 foi acertado à mão, com `AuditLog`) | no script, travar a campanha e subtrair 1 como faz `cancelar_pedido_pago` |
+### Feature 375 (06/12/2026) — "Cliente não informou o horário"
+
+**Nada quitado.** **Criada** a 271. O número nasceu na branch: se outra feature usar o mesmo no lote, renumere.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 271 | **P4** | `app/orcamento/quote_ops.py` (`_is_noturno`, `_ADICIONAL_NOTURNO`) e `app/calendar/teto_ops.py` (`HORA_DO_NOTURNO`, `ADICIONAL_NOTURNO_DO_TETO`) | o corte das 19h e os R$ 50 do adicional noturno existem em dois lugares, um para a venda e outro para o limite de cachê; mudar um sem o outro desalinha preço e limite. A 375 juntou o lado do limite numa função, mas não uniu os dois | levar a hora e o valor para a tabela de preços (`pricing_config`) ou para um módulo lido pelos dois |

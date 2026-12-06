@@ -310,6 +310,19 @@ ato (306), não da vaga de hoje.
     `needs_makeup` e nenhuma vaga de APOIO tem "maquiad" no nome — o critério de `ehVagaDeMaquiador`. Nunca em cancelado, nunca por
     script. Depois que o evento existe, `needs_makeup` só muda pelo superadmin (edição) ou pelo
     orçamento (vínculo); o sistema não apaga a vaga quando a maquiagem sai de todos.
+11b. **O noturno do limite de cachê segue o horário real quando a cliente não informou o horário** (feature 375,
+    `teto_ops.noturno_do_teto`). Orçamento feito com a caixa "Cliente não informou o horário" cobra o adicional
+    noturno da cliente sem saber a hora; o artista só o recebe se o evento **começar às 19h ou depois** (hora de
+    São Paulo, `start_at.hour >= 19`; termina de noite mas começa de dia = sem adicional). Evento de dia: a sobra
+    fica com a Manto; venda e comissão seguem sobre o valor cheio. Vale onde o limite nasce ou é refeito (criação,
+    vínculo 273, troca de tipo da 339). Quando o início **cruza** as 19h depois (cabeçalho, "Editar tudo" ou
+    Google Agenda), `teto_ops.recalcular_tetos_pelo_horario` sobe ou desce o `cache_cap` das vagas casadas com o
+    orçamento **pela diferença** do noturno (R$ 50 no avulso e no coordenador; zero em produto com noturno
+    embutido, técnico e maquiador), com linha no histórico e aviso a quem editou. Não toca o cachê de quem está
+    escalado nem o limite autorizado pelo Superadmin (regra da 339), não age em cancelado e não avisa o Casting
+    pelo sino. Orçamento **sem** a marca segue a regra antiga: o noturno do limite vem do horário gravado no
+    orçamento e não muda com o horário do evento (nada retroativo). Decisão:
+    [o noturno do limite segue o horário real](../decisoes/2026-12-06-noturno-do-limite-pelo-horario-real.md).
 12. **Venda e cobrança: o grupo é uma venda só** (feature 299, `app/financeiro/cobranca_ops.py`,
     fonte única da Home e da página do evento). O valor é o do principal e o recebido é a soma dos
     comprovantes de TODOS os eventos do grupo, cancelados inclusive; nada é movido de lugar (a
