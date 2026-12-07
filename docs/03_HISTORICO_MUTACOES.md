@@ -4,6 +4,13 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
+> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (a batida fora do horário pede o
+> motivo e o celular lembra a hora de bater; migration **`f376a1b2c3d4`**, aditiva, sobre `f363a1b2c3d4`) **pronta
+> na branch, sem merge**. Sobe junto com a 363b, num deploy só de backend, à noite, quando o dono pedir; aí o head
+> passa a **`f376a1b2c3d4`**. Até lá, head em produção **`f363a1b2c3d4`**.
+> Antes: **2026-12-01** · **363b-sabado-eventual** (dia da jornada que não é de toda semana, o
+> sábado da Lucimara e do Ruan; sem migration) **pronta na branch, sem merge**: `verify_363b` 12/12 e
+> `verify_363` 31/31 no `manto_363b`. Sobe à noite (backend), quando o dono pedir. Head segue **`f363a1b2c3d4`**.
 > Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (caixa "Cliente não informou o
 > horário" na calculadora; o limite de cachê das vagas segue o horário real do evento; sem migration) **PRONTA NA
 > BRANCH, sem merge e sem push**: o dono decide quando publicar. `verify_375` 18/18 no espelho `manto_375` (dump de
@@ -328,6 +335,8 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **376-ponto-justificativa-lembretes** | *(pronta na branch, sem merge; sobe com a 363b)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
+| **363b-sabado-eventual** | *(pronta na branch, sem merge)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
 | **375-cliente-nao-informou-horario** | *(PRONTA NA BRANCH 06/12, sem merge e sem push)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
 | **369-frentes-por-ocasiao** | *(pronta na branch, sem push)* As frentes passam a ser sete, por ocasião: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta, EducaManto e Loja virtual ("Social" sai). A sugestão da frente lê também o formulário ligado (idade do aniversariante, formulário corporativo) | 2026-12-01 | `f369a1b2c3d4` | (aqui) | ver Registro |
 | **368-cache-alterado-no-banco** | *(pronta na branch, não publicada)* Cachê alterado, pessoa trocada ou tirada e vaga excluída depois de a vaga ir ao banco (ou ser paga): a mudança vale, a situação não volta sozinha a Não pago, os Superadmins são avisados no sino, quem salvou vê "Este pagamento já estava no banco…" e a Planilha mostra o antes → depois até o "Conferido" do Superadmin | 2026-12-01 | `f368a1b2c3d4` | (aqui) | ver Registro |
@@ -584,6 +593,146 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
+### 376 — Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater   (376-ponto-justificativa-lembretes · 2026-12-07 · `f376a1b2c3d4`)
+
+> **Pronta na branch, sem merge.** Sobe junto com a 363b (as duas mexem nos mesmos arquivos do ponto), num deploy
+> só de backend, à noite, quando o dono pedir. Migration `f376a1b2c3d4`, aditiva, sobre `f363a1b2c3d4`: quando
+> subir, o head passa a `f376a1b2c3d4`. Nível 1. Detalhe: `specs/376-ponto-justificativa-lembretes/spec.md`.
+> Verificação: `verify_376` 22/22 (sete cenários que devem falhar), `verify_363` 31/31, `verify_363b` 12/12 e
+> `verify_332` 17/17 no espelho `manto_363b`; `ruff check` e typecheck das três SPAs limpos; telas abertas a
+> 390 px (pedido do motivo, mês, lembretes em todos os estados, pendências e regras do RH), com o registro do
+> aparelho dublado. A notificação num aparelho de verdade não foi conferida (dívida 273). A convergência fechou
+> quatro acabamentos: foco e borda vermelha no campo recusado de "Regras do ponto"; a linha de ajuda dessa seção
+> na lista de textos; o almoço batido fora de qualquer horário no cenário 7 do verify; e as funções de
+> `lembrete_ops` divididas, sem mudar o comportamento.
+
+**O pedido.** Em 07/12, primeiro dia do ponto, o dono leu o tutorial da equipe. O tutorial dizia "para fechar a
+semana em dia, saia hoje às 17:20" e que o almoço não batido era descontado sozinho. Lido assim, a pessoa escolhe
+o próprio horário sem falar com ninguém, e o almoço se resolve em silêncio. Nas palavras dele: "Na realidade ele
+até pode fazer isso, só que exige uma justificativa. Tendo uma justificativa válida, tudo bem, aí ele escreve,
+beleza." E sobre o almoço: "acho que tem que gerar um aviso, alguma coisa do tipo [...] alguma notificação no
+aplicativo, lembrando ela." Ele quer as duas coisas à vista: quem sai do horário escreve por quê, e quem esquece
+de bater é lembrado.
+
+**O que mudou.** Schema em [docs/01](01_SISTEMA_E_BANCO.md) §2.10.3; rotas, rotina de fundo e RBAC em §3.2,
+§3.13.7 e §4.3; telas em [docs/02](02_MAPA_DE_PAGINAS_E_UX.md) §A.8; regras em
+[regras do RH](regras-de-negocio/rh.md) (fluxos 7 e 8 e os invariantes da 376).
+- **Motivo da batida.** `ponto_ops.bater` compara a entrada e a saída na sede com o previsto do dia
+  (`ponto_calculo.janela_prevista`, que deixou de ser privada, e `fora_do_horario`), depois de conferir o local e
+  antes de gravar. Acima do limite e sem motivo, recusa `justificativa_obrigatoria`; com motivo, grava em
+  `ponto_marcacoes.justificativa`. O limite é do RH (`cadastro_ops.definir_regras`).
+- **O RH lê.** `rh_leitura` põe a batida com motivo e ainda não vista nas pendências como "batida a rever" pelo
+  motivo `fora_do_horario`, com a lista dos motivos; o painel devolve as regras do ponto. "Marcar como vista" é o
+  `marcar_revista` de sempre.
+- **Lembretes.** Módulo novo `app/rh/lembrete_ops.py`: uma função pura diz que lembretes são devidos agora, o
+  ciclo reserva cada um em `ponto_lembretes` e entrega pelo Web Push da 332, com urgência alta e prazo de 20
+  minutos (com a urgência normal o celular em economia de bateria seguraria o aviso além do prazo). A rotina
+  `_start_ponto_lembretes` chama o ciclo a cada minuto. A pessoa liga e desliga em "Meu ponto"
+  (`PUT /api/ponto/lembretes`).
+- **Aviso com público.** `push_ops.Aviso` ganhou `publico` e `ttl_s`; o filtro de quem recebe roda na entrega. O
+  registro do aparelho (`/api/push/*`) passou a aceitar quem tem jornada, além de quem atende as Conversas.
+- **Almoço à vista.** `ponto_calculo.Resultado.almoco_descontado_min`; o mês escreve "Almoço não batido: 1h
+  descontada.". A conta do dia não mudou.
+- **Telas.** `JustificarBatidaModal` (o pedido do motivo depois do toque) e `LembretesDoPonto` (oferta no cartão,
+  estado em "Meu ponto"), no `BaterPontoCard` e em `MeuPontoPage`; "Motivo: …" e o almoço descontado no
+  `EspelhoDoMes`; no RH, `JustificativasDaBatida` (pendências e mês da pessoa) e `RegrasDoPontoForm` em
+  `/rh/configuracao`.
+- **Tutorial.** `docs/tutoriais/ponto/` (18 folhas): o ponto como acordo, o passo "Ative os lembretes", os quatro
+  toques do dia e a seção "Chegou ou saiu fora do horário?". As telas dos lembretes e do motivo só existem em
+  produção depois do deploy.
+
+**Decisões.**
+- [Batida fora do horário é aceita com o motivo escrito; o RH lê, não aprova](decisoes/2026-12-07-batida-fora-do-horario-pede-motivo.md).
+- [Lembrete do ponto sai de uma rotina de minuto no backend; a trava é uma restrição única](decisoes/2026-12-07-lembrete-do-ponto-por-rotina-de-minuto.md).
+- [O aviso no celular tem público: Conversas para quem atende, ponto para quem tem jornada](decisoes/2026-12-07-aviso-no-celular-tem-publico.md).
+
+**Pegadinhas.**
+- Erro de campo do RH é 400, não 422 (`app/rh/erros.py`): o motivo longo demais e os campos das regras do ponto
+  voltam assim, diferente do resto da API.
+- A recusa do motivo é levantada direto (`RhRecusa`), não por `ponto_ops._recusar`: o `_recusar` grava a
+  tentativa, e a recusa do motivo viraria tentativa.
+- O `verify_363` (cenário 8) e o `verify_363b` (cenário 8) batiam fora do limite sem motivo. Com a regra nova a
+  batida voltava 409; os dois passaram a mandar um motivo.
+- O espelho local trava o push (`WEB_PUSH_SUPPRESS`) e o verify dubla o envio: a notificação de verdade só se
+  confere em aparelho, e no iPhone só com o sistema na Tela de Início.
+- Em produção os lembretes dependem das chaves de aviso da 332 estarem preenchidas. Sem elas a rotina sai sem
+  tocar o banco e a tela não oferece os lembretes. Conferido em 07/12: `GET /api/push/chave` em produção devolve
+  `ligado: true`.
+- A rotina dos lembretes pode rodar em mais de um processo do gunicorn (o `render.yaml` pede três workers, e o
+  código não conta com rodar numa cópia só). Quem segura o envio em dobro é a restrição
+  única de `ponto_lembretes` (`INSERT … ON CONFLICT DO NOTHING`), não um lock.
+- A dívida da 363b foi renumerada para 271 no merge da `main` (a 372 publicou antes com a 269 e a 270). As da 376
+  nasceram 272 a 275.
+- Quem decide se o motivo é necessário é o servidor, com a hora truncada no minuto em que a batida chega: o pedido
+  aberto às 16:44 e enviado às 16:46, já dentro do limite, entra sem guardar o motivo.
+
+**Premissas, a confirmar com o dono.** Limite de 15 minutos (acima da compensação de 10 minutos combinada em 30/11
+e abaixo da hora que ele citou), configurável pelo RH. A justificativa vale nos quatro sentidos, inclusive atraso
+e saída depois. O RH lê e marca como vista, sem aceitar nem recusar. O desconto automático do almoço continua,
+agora à vista. Lembrete do almoço num horário único (12:00), do RH. Quatro lembretes, um de cada por dia, sem
+repetição, ligados por padrão. Dia com evento na escala não tem lembrete de saída.
+
+**Dívidas.** Criadas a 272 a 275 no [docs/05](05_DIVIDA_TECNICA.md) (retenção de `ponto_lembretes`, lembrete
+nunca visto em aparelho, "Sair" remove o aparelho, motivo perdido no reenvio recusado). Nada quitado.
+
+**O que falta.**
+- O "sobe" do dono (merge na `main` e push à noite, junto com a 363b; reinicia o backend ~1 min).
+- Conferir a notificação num Android e num iPhone de verdade, com o sistema na Tela de Início (dívida 273).
+- Regravar a jornada da Lucimara e do Ruan com o sábado "Nem toda semana", antes de 12/12 (está na 363b).
+- O dono confirmar as premissas acima.
+
+---
+
+### 363b — Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan)   (363b-sabado-eventual · 2026-12-01 · sem migration)
+
+> **Pronta na branch, sem merge.** Mexe no backend: sobe à noite, quando o dono pedir. `verify_363b` 12/12 e
+> regressão `verify_363` 31/31 no espelho `manto_363b` (head `f363a1b2c3d4`); antes do código, 7 FALHA pelo
+> motivo certo (o sábado sem batida saía como falta de 7 horas com pendência). Typecheck das três SPAs e
+> `ruff check` limpos. Telas abertas a 375 px com usuário descartável e o relógio do RH num sábado: "Meu
+> ponto", formulário da jornada e lista da equipe, sem rolagem lateral. Nível 2. Detalhe:
+> `specs/363b-sabado-eventual/spec.md`.
+
+**O pedido.** O dono, ao passar os horários para o cadastro: "Lucimara das 9 as 17h de segunda a sexta e 2
+sabados por mes das 8 as 16. Mesma coisa para o Ruan". A jornada da 363 é por dia da semana e recusa a batida
+em dia fora dela: sábado fora da jornada não registrava o sábado trabalhado, e sábado dentro dela transformava
+toda folga em falta. Entre ajustar o sistema, cadastrar as folgas como dia sem expediente ou deixar o sábado
+fora do ponto, ele escolheu ajustar.
+
+**O que mudou.**
+- `jornada_ops`: o dia aceita `"eventual": true` (a chave só é gravada quando verdadeira; valor que não é
+  booleano → 400 em `fields.dias`). `carga_semanal_min` soma só os dias fixos; `resumo` passou a dizer
+  "seg a sex, 9h às 17h; sáb em algumas semanas, 8h às 16h".
+- `ponto_calculo`: `Previsto.eventual`. Dia eventual sem batida é folga em qualquer tempo e tem previsto zero;
+  com batida, vale o previsto do dia (saldo, tolerância, almoço e dia incompleto como nos outros).
+- `rh_leitura`: `hoje.previsto.eventual` para a tela; na lista da equipe o dia eventual sem batida é "Sem
+  jornada hoje"; e a jornada que começa depois aparece com `comeca_em`.
+- Telas: caixa "Nem toda semana" em cada dia do `JornadaForm`, com a frase "A pessoa bate o ponto só nos dias
+  em que trabalhar. Sem batida, o dia conta como folga."; no `BaterPontoCard`, "Hoje não é dia fixo da sua
+  jornada. Bata o ponto só se for trabalhar."; na lista do RH, "…, a partir de 07/12/2026".
+
+**Decisão.** [Dia que não é de toda semana é uma marca no dia da jornada, não uma escala por data](decisoes/2026-12-01-dia-eventual-na-jornada.md).
+Regra em [regras do RH](regras-de-negocio/rh.md), invariante "Dia eventual".
+
+**Dois defeitos da 363 achados no primeiro cadastro em produção, corrigidos aqui.**
+- A lista da equipe dizia "Sem jornada cadastrada" para quem tinha a jornada salva com início futuro (as quatro
+  primeiras foram salvas com início em 07/12): `equipe()` só olhava a jornada que vale hoje.
+- No celular o formulário cortava os minutos dos campos de hora ("10:0"): três colunas a 375 px. Agora são duas
+  colunas no celular e três do `sm` para cima.
+
+**Pegadinhas.**
+- O sistema não confere os "2 por mês": sábado combinado e não trabalhado é folga e não aparece em lugar nenhum
+  (dívida 271; nasceu 269 na branch e foi renumerada em 07/12, porque a 372 publicou antes com a 269 e a 270).
+- O `verify_363b` reaproveita a semente e os dublês do `verify_363` (`import verify_363 as v`, usuários
+  `__v363_*`): os dois não rodam ao mesmo tempo.
+- A jornada com início futuro pode ser regravada com a mesma data (`criar_vigencia` troca os dias da vigente):
+  é assim que o sábado entra na jornada da Lucimara e do Ruan depois do deploy, sem criar vigência nova.
+
+**Para publicar.** Merge na `main` e push à noite (reinicia o backend ~1 min). Depois: sonda `GET /api/ponto/meu`
+(401 em JSON sem sessão) e regravar em produção a jornada da Lucimara e do Ruan (início 07/12/2026) com o
+sábado das 8h às 16h, intervalo de 60 minutos, marcado "Nem toda semana". Tem de ser antes de 12/12, o
+primeiro sábado.
+
+---
 ### 375 — "Cliente não informou o horário": o noturno cobrado às claras e o limite pelo horário real   (375-cliente-nao-informou-horario · 2026-12-06 · sem migration)
 
 > **PRONTA NA BRANCH em 06/12/2026, sem merge e sem push** (o dono decide quando publicar). `verify_375` 18/18 no

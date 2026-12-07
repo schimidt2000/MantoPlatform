@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (299 pastas, da mais nova para a mais antiga)
+## Specs numeradas (301 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`376-ponto-justificativa-lembretes`](../../specs/376-ponto-justificativa-lembretes/spec.md) | Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater | 2026-12-07 |
 | [`375-cliente-nao-informou-horario`](../../specs/375-cliente-nao-informou-horario/spec.md) | "Cliente não informou o horário": cobrar o adicional noturno às claras | 2026-12-06 |
 | [`372-loja-novas-datas-em-breve`](../../specs/372-loja-novas-datas-em-breve/spec.md) | Loja entre uma edição e outra: "Novas datas em breve" | — |
 | [`370-exportar-elenco-cache-whatsapp`](../../specs/370-exportar-elenco-cache-whatsapp/spec.md) | WhatsApp e cachê no "Exportar elenco" | — |
@@ -27,6 +28,7 @@
 | [`366-ficha-figurino-margem-segura`](../../specs/366-ficha-figurino-margem-segura/spec.md) | A ficha de figurino imprime inteira, seja qual for a margem escolhida | — |
 | [`365-catalogo-e-licenca-juntos`](../../specs/365-catalogo-e-licenca-juntos/spec.md) | Catálogo e licença na mesma tela, mais rápida; fotos perdidas recuperadas | 2026-11-27 |
 | [`364-gravar-conferido-no-catalogo`](../../specs/364-gravar-conferido-no-catalogo/spec.md) | Gravar no catálogo o que a conferência de personagens aprovou | 2026-11-27 |
+| [`363b-sabado-eventual`](../../specs/363b-sabado-eventual/spec.md) | Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan) | 2026-12-01 |
 | [`363-ponto-digital`](../../specs/363-ponto-digital/spec.md) | A equipe bate o ponto pelo celular, e o RH controla jornada, ausência e férias | 2026-11-25 |
 | [`362-coral-terceirizado`](../../specs/362-coral-terceirizado/spec.md) | Coral terceirizado na calculadora de orçamentos | 2026-11-24 |
 | [`360-conferencia-de-personagens`](../../specs/360-conferencia-de-personagens/spec.md) | Conferência de personagens do catálogo: a leitura das fotos é conferida dentro do sistema, com o progresso salvo | 2026-11-24 |

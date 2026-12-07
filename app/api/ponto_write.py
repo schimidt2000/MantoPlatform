@@ -3,7 +3,7 @@
 RBAC: usuário logado com jornada vigente (`app/rh/acesso.bate_ponto`), sempre sobre os próprios
 dados. A pessoa bate, pede ajuste, avisa e cancela ausência; nunca edita nem apaga marcação
 (FR-015). Recurso de outra pessoa devolve 404. A hora é sempre a do servidor: nenhum corpo aceita
-hora de batida.
+hora de batida. Desde a 376 a pessoa também liga e desliga os próprios lembretes do ponto.
 """
 
 from typing import Any
@@ -13,8 +13,8 @@ from flask import jsonify, request
 from app.api import api_bp
 from app.api.ponto_read import _eu, _require_ponto
 from app.api_utils import api_login_required, json_recusa_rh
-from app.rh import ausencia_ops, ponto_ops, rh_leitura
-from app.rh.erros import RhRecusa
+from app.rh import ausencia_ops, lembrete_ops, ponto_ops, rh_leitura
+from app.rh.erros import RhRecusa, campo
 
 
 def _inteiro(valor: Any) -> int | None:
@@ -54,6 +54,7 @@ def api_ponto_bater() -> Any:
             lng=dados.get("lng"),
             precisao_m=dados.get("precisao_m"),
             event_id=_inteiro(dados.get("event_id")) if dados.get("event_id") is not None else None,
+            justificativa=dados.get("justificativa"),
         )
     except RhRecusa as exc:
         return json_recusa_rh(exc)
@@ -62,6 +63,24 @@ def api_ponto_bater() -> Any:
         "hoje": rh_leitura.hoje_de(eu),
     }
     return jsonify(corpo), 201 if criada else 200
+
+
+@api_bp.route("/ponto/lembretes", methods=["PUT"])
+@api_login_required
+def api_ponto_lembretes() -> Any:
+    """Liga ou desliga os lembretes do ponto no celular (feature 376). Só a preferência: os
+    aparelhos registrados ficam como estão.
+
+    RBAC: logado com jornada vigente (`_require_ponto`), sempre sobre si.
+    """
+    denied = _require_ponto()
+    if denied is not None:
+        return denied
+    dados = request.get_json(silent=True) or {}
+    ligado = dados.get("ligado") if isinstance(dados, dict) else None
+    if not isinstance(ligado, bool):
+        return json_recusa_rh(campo("ligado", "Escolha ligar ou desligar os lembretes."))
+    return jsonify({"lembretes": {"ligado": lembrete_ops.ligar(_eu(), ligado)}})
 
 
 @api_bp.route("/ponto/pedidos", methods=["POST"])

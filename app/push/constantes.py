@@ -18,6 +18,12 @@ SERVICOS_DE_AVISO = (
     ".push.apple.com",
 )
 
+# Feature 376: a quem o aviso pode chegar. O aviso das Conversas leva nome e trecho de cliente e só
+# vai a quem atende; o lembrete do ponto vai a quem tem jornada. O filtro roda na entrega, então um
+# aparelho do Figurino nunca recebe aviso de conversa, mesmo endereçado por engano.
+PUBLICO_CONVERSAS = "conversas"
+PUBLICO_PONTO = "ponto"
+
 TEXTO_DESLIGADO = "Os avisos no celular ainda não foram configurados."
 TEXTO_APARELHO_INVALIDO = "Não foi possível registrar este aparelho. Tente novamente."
 

@@ -1,8 +1,11 @@
 """Endpoints dos avisos no celular (feature 332): a chave pública e o registro do aparelho.
 
-RBAC: COMERCIAL e SUPERADMIN (``conversas.acesso.pode_conversas``, no início de cada view —
-Princípio XIII), papel real: só quem atende as Conversas recebe aviso delas. Nada aqui manda aviso;
-a entrega é do ``push_ops.despachar``, chamado pelas Conversas depois do commit.
+RBAC: quem atende as Conversas (COMERCIAL e SUPERADMIN, ``conversas.acesso.pode_conversas``) OU
+quem bate ponto (ativo, com acesso e jornada vigente, ``rh.acesso.bate_ponto`` — feature 376), no
+início de cada view (Princípio XIII), papel real. Registrar o aparelho não abre aviso de conversa a
+quem só bate ponto: o filtro por público roda na entrega (``push_ops._aparelhos``). Nada aqui manda
+aviso; a entrega é do ``push_ops.despachar``, chamado pelas Conversas e pelos lembretes do ponto
+depois do commit.
 """
 
 from __future__ import annotations
@@ -17,10 +20,11 @@ from app.api_utils import api_login_required, json_error
 from app.conversas.acesso import pode_conversas
 from app.conversas.recusa import Recusa
 from app.push import push_ops
+from app.rh.acesso import bate_ponto
 
 
 def _negado() -> Any:
-    if not pode_conversas(current_user):
+    if not (pode_conversas(current_user) or bate_ponto(current_user)):
         return json_error("Sem permissão", 403)
     return None
 

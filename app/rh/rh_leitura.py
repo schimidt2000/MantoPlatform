@@ -31,6 +31,7 @@ from app.rh import (
     ferias_ops,
     geo,
     jornada_ops,
+    lembrete_ops,
     ponto_calculo,
     ponto_ops,
     relogio,
@@ -62,6 +63,9 @@ def serializar_marcacao(m: PontoMarcacao, *, para_o_rh: bool = False) -> dict[st
             {"id": m.event_id, "titulo": m.evento_titulo} if m.event_id or m.evento_titulo else None
         ),
         "ajuste": {"motivo": m.motivo} if m.origem == K.ORIGEM_AJUSTE else None,
+        # Feature 376: o motivo da batida fora do horário. Só a própria pessoa e o RH leem estas
+        # leituras (FR-010).
+        "justificativa": m.justificativa,
     }
     if para_o_rh:
         dados["distancia_m"] = m.distancia_m
@@ -138,6 +142,7 @@ def serializar_dia(
         "ausencia_situacao": ausencia.situacao if ausencia else None,
         "falta_descontada": r.falta_descontada,
         "sem_expediente": feriado.nome if feriado else None,
+        "almoco_descontado_min": r.almoco_descontado_min,
     }
 
 
@@ -218,9 +223,16 @@ def _carregar_mes(user_id: int, mes_ref: str | None, dia_atual: date) -> tuple[P
 # ── hoje ────────────────────────────────────────────────────────────────────────────────────────
 
 
-def _situacao_de_hoje(periodo: Periodo, user_id: int, dia: date) -> tuple[str, list[str]]:
-    """``(situação, próximas batidas)`` do dia corrente da pessoa."""
-    if jornada_ops.previsto_em(periodo.jornada(user_id, dia), dia) is None:
+def _situacao_de_hoje(
+    periodo: Periodo, user_id: int, dia: date, *, para_o_rh: bool = False
+) -> tuple[str, list[str]]:
+    """``(situação, próximas batidas)`` do dia corrente da pessoa.
+
+    No dia eventual ainda sem batida (363b) a pessoa segue podendo bater a entrada; para o RH esse
+    dia é "sem jornada hoje", porque ninguém está devendo batida.
+    """
+    previsto = jornada_ops.previsto_em(periodo.jornada(user_id, dia), dia)
+    if previsto is None:
         return K.HOJE_SEM_JORNADA, []
     tipos = [m.tipo for m in periodo.vivas(user_id, dia)]
     situacao = ponto_calculo.situacao_de_hoje(tipos)
@@ -228,6 +240,8 @@ def _situacao_de_hoje(periodo: Periodo, user_id: int, dia: date) -> tuple[str, l
         coberto = apuracao.apurar_dia(periodo, user_id, dia).situacao
         if coberto in _COBERTURAS:
             situacao = coberto
+        elif previsto.eventual and para_o_rh:
+            situacao = K.HOJE_SEM_JORNADA
     return situacao, ponto_calculo.proximas_batidas(tipos)
 
 
@@ -285,6 +299,7 @@ def _hoje(user: User, periodo: Periodo, dia: date, agora: datetime) -> dict[str,
                 "entrada": jornada_ops.hhmm(previsto.entrada),
                 "saida": jornada_ops.hhmm(previsto.saida),
                 "intervalo_min": previsto.intervalo_min,
+                "eventual": previsto.eventual,
             }
             if previsto
             else None
@@ -330,6 +345,7 @@ def meu_ponto(user: User, mes_ref: str | None = None) -> dict[str, Any]:
             ],
         },
         "pedidos": [serializar_pedido(p) for p in _pedidos_recentes(user.id, agora.date())],
+        "lembretes": {"ligado": lembrete_ops.ligado(user)},
     }
     ferias = ferias_ops.resumo(user)
     if ferias is not None:
@@ -533,9 +549,34 @@ def _motivo_do_evento(
     return None
 
 
+def _justificativa_de(periodo: Periodo, m: PontoMarcacao) -> dict[str, Any]:
+    """O motivo de uma batida, com a diferença para o previsto calculada agora (feature 376, R-4).
+
+    A conta é a crua, sem o limite: se o RH mudou o limite depois, a diferença dita continua sendo
+    a da batida. Sem previsto no dia (jornada alterada), ``previsto``, ``diferenca_min`` e
+    ``sentido`` vêm nulos.
+    """
+    ctx = apuracao.contexto(periodo, m.user_id, m.dia)
+    comparada = ponto_calculo.comparar_com_previsto(ctx, m.tipo, m.marcado_em)
+    return {
+        "marcacao_id": m.id,
+        "tipo": m.tipo,
+        "hora": _hhmm(m.marcado_em),
+        "texto": m.justificativa,
+        "previsto": _hhmm(comparada.previsto) if comparada else None,
+        "diferenca_min": comparada.diferenca_min if comparada else None,
+        "sentido": comparada.sentido if comparada else None,
+    }
+
+
 def _a_rever(periodo: Periodo, pessoas: list[User]) -> dict[tuple[int, date], dict[str, Any]]:
     """As batidas que pedem revisão do RH e ainda não foram vistas, por pessoa e dia (FR-034):
-    evento cancelado, pessoa fora da escala, ou batida em dia coberto."""
+    evento cancelado, pessoa fora da escala, batida em dia coberto ou, desde a 376, batida com
+    motivo de fora do horário.
+
+    O motivo de evento ou de cobertura vem na frente do ``fora_do_horario``: é o que pede decisão.
+    A lista ``justificativas`` acompanha o item sempre que alguma batida do dia trouxer motivo.
+    """
     por_id = {p.id: p for p in pessoas}
     pendentes = [
         m
@@ -560,10 +601,16 @@ def _a_rever(periodo: Periodo, pessoas: list[User]) -> dict[tuple[int, date], di
     for m in pendentes:
         motivo = _motivo_do_evento(m, por_id[m.user_id], cancelados, validas)
         motivo = motivo or apuracao.apurar_dia(periodo, m.user_id, m.dia).rever
+        if motivo is None and m.justificativa:
+            motivo = K.REVER_FORA_DO_HORARIO
         if motivo is None:
             continue
         item = achados.setdefault((m.user_id, m.dia), {"motivo": motivo, "marcacao_ids": []})
+        if item["motivo"] == K.REVER_FORA_DO_HORARIO and motivo != K.REVER_FORA_DO_HORARIO:
+            item["motivo"] = motivo
         item["marcacao_ids"].append(m.id)
+        if m.justificativa:
+            item.setdefault("justificativas", []).append(_justificativa_de(periodo, m))
     return achados
 
 
@@ -602,6 +649,11 @@ def _pendencias_dos_dias(
                 "marcacao_id": achado["marcacao_ids"][0],
                 "marcacao_ids": achado["marcacao_ids"],
                 "motivo": achado["motivo"],
+                **(
+                    {"justificativas": achado["justificativas"]}
+                    if "justificativas" in achado
+                    else {}
+                ),
             }
         )
     return sorted(itens, key=lambda i: i["dia"], reverse=True)
@@ -683,6 +735,12 @@ def _saldos_de_ferias(pessoas: list[User], periodo: Periodo, hoje: date) -> dict
     }
 
 
+def _proxima_jornada(jornadas: list[JornadaTrabalho], hoje: date) -> JornadaTrabalho | None:
+    """A jornada que começa depois de hoje, a mais próxima."""
+    futuras = [j for j in jornadas if j.inicio_em > hoje]
+    return min(futuras, key=lambda j: j.inicio_em) if futuras else None
+
+
 def equipe() -> list[dict[str, Any]]:
     """A equipe para o RH: jornada, ficha de artista, saldo de férias, pendências e o dia de hoje."""
     hoje = relogio.hoje()
@@ -701,28 +759,44 @@ def equipe() -> list[dict[str, Any]]:
     saida = []
     for p in pessoas:
         vigente = periodo.jornada(p.id, hoje)
+        # Sem jornada valendo hoje, mostra a que começa depois (363b): o cadastro feito com data
+        # futura não pode parecer que não foi feito.
+        proxima = None if vigente else _proxima_jornada(periodo.jornadas.get(p.id, []), hoje)
+        mostrada = vigente or proxima
         saida.append(
             {
                 **_cabecalho(p),
                 "jornada": (
                     {
-                        "resumo": jornada_ops.resumo(vigente.dias),
-                        "carga_semanal_min": jornada_ops.carga_semanal_min(vigente.dias),
+                        "resumo": jornada_ops.resumo(mostrada.dias),
+                        "carga_semanal_min": jornada_ops.carga_semanal_min(mostrada.dias),
+                        "comeca_em": proxima.inicio_em.isoformat() if proxima else None,
                     }
-                    if vigente
+                    if mostrada
                     else None
                 ),
                 "ficha": _foto_e_nome(fichas.get(p.talent_id)),
                 "ferias_saldo": saldos[p.id],
                 "pendencias": por_pessoa.get(p.id, 0),
-                "hoje": _situacao_de_hoje(periodo, p.id, hoje)[0] if vigente else None,
+                "hoje": (
+                    _situacao_de_hoje(periodo, p.id, hoje, para_o_rh=True)[0] if vigente else None
+                ),
             }
         )
     return saida
 
 
+def regras() -> dict[str, Any]:
+    """As regras do ponto que o RH define (feature 376): acima de quantos minutos a batida pede o
+    motivo e a hora do lembrete do almoço."""
+    return {
+        "justificar_apos_min": ponto_ops.limite_da_justificativa(),
+        "lembrete_almoco": jornada_ops.hhmm(lembrete_ops.hora_do_almoco()),
+    }
+
+
 def painel(pode_gerir_usuarios: bool) -> dict[str, Any]:
-    """O topo da tela do RH: a sede e quantas pendências há."""
+    """O topo da tela do RH: a sede, as regras do ponto e quantas pendências há."""
     cfg = db.session.get(SiteSetting, 1)
     raio_sede, raio_evento = ponto_ops.raios()
     posicao = ponto_ops.sede()
@@ -736,5 +810,6 @@ def painel(pode_gerir_usuarios: bool) -> dict[str, Any]:
             "raio_evento_m": raio_evento,
             "endereco": cfg.manto_address if cfg else None,
         },
+        "regras": regras(),
         "pendencias_total": len(pendencias()),
     }

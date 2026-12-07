@@ -1122,3 +1122,26 @@ esse número).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 278 | **P4** | `app/orcamento/quote_ops.py` (`_is_noturno`, `_ADICIONAL_NOTURNO`) e `app/calendar/teto_ops.py` (`HORA_DO_NOTURNO`, `ADICIONAL_NOTURNO_DO_TETO`) | o corte das 19h e os R$ 50 do adicional noturno existem em dois lugares, um para a venda e outro para o limite de cachê; mudar um sem o outro desalinha preço e limite. A 375 juntou o lado do limite numa função, mas não uniu os dois | levar a hora e o valor para a tabela de preços (`pricing_config`) ou para um módulo lido pelos dois |
+## Baixa da correção 363b-sabado-eventual (2026-12-01, branch)
+
+**Quitados** dois defeitos da 363 que não tinham número: a lista da equipe dizia "Sem jornada cadastrada" para a
+jornada com início futuro, e o formulário da jornada cortava os minutos dos campos de hora a 375 px. **Criada**
+a 271 (nasceu 269 na branch; renumerada em 07/12, porque a 372 publicou antes com a 269 e a 270).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 271 | **P4** | 363b, `ponto_calculo._dia_sem_batida` (dia eventual) | o sistema não confere quantos dias eventuais a pessoa trabalhou: os "2 sábados por mês" são contados pelo RH no ponto do mês, e sábado combinado e não trabalhado sai como folga, sem aviso ([decisão](decisoes/2026-12-01-dia-eventual-na-jornada.md)) | se o uso pedir: contador de dias eventuais trabalhados no mês da pessoa, ou escala por data (o RH marca de antemão os sábados de cada um) |
+
+## Baixa da feature 376-ponto-justificativa-lembretes (2026-12-07, branch)
+
+**Nada quitado.** A 254 (a decisão do RH chega à pessoa só pelo sino) segue aberta: a 376 abriu o registro do
+aparelho a quem tem jornada e criou o público `ponto` na entrega
+([decisão](decisoes/2026-12-07-aviso-no-celular-tem-publico.md)), mas a decisão do ajuste e da ausência continua
+indo só ao sino: falta mandar esse aviso ao celular com o público `ponto`. **Criadas** a 272 a 275.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 272 | **P4** | 376, tabela `ponto_lembretes` | não tem retenção: quatro linhas por pessoa por dia, para sempre | limpeza periódica se um dia pesar |
+| 273 | **P3** | 376, `lembrete_ops.ciclo` e a entrega do Web Push | o lembrete nunca foi visto num aparelho de verdade: o espelho local trava o envio (`WEB_PUSH_SUPPRESS`) e o verify dubla a entrega | depois do deploy, conferir num Android e num iPhone com o sistema na Tela de Início (as chaves de aviso já estão em produção: conferido em 07/12) |
+| 274 | **P4** | 376, "Sair" (regra da 332) | o "Sair" remove o aparelho: quem sai do sistema perde os lembretes até entrar e ativar de novo | decidir com o dono se o aparelho de quem só bate ponto deve sobreviver ao "Sair" |
+| 275 | **P5** | 376, `BaterPontoCard` + `JustificarBatidaModal` | no reenvio da batida com o motivo, se a recusa for outra (saiu do raio), o pedido fecha e o texto escrito se perde | guardar o rascunho do motivo no cartão |

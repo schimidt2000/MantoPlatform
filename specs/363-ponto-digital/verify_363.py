@@ -166,13 +166,23 @@ def codigo(r) -> str | None:
 
 
 def bater(
-    chave: str, tipo: str, posicao=DENTRO_DA_SEDE, *, precisao=20, evento=None, esperado=None
+    chave: str,
+    tipo: str,
+    posicao=DENTRO_DA_SEDE,
+    *,
+    precisao=20,
+    evento=None,
+    esperado=None,
+    justificativa=None,
 ):
     corpo = {"tipo": tipo, "precisao_m": precisao}
     if posicao is not None:
         corpo["lat"], corpo["lng"] = float(posicao[0]), float(posicao[1])
     if evento is not None:
         corpo["event_id"] = evento
+    # Feature 376: entrada ou saída na sede além do limite (15 min) só entra com o motivo.
+    if justificativa is not None:
+        corpo["justificativa"] = justificativa
     return api(chave, "POST", "/api/ponto/marcacoes", json=corpo, esperado=esperado)
 
 
@@ -621,7 +631,8 @@ def cen_08_tolerancia() -> None:
     agora_e(D(-8), "17:00")
     bater("luci", "saida", esperado=201)
     agora_e(D(-1), "10:20")
-    bater("luci", "entrada", esperado=201)
+    # 20 minutos de atraso passam do limite da 376: a batida leva o motivo; a conta não muda.
+    bater("luci", "entrada", esperado=201, justificativa="verify 363: atraso de 20 minutos")
     _resumo_da_semana_ao_vivo()
     agora_e(D(-1), "17:00")
     bater("luci", "saida", esperado=201)

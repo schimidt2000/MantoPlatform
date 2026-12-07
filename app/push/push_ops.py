@@ -3,7 +3,7 @@
 Camada de baixo: daqui só se registra o aparelho e se entrega o aviso. Quem decide O QUE avisar e
 PARA QUEM são `conversas.celular_ops` (mensagem nova) e `conversas.equipe_ops` (alerta e
 transferência), e eles chamam ``despachar``/``despachar_varios`` sempre depois do próprio commit
-(FR-006).
+(FR-006). Desde a 376, ``rh.lembrete_ops`` também (lembretes do ponto, ``Aviso.publico`` = ponto).
 
 A entrega roda numa thread por rodada: é chamada externa (Google/Apple/Mozilla/Microsoft) e não
 pode atrasar o webhook nem a tela, nem segurar conexão do banco enquanto espera a rede. Aviso que se perde num deploy não volta — o sino e a lista continuam
@@ -36,17 +36,26 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Aviso:
-    """O que o service worker mostra (contrato em ``contracts/api.md``)."""
+    """O que o service worker mostra (contrato em ``contracts/api.md``).
+
+    ``publico`` (376) diz a quem o aviso pode chegar, conferido na entrega (``_aparelhos``): o das
+    Conversas leva nome e trecho de cliente e só vai a quem atende. ``ttl_s`` é o prazo no serviço
+    de avisos; ``None`` = ``K.TTL_S``. Nenhum dos dois, nem a urgência, vai ao aparelho.
+    """
 
     titulo: str
     corpo: str
     link: str
     tag: str
     urgencia: str = K.URGENCIA_AVISO
+    publico: str = K.PUBLICO_CONVERSAS
+    ttl_s: int | None = None
 
     def para_o_aparelho(self) -> dict[str, str]:
+        """O corpo cifrado que o service worker recebe: só título, corpo, link e tag."""
         dados = asdict(self)
-        dados.pop("urgencia")
+        for interno in ("urgencia", "publico", "ttl_s"):
+            dados.pop(interno)
         return dados
 
 
@@ -180,7 +189,7 @@ def despachar_varios(lotes: Iterable[Lote]) -> None:
         pedidos = [(ids, aviso) for ids, aviso in pedidos if ids]
         if not pedidos:
             return
-        if _parado():  # travado ou sem chaves: nada sai, nem vale abrir a thread
+        if parado():  # travado ou sem chaves: nada sai, nem vale abrir a thread
             logger.info("[push] travado ou desligado: %s não saiu", [a.tag for _, a in pedidos])
             return
         if current_app.config.get("WEB_PUSH_SINCRONO"):
@@ -194,7 +203,10 @@ def despachar_varios(lotes: Iterable[Lote]) -> None:
         logger.exception("[push] falha ao despachar")
 
 
-def _parado() -> bool:
+def parado() -> bool:
+    """True quando nada sai: travado (``WEB_PUSH_SUPPRESS``, o padrão do banco local) ou sem as
+    chaves. Só lê a configuração, nunca o banco: a rotina de minuto dos lembretes (376) pergunta
+    isto antes de qualquer consulta."""
     return bool(current_app.config.get("WEB_PUSH_SUPPRESS")) or chaves() is None
 
 
@@ -221,12 +233,31 @@ def entregar_lotes(pedidos: list[tuple[list[int], Aviso]]) -> int:
         return 0
 
 
-def _aparelhos(user_ids: list[int]) -> list[dict[str, Any]]:
-    """Os aparelhos de quem ainda é da equipe, como dados simples (sem objeto preso à sessão).
+def _pode_entrar(user: User) -> bool:
+    """Ativo e com acesso: o critério de "pode entrar no sistema" (o mesmo de ``rh.acesso``)."""
+    return bool(user.is_active and user.has_access)
 
-    Filtro no envio: quem perdeu o papel ou foi desativado não recebe, mesmo com aparelho.
+
+# A quem cada público pode chegar. Público desconhecido não chega a ninguém.
+_FILTRO_DO_PUBLICO = {
+    K.PUBLICO_CONVERSAS: e_da_equipe,
+    K.PUBLICO_PONTO: _pode_entrar,
+}
+
+
+def _aparelhos(user_ids: list[int], publico: str = K.PUBLICO_CONVERSAS) -> list[dict[str, Any]]:
+    """Os aparelhos de quem ainda pode receber o aviso, como dados simples (sem objeto preso à
+    sessão).
+
+    Filtro no envio: quem perdeu o papel ou foi desativado não recebe, mesmo com aparelho. O aviso
+    das Conversas só chega a quem atende (``e_da_equipe``), mesmo endereçado por engano a um
+    aparelho registrado para os lembretes do ponto (376, FR-022).
     """
-    equipe = [u.id for u in User.query.filter(User.id.in_(user_ids)).all() if e_da_equipe(u)]
+    filtro = _FILTRO_DO_PUBLICO.get(publico)
+    if filtro is None:
+        logger.warning("[push] público desconhecido %r: nada sai", publico)
+        return []
+    equipe = [u.id for u in User.query.filter(User.id.in_(user_ids)).all() if filtro(u)]
     if not equipe:
         return []
     return [
@@ -248,7 +279,9 @@ def _entregar(pedidos: list[tuple[list[int], Aviso]]) -> int:
     par = chaves()
     if par is None:
         return 0
-    plano = [(aparelho, aviso) for ids, aviso in pedidos for aparelho in _aparelhos(ids)]
+    plano = [
+        (aparelho, aviso) for ids, aviso in pedidos for aparelho in _aparelhos(ids, aviso.publico)
+    ]
     # Devolve a conexão ao pool antes da rede: um serviço lento não pode prender o banco.
     db.session.commit()
     entregues: set[int] = set()
@@ -259,7 +292,11 @@ def _entregar(pedidos: list[tuple[list[int], Aviso]]) -> int:
             continue
         try:
             webpush.enviar(
-                aparelho, aviso.para_o_aparelho(), par, ttl=K.TTL_S, urgencia=aviso.urgencia
+                aparelho,
+                aviso.para_o_aparelho(),
+                par,
+                ttl=aviso.ttl_s or K.TTL_S,
+                urgencia=aviso.urgencia,
             )
         except webpush.AparelhoSumiu as exc:
             logger.info(

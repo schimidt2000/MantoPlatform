@@ -24,8 +24,8 @@ from app.models import (
     SiteSetting,
     User,
 )
+from app.rh import apuracao, geo, jornada_ops, ponto_calculo, relogio
 from app.rh import constantes as K
-from app.rh import geo, jornada_ops, ponto_calculo, relogio
 from app.rh.erros import RhRecusa, campo, nao_encontrado
 
 _ROTULOS = {
@@ -152,6 +152,15 @@ def sede() -> tuple[Decimal, Decimal] | None:
     if cfg is None or cfg.ponto_sede_lat is None or cfg.ponto_sede_lng is None:
         return None
     return cfg.ponto_sede_lat, cfg.ponto_sede_lng
+
+
+def limite_da_justificativa() -> int:
+    """Acima de quantos minutos de diferença para o previsto a entrada e a saída pedem o motivo
+    (feature 376). O RH define; sem a configuração vale o padrão."""
+    cfg = _configuracao()
+    if cfg is None or cfg.ponto_justificar_apos_min is None:
+        return K.JUSTIFICAR_APOS_PADRAO_MIN
+    return cfg.ponto_justificar_apos_min
 
 
 # ── bater ───────────────────────────────────────────────────────────────────────────────────────
@@ -350,8 +359,48 @@ def _conferir_ordem(tipo: str, vivas: list[PontoMarcacao], evento: CalendarEvent
     )
 
 
+def _texto_da_justificativa(justificativa: Any) -> str:
+    """O motivo enviado, sem espaços nas pontas. Ausente, só com espaços ou que não é texto: vazio."""
+    return justificativa.strip() if isinstance(justificativa, str) else ""
+
+
+def _conferir_justificativa(
+    user: User, dia: date, tipo: str, quando: datetime, justificativa: Any
+) -> str | None:
+    """A regra do motivo da batida fora do horário (feature 376, R-1 e R-2). Devolve o motivo a
+    guardar, ou ``None`` quando a batida não precisa dele (o enviado é descartado, FR-007).
+
+    A recusa sai direto, nunca por ``_recusar``: a pessoa está no lugar certo, então não há
+    tentativa a guardar (FR-001).
+    """
+    ctx = apuracao.contexto(apuracao.carregar([user.id], dia, dia), user.id, dia)
+    fora = ponto_calculo.fora_do_horario(ctx, tipo, quando, limite_da_justificativa())
+    if fora is None:
+        return None
+    texto = _texto_da_justificativa(justificativa)
+    if not texto:
+        raise RhRecusa(
+            "Informe o motivo da batida fora do horário.",
+            status=409,
+            codigo=K.RECUSA_JUSTIFICATIVA,
+            previsto=fora.previsto.strftime("%H:%M"),
+            agora=quando.strftime("%H:%M"),
+            diferenca_min=fora.diferenca_min,
+            sentido=fora.sentido,
+        )
+    if len(texto) > K.JUSTIFICATIVA_MAXIMO:
+        raise campo("justificativa", f"O motivo pode ter até {K.JUSTIFICATIVA_MAXIMO} caracteres.")
+    return texto
+
+
 def _gravar_batida(
-    user: User, dia: date, tipo: str, leitura: dict, distancia: int, evento: CalendarEvent | None
+    user: User,
+    dia: date,
+    tipo: str,
+    leitura: dict,
+    distancia: int,
+    evento: CalendarEvent | None,
+    justificativa: str | None = None,
 ) -> tuple[PontoMarcacao, bool]:
     """Insere a marcação. O índice parcial único é a idempotência (FR-014): o segundo toque esbarra
     na restrição e recebe a marcação que já existe."""
@@ -368,6 +417,7 @@ def _gravar_batida(
         distancia_m=distancia,
         event_id=evento.id if evento else None,
         evento_titulo=evento.title if evento else None,
+        justificativa=justificativa,
         criado_por=user.id,
         created_at=agora,
     )
@@ -391,13 +441,18 @@ def bater(
     lng: Any = None,
     precisao_m: Any = None,
     event_id: Any = None,
+    justificativa: Any = None,
 ) -> tuple[PontoMarcacao, bool]:
     """Bate o ponto de ``user``. Devolve ``(marcação, criada)``; ``criada`` é False no reenvio.
 
+    ``justificativa`` (feature 376) é o motivo da entrada ou da saída na sede além do limite;
+    almoço e batida no evento o ignoram, e a batida dentro do limite o descarta.
+
     Raises:
-        RhRecusa: tipo inválido (400), evento inexistente (404), fora da escala (403) e as recusas
-            409 de ``app/rh/constantes.py``. As de localização e de horário do evento gravam
-            ``PontoTentativa`` antes de levantar.
+        RhRecusa: tipo inválido (400), evento inexistente (404), fora da escala (403), motivo com
+            mais de ``JUSTIFICATIVA_MAXIMO`` caracteres (400) e as recusas 409 de
+            ``app/rh/constantes.py``. As de localização e de horário do evento gravam
+            ``PontoTentativa`` antes de levantar; a do motivo não.
     """
     if tipo not in K.TIPOS_DE_BATIDA:
         raise campo("tipo", "Batida inválida.")
@@ -420,7 +475,12 @@ def bater(
         _conferir_horario(user, dia, tipo, leitura, evento)
     alvo, raio = _alvo(user, dia, tipo, leitura, evento)
     distancia = _conferir_local(user, dia, tipo, leitura, evento, alvo, raio)
-    return _gravar_batida(user, dia, tipo, leitura, distancia, evento)
+    # O motivo vem depois do local (FR-006): quem está longe recebe a recusa do local, que vira
+    # tentativa, e nem chega a ser perguntado. No evento a janela do evento já é a regra.
+    motivo = None
+    if evento is None and tipo in (K.TIPO_ENTRADA, K.TIPO_SAIDA):
+        motivo = _conferir_justificativa(user, dia, tipo, relogio.agora(), justificativa)
+    return _gravar_batida(user, dia, tipo, leitura, distancia, evento, motivo)
 
 
 # ── pedido de ajuste ────────────────────────────────────────────────────────────────────────────

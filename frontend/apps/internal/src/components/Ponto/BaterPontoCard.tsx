@@ -4,22 +4,35 @@ import { CalendarClock, CheckCircle2 } from "lucide-react";
 import { Button } from "@manto/ui";
 import { ErroDePosicao, lerPosicao, type FalhaDaPosicao } from "../../lib/geolocalizacao";
 import {
+  codigoDoErro,
+  erroDoCampo,
+  foraDoHorarioDoErro,
   mensagemDoErro,
   useBater,
   useDarCiencia,
+  type CorpoDaBatida,
   type EventoDoDia,
+  type ForaDoHorario,
   type MeuPonto,
   type SituacaoDeHoje,
   type TipoDeBatida,
 } from "../../lib/ponto";
 import { AvisoDeLocalizacao } from "./AvisoDeLocalizacao";
 import { ROTULO_DA_BATIDA, VERBO_DA_BATIDA } from "./formatos";
+import { JustificarBatidaModal } from "./JustificarBatidaModal";
+import { LembretesDoPonto } from "./LembretesDoPonto";
 import { PedirAjusteModal, type PedidoInicial } from "./PedirAjusteModal";
 import { RecusaDaBatida } from "./RecusaDaBatida";
 
 interface Batida {
   tipo: TipoDeBatida;
   evento?: EventoDoDia;
+}
+
+/** A batida que voltou pedindo o motivo, guardada com o corpo (e a posição) do primeiro envio. */
+interface BatidaAJustificar {
+  corpo: CorpoDaBatida;
+  fora: ForaDoHorario;
 }
 
 type Fase = "parado" | "lendo" | "enviando";
@@ -30,11 +43,13 @@ function ultimaHora(ponto: MeuPonto, tipo: TipoDeBatida): string | null {
 
 function textoDaSituacao(ponto: MeuPonto): string {
   const { hoje } = ponto;
+  // Dia que não é de toda semana: a entrada fica disponível, mas ninguém está devendo batida.
+  const entradaPrevista = hoje.previsto?.eventual
+    ? "Hoje não é dia fixo da sua jornada. Bata o ponto só se for trabalhar."
+    : `Entrada prevista para as ${hoje.previsto?.entrada ?? ""}.`;
   const textos: Record<SituacaoDeHoje, string> = {
     sem_jornada_hoje: "Hoje não é dia da sua jornada.",
-    falta_entrada: hoje.previsto
-      ? `Entrada prevista para as ${hoje.previsto.entrada}.`
-      : "Você ainda não bateu a entrada.",
+    falta_entrada: hoje.previsto ? entradaPrevista : "Você ainda não bateu a entrada.",
     em_expediente: `Em expediente desde as ${ultimaHora(ponto, "almoco_volta") ?? ultimaHora(ponto, "entrada") ?? ""}.`,
     em_almoco: `Em almoço desde as ${ultimaHora(ponto, "almoco_saida") ?? ""}.`,
     fechado: `Dia fechado. Saída às ${ultimaHora(ponto, "saida") ?? ""}.`,
@@ -56,7 +71,14 @@ function rotuloDoBotao(batida: Batida, fase: Fase, ativo: boolean): string {
  * Enquanto lê e envia, o botão diz o que está fazendo e não aceita segundo toque. Sem posição, o
  * pedido segue mesmo assim: é o servidor que recusa e guarda a tentativa para o RH.
  */
-export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
+export function BaterPontoCard({
+  ponto,
+  estadoDosLembretesNaTela = false,
+}: {
+  ponto: MeuPonto;
+  /** "Meu ponto" mostra o estado dos lembretes logo abaixo do cartão; o Início não. */
+  estadoDosLembretesNaTela?: boolean;
+}) {
   const reduceMotion = useReducedMotion();
   const bater = useBater();
   const ciencia = useDarCiencia();
@@ -65,12 +87,41 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
   const [falha, setFalha] = useState<FalhaDaPosicao | null>(null);
   const [registrada, setRegistrada] = useState<string | null>(null);
   const [pedido, setPedido] = useState<PedidoInicial | null>(null);
+  const [justificando, setJustificando] = useState<BatidaAJustificar | null>(null);
+
+  const enviar = (corpo: CorpoDaBatida) => {
+    setFase("enviando");
+    bater.mutate(corpo, {
+      onSuccess: (resposta) => {
+        setJustificando(null);
+        setRegistrada(`${ROTULO_DA_BATIDA[resposta.marcacao.tipo]} registrada às ${resposta.marcacao.hora}.`);
+      },
+      onError: (erro) => {
+        // Fora do horário sem motivo: não é recusa, é pergunta. A batida fica guardada com a posição
+        // já lida e o pedido do motivo abre (ou continua aberto, com os extras novos).
+        const fora = foraDoHorarioDoErro(erro);
+        if (fora) {
+          const { justificativa: _descartada, ...semMotivo } = corpo;
+          setJustificando({ corpo: semMotivo, fora });
+          return;
+        }
+        // Erro do reenvio sem código de recusa (motivo inválido, rede, servidor): o pedido segue
+        // aberto com o que a pessoa escreveu. Recusa com código (fora do local, ordem…) fecha o
+        // pedido e aparece no cartão, como qualquer outra recusa.
+        if (codigoDoErro(erro) !== null && erroDoCampo(erro, "justificativa") === undefined) {
+          setJustificando(null);
+        }
+      },
+      onSettled: () => setFase("parado"),
+    });
+  };
 
   const executar = async (batida: Batida) => {
     if (fase !== "parado") return;
     setUltima(batida);
     setRegistrada(null);
     setFalha(null);
+    setJustificando(null);
     bater.reset();
     setFase("lendo");
     let posicao = null;
@@ -79,21 +130,25 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
     } catch (erro) {
       setFalha(erro instanceof ErroDePosicao ? erro.falha : "indisponivel");
     }
-    setFase("enviando");
-    bater.mutate(
-      {
-        tipo: batida.tipo,
-        lat: posicao?.lat ?? null,
-        lng: posicao?.lng ?? null,
-        precisao_m: posicao?.precisao_m ?? null,
-        ...(batida.evento ? { event_id: batida.evento.id } : {}),
-      },
-      {
-        onSuccess: (resposta) =>
-          setRegistrada(`${ROTULO_DA_BATIDA[resposta.marcacao.tipo]} registrada às ${resposta.marcacao.hora}.`),
-        onSettled: () => setFase("parado"),
-      },
-    );
+    enviar({
+      tipo: batida.tipo,
+      lat: posicao?.lat ?? null,
+      lng: posicao?.lng ?? null,
+      precisao_m: posicao?.precisao_m ?? null,
+      ...(batida.evento ? { event_id: batida.evento.id } : {}),
+    });
+  };
+
+  /** Reenvia a MESMA batida, agora com o motivo: a posição não é lida de novo. */
+  const confirmarMotivo = (justificativa: string) => {
+    if (!justificando || fase !== "parado") return;
+    enviar({ ...justificando.corpo, justificativa });
+  };
+
+  /** Cancelar não registra nada: some o pedido e o 409 que o abriu. */
+  const cancelarMotivo = () => {
+    setJustificando(null);
+    bater.reset();
   };
 
   const pedirAjuste = () =>
@@ -214,7 +269,13 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
             {registrada}
           </motion.p>
         )}
-        {bater.isError && !ocupado && ultima && (
+        {/* O pedido do motivo não é recusa: com ele aberto (ou com o 409 que o abre), o cartão
+            não mostra erro. */}
+        {bater.isError &&
+          !ocupado &&
+          ultima &&
+          !justificando &&
+          codigoDoErro(bater.error) !== "justificativa_obrigatoria" && (
           <motion.div
             key="recusa"
             initial={reduceMotion ? false : { opacity: 0, y: 6 }}
@@ -232,6 +293,25 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* A oferta dos lembretes mora no cartão porque o cartão aparece no Início e em "Meu ponto",
+          e é nele que a pessoa toca em "Entendi" na primeira vez. Fica por último: não empurra o
+          botão de bater para baixo. */}
+      <LembretesDoPonto
+        ponto={ponto}
+        modo="oferta"
+        confirmarAtivacao={!estadoDosLembretesNaTela}
+      />
+
+      <JustificarBatidaModal
+        open={justificando !== null}
+        tipo={justificando?.corpo.tipo ?? ultima?.tipo ?? "entrada"}
+        fora={justificando?.fora ?? null}
+        enviando={justificando !== null && fase === "enviando"}
+        erro={justificando ? bater.error : null}
+        onConfirmar={confirmarMotivo}
+        onCancelar={cancelarMotivo}
+      />
 
       <PedirAjusteModal open={pedido !== null} onClose={() => setPedido(null)} inicial={pedido ?? undefined} />
     </section>

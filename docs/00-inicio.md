@@ -52,6 +52,12 @@ O [índice](decisoes/README.md) lista todas, por área. As que mais pesam no dia
   [backlog de setembro](specs/PLANO_BACKLOG_SETEMBRO.md).
 - Antes de virar spec: [backlog](backlog/README.md) · [dúvidas em aberto](backlog/DUVIDAS.md).
 
+## Tutoriais para a equipe
+
+- [Como bater o ponto](tutoriais/ponto/index.html): guia de celular com as telas reais, para quem
+  bate ponto. O [PDF](tutoriais/ponto/como-bater-o-ponto.pdf) é o que vai no WhatsApp. As telas são
+  capturas; quando a tela "Meu ponto" mudar, refaça a captura e o PDF.
+
 ## Modelos
 
 - [Decisão](templates/decisao.md) — contexto, decisão, alternativas, consequências.

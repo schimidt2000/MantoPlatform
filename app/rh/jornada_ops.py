@@ -54,7 +54,9 @@ def previsto_em(jornada: JornadaTrabalho | None, dia: date) -> Previsto | None:
         entrada, saida = hora_de(item.get("entrada")), hora_de(item.get("saida"))
         if entrada is None or saida is None or saida <= entrada:
             return None
-        return Previsto(entrada, saida, int(item.get("intervalo_min") or 0))
+        return Previsto(
+            entrada, saida, int(item.get("intervalo_min") or 0), eventual=bool(item.get("eventual"))
+        )
     return None
 
 
@@ -91,9 +93,14 @@ def jornadas_de(user_ids: list[int]) -> dict[int, list[JornadaTrabalho]]:
 
 
 def carga_semanal_min(dias: list[dict]) -> int:
-    """Soma de ``saída − entrada − intervalo`` dos dias: calculada, nunca gravada (FR-001)."""
+    """Soma de ``saída − entrada − intervalo`` dos dias fixos: calculada, nunca gravada (FR-001).
+
+    O dia eventual fica de fora: não é de toda semana, então não é carga da semana (363b).
+    """
     total = 0
     for item in dias:
+        if item.get("eventual"):
+            continue
         entrada, saida = hora_de(item.get("entrada")), hora_de(item.get("saida"))
         if entrada and saida and saida > entrada:
             total += Previsto(entrada, saida, int(item.get("intervalo_min") or 0)).minutos
@@ -105,12 +112,10 @@ def _hora_curta(texto: str) -> str:
     return f"{int(hora)}h" if minuto == "00" else f"{int(hora)}h{minuto}"
 
 
-def resumo(dias: list[dict]) -> str:
-    """Texto curto da jornada: ``"seg a sex, 10h às 17h"``; horários diferentes viram "horários variados"."""
-    validos = sorted((d for d in dias if isinstance(d.get("dia"), int)), key=lambda d: d["dia"])
-    if not validos:
-        return "Sem dias cadastrados"
-    numeros = [d["dia"] for d in validos]
+def _trecho(dias: list[dict], depois_dos_dias: str = "") -> str:
+    """``"seg a sex, 10h às 17h"`` para um grupo de dias já ordenado; horários diferentes viram
+    "horários variados". ``depois_dos_dias`` entra logo depois dos nomes dos dias."""
+    numeros = [d["dia"] for d in dias]
     seguidos = numeros == list(range(numeros[0], numeros[-1] + 1))
     if len(numeros) == 1:
         quando = _NOMES_DOS_DIAS[numeros[0]]
@@ -118,11 +123,28 @@ def resumo(dias: list[dict]) -> str:
         quando = f"{_NOMES_DOS_DIAS[numeros[0]]} a {_NOMES_DOS_DIAS[numeros[-1]]}"
     else:
         quando = ", ".join(_NOMES_DOS_DIAS[n] for n in numeros)
-    horarios = {(d.get("entrada"), d.get("saida")) for d in validos}
+    quando += depois_dos_dias
+    horarios = {(d.get("entrada"), d.get("saida")) for d in dias}
     if len(horarios) != 1:
         return f"{quando}, horários variados"
     entrada, saida = next(iter(horarios))
     return f"{quando}, {_hora_curta(entrada)} às {_hora_curta(saida)}"
+
+
+def resumo(dias: list[dict]) -> str:
+    """Texto curto da jornada: ``"seg a sex, 9h às 17h; sáb em algumas semanas, 8h às 16h"``.
+
+    Os dias fixos vêm primeiro; os eventuais (363b), depois, com "em algumas semanas".
+    """
+    validos = sorted((d for d in dias if isinstance(d.get("dia"), int)), key=lambda d: d["dia"])
+    if not validos:
+        return "Sem dias cadastrados"
+    fixos = [d for d in validos if not d.get("eventual")]
+    eventuais = [d for d in validos if d.get("eventual")]
+    partes = [_trecho(fixos)] if fixos else []
+    if eventuais:
+        partes.append(_trecho(eventuais, " em algumas semanas"))
+    return "; ".join(partes)
 
 
 def serializar(jornada: JornadaTrabalho) -> dict[str, Any]:
@@ -155,12 +177,19 @@ def _validar_dia(item: Any) -> dict[str, Any]:
     bruto = (saida.hour * 60 + saida.minute) - (entrada.hour * 60 + entrada.minute)
     if intervalo < 0 or intervalo > _INTERVALO_MAXIMO_MIN or intervalo >= bruto:
         raise campo("dias", "O intervalo precisa ser menor que o período do dia.")
-    return {
+    eventual = item.get("eventual", False)
+    if not isinstance(eventual, bool):
+        raise campo("dias", "Dia da semana inválido.")
+    normalizado = {
         "dia": item["dia"],
         "entrada": hhmm(entrada),
         "saida": hhmm(saida),
         "intervalo_min": intervalo,
     }
+    if eventual:
+        # A chave só existe no dia eventual: a jornada sem ele segue com o formato da 363.
+        normalizado["eventual"] = True
+    return normalizado
 
 
 def validar_dias(bruto: Any) -> list[dict[str, Any]]:

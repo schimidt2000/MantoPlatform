@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { assetUrl } from "@manto/api-client";
 import { AvatarThumb, Badge, Button, PageHeader, Skeleton } from "@manto/ui";
 import { PendenciaItem } from "../components/Rh/PendenciaItem";
-import { dias } from "../components/Ponto/formatos";
+import { diaMesAno, dias } from "../components/Ponto/formatos";
 import type { SituacaoDeHoje } from "../lib/ponto";
 import { useEquipe, usePendencias, useRhDashboard, type PessoaDaEquipe } from "../lib/rh";
 
@@ -22,7 +22,14 @@ function chaveDaPendencia(p: { tipo: string; pessoa: { id: number }; dia: string
 }
 
 function Pessoa({ pessoa }: { pessoa: PessoaDaEquipe }) {
-  const detalhes = [pessoa.jornada ? pessoa.jornada.resumo : "Sem jornada cadastrada"];
+  const jornada = pessoa.jornada;
+  const detalhes = [
+    !jornada
+      ? "Sem jornada cadastrada"
+      : jornada.comeca_em
+        ? `${jornada.resumo}, a partir de ${diaMesAno(jornada.comeca_em)}`
+        : jornada.resumo,
+  ];
   if (pessoa.hoje) detalhes.push(HOJE[pessoa.hoje]);
   if (pessoa.ferias_saldo !== null) detalhes.push(`${pessoa.ferias_saldo < 0 ? "−" : ""}${dias(pessoa.ferias_saldo)} de férias`);
   return (

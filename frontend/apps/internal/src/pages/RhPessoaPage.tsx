@@ -19,6 +19,11 @@ import { DecidirModal } from "../components/Rh/DecidirModal";
 import { FeriasDaPessoa } from "../components/Rh/FeriasDaPessoa";
 import { FichaDeArtista } from "../components/Rh/FichaDeArtista";
 import { JornadaForm } from "../components/Rh/JornadaForm";
+import {
+  JustificativasDaBatida,
+  ROTULO_FORA_DO_HORARIO,
+  textoDaRevista,
+} from "../components/Rh/JustificativasDaBatida";
 import { LancarMarcacaoModal } from "../components/Rh/LancarMarcacaoModal";
 import { hojeYmd } from "../lib/horaLocal";
 import { erroDoCampo, mensagemDoErro, type Ausencia, type Marcacao } from "../lib/ponto";
@@ -165,7 +170,12 @@ function AcoesDoDia({ dia, pessoaId, onLancar }: { dia: DiaDoRh; pessoaId: numbe
         </ul>
       )}
       {dia.rever && (
-        <p className="text-xs font-medium text-gold-ink">Há batida a rever neste dia.</p>
+        <p className="text-xs font-medium text-gold-ink">
+          {dia.rever.motivo === "fora_do_horario" ? ROTULO_FORA_DO_HORARIO : "Há batida a rever neste dia."}
+        </p>
+      )}
+      {dia.rever && (
+        <JustificativasDaBatida justificativas={dia.rever.justificativas} compacto semTexto />
       )}
       {passado && (
         <div className="flex flex-wrap gap-2 pt-1">
@@ -185,7 +195,7 @@ function AcoesDoDia({ dia, pessoaId, onLancar }: { dia: DiaDoRh; pessoaId: numbe
           {dia.rever && (
             <Button size="sm" variant="outline" className={ACAO} loading={revista.isPending}
               onClick={() => dia.rever && revista.mutate(dia.rever.marcacao_ids)}>
-              Marcar como revista
+              {textoDaRevista(dia.rever.motivo)}
             </Button>
           )}
         </div>
