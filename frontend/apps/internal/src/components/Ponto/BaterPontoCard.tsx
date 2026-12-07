@@ -71,7 +71,14 @@ function rotuloDoBotao(batida: Batida, fase: Fase, ativo: boolean): string {
  * Enquanto lê e envia, o botão diz o que está fazendo e não aceita segundo toque. Sem posição, o
  * pedido segue mesmo assim: é o servidor que recusa e guarda a tentativa para o RH.
  */
-export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
+export function BaterPontoCard({
+  ponto,
+  estadoDosLembretesNaTela = false,
+}: {
+  ponto: MeuPonto;
+  /** "Meu ponto" mostra o estado dos lembretes logo abaixo do cartão; o Início não. */
+  estadoDosLembretesNaTela?: boolean;
+}) {
   const reduceMotion = useReducedMotion();
   const bater = useBater();
   const ciencia = useDarCiencia();
@@ -290,7 +297,11 @@ export function BaterPontoCard({ ponto }: { ponto: MeuPonto }) {
       {/* A oferta dos lembretes mora no cartão porque o cartão aparece no Início e em "Meu ponto",
           e é nele que a pessoa toca em "Entendi" na primeira vez. Fica por último: não empurra o
           botão de bater para baixo. */}
-      <LembretesDoPonto ponto={ponto} modo="oferta" />
+      <LembretesDoPonto
+        ponto={ponto}
+        modo="oferta"
+        confirmarAtivacao={!estadoDosLembretesNaTela}
+      />
 
       <JustificarBatidaModal
         open={justificando !== null}

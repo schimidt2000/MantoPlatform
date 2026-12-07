@@ -126,7 +126,7 @@ export function MeuPontoPage() {
           transition={{ duration: 0.22, ease: "easeOut" }}
           className="space-y-4"
         >
-          <BaterPontoCard ponto={dados} />
+          <BaterPontoCard ponto={dados} estadoDosLembretesNaTela />
 
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" className="h-12" onClick={() => setPedido({})}>

@@ -153,13 +153,13 @@ descontado à vista (P3).
 - [x] T032 Regressão: `verify_363.py` (31), `verify_363b.py` (12) e o verify da 332 em PASS
 - [x] T033 `cd frontend && npm run typecheck` limpo (três SPAs) e `ruff check` nos arquivos tocados
       (`ruff format` só nos novos)
-- [ ] T034 Telas abertas a 390 px (skill `manto-conferir-tela`): pedido do motivo, mês com motivo e
+- [x] T034 Telas abertas a 390 px (skill `manto-conferir-tela`): pedido do motivo, mês com motivo e
       almoço descontado, oferta e estados dos lembretes, pendência do RH, "Regras do ponto"
-- [ ] T035 Texto novo conferido pelo Princípio XV, na tela aberta junto dos vizinhos
-- [ ] T036 Gates de RBAC na tabela de `docs/01` §4.3
-- [ ] T037 Docs por fonte única: `docs/01`, `docs/02`, `docs/03` (entrada no topo), `docs/05`,
+- [x] T035 Texto novo conferido pelo Princípio XV, na tela aberta junto dos vizinhos
+- [x] T036 Gates de RBAC na tabela de `docs/01` §4.3
+- [x] T037 Docs por fonte única: `docs/01`, `docs/02`, `docs/03` (entrada no topo), `docs/05`,
       `docs/regras-de-negocio/rh.md`, notas em `docs/decisoes/` e índice de specs
-- [ ] T038 `quickstart.md` executado de ponta a ponta
+- [x] T038 `quickstart.md` executado de ponta a ponta
 
 ---
 

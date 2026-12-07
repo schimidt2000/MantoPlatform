@@ -23,10 +23,13 @@ function linhaDaBatida(j: Justificativa): string {
 export function JustificativasDaBatida({
   justificativas,
   compacto = false,
+  semTexto = false,
 }: {
   justificativas: Justificativa[] | undefined;
   /** No mês da pessoa o bloco divide espaço com tentativas e anuladas, que já são letra pequena. */
   compacto?: boolean;
+  /** No mês da pessoa o motivo já está escrito sob a batida ("Motivo: …"): aqui fica só a conta. */
+  semTexto?: boolean;
 }) {
   if (!justificativas || justificativas.length === 0) return null;
   const tamanho = compacto ? "text-xs" : "text-sm";
@@ -37,7 +40,7 @@ export function JustificativasDaBatida({
           <p className={`${tamanho} tabular-nums text-ink`}>{linhaDaBatida(j)}</p>
           {/* O motivo tem até 500 caracteres e pode vir sem espaço: quebra a palavra longa para não
               abrir rolagem lateral em 390 px. */}
-          <p className={`${tamanho} break-words text-muted`}>"{j.texto}"</p>
+          {!semTexto && <p className={`${tamanho} break-words text-muted`}>"{j.texto}"</p>}
         </li>
       ))}
     </ul>

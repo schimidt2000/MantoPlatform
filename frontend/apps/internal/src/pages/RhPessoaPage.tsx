@@ -174,7 +174,9 @@ function AcoesDoDia({ dia, pessoaId, onLancar }: { dia: DiaDoRh; pessoaId: numbe
           {dia.rever.motivo === "fora_do_horario" ? ROTULO_FORA_DO_HORARIO : "Há batida a rever neste dia."}
         </p>
       )}
-      {dia.rever && <JustificativasDaBatida justificativas={dia.rever.justificativas} compacto />}
+      {dia.rever && (
+        <JustificativasDaBatida justificativas={dia.rever.justificativas} compacto semTexto />
+      )}
       {passado && (
         <div className="flex flex-wrap gap-2 pt-1">
           <Button size="sm" variant="outline" className={ACAO} onClick={onLancar}>Lançar batida</Button>

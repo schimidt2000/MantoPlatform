@@ -97,9 +97,14 @@ function useEstadoDoAparelho(habilitado: boolean) {
 interface Props {
   ponto: MeuPonto;
   modo: "oferta" | "estado";
+  /**
+   * Só no modo `oferta`: mostra "Lembretes ativados neste aparelho." no cartão depois do toque.
+   * Em "Meu ponto" a linha de estado logo abaixo já diz o mesmo, e a frase sairia duas vezes.
+   */
+  confirmarAtivacao?: boolean;
 }
 
-export function LembretesDoPonto({ ponto, modo }: Props) {
+export function LembretesDoPonto({ ponto, modo, confirmarAtivacao = true }: Props) {
   const reduceMotion = useReducedMotion();
   const queryClient = useQueryClient();
   const preferencia = useLembretesDoPonto();
@@ -229,7 +234,7 @@ export function LembretesDoPonto({ ponto, modo }: Props) {
             </div>
           </motion.div>
         )}
-        {!ofertaVisivel && aviso === "ativados" && (
+        {!ofertaVisivel && confirmarAtivacao && aviso === "ativados" && (
           <motion.p
             key="ativados"
             {...animacao}
