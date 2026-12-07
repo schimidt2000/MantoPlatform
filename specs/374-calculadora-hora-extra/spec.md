@@ -31,7 +31,8 @@ Decisões do dono na mesma conversa:
   para o ator; as outras funções na mesma proporção. É a conta que o Casting já fazia à mão (cachê de 4
   horas da tabela ÷ 4). A regra proporcional ao contrato foi descartada ("ficaria muito mais caro, seria
   difícil fechar alguma vez").
-- **Regra do cliente**: sai do que o elenco ganha a mais, com o markup do contrato.
+- **Regra do cliente**: o que o elenco ganha a mais, vezes 1,5 (decisão de 07/12). A primeira versão
+  usava o markup do contrato, deu R$ 4.860 no caso de 06/12, e o dono achou alto para a cliente.
 - **Quando vale**: só para pedido feito no dia do evento. Antes disso, mudar a duração segue a tabela
   (feature 373, "Alterar o que foi vendido").
 - **Fração**: blocos de 30 minutos.
@@ -52,10 +53,9 @@ Composição vendida: 6 personagens de show, 1 apresentador cantor, 1 coordenado
 | Técnico de som | R$ 850 | R$ 220 | R$ 440 |
 
 - Cachês a mais: R$ 1.200 + R$ 280 + R$ 200 + R$ 440 = **R$ 2.120**.
-- Cliente, com o markup da venda: (R$ 1.200 + R$ 280 + R$ 200) × 2,5 + R$ 440 × 1,5 = R$ 4.200 +
-  R$ 660 = **R$ 4.860**. O dono achou esse valor alto demais para a cliente (06/12, depois de ver a
-  conta); o multiplicador do cliente está em aberto (FR-011).
-- Pela tabela seriam R$ 450 de cachês e R$ 740 para o cliente.
+- Cliente: R$ 2.120 × 1,5 = **R$ 3.180**. Ficam R$ 1.060 para a Manto, antes da comissão.
+- Pela tabela seriam R$ 450 de cachês e R$ 740 para o cliente. Pelo markup da venda (primeira versão
+  desta spec) seriam R$ 4.860, que o dono achou alto.
 
 ### Dois casos reais, para calibrar o valor do cliente
 
@@ -72,9 +72,10 @@ O que os dois casos mostram:
   ser devolvida. O fluxo desta spec põe o Casting antes da cobrança.
 - **O proporcional só fecha em contrato longo.** Em 4 horas, uma hora a mais custou 25% da venda. Em
   2 horas o mesmo critério dobraria o evento, e o que se cobrou foi um terço da venda.
-- **O valor do cliente pela regra ficou acima do praticado**: R$ 4.860 contra R$ 2.800 no caso de
-  06/12. Multiplicando os cachês a mais por 1,5 no lugar do markup da venda, a conta dá R$ 3.180; por
-  1,3, R$ 2.756.
+- **O valor do cliente pelo markup da venda ficou acima do praticado**: R$ 4.860 contra R$ 2.800 no
+  caso de 06/12. Por isso o dono fechou o multiplicador em 1,5 (07/12), que dá R$ 3.180 no mesmo
+  caso. No caso de 29/11, com os R$ 280 de cachês pagos naquele dia, a mesma regra daria R$ 420
+  (cobrou-se R$ 736,25).
 - **Função especial paga como ator**: em 29/11 a tabela da função dava R$ 500 em 4 horas, e as pessoas
   estavam combinadas a R$ 350. Pela regra da tabela a hora extra seria R$ 130; o Casting pagou R$ 90.
   Fica para o `/speckit-clarify`.
@@ -115,25 +116,21 @@ de 30 minutos vale metade da hora, e a resposta dada ao Casting não traz nenhum
 ### História 2 — A Comercial vê, na mesma conta, quanto cobrar do cliente (Prioridade: P1)
 
 A Comercial abre a mesma calculadora e vê tudo o que o Casting vê, mais o valor a cobrar do cliente, com
-a conta aberta: soma do elenco × markup do contrato, técnico × 1,5, total. Copia uma mensagem pronta para
-mandar ao cliente.
+a conta aberta: total de cachês a mais × markup da hora extra (1,5) = valor do cliente. Copia uma
+mensagem pronta para mandar ao cliente.
 
 **Por que esta prioridade**: o valor do cliente tem de sair do mesmo número que foi passado ao elenco,
 senão a operação volta a não fechar.
 
-**Verificação**: cenários 4, 5 e 6 — valor do cliente pela regra, markup da venda, e mudança do valor do
-cliente quando alguém é desmarcado.
-
-*Os valores de cliente desta história (R$ 4.860, as duas linhas, o markup da venda) são os da primeira
-versão da regra e serão refeitos quando a FR-011 for respondida.*
+**Verificação**: cenários 4, 5 e 6 — valor do cliente pela regra, o mesmo multiplicador em qualquer
+venda, e mudança do valor do cliente quando alguém é desmarcado.
 
 **Cenários de aceite**:
 
-1. **Dado** o show do exemplo, **Quando** a Comercial calcula 2 horas a mais, **Então** vê R$ 4.860
-   para o cliente, com as linhas "Elenco e coordenação: R$ 1.680 × 2,5 = R$ 4.200" e "Técnico de som:
-   R$ 440 × 1,5 = R$ 660".
-2. **Dado** um evento vendido por orçamento de 1 hora, **Quando** calcula, **Então** o markup usado é o
-   da venda de 1 hora, não o da duração nova.
+1. **Dado** o show do exemplo, **Quando** a Comercial calcula 2 horas a mais, **Então** vê R$ 3.180
+   para o cliente, com a linha "Cachês a mais: R$ 2.120 × 1,5 = R$ 3.180".
+2. **Dado** um evento vendido por 1 hora e outro vendido por 4 horas, **Quando** calcula, **Então** o
+   multiplicador é 1,5 nos dois; o markup da venda não entra na hora extra.
 3. **Dado** a conta pronta, **Quando** toca em "Copiar mensagem para o cliente", **Então** leva um texto
    curto com o tempo a mais e o valor, sem cachê de ninguém.
 
@@ -154,7 +151,7 @@ separada), nada gravado se uma parte falha, aviso ao outro lado, e a recusa para
 
 **Cenários de aceite**:
 
-1. **Dado** a conta do exemplo, **Quando** é aplicada, **Então** o valor da venda sobe R$ 4.860 e ganha
+1. **Dado** a conta do exemplo, **Quando** é aplicada, **Então** o valor da venda sobe R$ 3.180 e ganha
    a linha de acréscimo "Hora extra" nesse valor, cada personagem que ficou passa de R$ 350 para R$ 550
    de cachê, o término vai de 14h para 16h e o histórico do evento ganha a frase da hora extra.
 2. **Dado** que o Casting marcou "Elenco confirmado", **Quando** a Comercial abre os avisos, **Então**
@@ -197,9 +194,10 @@ depois de onde saiu um valor. Desfazer evita três correções manuais em lugare
 ### História 5 — O valor da hora extra se ajusta nas Configurações de Preços (Prioridade: P2)
 
 O Superadmin encontra em Configurações de Preços o bloco "Hora extra no dia do evento": a regra em uma
-frase, o ajuste (padrão 1,0) e uma prévia com as funções mais comuns (ator de receptivo R$ 80, ator de
-show R$ 100, cantor de show R$ 140, coordenador, técnico). Mudar o ajuste para 1,25 leva o ator de show
-a R$ 130 e o valor do cliente acompanha sozinho.
+frase, o ajuste do cachê (padrão 1,0), o markup da hora extra (padrão 1,5) e uma prévia com as funções
+mais comuns (ator de receptivo R$ 80, ator de show R$ 100, cantor de show R$ 140, coordenador,
+técnico) e o valor do cliente para cada uma. Mudar o ajuste para 1,25 leva o ator de show a R$ 130 e o
+valor do cliente acompanha sozinho. Mudar o markup para 2,0 mexe só no valor do cliente.
 
 **Por que esta prioridade**: o dono fechou R$ 100 e R$ 80 para começar e quer poder subir depois de
 testar em alguns eventos, sem pedir mudança no sistema.
@@ -210,8 +208,8 @@ testar em alguns eventos, sem pedir mudança no sistema.
 
 1. **Dado** o ajuste em 1,0, **Quando** o Superadmin abre o bloco, **Então** a prévia mostra R$ 80 e
    R$ 100.
-2. **Dado** o ajuste alterado, **Quando** alguém calcula uma hora extra depois, **Então** a conta usa o
-   valor novo; horas extras já aplicadas não mudam.
+2. **Dado** o ajuste ou o markup alterado, **Quando** alguém calcula uma hora extra depois, **Então** a
+   conta usa o valor novo; horas extras já aplicadas não mudam.
 
 ---
 
@@ -227,8 +225,8 @@ testar em alguns eventos, sem pedir mudança no sistema.
   valor do cliente.
 - **Vaga sem referência de tabela** (entrou à mão, o evento não tem orçamento ligado): usa o valor de
   ator do tipo do evento (show ou receptivo) e a tela marca "valor padrão de ator".
-- **Evento sem orçamento ligado**: o markup é o da tabela de hoje para o tipo do evento e a duração
-  que a agenda mostra; a tela diz de onde tirou.
+- **Evento sem orçamento ligado**: a conta do cliente não depende do orçamento (o multiplicador é o
+  mesmo para toda venda); as vagas seguem a regra da vaga sem referência de tabela.
 - **Evento cancelado**: sem ação, como em toda a agenda.
 - **Evento de grupo (vários dias), EducaManto, produto de tabela e coral**: fora desta entrega; a ação
   não aparece.
@@ -276,17 +274,16 @@ testar em alguns eventos, sem pedir mudança no sistema.
 
 **A conta do cliente**
 
-- **FR-011**: O valor a cobrar do cliente DEVE sair dos valores a mais do elenco, por um
-  multiplicador, arredondado para o real de cima. [NEEDS CLARIFICATION: qual multiplicador? A primeira
-  versão usava o markup da venda no elenco e 1,5 no técnico (R$ 4.860 no caso de 06/12) e o dono achou
-  alto. Alternativas: um "markup da hora extra" único, editável nas Configurações de Preços — 1,5 dá
-  R$ 3.180 e 1,3 dá R$ 2.756 no mesmo caso, em que se cobrou R$ 2.800.]
-- **FR-012**: O markup da venda DEVE ser o do orçamento ligado ao evento, para a duração vendida. Sem
-  orçamento ligado, o da tabela de hoje para o tipo e a duração do evento, e a tela diz qual usou.
+- **FR-011**: O valor a cobrar do cliente DEVE ser o total dos valores a mais das pessoas marcadas
+  (elenco, coordenação e técnico) vezes o markup da hora extra, arredondado para o real de cima. O
+  markup da hora extra é 1,5 (decisão do dono, 07/12) e fica nas Configurações de Preços.
+- **FR-012**: O markup da hora extra DEVE ser um só para toda venda: não depende do markup do
+  orçamento, do tipo do evento nem da duração vendida.
 - **FR-013**: A hora extra NÃO recebe desconto de pagamento à vista nem adicional noturno.
 - **FR-013a**: Em evento vendido com nota fiscal, o valor do cliente DEVE levar o imposto da nota pela
   mesma conta que a calculadora de orçamento usa, e a tela mostra essa linha.
-- **FR-014**: A Comercial DEVE ver a conta aberta (as duas linhas e o total) e poder copiar uma
+- **FR-014**: A Comercial DEVE ver a conta aberta (total de cachês a mais, o markup e o valor do
+  cliente; com nota fiscal, a linha do imposto) e poder copiar uma
   mensagem para o cliente com o tempo a mais e o valor.
 - **FR-015**: Nada é gravado antes de "Aplicar hora extra"; a tela recalcula a cada mudança.
 
@@ -328,7 +325,8 @@ testar em alguns eventos, sem pedir mudança no sistema.
 
 - **FR-024**: Cada hora extra aplicada DEVE guardar: evento, quem aplicou, quando, tempo, término antes
   e depois, uma linha por pessoa (função de referência, valor da hora, valor a mais, cachê antes e
-  depois), total de cachês, markup usado, ajuste usado, valor do cliente e o acréscimo criado.
+  depois), total de cachês, markup da hora extra usado, ajuste usado, valor do cliente e o acréscimo
+  criado.
 - **FR-025**: A aba Comercial DEVE mostrar as horas extras do evento, da mais nova para a mais antiga,
   com a conta inteira. O histórico do evento DEVE ganhar uma frase por aplicação.
 - **FR-026**: Comercial e Superadmin DEVEM poder desfazer uma hora extra enquanto nenhum cachê dela
@@ -342,9 +340,10 @@ testar em alguns eventos, sem pedir mudança no sistema.
 **Configuração**
 
 - **FR-028**: As Configurações de Preços DEVEM ter o bloco "Hora extra no dia do evento" com a regra
-  escrita, o ajuste (padrão 1,0; de 0,5 a 3,0) e a prévia dos valores das funções mais comuns.
-- **FR-029**: Só o Superadmin altera o ajuste. A mudança vale para os cálculos seguintes; horas extras
-  já aplicadas não são recalculadas.
+  escrita, o ajuste do cachê (padrão 1,0; de 0,5 a 3,0), o markup da hora extra (padrão 1,5; de 1,0 a
+  3,0) e a prévia dos valores das funções mais comuns, com o cachê e o valor do cliente de cada uma.
+- **FR-029**: Só o Superadmin altera o ajuste e o markup. A mudança vale para os cálculos seguintes;
+  horas extras já aplicadas não são recalculadas.
 
 **Quem vê o quê**
 
@@ -361,7 +360,9 @@ testar em alguns eventos, sem pedir mudança no sistema.
   `app/models.py`, migration à mão.
 - **Linha da hora extra**: uma por pessoa que ficou. Guarda a vaga, a pessoa, a função de referência,
   o valor da hora, o valor a mais e o cachê antes e depois.
-- **Ajuste da hora extra**: um número nas Configurações de Preços (padrão 1,0).
+- **Ajuste da hora extra**: um número nas Configurações de Preços (padrão 1,0), que mexe no cachê.
+- **Markup da hora extra**: um número nas Configurações de Preços (padrão 1,5), que leva do total de
+  cachês a mais ao valor do cliente.
 - **Acréscimo "Hora extra"**: o tipo de acréscimo de evento que já existe. A aplicação cria a linha e
   a liga ao registro; a linha informa, e o valor da venda é que carrega o dinheiro.
 
@@ -375,7 +376,8 @@ testar em alguns eventos, sem pedir mudança no sistema.
   consulta e não aplica, porque hoje ele não altera o valor da venda.
 - Desfazer a hora extra — papéis: Comercial, Superadmin.
 - Listar as horas extras do evento — os mesmos papéis do cálculo, com o mesmo corte para o Casting.
-- Alterar o ajuste nas Configurações de Preços — Superadmin, pelo caminho que as Configurações já usam.
+- Alterar o ajuste e o markup da hora extra nas Configurações de Preços — Superadmin, pelo caminho que
+  as Configurações já usam.
 - Cada endpoint novo ganha linha na tabela de `docs/01` §4.3.
 
 ## Verificação (`verify_374.py`) *(obrigatório — Princípio VIII)*
@@ -390,8 +392,8 @@ semeada com personagem inventado: o verify assume vagas que já existem.
 | 1 | Show, 2h a mais, elenco do exemplo | R$ 200 por personagem, R$ 280 cantor, R$ 200 coordenador, R$ 440 técnico; total R$ 2.120 | não |
 | 2 | Mesmo evento, 30 minutos | cada valor é metade da hora | não |
 | 3 | Receptivo, 1 hora | ator R$ 80 | não |
-| 4 | Comercial calcula o exemplo | cliente R$ 4.860, com as duas linhas da conta | não |
-| 5 | Venda de 1 hora | markup usado é o da duração vendida | não |
+| 4 | Comercial calcula o exemplo | cliente R$ 3.180 (R$ 2.120 × 1,5), com a conta aberta | não |
+| 5 | Venda de 1 hora e venda de 4 horas | multiplicador 1,5 nas duas; o markup da venda não entra | não |
 | 6 | Uma pessoa desmarcada | total de cachês e valor do cliente caem pelo valor dela | não |
 | 7 | Aplicar | venda e valor cheio maiores, linha "Hora extra", cachês, limites, término e registro gravados (conexão separada); comissão não paga recalculada | não |
 | 7a | Aplicar com pessoa de cachê pago ou no banco marcada | recusa com os nomes; nada gravado | **sim** |
@@ -406,6 +408,8 @@ semeada com personagem inventado: o verify assume vagas que já existem.
 | 13 | Segunda hora extra | soma sobre a primeira; dois registros | não |
 | 14 | Desfazer sem cachê pago; desfazer com cachê pago | o primeiro volta tudo e marca desfeito; o segundo é recusado | o segundo, **sim** |
 | 15 | Ajuste 1,25 | ator de show R$ 130; hora extra já aplicada não muda | não |
+| 15a | Markup da hora extra 2,0 | cliente do exemplo R$ 4.240, cachês iguais; hora extra já aplicada não muda | não |
+| 15b | Papel que não é Superadmin altera o ajuste ou o markup | 403, configuração intocada | **sim** |
 | 16 | Evento mudou entre abrir e aplicar | recusa e conta refeita | **sim** |
 | 17 | Vaga vazia, vaga sem cachê, vaga sem referência | fora da conta as duas primeiras; a terceira com valor de ator | não |
 | 18 | Limpeza | registros descartáveis apagados, evento e vagas de volta ao estado inicial | — |
@@ -424,8 +428,8 @@ Configurações de Preços com o bloco novo.
   os três mudam juntos ou nenhum muda.
 - **SC-004**: Qualquer pessoa da Comercial consegue dizer, semanas depois, de onde saiu o valor da
   hora extra de um evento, só abrindo o evento.
-- **SC-005**: No evento de 06/12, a conta dá R$ 200 a mais por personagem, no lugar de R$ 50, e um
-  valor de cliente que o dono reconhece como cobrável (a fechar na FR-011; cobrou-se R$ 2.800).
+- **SC-005**: No evento de 06/12, a conta dá R$ 200 a mais por personagem, no lugar de R$ 50, e
+  R$ 3.180 para o cliente, no lugar de R$ 740 pela tabela (cobrou-se R$ 2.800, por telefone).
 - **SC-006**: O Casting nunca vê valor de venda por este caminho.
 
 ## Fora de escopo
@@ -445,7 +449,8 @@ Configurações de Preços com o bloco novo.
 `docs/01` (§4.3 RBAC, contrato dos endpoints novos, tabela nova), `docs/02` (evento → hora extra;
 Configurações de Preços), `docs/03` (entrada no topo), `docs/regras-de-negocio/agenda-e-eventos.md`
 (a regra da hora extra no dia e a fronteira com a alteração pela tabela), nota em `docs/decisoes/` para a
-regra (cachê de 4h ÷ 4 × ajuste; por que não a tabela nem o proporcional), `docs/05` se sobrar dívida.
+regra (cachê de 4h ÷ 4 × ajuste; cliente = cachês a mais × 1,5; por que não a tabela, o proporcional
+nem o markup da venda), `docs/05` se sobrar dívida.
 
 Lidos antes desta spec: `docs/regras-de-negocio/agenda-e-eventos.md` (invariantes 10 e 11: limite de
 cachê e orçamento em evento vendido; acréscimos e BV) · `docs/regras-de-negocio/financeiro.md` (base da
@@ -475,5 +480,11 @@ vaga paga para "A pagar").
 - **"Elenco confirmado"** (FR-021a) é leitura minha do fluxo que o dono descreveu ("o Casting calcula
   e passa aos artistas; quando a cliente confirmar, Comercial ou Superadmin confirmam"): sem a conta
   guardada, a Comercial teria de marcar de novo quem fica.
-- **Técnico de som** entra no mesmo multiplicador do elenco quando a FR-011 for respondida, salvo o
-  dono dizer o contrário.
+- **Técnico de som** entra no mesmo 1,5 do elenco (é também o multiplicador que o orçamento já usa
+  para o técnico).
+- **Markup da hora extra editável**: o dono respondeu "1,5". Deixar o número nas Configurações de
+  Preços, ao lado do ajuste, é leitura minha, para ele poder mudar depois de testar em alguns eventos
+  sem pedir mudança no sistema.
+- **Receptivo pequeno**: com 1,5, uma hora a mais de dois artistas e um coordenador de receptivo sai
+  por R$ 375 para o cliente (R$ 250 de cachês). É o piso da regra; se parecer pouco, o markup sobe nas
+  Configurações.

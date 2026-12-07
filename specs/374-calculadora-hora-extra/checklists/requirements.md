@@ -14,9 +14,9 @@
 
 ## Completude dos requisitos
 
-- [ ] Nenhum marcador [NEEDS CLARIFICATION] — **resta 1**: FR-011, o multiplicador do valor do
-      cliente (o markup da venda deu R$ 4.860 no caso de 06/12 e o dono achou alto; cobrou-se
-      R$ 2.800). A FR-021 foi respondida em 06/12: só Comercial e Superadmin aplicam
+- [x] Nenhum marcador [NEEDS CLARIFICATION] — a FR-021 foi respondida em 06/12 (só Comercial e
+      Superadmin aplicam) e a FR-011 em 07/12 (cliente = cachês a mais × 1,5; R$ 3.180 no caso de
+      06/12)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Critérios de sucesso sem tecnologia
@@ -47,5 +47,7 @@
 - Dois casos reais lidos no CRM em 06/12 entraram na spec para calibrar o cliente: 29/11 (receptivo
   de 4h, 1h a mais, R$ 736,25 por metade do elenco, R$ 280 de cachês) e 06/12 (show de 2h, 2h a mais,
   R$ 2.800).
-- Pendente de resposta do dono antes do plano: FR-011. Para o `/speckit-clarify`: função especial
-  paga como ator (a tabela dá R$ 130 por hora; o Casting pagou R$ 90).
+- O markup da hora extra (1,5) editável nas Configurações de Preços é leitura minha da resposta do
+  dono; está nas Premissas.
+- Para o `/speckit-clarify`: função especial paga como ator (a tabela dá R$ 130 por hora; o Casting
+  pagou R$ 90; pela linha de ator seriam R$ 80).
