@@ -593,7 +593,10 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 > Verificação: `verify_376` 22/22 (sete cenários que devem falhar), `verify_363` 31/31, `verify_363b` 12/12 e
 > `verify_332` 17/17 no espelho `manto_363b`; `ruff check` e typecheck das três SPAs limpos; telas abertas a
 > 390 px (pedido do motivo, mês, lembretes em todos os estados, pendências e regras do RH), com o registro do
-> aparelho dublado. A notificação num aparelho de verdade não foi conferida (dívida 273).
+> aparelho dublado. A notificação num aparelho de verdade não foi conferida (dívida 273). A convergência fechou
+> quatro acabamentos: foco e borda vermelha no campo recusado de "Regras do ponto"; a linha de ajuda dessa seção
+> na lista de textos; o almoço batido fora de qualquer horário no cenário 7 do verify; e as funções de
+> `lembrete_ops` divididas, sem mudar o comportamento.
 
 **O pedido.** Em 07/12, primeiro dia do ponto, o dono leu o tutorial da equipe. O tutorial dizia "para fechar a
 semana em dia, saia hoje às 17:20" e que o almoço não batido era descontado sozinho. Lido assim, a pessoa escolhe
