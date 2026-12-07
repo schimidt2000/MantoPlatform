@@ -51,8 +51,8 @@
 | [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
 | [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |
 | [Frentes por ocasião; a sugestão lê o formulário ligado](2026-12-01-frentes-por-ocasiao.md) | marketing | 2026-12-01 | vigente |
-| [Cliente sem horário paga o noturno; o limite de cachê segue o horário real](2026-12-06-noturno-do-limite-pelo-horario-real.md) | agenda | 2026-12-06 | vigente |
 | [Dia que não é de toda semana é uma marca no dia da jornada, não uma escala por data](2026-12-01-dia-eventual-na-jornada.md) | rh | 2026-12-01 | vigente |
+| [Cliente sem horário paga o noturno; o limite de cachê segue o horário real](2026-12-06-noturno-do-limite-pelo-horario-real.md) | agenda | 2026-12-06 | vigente |
 | [Batida fora do horário é aceita com o motivo escrito; o RH lê, não aprova](2026-12-07-batida-fora-do-horario-pede-motivo.md) | rh | 2026-12-07 | vigente |
 | [Lembrete do ponto sai de uma rotina de minuto no backend; a trava é uma restrição única](2026-12-07-lembrete-do-ponto-por-rotina-de-minuto.md) | rh | 2026-12-07 | vigente |
 | [O aviso no celular tem público: Conversas para quem atende, ponto para quem tem jornada](2026-12-07-aviso-no-celular-tem-publico.md) | arquitetura | 2026-12-07 | vigente |
