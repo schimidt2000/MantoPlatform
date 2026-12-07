@@ -47,6 +47,26 @@ import { CartaoFiltro } from "../components/CartaoFiltro";
 import { PagamentoCard, PagamentoRow } from "../components/Pagamentos/PagamentoItemViews";
 import { SalaryAdvancesDialog } from "../components/Pagamentos/SalaryAdvancesDialog";
 import { AlteracoesDepoisDoBanco } from "../components/Pagamentos/AlteracoesDepoisDoBanco";
+import { ResumoLoteCora, type ResultadoCora } from "../components/Pagamentos/ResumoLoteCora";
+import {
+  CORA_LIMITE_LOTE,
+  csvDoLote,
+  itensParaCora,
+  montarLoteCora,
+  nomeArquivoCora,
+} from "../lib/coraCsv";
+
+/** Baixa um texto gerado no navegador como arquivo (mesmo caminho do `useExportPagamentosCsv`). */
+function baixarTexto(conteudo: string, arquivo: string, tipo: string) {
+  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = arquivo;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
 
 /** Contagem dos cartões-filtro desta tela (o cartão é compartilhado com Gastos Extras). */
 const UNIDADE_ITEM = ["item", "itens"] as const;
@@ -191,6 +211,8 @@ export function PagamentosPage() {
   const [advanceOpen, setAdvanceOpen] = useState(false);
   /** Confirmação da exclusão em lote — ver `ConfirmDialog` no fim do arquivo. */
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Resumo do último CSV do Cora — fica na tela até ser fechado ou o mês mudar. */
+  const [resultadoCora, setResultadoCora] = useState<ResultadoCora | null>(null);
 
   const query = usePagamentos(month);
   const bulkAction = useBulkPaymentAction();
@@ -298,6 +320,7 @@ export function PagamentosPage() {
     setSelected({});
     setFilter(null);
     setAdvanceOpen(false);
+    setResultadoCora(null);
   };
 
   const openAdvances = (item: PagamentoItem) => {
@@ -350,6 +373,26 @@ export function PagamentosPage() {
         ? bulkAction.error.message
         : "Não foi possível excluir os itens selecionados."
       : null;
+
+  /**
+   * CSV de Pix em lote do Cora (feature 378). Monta no navegador, com os itens que a tela já tem:
+   * a planilha já traz nome, chave Pix e valor de cada item, e o mês atual já inclui os atrasados.
+   */
+  const exportarParaCora = () => {
+    const usouSelecao = selectedItems.length > 0;
+    const lote = montarLoteCora(itensParaCora(selectedItems, visibleItems));
+    if (lote.linhas.length === 0) {
+      setResultadoCora({ tipo: "vazio", lote, usouSelecao });
+      return;
+    }
+    if (lote.linhas.length > CORA_LIMITE_LOTE) {
+      setResultadoCora({ tipo: "acima_do_limite", lote });
+      return;
+    }
+    const arquivo = nomeArquivoCora(new Date());
+    baixarTexto(csvDoLote(lote), arquivo, "text/csv;charset=utf-8");
+    setResultadoCora({ tipo: "baixado", lote, arquivo });
+  };
 
   const itemViewProps = (item: PagamentoItem) => ({
     item,
@@ -407,7 +450,20 @@ export function PagamentosPage() {
         >
           Exportar CSV
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!data}
+          title="Gera o CSV de Pix em lote do Cora com os itens selecionados ou, sem seleção, com os pendentes desta lista."
+          onClick={exportarParaCora}
+        >
+          {selectedItems.length > 0 ? "Exportar seleção para o Cora" : "Exportar para o Cora"}
+        </Button>
       </div>
+
+      {resultadoCora && (
+        <ResumoLoteCora resultado={resultadoCora} onFechar={() => setResultadoCora(null)} />
+      )}
 
       {query.isLoading && (
         <div className="space-y-4">
