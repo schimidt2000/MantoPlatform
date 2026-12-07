@@ -53,6 +53,8 @@ export interface Marcacao {
   precisao_m?: number | null;
   revista?: boolean;
   anulada?: { em: string; motivo: string | null } | null;
+  /** O motivo da batida fora do horário (feature 376); `null` ou ausente quando não houve. */
+  justificativa?: string | null;
 }
 
 export interface EventoDoDia {
@@ -94,6 +96,11 @@ export interface DiaDoMes {
   falta_descontada: boolean;
   /** Nome do feriado ou recesso, quando o dia é sem expediente. */
   sem_expediente: string | null;
+  /**
+   * Minutos do intervalo descontados sem o almoço batido (feature 376). A conta do dia não muda:
+   * o campo só torna visível o desconto que já existia. Opcional: backend antigo não manda.
+   */
+  almoco_descontado_min?: number;
 }
 
 export interface ResumoDeHoras {
@@ -179,6 +186,11 @@ export interface MeuPonto {
   pedidos: PedidoDeAjuste[];
   /** Ausente para quem não tem regra de férias. */
   ferias?: Ferias;
+  /**
+   * A preferência dos lembretes do ponto (feature 376). Ausente = backend anterior à 376 (minutos
+   * de deploy): a tela não oferece nada.
+   */
+  lembretes?: { ligado: boolean };
 }
 
 export interface AnexoDaAusencia {
@@ -215,7 +227,8 @@ export type CodigoDaRecusa =
   | "evento_cancelado"
   | "nao_escalado"
   | "sem_jornada_no_dia"
-  | "evento_fora_do_dia";
+  | "evento_fora_do_dia"
+  | "justificativa_obrigatoria";
 
 export interface CorpoDaBatida {
   tipo: TipoDeBatida;
@@ -223,6 +236,23 @@ export interface CorpoDaBatida {
   lng: number | null;
   precisao_m: number | null;
   event_id?: number;
+  /** O motivo da batida fora do horário, reenviado depois da recusa `justificativa_obrigatoria`. */
+  justificativa?: string;
+}
+
+export type SentidoDaDiferenca = "antes" | "depois";
+
+/**
+ * Os extras da recusa `justificativa_obrigatoria` (feature 376). Cada um pode faltar: a tela abre o
+ * pedido do motivo mesmo assim, só com menos detalhe.
+ */
+export interface ForaDoHorario {
+  /** "17:00". */
+  previsto: string | null;
+  /** A hora do servidor na tentativa, "16:00". */
+  agora: string | null;
+  diferenca_min: number | null;
+  sentido: SentidoDaDiferenca | null;
 }
 
 const CHAVE = "ponto";
@@ -237,6 +267,25 @@ export function detalheDoErro(erro: unknown, chave: string): number | null {
   if (!(erro instanceof ApiRequestError)) return null;
   const valor = erro.details[chave];
   return typeof valor === "number" ? valor : null;
+}
+
+/** Extra de texto da recusa ("previsto", "agora"…); o `detalheDoErro` só devolve número. */
+export function textoDoErro(erro: unknown, chave: string): string | null {
+  if (!(erro instanceof ApiRequestError)) return null;
+  const valor = erro.details[chave];
+  return typeof valor === "string" ? valor : null;
+}
+
+/** A recusa que pede o motivo, com os extras; `null` para qualquer outro erro. */
+export function foraDoHorarioDoErro(erro: unknown): ForaDoHorario | null {
+  if (codigoDoErro(erro) !== "justificativa_obrigatoria") return null;
+  const sentido = textoDoErro(erro, "sentido");
+  return {
+    previsto: textoDoErro(erro, "previsto"),
+    agora: textoDoErro(erro, "agora"),
+    diferenca_min: detalheDoErro(erro, "diferenca_min"),
+    sentido: sentido === "antes" || sentido === "depois" ? sentido : null,
+  };
 }
 
 export function mensagemDoErro(erro: unknown, padrao = "Não foi possível salvar. Tente novamente."): string | null {
@@ -276,6 +325,23 @@ export function useBater() {
       }),
     // Sucesso e recusa mudam o que a tela mostra (a tentativa recusada também fica guardada).
     onSettled: () => queryClient.invalidateQueries({ queryKey: [CHAVE] }),
+  });
+}
+
+/**
+ * Liga ou desliga os lembretes do ponto da própria pessoa (feature 376). Só a preferência: o
+ * aparelho continua registrado, porque quem atende as Conversas recebe os avisos de lá pelo mesmo
+ * registro.
+ */
+export function useLembretesDoPonto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (ligado: boolean) =>
+      apiFetch<{ lembretes: { ligado: boolean } }>("/api/ponto/lembretes", {
+        method: "PUT",
+        body: JSON.stringify({ ligado }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CHAVE] }),
   });
 }
 

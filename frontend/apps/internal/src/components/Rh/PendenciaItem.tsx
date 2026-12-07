@@ -20,6 +20,7 @@ import {
   type Pendencia,
 } from "../../lib/rh";
 import { DecidirModal } from "./DecidirModal";
+import { JustificativasDaBatida, ROTULO_FORA_DO_HORARIO, textoDaRevista } from "./JustificativasDaBatida";
 import { LancarMarcacaoModal } from "./LancarMarcacaoModal";
 
 const ROTULO_DO_REVER: Record<string, string> = {
@@ -221,12 +222,19 @@ function BatidaARever({ pendencia }: { pendencia: Extract<Pendencia, { tipo: "ba
     <li className="space-y-2 px-3 py-3">
       <Cabecalho
         pendencia={pendencia}
-        titulo={`Batida a rever: ${ROTULO_DO_REVER[pendencia.motivo] ?? pendencia.motivo}`}
+        titulo={
+          pendencia.motivo === "fora_do_horario"
+            ? ROTULO_FORA_DO_HORARIO
+            : `Batida a rever: ${ROTULO_DO_REVER[pendencia.motivo] ?? pendencia.motivo}`
+        }
       />
+      {/* Acompanha qualquer motivo: férias ou evento cancelado vêm na frente, mas o motivo escrito
+          pela pessoa também precisa ser lido (376, R-4). */}
+      <JustificativasDaBatida justificativas={pendencia.justificativas} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" className={ACAO} loading={revista.isPending}
           onClick={() => revista.mutate(pendencia.marcacao_ids)}>
-          Marcar como revista
+          {textoDaRevista(pendencia.motivo)}
         </Button>
       </div>
       {revista.isError && <p className="text-sm text-red" role="alert">{mensagemDoErro(revista.error)}</p>}

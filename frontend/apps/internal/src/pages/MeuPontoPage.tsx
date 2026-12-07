@@ -7,6 +7,7 @@ import { AvisarAusenciaModal } from "../components/Ponto/AvisarAusenciaModal";
 import { BaterPontoCard } from "../components/Ponto/BaterPontoCard";
 import { EspelhoDoMes } from "../components/Ponto/EspelhoDoMes";
 import { FeriasCard } from "../components/Ponto/FeriasCard";
+import { LembretesDoPonto } from "../components/Ponto/LembretesDoPonto";
 import { PedirAjusteModal, type PedidoInicial } from "../components/Ponto/PedirAjusteModal";
 import { ResumoDaSemana } from "../components/Ponto/ResumoDaSemana";
 import { COR_DA_DECISAO, ROTULO_DA_BATIDA, ROTULO_DO_PEDIDO, diaMes } from "../components/Ponto/formatos";
@@ -135,6 +136,10 @@ export function MeuPontoPage() {
               Avisar ausência
             </Button>
           </div>
+
+          {/* O estado dos lembretes neste aparelho (376), discreto e só nesta tela: a oferta mora
+              no cartão, que também aparece no Início. */}
+          <LembretesDoPonto ponto={dados} modo="estado" />
 
           <ResumoDaSemana semana={dados.semana} />
 

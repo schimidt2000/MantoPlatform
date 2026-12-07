@@ -26,11 +26,18 @@ export interface Sede {
   endereco: string | null;
 }
 
+/** Regras do ponto definidas pelo RH (feature 376): quando pedir o motivo e a hora do lembrete do almoço. */
+export interface Regras {
+  justificar_apos_min: number;
+  lembrete_almoco: string;
+}
+
 export interface RhDashboard {
   can_manage_users: boolean;
   /** Opcionais: backend e bundle ficam em versões diferentes por minutos em todo deploy. */
   sede?: Sede;
   pendencias_total?: number;
+  regras?: Regras;
 }
 
 export interface PessoaResumida {
@@ -46,6 +53,33 @@ export interface Tentativa {
   precisao_m: number | null;
 }
 
+/**
+ * A batida que a pessoa justificou por estar fora do horário (feature 376). `previsto`,
+ * `diferenca_min` e `sentido` vêm nulos quando o dia já não tem previsto (a jornada mudou depois).
+ */
+export interface Justificativa {
+  marcacao_id: number;
+  tipo: TipoDeBatida;
+  hora: string;
+  texto: string;
+  previsto: string | null;
+  diferenca_min: number | null;
+  sentido: "antes" | "depois" | null;
+}
+
+/**
+ * Por que uma batida pede o olhar do RH. `fora_do_horario` (376) é a batida justificada; os outros
+ * são da 363. `string` fica no fim porque o backend pode mandar um motivo que o bundle não conhece.
+ */
+export type MotivoDoRever =
+  | "fora_do_horario"
+  | "evento_cancelado"
+  | "fora_da_escala"
+  | "dia_de_ferias"
+  | "dia_de_ausencia"
+  | "dia_sem_expediente"
+  | (string & {});
+
 export type Pendencia =
   | { tipo: "pedido_ajuste"; pessoa: PessoaResumida; dia: string; pedido: PedidoDeAjuste; tentativas: Tentativa[] }
   | { tipo: "ausencia"; pessoa: PessoaResumida; dia: string; ausencia: Ausencia }
@@ -57,7 +91,9 @@ export type Pendencia =
       dia: string;
       marcacao_id: number;
       marcacao_ids: number[];
-      motivo: string;
+      motivo: MotivoDoRever;
+      /** Opcional: vem sempre que o dia tem batida justificada, qualquer que seja o motivo principal. */
+      justificativas?: Justificativa[];
     };
 
 export interface Ficha {
@@ -112,7 +148,7 @@ export interface PessoaDetalhe {
 export interface DiaDoRh extends DiaDoMes {
   tentativas: Tentativa[];
   anuladas: Marcacao[];
-  rever: { motivo: string; marcacao_ids: number[] } | null;
+  rever: { motivo: MotivoDoRever; marcacao_ids: number[]; justificativas?: Justificativa[] } | null;
 }
 
 export interface PontoDaPessoa {
@@ -338,6 +374,15 @@ export function useDefinirSede() {
   const invalidar = useInvalidarRh();
   return useMutation({
     mutationFn: (campos: CamposDaSede) => enviar<RhDashboard>("/api/rh/sede", "PUT", campos),
+    onSuccess: invalidar,
+  });
+}
+
+export function useSalvarRegrasDoPonto() {
+  const invalidar = useInvalidarRh();
+  return useMutation({
+    mutationFn: (regras: Regras) => enviar<{ regras: Regras }>("/api/rh/regras-do-ponto", "PUT", regras),
+    // O painel (`[RH, "dashboard"]`) traz as regras; `useInvalidarRh` cobre tudo do RH.
     onSuccess: invalidar,
   });
 }

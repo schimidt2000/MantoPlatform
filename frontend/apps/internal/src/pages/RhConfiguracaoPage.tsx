@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, ConfirmDialog, PageHeader, Skeleton } from "@manto/ui";
+import { RegrasDoPontoForm } from "../components/Rh/RegrasDoPontoForm";
 import { SedeForm } from "../components/Rh/SedeForm";
 import { ERRO, INPUT, LABEL } from "../components/Ponto/campos";
 import { diaDaSemana } from "../components/Ponto/formatos";
@@ -107,7 +108,7 @@ function DiasSemExpediente() {
   );
 }
 
-/** Configuração do RH: o local de trabalho (ponto e raios) e os dias sem expediente. */
+/** Configuração do RH: o local de trabalho (ponto e raios), as regras do ponto e os dias sem expediente. */
 export function RhConfiguracaoPage() {
   const painel = useRhDashboard();
   return (
@@ -127,6 +128,8 @@ export function RhConfiguracaoPage() {
         </div>
       )}
       {painel.data?.sede && <SedeForm sede={painel.data.sede} />}
+      {/* Sem `regras` no payload (backend anterior à 376 no meio do deploy), o form abre nos defaults. */}
+      {painel.data && <RegrasDoPontoForm regras={painel.data.regras} />}
       {painel.data && <DiasSemExpediente />}
     </div>
   );

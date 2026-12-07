@@ -58,6 +58,8 @@ function Dia({ dia, extra, acaoDaMarcacao }: { dia: DiaDoMes } & Pick<Props, "ex
               <span className="min-w-0 break-words">
                 {linhaDaMarcacao(m)}
                 {m.ajuste?.motivo && <span className="text-muted"> ({m.ajuste.motivo})</span>}
+                {/* O motivo da batida fora do horário (376): a pessoa e o RH leem o mesmo texto. */}
+                {m.justificativa && <span className="block text-xs text-muted">Motivo: {m.justificativa}</span>}
               </span>
               {acaoDaMarcacao?.(m, dia)}
             </li>
@@ -70,6 +72,10 @@ function Dia({ dia, extra, acaoDaMarcacao }: { dia: DiaDoMes } & Pick<Props, "ex
           {dia.saldo_min !== null && dia.saldo_min !== 0 && ` · saldo ${saldo(dia.saldo_min)}`}
           {dia.em_evento_min > 0 && ` · ${horas(dia.em_evento_min)} em evento`}
         </p>
+      )}
+      {/* O desconto presumido do almoço já existia; a 376 só o escreve na tela (FR-025). */}
+      {(dia.almoco_descontado_min ?? 0) > 0 && (
+        <p className="text-xs text-muted">Almoço não batido: {horas(dia.almoco_descontado_min ?? 0)} descontada.</p>
       )}
       {dia.pendencias.length > 0 && (
         <p className="text-xs font-medium text-gold-ink">
