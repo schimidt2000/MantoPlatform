@@ -7,18 +7,16 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (pronta na branch, sem merge; sobe
-> com a 363b. Migration **`f376a1b2c3d4`**, aditiva, sobre `f363a1b2c3d4`: `ponto_marcacoes.justificativa`, duas
-> colunas em `site_settings`, `users.ponto_lembretes` e a tabela `ponto_lembretes`, §2.10.3; rotas novas e
-> alteradas e a rotina dos lembretes em §3.2; `/api/push/*` aberto a quem tem jornada, §3.13.7 e §4.3). Quando
-> subir, o head passa a `f376a1b2c3d4`; até lá, em produção, **`f363a1b2c3d4`**.
-> Antes: **2026-12-01** · **363b-sabado-eventual** (pronta na branch, sem merge; sem migration:
-> o dia da jornada ganha a chave opcional `eventual` no `dias_json`). Antes: lote de 01/12 (~03h02) em
-> produção; head **`f363a1b2c3d4`**.
-> Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (PRONTA NA BRANCH, sem merge e sem
-> push; sem migration; `horario_nao_informado` no corpo, no `quote` e no `snapshot` de `/orcamento/calcular` e no
-> prefill do Novo evento, e o noturno do teto das vagas pelo início real do evento — §3.13, "Feature 375"; nenhum
-> gate muda, §4.3).
+> Última atualização: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
+> f363 → f368 → f369 → f376 (as três migrations nasceram sobre `f363a1b2c3d4` e foram reencadeadas no lote).
+> **376-ponto-justificativa-lembretes** (migration **`f376a1b2c3d4`**, aditiva: `ponto_marcacoes.justificativa`,
+> duas colunas em `site_settings`, `users.ponto_lembretes` e a tabela `ponto_lembretes`, §2.10.3; rotas novas e
+> alteradas e a rotina dos lembretes em §3.2; `/api/push/*` aberto a quem tem jornada, §3.13.7 e §4.3).
+> **363b-sabado-eventual** (sem migration: o dia da jornada ganha a chave opcional `eventual` no `dias_json`).
+> **375-cliente-nao-informou-horario** (sem migration; `horario_nao_informado` no corpo, no `quote` e no
+> `snapshot` de `/orcamento/calcular` e no prefill do Novo evento, e o noturno do teto das vagas pelo início real
+> do evento — §3.13, "Feature 375"; nenhum gate muda, §4.3). **369-frentes-por-ocasiao** (migration
+> **`f369a1b2c3d4`**) e **368-cache-alterado-no-banco** (migration **`f368a1b2c3d4`**): cada uma na sua seção.
 > Antes: **2026-12-01** · lote de 01/12 (~03h02) em produção; head **`f363a1b2c3d4`**.
 > **363-ponto-digital** (migration **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e
 > colunas em `users` e `site_settings`, §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates
@@ -1067,7 +1065,7 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > `sede_nao_definida`, `ordem` (`proximas`), `sem_jornada_no_dia`, `evento_fora_do_dia`, `evento_cancelado` e
 > `nao_escalado` (403). A posição da sede nunca vai na resposta de quem bate.
 
-> **Feature 376 — motivo da batida fora do horário e lembretes do ponto** (na branch, sem merge; contrato completo
+> **Feature 376 — motivo da batida fora do horário e lembretes do ponto** (em produção desde 07/12/2026; contrato completo
 > em `specs/376-ponto-justificativa-lembretes/contracts/api.md`; regras em
 > [regras do RH](regras-de-negocio/rh.md)). Campos novos de leitura são opcionais no React (backend e bundle
 > trocam em minutos diferentes no deploy).

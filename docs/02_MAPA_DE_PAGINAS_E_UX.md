@@ -6,12 +6,12 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (pronta na branch, sem merge; sobe
-> com a 363b): em `/ponto` e no cartão do ponto do Início, o pedido do motivo da batida fora do horário, a oferta
+> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (em produção desde 07/12/2026
+> ~05h46, no lote com 368, 369, 375 e 363b): em `/ponto` e no cartão do ponto do Início, o pedido do motivo da batida fora do horário, a oferta
 > e o estado dos lembretes, "Motivo: …" e "Almoço não batido" no mês; no `/rh`, a pendência "Batida fora do
 > horário" com "Marcar como vista"; em `/rh/pessoas/:id`, o motivo no mês; em `/rh/configuracao`, a seção
 > "Regras do ponto" — §A.8.
-> Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (pronta na branch, sem merge e sem push): a
+> Antes: **2026-12-06** · **375-cliente-nao-informou-horario** (em produção desde 07/12/2026 ~05h46, no mesmo lote): a
 > caixa "Cliente não informou o horário" na calculadora e a orientação sob os horários do Novo evento — A.7 e
 > `/events/new`.
 > Antes: **2026-11-25** · **363-ponto-digital** (em produção desde 01/12/2026 ~03h02, no lote com 367, 365, 362 e 359): telas `/ponto`, `/rh`

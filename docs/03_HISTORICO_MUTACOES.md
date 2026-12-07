@@ -4,18 +4,22 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (a batida fora do horário pede o
-> motivo e o celular lembra a hora de bater; migration **`f376a1b2c3d4`**, aditiva, sobre `f363a1b2c3d4`) **pronta
-> na branch, sem merge**. Sobe junto com a 363b, num deploy só de backend, à noite, quando o dono pedir; aí o head
-> passa a **`f376a1b2c3d4`**. Até lá, head em produção **`f363a1b2c3d4`**.
-> Antes: **2026-12-01** · **363b-sabado-eventual** (dia da jornada que não é de toda semana, o
-> sábado da Lucimara e do Ruan; sem migration) **pronta na branch, sem merge**: `verify_363b` 12/12 e
-> `verify_363` 31/31 no `manto_363b`. Sobe à noite (backend), quando o dono pedir. Head segue **`f363a1b2c3d4`**.
-> Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (caixa "Cliente não informou o
-> horário" na calculadora; o limite de cachê das vagas segue o horário real do evento; sem migration) **PRONTA NA
-> BRANCH, sem merge e sem push**: o dono decide quando publicar. `verify_375` 18/18 no espelho `manto_375` (dump de
-> produção de 06/12 02h, head `f363a1b2c3d4`); `verify_339` 37/37 e `verify_307` 17/17 de regressão. Mexe no backend:
-> quando subir, entra na regra de agrupar e publicar fora do horário da equipe.
+> Última atualização: **2026-12-07** · Estado do repositório: pós-**deploy em lote de 07/12/2026 ~05h46**, a
+> pedido do dono ("Pode mandar bala. Pushar e enviar pro povo."), num push só (`lote-0712` → `main`, avanço
+> direto, ponta `fbc6cffb`), antes de a equipe chegar, na ordem dos merges: **368-cache-alterado-no-banco** (merge
+> `89918217`; `verify_368` 11/11; migration **`f368a1b2c3d4`**), **369-frentes-por-ocasiao** (merge `31529221`;
+> `verify_369` 8/8; migration **`f369a1b2c3d4`**), **375-cliente-nao-informou-horario** (merge `ea8965e1`;
+> `verify_375` 18/18; sem migration) e **363b-sabado-eventual + 376-ponto-justificativa-lembretes** (merge
+> `1beeb3f0`; `verify_363b` 12/12, `verify_376` 22/22 e `verify_363` 31/31; migration **`f376a1b2c3d4`**).
+> As três migrations nasceram sobre `f363a1b2c3d4` e foram postas em fila no lote: **f363 → f368 → f369 → f376**;
+> head em produção **`f376a1b2c3d4`**. Ensaio na ordem real (`flask db upgrade && python seed.py`) no espelho
+> `manto_lote0712` (dump de produção de 07/12 02h). Regressão no lote mesclado: `verify_332` 17/17, `348` 16/16,
+> `339` 37/37, `356` 12/12, `362` 10/10, `370` 6/6, `367` verde, `345` 64/64, `345b` 32/32, `349` 18/18 e `351`
+> 83/83 (o cenário 16.1 passou a contar as sete frentes da 369, commit `77f0587f`); typecheck das três SPAs limpo;
+> `ruff check` sem erro novo; telas do lote abertas a 390 px e a 1280 px no espelho `manto_lote0712b`. Dívidas
+> renumeradas no lote: a 369 ficou com **276 e 277** e a 375 com a **278** (a 372 já tinha 269 e 270; a 363b ficou
+> com a 271 e a 376 com 272 a 275). Fora do lote: **371** (conectar o WhatsApp), que espera os passos do dono na
+> Meta; quando subir, a migration dela reencadeia sobre `f376a1b2c3d4`.
 > Antes: **2026-12-05** · **372-loja-novas-datas-em-breve** (a loja `alo.*` entre uma edição e
 > outra: "Novas datas em breve", Instagram e a edição de Natal como encerrada; só frontend, sem migration) **EM
 > PRODUÇÃO desde 05/12/2026 ~18h45**, a pedido do dono ("Pode fechar a página por enquanto"): troca sem queda.
@@ -335,11 +339,11 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **376-ponto-justificativa-lembretes** | *(pronta na branch, sem merge; sobe com a 363b)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
-| **363b-sabado-eventual** | *(pronta na branch, sem merge)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
-| **375-cliente-nao-informou-horario** | *(PRONTA NA BRANCH 06/12, sem merge e sem push)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
-| **369-frentes-por-ocasiao** | *(pronta na branch, sem push)* As frentes passam a ser sete, por ocasião: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta, EducaManto e Loja virtual ("Social" sai). A sugestão da frente lê também o formulário ligado (idade do aniversariante, formulário corporativo) | 2026-12-01 | `f369a1b2c3d4` | (aqui) | ver Registro |
-| **368-cache-alterado-no-banco** | *(pronta na branch, não publicada)* Cachê alterado, pessoa trocada ou tirada e vaga excluída depois de a vaga ir ao banco (ou ser paga): a mudança vale, a situação não volta sozinha a Não pago, os Superadmins são avisados no sino, quem salvou vê "Este pagamento já estava no banco…" e a Planilha mostra o antes → depois até o "Conferido" do Superadmin | 2026-12-01 | `f368a1b2c3d4` | (aqui) | ver Registro |
+| **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
+| **363b-sabado-eventual** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
+| **375-cliente-nao-informou-horario** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
+| **369-frentes-por-ocasiao** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* As frentes passam a ser sete, por ocasião: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta, EducaManto e Loja virtual ("Social" sai). A sugestão da frente lê também o formulário ligado (idade do aniversariante, formulário corporativo) | 2026-12-01 | `f369a1b2c3d4` | (aqui) | ver Registro |
+| **368-cache-alterado-no-banco** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Cachê alterado, pessoa trocada ou tirada e vaga excluída depois de a vaga ir ao banco (ou ser paga): a mudança vale, a situação não volta sozinha a Não pago, os Superadmins são avisados no sino, quem salvou vê "Este pagamento já estava no banco…" e a Planilha mostra o antes → depois até o "Conferido" do Superadmin | 2026-12-01 | `f368a1b2c3d4` | (aqui) | ver Registro |
 | **372-loja-novas-datas-em-breve** | *(EM PRODUÇÃO 05/12 ~18h45)* A loja `alo.*` sem campanha publicada mostra "Alô · Novas datas em breve" (Instagram, próximo tema e data, edição de Natal encerrada); campanha do Papai Noel pausada e venda de teste desfeita | 2026-12-05 | — | (aqui) | ver Registro |
 | **370-exportar-elenco-cache-whatsapp** | *(EM PRODUÇÃO 01/12 ~14h15)* O "Exportar elenco" ganha WhatsApp e Cachê; a caixa "Cachê" só aparece para Casting e Superadmin | 2026-12-01 | — | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
@@ -595,9 +599,9 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 376 — Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater   (376-ponto-justificativa-lembretes · 2026-12-07 · `f376a1b2c3d4`)
 
-> **Pronta na branch, sem merge.** Sobe junto com a 363b (as duas mexem nos mesmos arquivos do ponto), num deploy
-> só de backend, à noite, quando o dono pedir. Migration `f376a1b2c3d4`, aditiva, sobre `f363a1b2c3d4`: quando
-> subir, o head passa a `f376a1b2c3d4`. Nível 1. Detalhe: `specs/376-ponto-justificativa-lembretes/spec.md`.
+> **EM PRODUÇÃO desde 07/12/2026 ~05h46** (merge `1beeb3f0`, lote, junto com a 363b: as duas mexem nos mesmos
+> arquivos do ponto). Migration `f376a1b2c3d4`, aditiva; nasceu sobre `f363a1b2c3d4` e foi reencadeada sobre
+> `f369a1b2c3d4` no lote: o head em produção passou a `f376a1b2c3d4`. Nível 1. Detalhe: `specs/376-ponto-justificativa-lembretes/spec.md`.
 > Verificação: `verify_376` 22/22 (sete cenários que devem falhar), `verify_363` 31/31, `verify_363b` 12/12 e
 > `verify_332` 17/17 no espelho `manto_363b`; `ruff check` e typecheck das três SPAs limpos; telas abertas a
 > 390 px (pedido do motivo, mês, lembretes em todos os estados, pendências e regras do RH), com o registro do
@@ -685,7 +689,8 @@ nunca visto em aparelho, "Sair" remove o aparelho, motivo perdido no reenvio rec
 
 ### 363b — Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan)   (363b-sabado-eventual · 2026-12-01 · sem migration)
 
-> **Pronta na branch, sem merge.** Mexe no backend: sobe à noite, quando o dono pedir. `verify_363b` 12/12 e
+> **EM PRODUÇÃO desde 07/12/2026 ~05h46** (merge `1beeb3f0`, lote, junto com a 376). Pronta na branch em
+> 01/12/2026. A jornada da Lucimara e do Ruan ainda não tem o sábado: o dono acerta depois. `verify_363b` 12/12 e
 > regressão `verify_363` 31/31 no espelho `manto_363b` (head `f363a1b2c3d4`); antes do código, 7 FALHA pelo
 > motivo certo (o sábado sem batida saía como falta de 7 horas com pendência). Typecheck das três SPAs e
 > `ruff check` limpos. Telas abertas a 375 px com usuário descartável e o relógio do RH num sábado: "Meu
@@ -735,7 +740,7 @@ primeiro sábado.
 ---
 ### 375 — "Cliente não informou o horário": o noturno cobrado às claras e o limite pelo horário real   (375-cliente-nao-informou-horario · 2026-12-06 · sem migration)
 
-> **PRONTA NA BRANCH em 06/12/2026, sem merge e sem push** (o dono decide quando publicar). `verify_375` 18/18 no
+> **EM PRODUÇÃO desde 07/12/2026 ~05h46** (merge `ea8965e1`, lote). Pronta na branch em 06/12/2026. `verify_375` 18/18 no
 > espelho `manto_375` (dump de produção de 06/12 02h, head `f363a1b2c3d4`), com um cenário que deve falhar (Casting
 > não calcula orçamento); regressão: `verify_339` 37/37, `verify_307` 17/17 e `verify_359` 13/13. `verify_309`
 > (18/19), `verify_313` (16/18) e `verify_305` (66/68) falham em cenários que não tocam horário: o gabarito de
@@ -793,7 +798,8 @@ e aviso a quem editou)? A mudança de horário feita direto no Google Agenda dev
 ajusta)?
 ### 369 — Frentes por ocasião e sugestão pelo formulário   (369-frentes-por-ocasiao · 2026-12-01 · migration `f369a1b2c3d4`)
 
-> **Pronta na branch em 01/12/2026, sem push** (worktree `C:\tmp\mp369`). `verify_369` 8/8 no espelho `manto_369`
+> **EM PRODUÇÃO desde 07/12/2026 ~05h46** (merge `31529221`, lote; migration reencadeada sobre `f368a1b2c3d4`).
+> Pronta na branch em 01/12/2026 (worktree `C:\tmp\mp369`). `verify_369` 8/8 no espelho `manto_369`
 > (dump de produção de 01/12 02h + `f363a1b2c3d4` + `f369a1b2c3d4`), com o cenário que deve falhar (frente
 > "social" recusada); `verify_348` 16/16 no mesmo espelho, depois de trocar "social" pelas frentes novas nos
 > cenários 12 e 13; migration ida e volta (downgrade e upgrade); `ruff check` limpo; typecheck das três SPAs
@@ -837,7 +843,8 @@ renomear campanhas na Meta e no Google.
 
 ### 368 — Cachê alterado depois do banco avisa os Superadmins   (368-cache-alterado-no-banco · 2026-12-01 · migration `f368a1b2c3d4`)
 
-> **Pronta na branch `368-cache-alterado-no-banco`** (worktree `C:\tmp\mp368`, da `main` `0c70fdcf`), **não publicada**.
+> **EM PRODUÇÃO desde 07/12/2026 ~05h46** (merge `89918217`, lote). Pronta na branch `368-cache-alterado-no-banco` em
+> 01/12/2026 (worktree `C:\tmp\mp368`, da `main` `0c70fdcf`).
 > `verify_368` 11/11 no espelho próprio `manto_368` (dump de produção de 01/12 02h + `f363a1b2c3d4` + `f368a1b2c3d4`);
 > `verify_356` 12/12 e `verify_339` 37/37 no mesmo espelho (as portas do cachê não regrediram); typecheck das três SPAs
 > limpo; `ruff check` sem erro novo. Telas abertas com Superadmin descartável no espelho, refazendo o caso real do evento
