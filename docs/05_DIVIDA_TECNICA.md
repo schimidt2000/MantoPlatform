@@ -1094,12 +1094,23 @@ Nasceram 237 e 238 na branch; renumeradas no lote de 01/12, porque a 355 e a 356
 | 267 | **P5** | `render.yaml` (comentário do cabeçalho) | aponta o `CONTINGENCIA_RENDER.md` na raiz de `docs/`; desde a 359 ele está em `docs/decisoes/`. Não foi corrigido para o push da 359 não fazer o Render processar o blueprint | trocar o caminho na próxima mudança que já for mexer no `render.yaml` |
 | 268 | **P4** | `docs/00_MAPA_DO_SISTEMA.md` §6, item 6 | ainda diz que renomear no Google "apaga `EventRole` e dispara e-mail de remoção" e cita `routes.py:1935`. Desde a 339 o sync não apaga vaga com artista: marca `sobrando_desde` e avisa o Casting ([regras da Agenda](regras-de-negocio/agenda-e-eventos.md), fluxo de sincronização); a função mudou de linha | reescrever o item 6 pela regra da Agenda e citar a função pelo nome |
 
+### Feature 372 (05/12/2026) — loja entre uma edição e outra
+
+**Nada quitado.** A 237 (cartão do Papai Noel na luminária) segue aberta: com a campanha pausada o cartão não
+aparece, mas o arquivo continua no código. **Criada** a 269. **Achada** a 270, ao desfazer a venda de teste do
+dono (pedido 9).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 269 | **P5** | `frontend/server.js` (`OG_SOURCES.loja`) | a prévia de link da loja sai sem imagem: a arte `og-natal.jpg` diz "Reservas abertas para o Natal" e não há arte neutra | arte 1200×630 da próxima edição (ou uma neutra do Alô) e `hasImage: true` de volta |
+| 270 | **P4** | `specs/310-pagamento-loja-virtual/limpar_venda_teste.py` | desfaz a venda mas não devolve a vaga de vídeo: pedido `gravado` cancelado deixa `recorded_sold` com 1 a mais (em 05/12 foi acertado à mão, com `AuditLog`) | no script, travar a campanha e subtrair 1 como faz `cancelar_pedido_pago` |
+
 ## Baixa da correção 363b-sabado-eventual (2026-12-01, branch)
 
 **Quitados** dois defeitos da 363 que não tinham número: a lista da equipe dizia "Sem jornada cadastrada" para a
 jornada com início futuro, e o formulário da jornada cortava os minutos dos campos de hora a 375 px. **Criada**
-a 269.
+a 271 (nasceu 269 na branch; renumerada em 07/12, porque a 372 publicou antes com a 269 e a 270).
 
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
-| 269 | **P4** | 363b, `ponto_calculo._dia_sem_batida` (dia eventual) | o sistema não confere quantos dias eventuais a pessoa trabalhou: os "2 sábados por mês" são contados pelo RH no ponto do mês, e sábado combinado e não trabalhado sai como folga, sem aviso ([decisão](decisoes/2026-12-01-dia-eventual-na-jornada.md)) | se o uso pedir: contador de dias eventuais trabalhados no mês da pessoa, ou escala por data (o RH marca de antemão os sábados de cada um) |
+| 271 | **P4** | 363b, `ponto_calculo._dia_sem_batida` (dia eventual) | o sistema não confere quantos dias eventuais a pessoa trabalhou: os "2 sábados por mês" são contados pelo RH no ponto do mês, e sábado combinado e não trabalhado sai como folga, sem aviso ([decisão](decisoes/2026-12-01-dia-eventual-na-jornada.md)) | se o uso pedir: contador de dias eventuais trabalhados no mês da pessoa, ou escala por data (o RH marca de antemão os sábados de cada um) |

@@ -7,6 +7,11 @@
 > Última atualização: **2026-12-01** · **363b-sabado-eventual** (dia da jornada que não é de toda semana, o
 > sábado da Lucimara e do Ruan; sem migration) **pronta na branch, sem merge**: `verify_363b` 12/12 e
 > `verify_363` 31/31 no `manto_363b`. Sobe à noite (backend), quando o dono pedir. Head segue **`f363a1b2c3d4`**.
+> Antes: **2026-12-05** · **372-loja-novas-datas-em-breve** (a loja `alo.*` entre uma edição e
+> outra: "Novas datas em breve", Instagram e a edição de Natal como encerrada; só frontend, sem migration) **EM
+> PRODUÇÃO desde 05/12/2026 ~18h45**, a pedido do dono ("Pode fechar a página por enquanto"): troca sem queda.
+> No mesmo dia, em produção: campanha `papai-noel` pausada, venda de teste do dono (pedido 9) desfeita e o
+> anúncio da Meta pausado. Head segue **`f363a1b2c3d4`**.
 > Antes: **2026-12-01** · **370-exportar-elenco-cache-whatsapp** (WhatsApp e Cachê no "Exportar
 > elenco"; só tela, sem migration) **EM PRODUÇÃO desde 01/12/2026 ~14h15**, de dia, a pedido do dono ("Publica
 > esse rapidamente"): só frontend e docs, troca sem queda. `verify_370` 6/6 no `manto_363b`. Head segue
@@ -322,6 +327,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
 | **363b-sabado-eventual** | *(pronta na branch, sem merge)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
+| **372-loja-novas-datas-em-breve** | *(EM PRODUÇÃO 05/12 ~18h45)* A loja `alo.*` sem campanha publicada mostra "Alô · Novas datas em breve" (Instagram, próximo tema e data, edição de Natal encerrada); campanha do Papai Noel pausada e venda de teste desfeita | 2026-12-05 | — | (aqui) | ver Registro |
 | **370-exportar-elenco-cache-whatsapp** | *(EM PRODUÇÃO 01/12 ~14h15)* O "Exportar elenco" ganha WhatsApp e Cachê; a caixa "Cachê" só aparece para Casting e Superadmin | 2026-12-01 | — | (aqui) | ver Registro |
 | **367-menu-e-inicio** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* Menu lateral em cinco grupos na ordem do trabalho, páginas irmãs num item com abas (Superadmin de 47 para 28 itens, Comercial de 27 para 19), busca "Ir para…", grupos recolhíveis e a Agenda como botão em destaque (com o "+" de "Novo evento"); Início vira caixa de entrada: lista de filas à esquerda, uma fila aberta à direita | 2026-11-30 | — | (aqui) | ver Registro |
 | **363-ponto-digital** | *(EM PRODUÇÃO 01/12 ~03h02, lote)* A equipe bate o ponto pelo celular (entrada, almoço, saída), bloqueado fora do local; pedido de ajuste decidido pelo RH; ausência com atestado; ponto no evento para quem está na escala; férias por pessoa; resumo da semana para compensar atraso. O RH deixa de ser tela vazia | 2026-11-30 | `f363a1b2c3d4` | (aqui) | ver Registro |
@@ -612,7 +618,7 @@ Regra em [regras do RH](regras-de-negocio/rh.md), invariante "Dia eventual".
 
 **Pegadinhas.**
 - O sistema não confere os "2 por mês": sábado combinado e não trabalhado é folga e não aparece em lugar nenhum
-  (dívida 269).
+  (dívida 271; nasceu 269 na branch e foi renumerada em 07/12, porque a 372 publicou antes com a 269 e a 270).
 - O `verify_363b` reaproveita a semente e os dublês do `verify_363` (`import verify_363 as v`, usuários
   `__v363_*`): os dois não rodam ao mesmo tempo.
 - A jornada com início futuro pode ser regravada com a mesma data (`criar_vigencia` troca os dias da vigente):
@@ -624,6 +630,37 @@ sábado das 8h às 16h, intervalo de 60 minutos, marcado "Nem toda semana". Tem 
 primeiro sábado.
 
 ---
+
+### 372 — Loja entre uma edição e outra: "Novas datas em breve"   (372-loja-novas-datas-em-breve · 2026-12-05 · sem migration)
+
+> **EM PRODUÇÃO desde 05/12/2026 ~18h45** (de dia, a pedido do dono; só frontend, sem queda). Typecheck das três
+> SPAs limpo; página aberta em 390 px e 320 px. Nível 2. Detalhe: `specs/372-loja-novas-datas-em-breve/spec.md`.
+
+**Motivação.** A primeira campanha da loja (chamada com o Papai Noel, 06/12) fechou sem venda de verdade: 6
+pedidos, 1 pago, e o pago era um teste do dono. Na Meta foram R$ 571,95, 5.303 cliques e 3.187 aberturas da
+página desde 16/11. O dono mandou fechar e deixar no endereço um aviso de que novas datas vêm.
+
+**O que mudou.**
+* `components/loja/EntreTemporadas.tsx` (novo) e `ENTRE_TEMPORADAS` em `lib/lojaTema.ts`: a página da loja sem
+  edição aberta. `VitrineVirtualPage` a mostra quando a vitrine vem vazia; `CampanhaVirtualPage`, quando a
+  campanha responde 410, com o aviso "As reservas desta edição estão encerradas.".
+* `frontend/server.js`: prévia de link da loja com título e descrição novos e sem imagem (dívida 269).
+* Regra de como se fecha a loja: [loja-virtual](regras-de-negocio/loja-virtual.md), "Loja entre edições".
+
+**Feito em produção, fora do código.** Campanha `papai-noel` pausada (`alterar_status`, Shell do
+`manto-backend`); pedido 9 desfeito por `limpar_venda_teste.py --forcar` (sem devolução: o dinheiro era do
+dono) e `recorded_sold` acertado de 1 para 0 à mão, com `AuditLog`; anúncio `LOJA · Alô Papai Noel` pausado na
+Meta. No Google não havia campanha da loja.
+
+**Riscos e pegadinhas.**
+* A landing do Papai Noel não saiu do código: publicar de novo uma campanha traz a página da estação de volta,
+  com o texto de Natal. Edição nova pede `lojaTema.ts` novo antes de publicar.
+* `/v` agora espera a vitrine responder antes de desenhar (esqueleto): com a API fora do ar, cai na landing da
+  estação com "Não conseguimos carregar agora", como antes.
+* Seis horários da campanha estavam marcados como "indisponível" pelo dono desde 19/11. Se algum era reserva
+  combinada fora do site, a família não foi avisada pelo sistema.
+* `limpar_venda_teste.py` não devolve a vaga de vídeo (dívida 270).
+
 ### 370 — WhatsApp e cachê no "Exportar elenco"   (370-exportar-elenco-cache-whatsapp · 2026-12-01 · sem migration)
 
 > **EM PRODUÇÃO desde 01/12/2026 ~14h15** (de dia, a pedido do dono; só frontend, sem queda). `verify_370` 6/6 no espelho `manto_363b` (head `f363a1b2c3d4`); typecheck das três

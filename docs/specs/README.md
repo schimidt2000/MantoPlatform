@@ -18,6 +18,7 @@
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`372-loja-novas-datas-em-breve`](../../specs/372-loja-novas-datas-em-breve/spec.md) | Loja entre uma edição e outra: "Novas datas em breve" | — |
 | [`370-exportar-elenco-cache-whatsapp`](../../specs/370-exportar-elenco-cache-whatsapp/spec.md) | WhatsApp e cachê no "Exportar elenco" | — |
 | [`367-menu-e-inicio`](../../specs/367-menu-e-inicio/spec.md) | Menu lateral na ordem do fluxo e Início como caixa de entrada | 2026-11-30 |
 | [`366-ficha-figurino-margem-segura`](../../specs/366-ficha-figurino-margem-segura/spec.md) | A ficha de figurino imprime inteira, seja qual for a margem escolhida | — |

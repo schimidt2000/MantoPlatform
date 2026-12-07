@@ -33,12 +33,12 @@ pendência do RH. Perguntado, ele escolheu ajustar o sistema.
 - **Deixar o sábado fora do ponto** — o sábado trabalhado não ficaria registrado.
 - **Escala por data** (o RH diz de antemão quais sábados cada pessoa trabalha) — é o único desenho que
   acusa o sábado combinado e não trabalhado, mas pede tabela nova, tela de escala e manutenção mensal.
-  O pedido não diz que os sábados são conhecidos de antemão. Fica como saída da dívida 269.
+  O pedido não diz que os sábados são conhecidos de antemão. Fica como saída da dívida 271.
 
 ## Consequências
 
 - Sábado combinado e não trabalhado não aparece em lugar nenhum: sem batida é folga. É o custo de não
-  ter escala por data (dívida 269 do `docs/05`).
+  ter escala por data (dívida 271 do `docs/05`).
 - As horas do sábado trabalhado entram no saldo da semana como as de qualquer dia: quem sai 30 minutos
   antes no sábado deve 30 minutos, e quem fica a mais compensa atraso da semana.
 - Quem lê `dias_json` não pode mais supor que todo dia listado cobra horas: a regra está em

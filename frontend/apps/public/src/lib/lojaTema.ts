@@ -181,3 +181,64 @@ export const DICAS_DO_DIA = [
 ];
 
 export const RODAPE = "Manto Produções · personagens vivos desde sempre";
+
+/** Instagram da empresa — o mesmo de `MANTO_INSTAGRAM_URL` (`app/constants.py`). */
+export const INSTAGRAM_LOJA = {
+  url: "https://www.instagram.com/mantoproducoes",
+  arroba: "@mantoproducoes",
+};
+
+/**
+ * A loja entre uma edição e outra (372): nenhuma campanha publicada, ou o link de uma campanha
+ * que já fechou. Quem chega por um story antigo precisa entender três coisas — o que é o Alô, que
+ * a edição passada acabou e onde a próxima vai ser anunciada.
+ *
+ * `edicoes` é o histórico à mostra, da mais nova para a mais antiga. O texto descreve a oferta,
+ * nunca um resultado ("famílias atendidas", "sucesso"): não se escreve aqui o que não aconteceu.
+ */
+export const ENTRE_TEMPORADAS = {
+  titulo: "Alô · Manto Produções",
+  sobretitulo: "Manto Produções apresenta",
+  marca: "Alô",
+  chamada: "Novas datas em breve",
+  texto:
+    "O Alô é a chamada de vídeo da Manto: um personagem liga para quem você quer surpreender, " +
+    "chama pelo nome e já chega sabendo das novidades da família. A edição de Natal terminou e a " +
+    "gente já está preparando a próxima.",
+  proximos: [
+    { rotulo: "Próximo tema", valor: "Em breve" },
+    { rotulo: "Próxima data", valor: "Em breve" },
+  ],
+  instagramTitulo: "Quem segue fica sabendo primeiro",
+  instagramTexto: "O tema e a data da próxima edição saem no nosso Instagram.",
+  instagramBotao: "Acompanhar no Instagram",
+  whatsappBotao: "Prefere um aviso? Chame a gente no WhatsApp",
+  avisoCampanhaFechada: "As reservas desta edição estão encerradas.",
+  comoTitulo: "Como é uma chamada do Alô",
+  como: [
+    {
+      titulo: "Você escolhe o horário",
+      texto: "Cada edição tem um personagem, um dia e os horários das chamadas.",
+    },
+    {
+      titulo: "Conta tudo para o personagem",
+      texto: "Nome, idade, o que a pessoa ama. Quanto mais você contar, mais mágico fica.",
+    },
+    {
+      titulo: "No dia, é só atender",
+      texto: "Ele liga por vídeo e conversa como quem conhece a família há anos.",
+    },
+  ],
+  edicoesTitulo: "Já passou pelo Alô",
+  edicoes: [
+    {
+      selo: "Edição encerrada",
+      quando: "Natal de 2026",
+      titulo: "Uma chamada com o Papai Noel",
+      texto:
+        "A primeira edição do Alô: o Papai Noel em chamada de vídeo ao vivo ou em um recado " +
+        "gravado, chamando pelo nome e sabendo dos pedidos da cartinha.",
+      fotoAlt: "O Papai Noel sorrindo, de braços abertos, ao lado da árvore de Natal",
+    },
+  ],
+};

@@ -23,7 +23,15 @@ import {
   type VirtualModality,
 } from "../lib/virtuais";
 import { eventoPixel } from "../lib/pixel";
-import { AVISO_UM_FORMATO, CAMPANHA, FAQ_LOJA, FORMATOS, whatsappLink } from "../lib/lojaTema";
+import {
+  AVISO_UM_FORMATO,
+  CAMPANHA,
+  ENTRE_TEMPORADAS,
+  FAQ_LOJA,
+  FORMATOS,
+  whatsappLink,
+} from "../lib/lojaTema";
+import { EntreTemporadas } from "../components/loja/EntreTemporadas";
 import {
   BOTAO_PRINCIPAL,
   BOTAO_SECUNDARIO,
@@ -245,16 +253,19 @@ export function CampanhaVirtualPage() {
 
   if (error || !campanha) {
     const status = (error as { status?: number } | null)?.status;
+    // 372: campanha que já existiu e fechou (410). O link dela segue em story, anúncio e conversa
+    // antiga — quem chega por ele vê a mesma página da loja entre edições, com o aviso no topo.
+    if (status === 410) {
+      return <EntreTemporadas aviso={ENTRE_TEMPORADAS.avisoCampanhaFechada} />;
+    }
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <Ornamento />
         <h1 className="mt-4 font-alo-display text-[26px] text-alo-gold">
-          {status === 410 ? "As reservas estão fechadas por enquanto" : "Não encontramos esta página"}
+          Não encontramos esta página
         </h1>
         <p className="mt-3 text-[14px] text-alo-muted">
-          {status === 410
-            ? "A agenda está pausada. Fique de olho nas nossas redes — ou chame a gente no WhatsApp."
-            : "Confira o link que você recebeu — talvez tenha faltado um pedaço."}
+          Confira o link que você recebeu — talvez tenha faltado um pedaço.
         </p>
         <a
           href={whatsappLink()}
