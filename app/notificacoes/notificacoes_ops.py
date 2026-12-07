@@ -105,6 +105,12 @@ KIND_PONTO_PEDIDO_DECIDIDO = "ponto.pedido_decidido"
 KIND_RH_AUSENCIA_NOVA = "rh.ausencia_nova"
 KIND_RH_AUSENCIA_DECIDIDA = "rh.ausencia_decidida"
 
+# Feature 374: a hora extra do dia do evento. O Casting confirma o elenco e avisa quem cobra a cliente;
+# a decisão (aplicada, descartada, desfeita) volta ao Casting, sem valor de cliente. O autor fica de
+# fora — vai explícito pelo produtor (`hora_extra_ops`).
+KIND_HORA_EXTRA_ELENCO = "evento.hora_extra_elenco"
+KIND_HORA_EXTRA_DECIDIDA = "evento.hora_extra_decidida"
+
 #: Quem é avisado de cada fato. Nenhum `kind` endereça "todo mundo": a decisão 5 da 266 vale para a
 #: caixa — aviso que vira ruído deixa de avisar.
 DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
@@ -157,6 +163,10 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     KIND_RH_AUSENCIA_DECIDIDA: (),
     # Feature 368: o pedido do dono foi "alerta para os superadmins" — quem decide o acerto no banco.
     KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO: (RoleName.SUPERADMIN,),
+    # Feature 374: quem aplica a hora extra (Comercial, Superadmin) sabe que o elenco topou; quem
+    # escala sabe o que foi decidido.
+    KIND_HORA_EXTRA_ELENCO: (RoleName.COMERCIAL, RoleName.SUPERADMIN),
+    KIND_HORA_EXTRA_DECIDIDA: (RoleName.CASTING,),
 }
 
 SEVERIDADES = ("info", "urgent")

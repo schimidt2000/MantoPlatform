@@ -90,3 +90,5 @@ from app.api import conversas_costura as _conversas_costura  # noqa: E402,F401
 from app.api import conversas_funil as _conversas_funil  # noqa: E402,F401
 from app.api import conversas_venda as _conversas_venda  # noqa: E402,F401
 from app.api import origem_public as _origem_public  # noqa: E402,F401
+from app.api import hora_extra_read as _hora_extra_read  # noqa: E402,F401
+from app.api import hora_extra_write as _hora_extra_write  # noqa: E402,F401
