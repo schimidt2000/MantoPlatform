@@ -7,6 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
+> **Na branch `374-calculadora-hora-extra` (07/12/2026, sem push):** hora extra no dia do evento. Migration
+> **`f374a1b2c3d4`** (aditiva, sobre `f376a1b2c3d4`): tabelas `horas_extras_do_evento` e `horas_extras_linhas`
+> (§2.2, "Feature 374"); seis endpoints (§3.3, "Feature 374"); bloco `hora_extra` na configuração de preços
+> (§3.13, "Feature 374"); gates no §4.3. Quando subir, o head passa a `f374a1b2c3d4`.
+>
 > Última atualização: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
 > f363 → f368 → f369 → f376 (as três migrations nasceram sobre `f363a1b2c3d4` e foram reencadeadas no lote).
 > **376-ponto-justificativa-lembretes** (migration **`f376a1b2c3d4`**, aditiva: `ponto_marcacoes.justificativa`,
@@ -387,6 +392,24 @@ cada feature. Confira com `grep -c __tablename__ app/models.py`.*
   partir do título **migra** o role reservado para `role_type="extra"` em vez de apagá-lo — apagar
   dispararia e-mail de "você foi removido" para quem estava escalado sem ninguém tê-lo removido de
   verdade (achado da revisão adversarial, ver `docs/03`).
+
+**Feature 374 — hora extra no dia do evento** (migration `f374a1b2c3d4`, aditiva,
+`down_revision = "f376a1b2c3d4"`; detalhe em `specs/374-calculadora-hora-extra/data-model.md`; regras em
+[agenda-e-eventos](regras-de-negocio/agenda-e-eventos.md), "Hora extra no dia do evento"):
+
+- **`horas_extras_do_evento`** (`HoraExtraDoEvento`): uma conta por linha. `event_id` (FK `calendar_events`,
+  `ON DELETE CASCADE`), `situacao` (`aguardando` · `aplicada` · `descartada` · `desfeita`), `minutos`,
+  `termino_antes`/`termino_depois`/`mexeu_no_termino`, `total_caches`, `total_funcoes`, `ajuste`, `markup`,
+  `imposto_nota`, `valor_cliente`, `venda_antes`/`venda_depois`, e três trios quem/quando
+  (`confirmado_`, `aplicado_`, `encerrado_` + `por_id`/`por_nome`/`em`; o id é `SET NULL`, o nome fica em texto).
+  Índice único parcial `uq_horas_extras_aguardando_por_evento` (`WHERE situacao = 'aguardando'`): no máximo uma
+  conta aguardando por evento.
+- **`horas_extras_linhas`** (`HoraExtraLinha`): uma pessoa por linha. `hora_extra_id` (FK, `CASCADE`),
+  `event_role_id` e `talento_id` (`SET NULL`; `talento_nome` e `personagem` em texto, para a conta sobreviver à
+  exclusão da vaga), `funcao`, `referencia` (`tabela` · `padrao_ator`), `hora_funcao`/`hora_pessoa`,
+  `valor_funcao`/`valor_pessoa`, `cache_antes`/`cache_depois`, `cap_antes`/`cap_depois`.
+- Nenhuma coluna existente muda. A hora extra aplicada vira uma linha em `event_acrescimos` (tipo "Hora extra") e
+  soma em `sale_value`/`sale_value_gross`, `event_roles.cache_value`, `cache_cap` e `teto_autorizado`.
 
 ### 2.2.1 Impressões e Acervo 3D (features 200, 201, 202, 255 e 261)
 
@@ -1379,6 +1402,25 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > - **Escala**: no cancelado, tirar o artista da vaga não manda o e-mail de remoção
 >   (`casting_ops._manda_email_de_remocao`) — o ato já avisou o elenco. Vale para a API e o Jinja.
 
+> **Feature 374 — hora extra no dia do evento** (na branch, sem push; contrato completo em
+> `specs/374-calculadora-hora-extra/contracts/api.md`; núcleo em `app/calendar/hora_extra_ops.py`; views em
+> `app/api/hora_extra_read.py` e `hora_extra_write.py`).
+>
+> | Método | Rota | Quem | O que faz |
+> |---|---|---|---|
+> | `POST` | `/api/events/<id>/hora-extra/calcular` | Casting, Comercial, Financeiro, Superadmin | Corpo `{minutos, role_ids?}`. Devolve a conta, sem gravar: `linhas` (pessoa, função, `valor_hora`, `valor_a_mais`, `abaixo_da_tabela`), `fora` (com o motivo), `total_caches`, `texto_elenco`, `assinatura`, `ja_no_banco`. `cache_atual`/`cache_novo` só com `show_casting`; `valor_hora_funcao`, `valor_funcao` e o bloco `cliente` só com `show_comercial` (para o Casting as chaves não existem). 409 `antes_do_dia` ou `fora_do_escopo` |
+> | `POST` | `/api/events/<id>/hora-extra/elenco-confirmado` | Casting, Superadmin | Corpo `{minutos, role_ids, assinatura}`. Guarda (ou regrava) a conta `aguardando` e avisa Comercial e Superadmin (`evento.hora_extra_elenco`). Não mexe em venda, cachê nem horário |
+> | `POST` | `/api/events/<id>/hora-extra/aplicar` | Comercial, Superadmin | Corpo `+ manter_termino`. Sobe a venda, cria o acréscimo "Hora extra", soma cachê e limite de cada vaga, estende o término (salvo `manter_termino`), sincroniza a comissão, registra a alteração de cachê das vagas no banco (368) e avisa o Casting (`evento.hora_extra_decidida`). `warnings` leva o que não acompanha sozinho (comissão paga, nota emitida, contrato assinado, falha do Google) |
+> | `POST` | `/api/horas-extras/<id>/descartar` | Comercial, Superadmin | Encerra a conta `aguardando` sem mexer no evento; avisa o Casting |
+> | `POST` | `/api/horas-extras/<id>/desfazer` | Comercial, Superadmin | Devolve venda, acréscimo, cachês, limites e término. 409 com o motivo: `situacao`, `cache_no_banco`, `cache_mudou`, `acrescimo_mudou`, `venda_mudou` |
+>
+> - As quatro escritas respondem o detalhe do evento (`_event_detail_json`). Gravar com a `assinatura` de uma conta
+>   que não vale mais devolve 409 `conta_mudou` com `conta` (a conta refeita), e nada é gravado.
+> - **Detalhe do evento** (`GET /api/events/<id>`): chave `hora_extra` para quem tem `show_casting` ou
+>   `show_comercial`: `{disponivel, codigo, motivo, pode_confirmar_elenco, pode_aplicar, ve_cliente, registros[]}`
+>   (mais novo primeiro; `valor_cliente`, `total_funcoes`, `markup` e os valores de função só com `show_comercial`).
+> - A ida do novo término ao Google respeita `CALENDAR_SUPPRESS_EVENT_WRITES`; falha do Google vira `warnings`.
+
 ### 3.4 Talentos — `talents_read.py` / `talents_write.py`
 `GET /api/talents/directory`, `/api/talents/character-suggestions`, `/api/talents/<id>`,
 `/api/talents/<id>/ratings` · `PATCH /api/talents/<id>` ·
@@ -1968,6 +2010,12 @@ antes. A memória ganha "Desconto (N%)" e "BV a repassar a quem indicou" só com
 **Evento**: a tela manda `sale_value_gross` = cheio e `sale_value` = final; o BV gravado (305) e `deduzir_duracao`
 usam o **cheio** da duração como denominador (cheio primeiro, depois o final); o vínculo 273
 (`aplicar_valores_do_orcamento`) grava o mesmo par. O EducaManto tira `desconto_*` do payload em `_totais_contratacao`.
+**Feature 374 (na branch) — hora extra na configuração de preços.** `pricing_config["hora_extra"] =
+{"ajuste": 1.0, "markup": 1.5}` (`HORA_EXTRA_PADRAO`, `app/orcamento/settings.py`; `_migrate` completa a
+configuração antiga). `POST /api/orcamento/settings` aceita o bloco e valida por campo (`hora_extra.ajuste` de 0,5
+a 3,0; `hora_extra.markup` de 1,0 a 3,0): fora da faixa, 400 e nada é salvo. `POST /api/orcamento/hora-extra/previa`
+(Superadmin; corpo `{ajuste, markup}`) devolve `linhas[{funcao, valor_hora, cliente_hora}]` das seis funções mais
+comuns com os números em teste, sem gravar.
 **Feature 375 (sem migration) — "Cliente não informou o horário".** `POST /calcular` aceita
 `horario_nao_informado` (só `true` liga; ausente, `false` ou outro tipo = a conta de sempre). Com a marca o servidor
 descarta o `event_time` enviado junto, cobra o adicional noturno como às 19h (mesma regra de quem soma: avulso,
@@ -2936,6 +2984,10 @@ Gates por módulo (todos em `app/api/`):
 |---|---|---|
 | `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
+| `_tem_papel(*_PODEM_CALCULAR)` (feature 374) | `hora_extra_read`: `POST /api/events/<id>/hora-extra/calcular` | `CASTING`, `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (papel real) → 403 nos demais. O que cada um recebe segue `_role_flags` e o "Ver como": sem `show_comercial` a resposta não tem valor de função nem o bloco `cliente` |
+| `_tem_papel(*_PODEM_CONFIRMAR_ELENCO)` (feature 374) | `hora_extra_write`: `POST /api/events/<id>/hora-extra/elenco-confirmado` | `CASTING`, `SUPERADMIN` (papel real) |
+| `_tem_papel(*_PODEM_APLICAR)` (feature 374) | `hora_extra_write`: `POST /api/events/<id>/hora-extra/aplicar`, `POST /api/horas-extras/<id>/descartar` e `/desfazer` | `COMERCIAL`, `SUPERADMIN` (papel real). O Casting calcula e confirma o elenco, mas não aplica: 403 |
+| `_tem_papel(SUPERADMIN)` (feature 374) | `hora_extra_read`: `POST /api/orcamento/hora-extra/previa` | `SUPERADMIN` |
 | `_require_rh()` → `app/rh/acesso.pode_gerir_rh(user)` (feature 363) | `rh_read`, `rh_write` (as 23 rotas `/api/rh/*`; 24 com o `PUT /api/rh/regras-do-ponto` da 376); também o item "RH" do menu (`pode_gerir_rh` em `/api/auth/me`) e o arquivo do atestado | `SUPERADMIN` pelo **papel real** (`user.roles`): o "Ver como" não abre nem fecha o RH. Os demais → 403. Substitui o `has_permission("rh.view")`, que nunca foi semeado |
 | `_require_ponto()` → `app/rh/acesso.bate_ponto(user)` (feature 363) | `ponto_read`, `ponto_write` (as 10 rotas `/api/ponto/*`; 11 com o `PUT /api/ponto/lembretes` da 376) | qualquer usuário com acesso e **jornada vigente hoje**, sempre sobre os próprios dados: a pessoa vem da sessão (`current_user`), nunca de id do cliente, e o "Ver como" não muda de quem é o ponto. Sem jornada → 403; pedido ou ausência de outra pessoa → 404 |
 | `_require_ponto()` (feature 376) | `POST /api/ponto/marcacoes` (aceita `justificativa`; recusa `justificativa_obrigatoria`), `GET /api/ponto/meu` (`lembretes`, `justificativa`, `almoco_descontado_min`) e o novo `PUT /api/ponto/lembretes` | o gate de sempre: jornada vigente, sobre si. O motivo de uma batida só sai para a própria pessoa e para o RH |

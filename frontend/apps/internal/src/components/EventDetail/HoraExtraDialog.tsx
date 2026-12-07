@@ -405,6 +405,16 @@ export function HoraExtraDialog({ data, aberto, onClose, onAviso }: HoraExtraDia
               <li>
                 {pessoas} {brl(dados.total_caches)} a mais no cachê ({dados.tempo_label}); o limite
                 de cada vaga sobe junto.
+                <ul className="mt-1 space-y-0.5 text-muted">
+                  {dados.linhas
+                    .filter((linha) => idsMarcados.includes(linha.role_id))
+                    .map((linha) => (
+                      <li key={linha.role_id} className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 break-words">{linha.pessoa}</span>
+                        <span className="shrink-0">+ {brl(linha.valor_a_mais)}</span>
+                      </li>
+                    ))}
+                </ul>
               </li>
               {dados.termino_atual && dados.termino_novo && (
                 <li>

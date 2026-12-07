@@ -1124,6 +1124,16 @@ esse número).
 |---|---|---|---|---|
 | 278 | **P4** | `app/orcamento/quote_ops.py` (`_is_noturno`, `_ADICIONAL_NOTURNO`) e `app/calendar/teto_ops.py` (`HORA_DO_NOTURNO`, `ADICIONAL_NOTURNO_DO_TETO`) | o corte das 19h e os R$ 50 do adicional noturno existem em dois lugares, um para a venda e outro para o limite de cachê; mudar um sem o outro desalinha preço e limite. A 375 juntou o lado do limite numa função, mas não uniu os dois | levar a hora e o valor para a tabela de preços (`pricing_config`) ou para um módulo lido pelos dois |
 
+## Baixa da feature 374-calculadora-hora-extra (2026-12-07, branch)
+
+**Nada quitado.** **Criadas** a 279 e a 280 (números da branch: renumerar no lote se outra feature publicar
+antes com eles).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 279 | **P3** | 374, `hora_extra_ops.aplicar` × `orcamento_evento_ops` (reaplicar orçamento) e a troca de tipo do evento | depois de a hora extra estender o término, reaplicar o orçamento ou trocar o tipo recalcula venda, cachês e limites pela duração nova, por cima da hora extra já aplicada (cobra e paga em dobro, ou apaga o valor a mais) | a reaplicação ler as horas extras aplicadas do evento e descontar o tempo delas da duração, ou recusar com aviso enquanto houver hora extra aplicada |
+| 280 | **P4** | 374, `HoraExtraDialog` e o Google Agenda | a tela nunca foi usada num evento de verdade em andamento: o espelho local trava a escrita no Google (`CALENDAR_SUPPRESS_EVENT_WRITES`) e o verify dubla o `update_event` | depois do deploy, conferir na primeira hora extra real se o término chega ao Google e se a mensagem copiada serve à equipe |
+
 ## Baixa da correção 363b-sabado-eventual (2026-12-01, branch)
 
 **Quitados** dois defeitos da 363 que não tinham número: a lista da equipe dizia "Sem jornada cadastrada" para a

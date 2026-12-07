@@ -56,6 +56,7 @@
 | [Batida fora do horário é aceita com o motivo escrito; o RH lê, não aprova](2026-12-07-batida-fora-do-horario-pede-motivo.md) | rh | 2026-12-07 | vigente |
 | [Lembrete do ponto sai de uma rotina de minuto no backend; a trava é uma restrição única](2026-12-07-lembrete-do-ponto-por-rotina-de-minuto.md) | rh | 2026-12-07 | vigente |
 | [O aviso no celular tem público: Conversas para quem atende, ponto para quem tem jornada](2026-12-07-aviso-no-celular-tem-publico.md) | arquitetura | 2026-12-07 | vigente |
+| [Hora extra no dia do evento: a pessoa recebe pela hora da função, a cliente paga a soma das funções × 1,5, e só a Comercial aplica](2026-12-07-hora-extra-no-dia-do-evento.md) | agenda | 2026-12-07 | vigente |
 
 ## De onde vieram
 

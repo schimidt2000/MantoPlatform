@@ -242,6 +242,61 @@ transporte não mudam); a vaga fica vazia como registro; nenhum e-mail de remoç
 um dia, o sino daquele dia fica lido para todos, na mesma transação. A multa tardia ao elenco sai da lista congelada do
 ato (306), não da vaga de hoje.
 
+### Hora extra no dia do evento (feature 374)
+
+Regra do dono (06 e 07/12/2026), nascida de um show vendido com 2h que virou 4h no local. Por que foi assim:
+[decisão](../decisoes/2026-12-07-hora-extra-no-dia-do-evento.md). Núcleo: `app/calendar/hora_extra_ops.py`.
+
+**A conta.**
+
+- Vale **só para pedido feito no dia do evento** (data de hoje ≥ data de início). Antes disso a mudança de
+  duração segue a tabela (alteração do que foi vendido, feature 373); a tela explica e não calcula.
+- Tempo em **blocos de 30 minutos**, de 30 minutos a 4 horas.
+- **Hora da função** = cachê de 4h da função ÷ 4 × ajuste, arredondado para cima de R$ 10 em R$ 10. Com a tabela
+  de hoje: R$ 100 no ator de show, R$ 80 no ator de receptivo. A faixa de Natal entra; o adicional noturno, o de
+  fora de SP e o "show customizado" não entram.
+- **A pessoa recebe** a hora da função × o tempo. Combinada **abaixo da tabela** (cachê menor que o da função na
+  duração vendida), recebe pela **hora de ator** do tipo do evento, nunca mais que a da função.
+- **A cliente paga** a soma das horas das **funções vendidas** × markup (1,5), com a nota por dentro quando a
+  venda tem nota. Quem foi combinado abaixo da tabela entra pela função vendida, não pelo que recebe.
+- Ajuste (0,5 a 3,0; padrão 1) e markup (1,0 a 3,0; padrão 1,5) ficam nas Configurações de Preços.
+
+**Quem entra.**
+
+- Vaga casada com um item do orçamento: pela função do item. Coordenador e Técnico de Som sem item: pela linha
+  própria da tabela. Personagem que o orçamento não conhece, ou evento sem orçamento: hora de ator.
+- **Fora da conta**, sempre com o motivo na tela: vaga de presença, vaga sem pessoa, Maquiador, outra vaga de
+  apoio sem linha na tabela e pessoa sem cachê na vaga.
+- Evento **fora da regra** (a ação nem aparece): cancelado, membro de grupo, EducaManto, virtual, ensaio, sem
+  horário, cortesia ou sem valor de venda, orçamento com produto de tabela ou coral, ninguém escalado com cachê.
+
+**Quem faz o quê.**
+
+- **Casting** calcula, copia a lista para o WhatsApp e marca **"Elenco confirmado"**: a conta fica guardada
+  (`aguardando`, no máximo uma por evento) e a Comercial e o Superadmin são avisados. O Casting **não aplica** e
+  **não vê valor de cliente** (as chaves não existem na resposta dele).
+- **Comercial e Superadmin** veem também o que a cliente paga e **aplicam depois de a cliente confirmar**; podem
+  descartar a conta do Casting. O Financeiro só consulta.
+- **Aplicar** faz tudo numa transação: sobe `sale_value` e `sale_value_gross`, cria o acréscimo "Hora extra", soma
+  o valor ao cachê, ao limite (`cache_cap`) e ao teto autorizado de cada vaga, estende o término (salvo "O
+  horário já está certo"), refaz a comissão e guarda a conta inteira. Vaga **No banco** ou **Paga** não bloqueia:
+  o valor a mais segue o caminho da 368 (alteração de cachê, aviso ao Financeiro).
+- **Desfazer** devolve tudo. É recusado, com o motivo, quando uma vaga já está no banco ou paga, quando o cachê
+  ou a pessoa mudou depois, quando o acréscimo "Hora extra" daquele valor não existe mais, ou quando a venda
+  ficou menor que o valor. Com duas horas extras, desfaz-se a mais nova primeiro.
+
+**Invariantes.**
+
+- Calcular não grava. Toda escrita leva a `assinatura` da conta; se o evento mudou desde que ela foi aberta
+  (cachê, pessoa, horário, venda), o servidor recusa com `conta_mudou`, devolve a conta refeita e nada é gravado.
+- O que não acompanha sozinho vira aviso para quem aplicou: comissão já paga, nota já emitida, contrato já
+  assinado, falha ao levar o novo término ao Google.
+- A conta guardada tem os números do dia (ajuste, markup, hora de cada pessoa): mudar a configuração depois não
+  altera hora extra já aplicada.
+
+**Armadilha.** Depois de o término ser estendido, reaplicar o orçamento ou trocar o tipo do evento recalcula
+pela duração nova, por cima da hora extra (dívida 279, [docs/05](../05_DIVIDA_TECNICA.md)).
+
 ### Invariantes
 
 1. **O título do evento no Google é a fonte de verdade do elenco.** `parse_characters`
