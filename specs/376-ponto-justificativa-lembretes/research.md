@@ -149,8 +149,9 @@ cartão do ponto (Início e "Meu ponto"); os estados sem ação e "Desativar lem
 - Notificações: "Hora de bater o ponto" + "Sua entrada está prevista para as 08:00." · "Vai almoçar?"
   + "Bata a saída para o almoço antes de sair." · "Voltou do almoço?" + "Bata a volta do almoço." ·
   "Hora de bater a saída" + "Sua saída está prevista para as 16:00."
-- Configuração do RH: seção "Regras do ponto"; "Pedir o motivo acima de (minutos)" (o motivo é pedido
-  quando a diferença é maior que o limite); "Lembrete do almoço às"; "Salvar regras"; "Regras salvas."
+- Configuração do RH: seção "Regras do ponto", com a linha de ajuda "Entrada ou saída na sede com
+  diferença maior que este limite para o horário previsto só é registrada com o motivo."; "Pedir o
+  motivo acima de (minutos)"; "Lembrete do almoço às"; "Salvar regras"; "Regras salvas."
   Erros de campo: "Informe um número de 5 a 120." e "Informe a hora do lembrete, como 12:00."
 - Falha ao ligar ou desligar: "Não foi possível ativar os lembretes. Tente novamente." e "Não foi
   possível desativar os lembretes. Tente novamente."

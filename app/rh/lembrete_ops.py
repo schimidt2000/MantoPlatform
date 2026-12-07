@@ -89,48 +89,77 @@ def _no_minuto(quando: datetime) -> datetime:
     return quando.replace(second=0, microsecond=0)
 
 
-def _devidos_com_hora(
-    ctx: Contexto, agora: datetime, *, hora_almoco: time, janela_min: int
-) -> list[tuple[str, datetime]]:
-    """Os lembretes devidos em ``agora`` com a hora em que cada um ficou devido."""
+Devido = tuple[str, datetime]  # (tipo do lembrete, hora em que ficou devido)
+
+
+def _de_entrada(ctx: Contexto, janela: tuple[time, time]) -> Devido | None:
+    # Dia "Nem toda semana" sem batida é folga, não falta; lembrar seria cobrar.
+    if ctx.batidas or ctx.previsto.eventual:
+        return None
+    return K.LEMBRETE_ENTRADA, datetime.combine(ctx.dia, janela[0])
+
+
+def _de_almoco(
+    ctx: Contexto, situacao: str, tipos: list[str], janela: tuple[time, time], hora_almoco: time
+) -> Devido | None:
+    # O horário do RH só vale se cai no expediente previsto do dia; quem entra às 13h não recebe
+    # "Vai almoçar?" ao meio-dia.
+    entrada, saida = janela
+    if (
+        situacao == K.HOJE_EM_EXPEDIENTE
+        and ctx.previsto.intervalo_min > 0
+        and K.TIPO_ALMOCO_SAIDA not in tipos
+        and entrada <= hora_almoco < saida
+    ):
+        return K.LEMBRETE_ALMOCO, datetime.combine(ctx.dia, hora_almoco)
+    return None
+
+
+def _de_volta(ctx: Contexto, situacao: str) -> Devido | None:
+    # Conta da saída para o almoço batida, não do horário do lembrete.
+    intervalo = ctx.previsto.intervalo_min
+    if situacao != K.HOJE_EM_ALMOCO or intervalo <= 0:
+        return None
+    saiu = next(b.quando for b in ctx.batidas if b.tipo == K.TIPO_ALMOCO_SAIDA)
+    return K.LEMBRETE_ALMOCO_VOLTA, _no_minuto(saiu) + timedelta(minutes=intervalo)
+
+
+def _de_saida(ctx: Contexto, situacao: str, janela: tuple[time, time]) -> Devido | None:
+    # Só em expediente. Em almoço falta a volta antes, e o lembrete de saída confundiria.
+    if situacao != K.HOJE_EM_EXPEDIENTE:
+        return None
+    return K.LEMBRETE_SAIDA, datetime.combine(ctx.dia, janela[1])
+
+
+def _lembretes_do_dia(ctx: Contexto, *, hora_almoco: time) -> list[Devido]:
+    """Os lembretes que o dia comporta, pelas batidas de agora, com a hora de cada um, na ordem
+    entrada, almoço, volta, saída. Ainda sem olhar a janela de 20 minutos."""
     if ctx.previsto is None or _coberto(ctx):
         return []
     janela = ponto_calculo.janela_prevista(ctx)
     if janela is None:
         return []
-    entrada, saida = janela
     tipos = [b.tipo for b in ctx.batidas]
     situacao = ponto_calculo.situacao_de_hoje(tipos)
-    intervalo = ctx.previsto.intervalo_min
+    possiveis = (
+        _de_entrada(ctx, janela),
+        _de_almoco(ctx, situacao, tipos, janela, hora_almoco),
+        _de_volta(ctx, situacao),
+        _de_saida(ctx, situacao, janela),
+    )
+    return [p for p in possiveis if p is not None]
+
+
+def _devidos_com_hora(
+    ctx: Contexto, agora: datetime, *, hora_almoco: time, janela_min: int
+) -> list[Devido]:
+    """Os lembretes devidos em ``agora`` com a hora em que cada um ficou devido."""
     prazo = timedelta(minutes=janela_min)
-    candidatos: list[tuple[str, datetime]] = []
-
-    # Entrada: dia "Nem toda semana" sem batida é folga, não falta; lembrar seria cobrar.
-    if not ctx.batidas and not ctx.previsto.eventual:
-        candidatos.append((K.LEMBRETE_ENTRADA, datetime.combine(ctx.dia, entrada)))
-
-    # Almoço: o horário do RH só vale se cai no expediente previsto do dia; quem entra às 13h não
-    # recebe "Vai almoçar?" ao meio-dia.
-    if (
-        situacao == K.HOJE_EM_EXPEDIENTE
-        and intervalo > 0
-        and K.TIPO_ALMOCO_SAIDA not in tipos
-        and entrada <= hora_almoco < saida
-    ):
-        candidatos.append((K.LEMBRETE_ALMOCO, datetime.combine(ctx.dia, hora_almoco)))
-
-    # Volta: conta da saída para o almoço batida, não do horário do lembrete.
-    if situacao == K.HOJE_EM_ALMOCO and intervalo > 0:
-        saiu = next(b.quando for b in ctx.batidas if b.tipo == K.TIPO_ALMOCO_SAIDA)
-        candidatos.append(
-            (K.LEMBRETE_ALMOCO_VOLTA, _no_minuto(saiu) + timedelta(minutes=intervalo))
-        )
-
-    # Saída: só em expediente. Em almoço falta a volta antes, e o lembrete de saída confundiria.
-    if situacao == K.HOJE_EM_EXPEDIENTE:
-        candidatos.append((K.LEMBRETE_SAIDA, datetime.combine(ctx.dia, saida)))
-
-    return [(tipo, em) for tipo, em in candidatos if em <= agora < em + prazo]
+    return [
+        (tipo, em)
+        for tipo, em in _lembretes_do_dia(ctx, hora_almoco=hora_almoco)
+        if em <= agora < em + prazo
+    ]
 
 
 def devidos(
@@ -245,31 +274,45 @@ def ciclo(agora: datetime | None = None, *, user_ids: Iterable[int] | None = Non
     candidatos = _candidatos(dia, user_ids)
     if not candidatos:
         return 0
+    lotes = _reservar_todos(_calcular_todos(candidatos, dia, agora), dia)
+    if lotes:
+        push_ops.despachar_varios(lotes)
+    return len(lotes)
 
-    # Fase 1, só leitura: o que é devido a cada um. Antes de qualquer commit, porque o commit
-    # expira os objetos já carregados e cada leitura depois dele voltaria ao banco.
+
+def _sem_saida_em_dia_de_evento(user: User, dia: date, devido: list[Devido]) -> list[Devido]:
+    # Na escala de um evento do dia, a saída é batida no evento, na hora do evento: o lembrete da
+    # saída prevista da jornada só atrapalharia (FR-013). A agenda só é lida quando a saída é devida.
+    if any(t == K.LEMBRETE_SAIDA for t, _ in devido) and ponto_ops.eventos_do_dia(user, dia):
+        return [(t, em) for t, em in devido if t != K.LEMBRETE_SAIDA]
+    return devido
+
+
+def _calcular_todos(
+    candidatos: list[User], dia: date, agora: datetime
+) -> list[tuple[int, list[Devido]]]:
+    """Fase 1, só leitura: o que é devido a cada um. Roda inteira antes de qualquer commit, porque
+    o commit expira os objetos já carregados e cada leitura depois dele voltaria ao banco."""
     periodo = apuracao.carregar([u.id for u in candidatos], dia, dia)
     hora_almoco = hora_do_almoco()
-    a_reservar: list[tuple[int, list[tuple[str, datetime]]]] = []
+    a_reservar: list[tuple[int, list[Devido]]] = []
     for user in candidatos:
         try:
             ctx = apuracao.contexto(periodo, user.id, dia)
             devido = _devidos_com_hora(
                 ctx, agora, hora_almoco=hora_almoco, janela_min=K.LEMBRETE_JANELA_MIN
             )
-            # Na escala de um evento do dia, a saída é batida no evento, na hora do evento: o
-            # lembrete da saída prevista da jornada só atrapalharia (FR-013).
-            if any(t == K.LEMBRETE_SAIDA for t, _ in devido) and ponto_ops.eventos_do_dia(
-                user, dia
-            ):
-                devido = [(t, em) for t, em in devido if t != K.LEMBRETE_SAIDA]
+            devido = _sem_saida_em_dia_de_evento(user, dia, devido)
             if devido:
                 a_reservar.append((user.id, devido))
         except Exception:  # noqa: BLE001 — uma pessoa com dado ruim não para os lembretes das outras
             db.session.rollback()
             logger.exception("[ponto-lembretes] falha ao calcular os lembretes de %s", user.id)
+    return a_reservar
 
-    # Fase 2: reserva e commit por pessoa; só quem inseriu entra no lote.
+
+def _reservar_todos(a_reservar: list[tuple[int, list[Devido]]], dia: date) -> list[push_ops.Lote]:
+    """Fase 2: reserva e commit por pessoa; só quem inseriu entra no lote."""
     lotes: list[push_ops.Lote] = []
     for user_id, devido in a_reservar:
         try:
@@ -284,7 +327,4 @@ def ciclo(agora: datetime | None = None, *, user_ids: Iterable[int] | None = Non
             logger.exception("[ponto-lembretes] falha ao reservar os lembretes de %s", user_id)
             continue
         lotes.extend(meus)
-
-    if lotes:
-        push_ops.despachar_varios(lotes)
-    return len(lotes)
+    return lotes

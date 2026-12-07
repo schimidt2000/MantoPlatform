@@ -7,7 +7,7 @@ Cenários (spec §Verificação; "DEVE falhar" = a recusa é o que se prova):
  4. Saída 10 min antes com motivo (de 501 caracteres) enviado: 201 e o motivo NÃO é gravado.
  5. Motivo só com espaços (409) e com 501 caracteres fora do limite (400).          (DEVE falhar)
  6. Ausência de trecho aceita desloca o previsto.
- 7. Saída no evento não pede motivo.
+ 7. Saída no evento e almoço fora de qualquer horário não pedem motivo.
  8. Fora do local e fora do horário: a recusa é a do local, com tentativa.           (DEVE falhar)
  9. Pendências do RH: batida a ver com o motivo; marcada como vista, some.
 10. Mês da pessoa: o motivo vem na marcação, para o RH e para a própria pessoa.
@@ -385,7 +385,9 @@ def preparar() -> None:
     # Um dia por cenário, nunca no dia da semana do evento (lá a jornada é outra).
     uteis = [v.D(-k) for k in range(1, 30) if k % 7]
     for chave, dia in zip(
-        ("A", "B", "C", "E", "F", "G", "N", "N2", "N3", "N4", "N5", "N6", "N7"), uteis, strict=False
+        ("A", "B", "C", "E", "F", "G", "N", "N2", "N3", "N4", "N5", "N6", "N7", "H"),
+        uteis,
+        strict=False,
     ):
         estado[chave] = dia
 
@@ -556,7 +558,7 @@ def cen_06_trecho_desloca_o_previsto() -> None:
     _garante(_justificativa(marcacao["id"]) is None, "entrada no fim do trecho guardou motivo")
 
 
-def cen_07_saida_no_evento() -> None:
+def cen_07_sem_motivo_no_evento_e_no_almoco() -> None:
     fim = v.estado["fim"]
     v.agora_e(v.D(), _hhmm(fim + timedelta(minutes=5)))
     r = bater("luci", K.TIPO_SAIDA, v.LOCAL_DO_EVENTO, evento=v.estado["evento"])
@@ -574,6 +576,22 @@ def cen_07_saida_no_evento() -> None:
         [m[1] for m in linhas] == [K.TIPO_SAIDA] and linhas[0][4] == v.estado["evento"],
         f"marcações do dia do evento: {linhas}",
     )
+    # Almoço fora de qualquer horário (jornada 09:00–17:00): a regra do motivo é só da entrada e da
+    # saída, então a saída para o almoço às 09:20 e a volta às 16:40 entram sem motivo.
+    dia = estado["H"]
+    _bate(dia, "09:00", K.TIPO_ENTRADA)
+    for hora, tipo in (("09:20", K.TIPO_ALMOCO_SAIDA), ("16:40", K.TIPO_ALMOCO_VOLTA)):
+        v.agora_e(dia, hora)
+        r = bater("luci", tipo)
+        _garante(
+            r.status_code == 201,
+            f"{tipo} às {hora} devia entrar sem motivo: {r.status_code} {v.codigo(r)}",
+        )
+        marcacao = r.get_json()["marcacao"]
+        _garante(
+            marcacao.get("justificativa") is None and _justificativa(marcacao["id"]) is None,
+            f"{tipo} às {hora}: a justificativa devia ser nula: {marcacao}",
+        )
 
 
 def cen_08_fora_do_local_e_do_horario() -> None:
@@ -1115,7 +1133,10 @@ def main() -> int:
         ("4. saída 10 min antes com motivo enviado", cen_04_motivo_desnecessario),
         ("5. motivo em branco e com 501 caracteres (DEVE falhar)", cen_05_motivo_invalido),
         ("6. ausência de trecho desloca o previsto", cen_06_trecho_desloca_o_previsto),
-        ("7. saída no evento sem motivo", cen_07_saida_no_evento),
+        (
+            "7. saída no evento e almoço fora do horário sem motivo",
+            cen_07_sem_motivo_no_evento_e_no_almoco,
+        ),
         ("8. fora do local e fora do horário (DEVE falhar)", cen_08_fora_do_local_e_do_horario),
         ("9. pendências do RH", cen_09_pendencias_do_rh),
         ("10. o motivo no mês da pessoa", cen_10_mes_da_pessoa),
