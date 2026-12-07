@@ -339,6 +339,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **378-csv-pix-cora** | *(PRONTA NA BRANCH, sem push)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
 | **377-renomear-personagem** | *(PRONTA NA BRANCH 07/12)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
 | **363b-sabado-eventual** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
@@ -597,6 +598,34 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 378 — Planilha de Pagamentos exporta o lote de Pix do Cora   (378-csv-pix-cora · 2026-12-07 · sem migration)
+
+> **PRONTA NA BRANCH** (`378-csv-pix-cora`, worktree `C:\tmp\mp378`), sem push. Nível 2, só frontend: troca sem
+> queda. Detalhe: `specs/378-csv-pix-cora/spec.md`. Verificação: `verify_378` 8/8 no espelho `manto_378` (dump de
+> produção de 07/12 02h + `flask db upgrade`), com o módulo da tela empacotado pelo esbuild e rodado no node; as 12
+> chaves do lote do 13º de 05/12 saem iguais a partir do cadastro. Typecheck das três SPAs limpo; tela aberta a
+> 1280 px e a 390 px com o arquivo capturado no navegador. Não conferido: um upload de verdade no Cora.
+
+**O pedido.** "Preciso de um botão na planilha de pagamentos que exporte o csv compativel com o cora" (dono,
+07/12). O formato é o que o assistente do Cora Web pediu em 05/12, quando o lote do 13º foi montado à mão:
+`nome,chave,valor,descricao`, até 100 lançamentos.
+
+**O que mudou.** Botão "Exportar para o Cora" na Planilha (tela em [docs/02](02_MAPA_DE_PAGINAS_E_UX.md)
+`/financeiro/pagamentos`; regra em [financeiro](regras-de-negocio/financeiro.md), "Lote de Pix do Cora"). Módulo
+puro `frontend/apps/internal/src/lib/coraCsv.ts`: escolhe os itens (seleção menos pagos; sem seleção, os
+pendentes visíveis), normaliza a chave Pix, agrupa um Pix por chave em centavos e escreve o CSV. Resumo
+`components/Pagamentos/ResumoLoteCora.tsx` com o que ficou de fora e por quê.
+
+**Pegadinhas.**
+- O `coraCsv.ts` não importa `lib/pagamentos.ts`: ele puxa o `@manto/ui` e o pdf.js, que o esbuild não empacota
+  para o node, e o verify roda o módulo da tela de verdade. Os rótulos do Pix (`ROTULO_PIX`) repetem os de
+  `TYPE_LABELS`, sem acento.
+- Gasto, BV e conta recorrente não têm tipo de chave gravado. 11 dígitos sem tipo é CPF ou celular: decide o
+  dígito verificador do CPF, depois o terceiro dígito 9.
+- A descrição não leva vírgula ("Cache 01/12 + 03/12"): com vírgula o campo sai entre aspas, e não se sabe se o
+  leitor do Cora entende.
+- A limpeza do verify apaga todo usuário `__v378_%`, inclusive o que se cria para abrir a tela.
 
 ### 377 — Alterar o nome de um personagem sem excluir e refazer   (377-renomear-personagem · 2026-12-07 · sem migration)
 
