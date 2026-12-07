@@ -802,8 +802,9 @@ def c16():
     if cal is None:
         raise Bloqueado("contexto ainda sem calendario")
     check(
-        "16.1 calendário com 5 frentes × 12 meses",
-        len(cal) == 5 and all(len(f["meses"]) == 12 for f in cal),
+        # Eram 5 até a 369, que trocou as frentes por ocasião (sai `social`; entram 15 anos, casamento e adulta).
+        "16.1 calendário com 7 frentes × 12 meses",
+        len(cal) == 7 and all(len(f["meses"]) == 12 for f in cal),
         str(len(cal)),
     )
     metas = d.get("metas_do_mes") or {}
