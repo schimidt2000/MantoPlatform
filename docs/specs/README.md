@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (296 pastas, da mais nova para a mais antiga)
+## Specs numeradas (298 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`376-ponto-justificativa-lembretes`](../../specs/376-ponto-justificativa-lembretes/spec.md) | Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater | 2026-12-07 |
 | [`372-loja-novas-datas-em-breve`](../../specs/372-loja-novas-datas-em-breve/spec.md) | Loja entre uma edição e outra: "Novas datas em breve" | — |
 | [`370-exportar-elenco-cache-whatsapp`](../../specs/370-exportar-elenco-cache-whatsapp/spec.md) | WhatsApp e cachê no "Exportar elenco" | — |
 | [`367-menu-e-inicio`](../../specs/367-menu-e-inicio/spec.md) | Menu lateral na ordem do fluxo e Início como caixa de entrada | 2026-11-30 |

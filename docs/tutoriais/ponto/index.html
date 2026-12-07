@@ -61,6 +61,15 @@
   .resumo .toque small { display: block; font-size: 15px; font-weight: 400; color: #d9d3f3; }
   .resumo p { margin: 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .25); font-size: 16px; }
 
+  /* O acordo: um aperto de mão e três frases. Fica logo depois do resumo, antes de qualquer passo. */
+  .acordo {
+    background: var(--ouro-claro); color: var(--tinta); border-radius: 20px; padding: 18px 20px;
+    display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start;
+  }
+  .acordo .simbolo { font-size: 34px; line-height: 1.1; }
+  .acordo h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.25; font-weight: 700; }
+  .acordo p { margin: 0; font-size: 17px; }
+
   /* Partes e passos */
   .parte { display: flex; flex-direction: column; gap: 14px; }
   .parte > h2 { margin: 0; font-size: 25px; line-height: 1.2; font-weight: 700; text-wrap: balance; }
@@ -101,7 +110,7 @@
     .abertura { padding-top: 6px; }
     .parte { break-before: page; }
     .parte > h2 { break-after: avoid; }
-    .passo, .resumo, .rodape { break-inside: avoid; }
+    .passo, .resumo, .acordo, .rodape { break-inside: avoid; }
     .tela { align-self: center; }
     .tela img { width: auto; max-height: 520px; }
     .passo.alto .tela img { max-height: 570px; }
@@ -114,17 +123,25 @@
   <header class="abertura">
     <div class="marca"><b>M</b> Plataforma Manto · Guia rápido</div>
     <h1>Como bater o ponto</h1>
-    <p>O ponto é batido pelo celular, dentro da sede. São dois toques por dia: um ao chegar e um ao sair.</p>
+    <p>O ponto é batido pelo celular, dentro da sede. São quatro toques por dia: ao chegar, ao sair para o almoço, ao voltar e ao ir embora.</p>
   </header>
 
   <section class="resumo" aria-label="O dia em resumo">
     <h2>O dia em resumo</h2>
     <ol>
       <li><span class="quando">Chegou</span><span class="toque">Bater entrada</span></li>
-      <li><span class="quando">Almoço</span><span class="toque">Sair para o almoço<small>e Voltar do almoço. É opcional.</small></span></li>
+      <li><span class="quando">Almoço</span><span class="toque">Sair para o almoço<small>e Voltar do almoço. O celular lembra você.</small></span></li>
       <li><span class="quando">Foi embora</span><span class="toque">Bater saída</span></li>
     </ol>
     <p>O ponto só marca com você na sede e com a localização do celular ligada. A hora que vale é a do sistema.</p>
+  </section>
+
+  <section class="acordo" aria-label="O ponto é um acordo">
+    <span class="simbolo" aria-hidden="true">🤝</span>
+    <div>
+      <h2>O ponto é um acordo</h2>
+      <p>Ele conta com a sua honestidade e com a nossa. Você cumpre o horário combinado, e a Manto cuida para você não trabalhar além dele. Assim ninguém sai perdendo.</p>
+    </div>
   </section>
 
   <section class="parte">
@@ -159,6 +176,14 @@
         <li><strong>iPhone (Safari):</strong> toque em Compartilhar e em <span class="botao">Adicionar à Tela de Início</span>.</li>
       </ul>
     </article>
+
+    <article class="passo">
+      <h3><span class="num">5</span>Ative os lembretes</h3>
+      <p>O cartão do ponto oferece os lembretes. Toque em <span class="botao">Ativar lembretes</span> e, quando o celular perguntar, em <span class="botao">Permitir</span>.</p>
+      <figure class="tela"><img src="img/lembretes.png" alt="Cartão do ponto com a oferta: Receba um lembrete na hora de bater o ponto, e os botões Ativar lembretes e Agora não."></figure>
+      <p class="nota calma">O celular passa a avisar na hora da entrada, do almoço e da saída.</p>
+      <p class="nota dica">No iPhone, os lembretes só funcionam abrindo o sistema pelo ícone da Tela de Início (passo 4).</p>
+    </article>
   </section>
 
   <section class="parte">
@@ -177,16 +202,28 @@
     </article>
 
     <article class="passo">
-      <h3><span class="num">3</span>Almoço, se quiser registrar</h3>
-      <p>Toque em <span class="botao">Sair para o almoço</span> ao sair e em <span class="botao">Voltar do almoço</span> ao voltar.</p>
+      <h3><span class="num">3</span>No almoço, bata a saída e a volta</h3>
+      <p>Toque em <span class="botao">Sair para o almoço</span> ao sair e em <span class="botao">Voltar do almoço</span> ao voltar. Com os lembretes ativados, o celular avisa.</p>
       <figure class="tela"><img src="img/almoco.png" alt="Cartão do ponto em almoço desde as 12:03, com o botão Voltar do almoço."></figure>
-      <p class="nota calma">Não bateu o almoço? O sistema desconta sozinho a sua 1 hora de almoço. Se bater, vale o tempo real.</p>
+      <p class="nota calma">Esqueceu? O sistema desconta a sua 1 hora de almoço e mostra isso no seu dia. Se bater, vale o tempo real.</p>
     </article>
 
     <article class="passo">
       <h3><span class="num">4</span>Ao sair, bata a saída</h3>
       <p>Toque em <span class="botao">Bater saída</span>. O cartão mostra o dia fechado.</p>
       <figure class="tela"><img src="img/saida.png" alt="Cartão do ponto: Dia fechado. Saída às 17:02, com a faixa verde Saída registrada às 17:02."></figure>
+    </article>
+  </section>
+
+  <section class="parte">
+    <h2>Chegou ou saiu fora do horário?</h2>
+    <p class="entrada">Pode acontecer. O sistema só pede que você diga o motivo.</p>
+
+    <article class="passo alto">
+      <h3>Escreva o motivo e bata o ponto</h3>
+      <p>Ao bater a entrada ou a saída fora do horário combinado, o sistema abre um campo. Escreva o motivo em poucas palavras e toque no botão para registrar.</p>
+      <figure class="tela"><img src="img/motivo.png" alt="Pedido do motivo: Saída antes do horário, com o campo Motivo preenchido e os botões Cancelar e Bater saída."></figure>
+      <p class="nota calma">Diferença de poucos minutos não pede motivo. O RH lê o que você escreveu.</p>
     </article>
   </section>
 
@@ -244,7 +281,7 @@
       <figure class="tela"><img src="img/semana.png" alt="Cartão Esta semana: Você deve 12 min nesta semana. Para fechar a semana em dia, saia hoje às 17:11."></figure>
       <ul>
         <li>Até 5 minutos de diferença na entrada ou na saída não contam.</li>
-        <li>Atrasou? Compense na mesma semana. O sistema diz a que horas sair para fechar em dia.</li>
+        <li>Atrasou? Compense na mesma semana. O sistema diz a que horas sair para fechar em dia e, se a diferença for grande, pede o motivo na batida.</li>
         <li>Cada semana começa do zero, de segunda a domingo.</li>
       </ul>
     </article>

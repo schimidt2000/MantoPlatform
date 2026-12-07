@@ -7,7 +7,12 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-01** · **363b-sabado-eventual** (pronta na branch, sem merge; sem migration:
+> Última atualização: **2026-12-07** · **376-ponto-justificativa-lembretes** (pronta na branch, sem merge; sobe
+> com a 363b. Migration **`f376a1b2c3d4`**, aditiva, sobre `f363a1b2c3d4`: `ponto_marcacoes.justificativa`, duas
+> colunas em `site_settings`, `users.ponto_lembretes` e a tabela `ponto_lembretes`, §2.10.3; rotas novas e
+> alteradas e a rotina dos lembretes em §3.2; `/api/push/*` aberto a quem tem jornada, §3.13.7 e §4.3). Quando
+> subir, o head passa a `f376a1b2c3d4`; até lá, em produção, **`f363a1b2c3d4`**.
+> Antes: **2026-12-01** · **363b-sabado-eventual** (pronta na branch, sem merge; sem migration:
 > o dia da jornada ganha a chave opcional `eventual` no `dias_json`). Antes: lote de 01/12 (~03h02) em
 > produção; head **`f363a1b2c3d4`**.
 > **363-ponto-digital** (migration **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e
@@ -662,7 +667,9 @@ Pontos que valem para quem for ler esses dados:
   - `push_assinaturas`: um aparelho com os avisos ligados. `user_id` → `users` (CASCADE, indexado), `endpoint`
     (Text, `uq_push_assinaturas_endpoint`: o mesmo navegador registrado de novo fica com quem registrou por
     último), as chaves do aparelho `p256dh` (255) e `auth` (64), `navegador` (User-Agent, 255) e os horários
-    `created_at`/`ultimo_aviso_em`. Apagado quando o serviço de avisos responde 404/410.
+    `created_at`/`ultimo_aviso_em`. Apagado quando o serviço de avisos responde 404/410. Desde a 376 o aparelho
+    pode ser também de quem tem jornada (lembretes do ponto); quem recebe cada aviso é decidido na entrega, pelo
+    público do aviso (§3.13.7).
 - **Orçamento pela conversa** (feature 333, migration `c333e1a5b7d9`, aditiva sobre `b332d5f7a9c1`). Detalhe em
   `specs/333-crm-orcamento-na-conversa/data-model.md`.
   - `orcamento_envios`: cada orçamento mandado pela conversa. `orcamento_id` e `conversa_id` (CASCADE, indexados),
@@ -966,6 +973,27 @@ Colunas novas: `users.talent_id` (FK `talents`, SET NULL, **UNIQUE**: a ficha de
 `ponto_sede_lng`, `ponto_raio_sede_m` (default 300) e `ponto_raio_evento_m` (default 500). `calendar_events` e
 `event_roles` não foram tocadas: o ponto só as lê.
 
+**Feature 376** (migration `f376a1b2c3d4`, aditiva, `down_revision = "f363a1b2c3d4"`; detalhe em
+`specs/376-ponto-justificativa-lembretes/data-model.md`; regras em
+[regras do RH](regras-de-negocio/rh.md)):
+
+| Tabela | Coluna | Tipo | O que guarda |
+|---|---|---|---|
+| `ponto_marcacoes` | `justificativa` | `Text`, NULL | o motivo da batida fora do horário, escrito pela pessoa (até 500 caracteres, validado no núcleo). Só em `origem = 'batida'`, entrada ou saída, sem evento. Não confundir com `motivo`, que é o do ajuste do RH |
+| `site_settings` | `ponto_justificar_apos_min` | `Integer` NOT NULL, default 15 | de 5 a 120: acima desta diferença para o previsto a batida pede o motivo |
+| `site_settings` | `ponto_lembrete_almoco` | `Time` NOT NULL, default `12:00` | horário único do lembrete do almoço |
+| `users` | `ponto_lembretes` | `Boolean` NOT NULL, default `true` | a pessoa quer os lembretes do ponto; só tem efeito com aparelho em `push_assinaturas` |
+
+Tabela nova `ponto_lembretes` (`PontoLembrete`): o lembrete que saiu, e a trava contra o envio em dobro. `id`,
+`user_id` → `users` (**CASCADE**), `dia` (`Date`, a data de São Paulo em que o lembrete é devido), `tipo`
+(`String(20)`, CHECK `ck_ponto_lembretes_tipo`: `entrada`·`almoco`·`almoco_volta`·`saida`) e `enviado_em` (hora do
+servidor na reserva). **UNIQUE** `uq_ponto_lembretes_pessoa_dia_tipo (user_id, dia, tipo)`: o ciclo insere com
+`ON CONFLICT DO NOTHING` e só quem inseriu manda. Sem retenção (dívida 272).
+
+Calculado, nunca gravado: a diferença para o previsto (`ponto_calculo.fora_do_horario`), a pendência "batida a
+rever" por `fora_do_horario` (`justificativa IS NOT NULL AND revista_em IS NULL`), o almoço descontado
+(`Resultado.almoco_descontado_min`) e os lembretes devidos (`lembrete_ops.devidos`).
+
 ### 2.11 Migrations
 
 - Alembic via Flask-Migrate, **sempre escritas à mão** (`migrations/versions/`).
@@ -1030,6 +1058,32 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > `fora_do_horario_do_evento` (`a_partir_de`, `ate`) — estas cinco gravam `ponto_tentativas` antes de responder —,
 > `sede_nao_definida`, `ordem` (`proximas`), `sem_jornada_no_dia`, `evento_fora_do_dia`, `evento_cancelado` e
 > `nao_escalado` (403). A posição da sede nunca vai na resposta de quem bate.
+
+> **Feature 376 — motivo da batida fora do horário e lembretes do ponto** (na branch, sem merge; contrato completo
+> em `specs/376-ponto-justificativa-lembretes/contracts/api.md`; regras em
+> [regras do RH](regras-de-negocio/rh.md)). Campos novos de leitura são opcionais no React (backend e bundle
+> trocam em minutos diferentes no deploy).
+>
+> | Quem | Método | Rota | O que muda |
+> |---|---|---|---|
+> | a própria pessoa | POST | `/api/ponto/marcacoes` | corpo ganha `justificativa?`. Entrada ou saída na sede com diferença para o previsto **maior** que `ponto_justificar_apos_min` e sem motivo (ausente ou só espaços) → **409** `codigo: "justificativa_obrigatoria"`, extras `previsto` ("HH:MM"), `agora` ("HH:MM"), `diferenca_min` e `sentido` (`antes`·`depois`); não grava marcação nem tentativa. Motivo exigido com mais de 500 caracteres → **400** `fields.justificativa`. Dentro do limite o motivo enviado é descartado. 201 como antes |
+> | a própria pessoa | GET | `/api/ponto/meu` | ganha `lembretes: {ligado}`; cada dia de `mes.dias` ganha `almoco_descontado_min` |
+> | a própria pessoa | PUT | `/api/ponto/lembretes` (**novo**) | `{ligado: boolean}` → 200 `{lembretes: {ligado}}`; 400 `fields.ligado` se não for booleano. Grava só `users.ponto_lembretes`; não mexe nos aparelhos |
+> | RH | GET | `/api/rh/dashboard` | ganha `regras: {justificar_apos_min, lembrete_almoco}` |
+> | RH | GET | `/api/rh/pendencias` | só dias até ontem, como antes. `batida_a_rever` aceita `motivo: "fora_do_horario"` e leva `justificativas: [{marcacao_id, tipo, hora, texto, previsto, diferenca_min, sentido}]` sempre que houver (`previsto`, `diferenca_min` e `sentido` nulos quando o dia já não tem previsto) |
+> | RH | GET | `/api/rh/pessoas/<id>/ponto` | cada marcação traz `justificativa`; cada dia, `almoco_descontado_min`; `rever` pode ser `{motivo: "fora_do_horario", marcacao_ids, justificativas}` |
+> | RH | PUT | `/api/rh/regras-do-ponto` (**novo**) | `{justificar_apos_min, lembrete_almoco: "HH:MM"}`, os dois obrigatórios → 200 `{regras}`; 400 `fields.justificar_apos_min` (fora de 5 a 120 ou não inteiro) e `fields.lembrete_almoco` (fora do formato) |
+>
+> Toda marcação serializada ganha `justificativa` (texto ou `null`). "Marcar como vista" usa o
+> `POST /api/rh/marcacoes/<id>/revista` que já existia. Erro de campo do RH é 400, não 422 (`app/rh/erros.py`).
+>
+> - **Thread** `_start_ponto_lembretes` (376; atrás de `MANTO_SEM_THREADS`; não sobe no processo pai do reloader;
+>   dorme 75 s antes da primeira passada; a cada 60 s chama `lembrete_ops.ciclo()`). Sai sem tocar o banco quando o
+>   envio está parado (sem as chaves de aviso ou travado no local). Pode rodar em mais de um processo do gunicorn; a trava
+>   contra o envio em dobro é a restrição única de `ponto_lembretes`. A entrega é uma chamada a
+>   `push_ops.despachar_varios` por passada, com o público `ponto` e prazo de 20 minutos no serviço de avisos.
+> - **Notificação** (corpo entregue ao service worker, contrato da 332 sem mudança): `titulo`, `corpo`,
+>   `link: "/ponto"`, `tag: "ponto-<tipo>-<AAAA-MM-DD>"`. Textos em `research.md` §R-10.
 
 > **Feature 323**: `GET /api/dashboard` ganhou `notas_a_emitir: {itens: [...]} | null` — toda nota `a_emitir`,
 > a pedida há mais tempo primeiro (legado no fim, pela data do evento), com `amount`, `tomador {nome, doc, email,
@@ -2407,7 +2461,7 @@ A Plataforma recebe e envia WhatsApp pela Cloud API da Meta (Fase 1 do `docs/spe
 | `POST` | `/api/conversas/<id>/qualificacao` | (349) `{decisao: qualificada \| nao_qualificada \| null}` → 200 `{venda}`; `null` volta para a regra; 422 `fields.decisao`. |
 | `POST`/`DELETE` | `/api/conversas/<id>/lembrete` | (349) "Lembrar amanhã" (9h de São Paulo do próximo dia, para quem tocou; um por conversa) / cancelar → 200 `{venda}`. Nada sai para a cliente. |
 | `GET` | `/api/clientes/<id>/linha-do-tempo` | (335) `{marcos[{tipo, quando, titulo, detalhe, link}]}`, do mais novo para o mais antigo, até 300; `quando` em ISO com o fuso. |
-| `GET` | `/api/push/chave` | (332) `{ligado, chave_publica}`; sem o par VAPID, `ligado: false` e chave `null`. |
+| `GET` | `/api/push/chave` | (332) `{ligado, chave_publica}`; sem o par VAPID, `ligado: false` e chave `null`. (376) As três rotas `/api/push/*` passam a aceitar também quem tem jornada vigente (§4.3); corpo e respostas iguais. Na entrega, cada `Aviso` tem um público (`app/push/constantes.py`: `conversas`, o padrão, ou `ponto`) e `push_ops._aparelhos` filtra por ele: Conversas = quem é da equipe de atendimento (`e_da_equipe`); ponto = pessoa ativa e com acesso. `Aviso.ttl_s` (vazio = as 24 h de antes) é o prazo no serviço de avisos; `publico` e `ttl_s` não vão no corpo entregue ao aparelho. |
 | `POST` | `/api/push/aparelhos` | (332) O `PushSubscription.toJSON()` do navegador → 201 `{ok}` (upsert pelo `endpoint`, da pessoa logada). Endpoint fora dos serviços de aviso conhecidos, sem https ou chaves de tamanho errado → 422 `fields.aparelho`; sem o par → 503 `nao_configurado`. Funciona com o envio travado. |
 | `DELETE` | `/api/push/aparelhos` | (332) `{endpoint}` → 204; só apaga o aparelho da própria pessoa. |
 | `GET` | `/api/conversas/equipe` | (328) Para quem se pode transferir: `{equipe: [{id, nome}]}` — ativos, com acesso e papel COMERCIAL/SUPERADMIN, por nome. |
@@ -2856,8 +2910,10 @@ Gates por módulo (todos em `app/api/`):
 |---|---|---|
 | `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
-| `_require_rh()` → `app/rh/acesso.pode_gerir_rh(user)` (feature 363) | `rh_read`, `rh_write` (as 23 rotas `/api/rh/*`); também o item "RH" do menu (`pode_gerir_rh` em `/api/auth/me`) e o arquivo do atestado | `SUPERADMIN` pelo **papel real** (`user.roles`): o "Ver como" não abre nem fecha o RH. Os demais → 403. Substitui o `has_permission("rh.view")`, que nunca foi semeado |
-| `_require_ponto()` → `app/rh/acesso.bate_ponto(user)` (feature 363) | `ponto_read`, `ponto_write` (as 10 rotas `/api/ponto/*`) | qualquer usuário com acesso e **jornada vigente hoje**, sempre sobre os próprios dados: a pessoa vem da sessão (`current_user`), nunca de id do cliente, e o "Ver como" não muda de quem é o ponto. Sem jornada → 403; pedido ou ausência de outra pessoa → 404 |
+| `_require_rh()` → `app/rh/acesso.pode_gerir_rh(user)` (feature 363) | `rh_read`, `rh_write` (as 23 rotas `/api/rh/*`; 24 com o `PUT /api/rh/regras-do-ponto` da 376); também o item "RH" do menu (`pode_gerir_rh` em `/api/auth/me`) e o arquivo do atestado | `SUPERADMIN` pelo **papel real** (`user.roles`): o "Ver como" não abre nem fecha o RH. Os demais → 403. Substitui o `has_permission("rh.view")`, que nunca foi semeado |
+| `_require_ponto()` → `app/rh/acesso.bate_ponto(user)` (feature 363) | `ponto_read`, `ponto_write` (as 10 rotas `/api/ponto/*`; 11 com o `PUT /api/ponto/lembretes` da 376) | qualquer usuário com acesso e **jornada vigente hoje**, sempre sobre os próprios dados: a pessoa vem da sessão (`current_user`), nunca de id do cliente, e o "Ver como" não muda de quem é o ponto. Sem jornada → 403; pedido ou ausência de outra pessoa → 404 |
+| `_require_ponto()` (feature 376) | `POST /api/ponto/marcacoes` (aceita `justificativa`; recusa `justificativa_obrigatoria`), `GET /api/ponto/meu` (`lembretes`, `justificativa`, `almoco_descontado_min`) e o novo `PUT /api/ponto/lembretes` | o gate de sempre: jornada vigente, sobre si. O motivo de uma batida só sai para a própria pessoa e para o RH |
+| `_require_rh()` (feature 376) | o novo `PUT /api/rh/regras-do-ponto`; `GET /api/rh/dashboard` (`regras`), `GET /api/rh/pendencias` e `GET /api/rh/pessoas/<id>/ponto` (pendência `fora_do_horario`, motivo e almoço descontado) | `SUPERADMIN` pelo papel real, como as demais rotas do RH; os demais → 403 |
 | `_require_vendas()` / `_require_financeiro()` / `_require_superadmin()` de `pix_read` (feature 318) | `pix_read`, `pix_write` | fila, saúde e respostas ao "É esta?": `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (repasse da InfinitePay: `ve_repasse()` = `FINANCEIRO`, `SUPERADMIN`); resumo por conta e Desfazer: `FINANCEIRO`, `SUPERADMIN`; config: `SUPERADMIN` — sempre pelo papel real |
 | `_can_create_event()` / `_can_edit_event()` | `agenda_write` (delegam para `_CAN_CREATE`/`_CAN_EDIT_EVENT` de `app/calendar/routes.py`) | `COMERCIAL`, `SUPERADMIN` (criar); `_CAN_EDIT_EVENT` (editar) |
 | `_can_delete()` | `agenda_write` (delega para `_CAN_DELETE`): excluir, cancelar (e o `GET …/impacto-exclusao` com a prévia `?devolucao=`), recusar solicitação e — feature 303 — `POST /api/events/<id>/devolver-ao-google`, sempre depois do 404. Os dois endpoints da 306, `PATCH /api/events/<id>/devolucao` e `POST /api/events/<id>/multas`, usam a mesma régua por `cancel_ops.pode_editar_venda_do_cancelado` (linha abaixo) | `SUPERADMIN` (papel real; desde a 224 o Comercial só **solicita**) |
@@ -2891,7 +2947,8 @@ Gates por módulo (todos em `app/api/`):
 | token do evento + `10 per hour` (feature 350) | `POST /api/avaliar/<token>/consentimento` | público, como a avaliação; grava só na ficha contratante do evento (sem ficha → 409 `sem_ficha`) |
 | `pode_conversas()` + aceite (feature 350) | `POST /api/conversas/<id>/modelo` | gate de hoje; modelo `MARKETING` sem aceite na ficha → **409 `sem_aceite`** (o papel passa, o consentimento recusa) |
 | `pode_conversas()` (feature 333) | `conversas_costura` (`POST /api/conversas/<id>/orcamento`, `POST`/`DELETE /api/conversas/<id>/ficha`, `GET /api/conversas/<id>/formularios`) | `COMERCIAL`, `SUPERADMIN` (papel real) → 403 nos demais; o orçamento de qualquer colega pode ser mandado (o histórico é do time, 301), e o registro guarda quem mandou |
-| `pode_conversas()` (feature 332) | `push` (`GET /api/push/chave`, `POST`/`DELETE /api/push/aparelhos`) | `COMERCIAL`, `SUPERADMIN` (papel real) → 403 nos demais; no envio, só os aparelhos de quem ainda é da equipe (`e_da_equipe`) |
+| `pode_conversas()` (feature 332) | `push` (`GET /api/push/chave`, `POST`/`DELETE /api/push/aparelhos`) | `COMERCIAL`, `SUPERADMIN` (papel real) → 403 nos demais; no envio, só os aparelhos de quem ainda é da equipe (`e_da_equipe`). **Desde a 376, ver a linha abaixo** |
+| `_negado()` de `push` = `pode_conversas(user) or bate_ponto(user)` (feature 376) | `GET /api/push/chave`, `POST`/`DELETE /api/push/aparelhos` | `COMERCIAL`, `SUPERADMIN` (papel real) **ou** quem tem jornada vigente → 403 nos demais. No envio o filtro é pelo público do aviso: aviso de conversa só para quem é da equipe de atendimento (um aparelho do Figurino nunca recebe), lembrete do ponto para a pessoa ativa e com acesso ([decisão](decisoes/2026-12-07-aviso-no-celular-tem-publico.md)) |
 | `pode_conversas()` (feature 328) | `conversas_read` (`GET /api/conversas/equipe`) e `conversas_equipe_write` (responsável, notas, respostas rápidas) | `COMERCIAL`, `SUPERADMIN` → 403 nos demais; o destino da transferência também precisa ser ativo, com acesso e um desses papéis (422) |
 | `_is_superadmin()` | dispensar/restaurar cargo, excluir ficha | `SUPERADMIN` |
 | `_can_edit_figurino()` | `figurino_write` | `FIGURINO`, `SUPERADMIN` |
@@ -3337,8 +3394,9 @@ flask db upgrade && python seed.py && gunicorn run:app \
   `SQLALCHEMY_ENGINE_OPTIONS`, hoje `pool_size 10 + max_overflow 10` = 20 por worker; cada worker
   consome pelas 12 threads de requisição MAIS as 6 de background) — `scripts/validar_startcommand.py`
   confere. As 6 threads de fundo sobem uma vez por worker (3 cópias de cada; desperdício conhecido).
-  ⚠️ O "6" está desatualizado: o `create_app` sobe 10 `_start_*` hoje e a 340 acrescentou a 11ª
-  (`caixa-de-avisos`). Cada uma só segura conexão durante a própria volta, então o teto prático não
+  ⚠️ O "6" está desatualizado: o `create_app` sobe 10 `_start_*` hoje, a 340 acrescentou a 11ª
+  (`caixa-de-avisos`) e a 376 a 12ª (`ponto-lembretes`, uma volta por minuto; sem as chaves de aviso
+  sai sem tocar o banco). Cada uma só segura conexão durante a própria volta, então o teto prático não
   estourou; a conta do validador está registrada como dívida no `docs/05`.
   Assinatura de diagnóstico: **CPU plana + p99 alto + 0% de erro = requisição presa segurando
   thread, não carga**; o 502 nasce no proxy Node quando o Flask não responde.

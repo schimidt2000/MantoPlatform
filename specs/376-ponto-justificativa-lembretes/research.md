@@ -89,7 +89,8 @@ comitada antes da entrega, e a entrega da passada é uma chamada só a `push_ops
 não quer uma thread por aviso). O aviso vai com prazo de 20 minutos no serviço de avisos
 (`K.LEMBRETE_TTL_S`), não as 24 horas das Conversas: celular desligado não recebe lembrete velho.
 
-**Por quê**: o gunicorn tem três processos (`render.yaml`, sem `--preload`) e cada um roda as próprias threads (como a varredura do
+**Por quê**: o `render.yaml` pede três workers do gunicorn e a rotina pode rodar em mais de um
+processo; o código não conta com rodar numa cópia só (como a varredura do
 WhatsApp, que reclama linha a linha). A restrição única é a trava; não precisa de lock de ciclo.
 Lembrete reservado cujo envio falha se perde, como todo aviso da 332 ("aviso que se perde num deploy
 não volta").
