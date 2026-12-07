@@ -49,5 +49,9 @@
   R$ 2.800).
 - O markup da hora extra (1,5) editável nas Configurações de Preços é leitura minha da resposta do
   dono; está nas Premissas.
-- Para o `/speckit-clarify`: função especial paga como ator (a tabela dá R$ 130 por hora; o Casting
-  pagou R$ 90; pela linha de ator seriam R$ 80).
+- Função especial paga como ator, respondida pelo dono em 07/12: a pessoa recebe pelo cachê combinado
+  (linha de ator, R$ 80 por hora) e o cliente paga pela função vendida (R$ 130 × 1,5). Virou a
+  FR-005a e o cenário 6a do verify.
+- Para o `/speckit-clarify`: pessoa combinada entre a linha de ator e a da função (hoje cai na linha
+  de ator, por leitura minha); vaga sem cachê (equipe da casa) que fica mais tempo não entra no valor
+  do cliente.
