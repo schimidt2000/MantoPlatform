@@ -188,3 +188,10 @@ Só uma frente roda verify por vez: os verifies do ponto dividem as mesmas pesso
 - **MVP**: Setup + Foundational + US1 + US2 (a justificativa de ponta a ponta)
 - **Incremental**: US3 + US4 (lembretes) e US5 (almoço à vista) não mudam o que a US1 entrega
 - Commit por grupo lógico (`feat(376):`, `docs(376):`), sempre por caminho
+
+## Phase 9: Convergence
+
+- [x] T039 CRITICAL: no 400 de `PUT /api/rh/regras-do-ponto`, levar o foco ao primeiro campo com erro e realçá-lo em `frontend/apps/internal/src/components/Rh/RegrasDoPontoForm.tsx` per Constitution V (contradicts)
+- [x] T040 Registrar na `research.md` §R-10 o parágrafo de ajuda de "Regras do ponto" que a tela mostra per Constitution XV (partial)
+- [x] T041 Acrescentar ao `specs/376-ponto-justificativa-lembretes/verify_376.py` (cenário 7) o almoço batido pela API fora de qualquer horário: 201 e `justificativa` nula per US1/AC6 (partial)
+- [x] T042 Dividir `ciclo` e `_devidos_com_hora` de `app/rh/lembrete_ops.py` em funções de até ~30 linhas, sem mudar o comportamento per Constitution II (contradicts)
