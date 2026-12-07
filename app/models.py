@@ -4,7 +4,7 @@ from flask_login import UserMixin
 
 logger = logging.getLogger(__name__)
 import re as _re
-from datetime import datetime
+from datetime import datetime, time
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -92,6 +92,9 @@ class User(db.Model, UserMixin):
     ferias_dias_por_ano = db.Column(db.Integer, nullable=True)
     # Quando a pessoa leu o aviso de coleta da localização (hora de parede de SP).
     ponto_ciencia_em = db.Column(db.DateTime, nullable=True)
+    # Feature 376: a pessoa quer os lembretes do ponto no celular. Só tem efeito com aparelho
+    # registrado; desligar não remove o aparelho (quem atende as Conversas segue com os avisos de lá).
+    ponto_lembretes = db.Column(db.Boolean, nullable=False, default=True, server_default="true")
 
     roles = db.relationship(
         "Role",
@@ -1092,6 +1095,14 @@ class SiteSetting(db.Model):
     ponto_sede_lng = db.Column(db.Numeric(9, 6), nullable=True)
     ponto_raio_sede_m = db.Column(db.Integer, nullable=False, default=300, server_default="300")
     ponto_raio_evento_m = db.Column(db.Integer, nullable=False, default=500, server_default="500")
+    # Feature 376. Acima desta diferença (minutos) para o previsto, entrada e saída na sede pedem o
+    # motivo; e o horário único em que o celular lembra do almoço.
+    ponto_justificar_apos_min = db.Column(
+        db.Integer, nullable=False, default=15, server_default="15"
+    )
+    ponto_lembrete_almoco = db.Column(
+        db.Time, nullable=False, default=time(12, 0), server_default="12:00"
+    )
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
@@ -5377,6 +5388,9 @@ class PontoMarcacao(db.Model):
         db.Integer, db.ForeignKey("ponto_marcacoes.id", ondelete="SET NULL"), nullable=True
     )
     motivo = db.Column(db.Text, nullable=True)
+    # Feature 376: o que a pessoa escreveu ao bater a entrada ou a saída da sede fora do horário
+    # previsto. Não é o `motivo`, que é do ajuste lançado pelo RH.
+    justificativa = db.Column(db.Text, nullable=True)
     criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=now_sp)
     anulada_em = db.Column(db.DateTime, nullable=True)
@@ -5410,6 +5424,29 @@ class PontoTentativa(db.Model):
         db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
     )
     motivo_recusa = db.Column(db.String(30), nullable=False)
+
+
+class PontoLembrete(db.Model):
+    """O lembrete de ponto que saiu para o celular da pessoa (feature 376).
+
+    A linha é a trava contra o envio em dobro: o servidor roda mais de um processo, cada um com a
+    própria rotina de minuto, e só quem consegue inserir ``(user_id, dia, tipo)`` manda. Reservado e
+    não entregue (serviço de avisos fora do ar) não é reenviado.
+    """
+
+    __tablename__ = "ponto_lembretes"
+    __table_args__ = (
+        db.UniqueConstraint("user_id", "dia", "tipo", name="uq_ponto_lembretes_pessoa_dia_tipo"),
+        db.CheckConstraint(
+            "tipo IN ('entrada','almoco','almoco_volta','saida')", name="ck_ponto_lembretes_tipo"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    dia = db.Column(db.Date, nullable=False)
+    tipo = db.Column(db.String(20), nullable=False)
+    enviado_em = db.Column(db.DateTime, nullable=False)
 
 
 class Ausencia(db.Model):

@@ -3,6 +3,8 @@
 Os códigos de recusa são identificadores: a tela compara o ``codigo``, nunca o texto.
 """
 
+from datetime import time
+
 # ── Batidas ─────────────────────────────────────────────────────────────────────────────────────
 TIPO_ENTRADA = "entrada"
 TIPO_ALMOCO_SAIDA = "almoco_saida"
@@ -49,6 +51,9 @@ RECUSA_EVENTO_CANCELADO = "evento_cancelado"
 RECUSA_NAO_ESCALADO = "nao_escalado"
 RECUSA_SEM_JORNADA_NO_DIA = "sem_jornada_no_dia"
 RECUSA_EVENTO_FORA_DO_DIA = "evento_fora_do_dia"
+#: Feature 376: entrada ou saída na sede além do limite, sem o motivo. Não vira tentativa: a pessoa
+#: está no lugar certo, só falta escrever por que o horário é outro.
+RECUSA_JUSTIFICATIVA = "justificativa_obrigatoria"
 
 #: As recusas que ficam guardadas como tentativa (FR-013). Escala, cancelamento e ordem são erro de
 #: pedido: não provam que a pessoa tentou bater no lugar errado.
@@ -78,6 +83,28 @@ VIRADA_DO_DIA_H = 6
 #: O resumo da semana só sugere a hora de saída que zera a semana até este tanto além da saída de
 #: referência: "saia às 20h" para pagar três horas não ajuda ninguém.
 LIMITE_PARA_ZERAR_MIN = 120
+
+# ── Batida fora do horário (feature 376) ────────────────────────────────────────────────────────
+#: Acima desta diferença para o previsto a entrada e a saída na sede pedem o motivo. O RH muda o
+#: valor em `site_settings.ponto_justificar_apos_min`; o piso é a tolerância da marcação.
+JUSTIFICAR_APOS_PADRAO_MIN = 15
+JUSTIFICAR_APOS_MINIMO = 5
+JUSTIFICAR_APOS_MAXIMO = 120
+JUSTIFICATIVA_MAXIMO = 500
+SENTIDO_ANTES = "antes"
+SENTIDO_DEPOIS = "depois"
+
+# ── Lembretes no celular (feature 376) ──────────────────────────────────────────────────────────
+LEMBRETE_ENTRADA = "entrada"
+LEMBRETE_ALMOCO = "almoco"
+LEMBRETE_ALMOCO_VOLTA = "almoco_volta"
+LEMBRETE_SAIDA = "saida"
+TIPOS_DE_LEMBRETE = (LEMBRETE_ENTRADA, LEMBRETE_ALMOCO, LEMBRETE_ALMOCO_VOLTA, LEMBRETE_SAIDA)
+#: Lembrete atrasado mais do que isto não sai: avisar a entrada às 9h30 só atrapalha.
+LEMBRETE_JANELA_MIN = 20
+LEMBRETE_ALMOCO_PADRAO = time(12, 0)
+#: De quanto em quanto tempo a rotina olha se há lembrete a mandar.
+LEMBRETES_INTERVALO_S = 60
 
 # ── Evento ──────────────────────────────────────────────────────────────────────────────────────
 EVENTO_SAIDA_ANTES_MIN = 30
@@ -111,6 +138,8 @@ REVER_FORA_DA_ESCALA = "fora_da_escala"
 REVER_DIA_DE_FERIAS = "dia_de_ferias"
 REVER_DIA_DE_AUSENCIA = "dia_de_ausencia"
 REVER_DIA_SEM_EXPEDIENTE = "dia_sem_expediente"
+#: Feature 376: a batida veio com justificativa e o RH ainda não marcou que viu.
+REVER_FORA_DO_HORARIO = "fora_do_horario"
 
 # ── Situação do dia ─────────────────────────────────────────────────────────────────────────────
 DIA_FECHADO = "fechado"
