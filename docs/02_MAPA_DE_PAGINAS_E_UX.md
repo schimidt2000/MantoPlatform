@@ -2662,6 +2662,13 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
 
 #### `/financeiro/pagamentos` — Planilha de Pagamentos *(paridade restaurada na feature 189; visualização e filtro por faixa na feature 194; celular, busca e janela de adiantamentos na 226)*
 - **Acesso**: `FINANCEIRO`, `SUPERADMIN`.
+- **Exportar para o Cora** *(correção 378)*: botão ao lado do "Exportar CSV" ("Exportar seleção para o Cora" com
+  itens marcados). Baixa `pix-lote-cora-AAAA-MM-DD.csv`, montado no navegador com o que a tela carregou: a seleção
+  menos os pagos, ou, sem seleção, os pendentes visíveis (busca e cartão-filtro valem); um Pix por chave. Abaixo
+  da linha do mês, um resumo fica até ser fechado ou o mês mudar: "CSV do Cora baixado: N Pix · R$ X", o arquivo,
+  "Envie no Pix em lote do Cora e, depois do envio, marque os itens como No banco." e a lista "N itens ficaram
+  fora do arquivo:" (favorecido · tipo e data · valor · motivo). Sem nada a exportar ou acima de 100 Pix, o
+  resumo sai em vermelho e nada baixa. Regra do lote: [financeiro](regras-de-negocio/financeiro.md).
 - **Alterações depois do banco** *(feature 368)*: logo abaixo dos cartões-filtro, um bloco dourado
   "Alterações depois do banco · N pendentes" lista, em qualquer mês, o cachê alterado, a pessoa
   trocada ou tirada e a vaga excluída depois de a vaga ir ao banco ou ser paga. Cada linha mostra

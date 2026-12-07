@@ -161,6 +161,18 @@ Invariantes:
   salários recebe "Item não encontrado" até recarregar. É anterior à 331; ela só torna o caso mais
   provável (dívida 188 do `docs/05`).
 
+**Lote de Pix do Cora (correção 378).** O Cora recebe Pix em lote como CSV `nome,chave,valor,descricao`
+(descrição opcional), até 100 linhas — regra dada pelo assistente do Cora Web em 05/12/2026. A Planilha monta o
+arquivo no navegador (`frontend/apps/internal/src/lib/coraCsv.ts`, fonte única do formato). Invariantes:
+- **Pago nunca entra; No banco e futuro só entram selecionados.** Sem seleção, o lote é o que está Não pago e
+  vencido na lista visível. No banco já foi lançado no banco: exportar de novo é pagar duas vezes.
+- **Um Pix por chave**, somado em centavos (nunca somando reais em ponto flutuante).
+- **A chave sai no formato do DICT**: telefone `+55…`, CPF e CNPJ só dígitos e com dígito verificador certo,
+  e-mail e chave aleatória em minúsculas. O tipo gravado manda; sem tipo (gasto, BV, recorrente), 11 dígitos é
+  CPF se o dígito fecha, senão celular. Chave impossível fica de fora e a tela diz quem.
+- **Nada do lote muda a situação.** O financeiro marca No banco depois de enviar no Cora.
+- O cabeçalho é lido pelo nome da coluna: não se traduz nem se acentua (constituição XV).
+
 ### Armadilhas
 
 - ✅ **Hotfix 267c — comissão paga não volta pelo lote.** `liquidar_periodo` mexe só nas linhas
