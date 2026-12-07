@@ -44,8 +44,8 @@ sem biblioteca nova.
 
 **Tipo de projeto**: SPA desacoplada (API JSON + React)
 
-**Metas de desempenho**: o ciclo de lembretes roda a cada 60 s e faz, sem ninguém a lembrar, uma
-consulta (pessoas com jornada, lembretes ligados e aparelho). A batida ganha uma leitura do dia
+**Metas de desempenho**: o ciclo de lembretes roda a cada 60 s em cada processo (três em produção) e
+faz, sem ninguém a lembrar, uma consulta por passada (pessoas com jornada, lembretes ligados e aparelho). A batida ganha uma leitura do dia
 (`apuracao.carregar` de um dia, cinco consultas pequenas) só para entrada e saída na sede.
 
 **Restrições**: a hora é a do servidor (`relogio.agora()`); a recusa nova não grava tentativa; o push
@@ -76,7 +76,7 @@ do payload é opcional no React (backend e bundle ficam em versões diferentes p
 | XII. Combobox / Maps | não se aplica. |
 | XIII. RBAC declarado | tabela na spec; gate no início de cada view (`_require_ponto`, `_require_rh`, `_negado` do push ampliado); linhas em `docs/01` §4.3. |
 | XIV. Config / efeito externo | nenhuma env nova. O único efeito externo é o Web Push, já travado por `WEB_PUSH_SUPPRESS` (derivado do host do banco) e desligado sem as chaves VAPID. O ciclo nem reserva lembrete quando o push está parado. |
-| XV. Texto por superfície | app interno: operacional. Textos novos na `research.md` §R-9, lidos na tela aberta. Notificação: título curto e uma frase. Nenhum texto comparado em lógica (a tela compara `codigo`). |
+| XV. Texto por superfície | app interno: operacional. Textos novos na `research.md` §R-10, lidos na tela aberta. Notificação: título curto e uma frase. Nenhum texto comparado em lógica (a tela compara `codigo`). |
 | Stack | migration à mão, `down_revision` = head; sem Jinja; sem segredo. |
 | Operação e Deploy | não toca `startCommand`. Backend: sobe junto com a 363b, num deploy só, à noite. |
 
@@ -116,8 +116,8 @@ app/__init__.py                    # _start_ponto_lembretes
 frontend/apps/internal/src/lib/{ponto,rh}.ts
 frontend/apps/internal/src/components/Ponto/{BaterPontoCard,EspelhoDoMes,formatos}.ts(x)
 frontend/apps/internal/src/components/Ponto/{JustificarBatidaModal,LembretesDoPonto}.tsx   # novos
-frontend/apps/internal/src/components/Rh/{PendenciaItem}.tsx, RegrasDoPontoForm.tsx (novo)
-frontend/apps/internal/src/pages/{MeuPontoPage,RhConfiguracaoPage}.tsx
+frontend/apps/internal/src/components/Rh/{PendenciaItem}.tsx, {RegrasDoPontoForm,JustificativasDaBatida}.tsx (novos)
+frontend/apps/internal/src/pages/{MeuPontoPage,RhConfiguracaoPage,RhPessoaPage}.tsx
 ```
 
 **Decisão de estrutura**: a justificativa é parte de "bater", fica em `ponto_ops`; a comparação com o

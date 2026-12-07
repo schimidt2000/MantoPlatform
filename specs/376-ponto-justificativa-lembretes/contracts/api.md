@@ -13,7 +13,8 @@ Corpo ganha `justificativa?: string`.
   diferença para o previsto passa do limite e não há motivo (ausente ou só espaços). Extras:
   `previsto: "17:00"`, `agora: "16:00"`, `diferenca_min: 60`, `sentido: "antes" | "depois"`. Não grava
   marcação nem tentativa.
-- **422** `fields.justificativa` quando o motivo passa de 500 caracteres.
+- **400** `fields.justificativa` quando o motivo é exigido e passa de 500 caracteres (o erro de campo
+  do RH é 400, `app/rh/erros.py::campo`).
 - **201** como hoje. `marcacao.justificativa` vem com o texto guardado, ou `null`.
 
 ### Marcação (em todo payload que a traz)
@@ -36,7 +37,7 @@ e, em cada dia de `mes.dias`, `almoco_descontado_min: number`.
 
 Gate ampliado: COMERCIAL, SUPERADMIN **ou** jornada vigente. Corpo e respostas iguais.
 
-### `GET /api/rh/painel` — SUPERADMIN
+### `GET /api/rh/dashboard` (`rh_leitura.painel`) — SUPERADMIN
 
 Acrescenta:
 
@@ -46,7 +47,8 @@ Acrescenta:
 
 ### `GET /api/rh/pendencias` — SUPERADMIN
 
-O item `batida_a_rever` aceita `motivo: "fora_do_horario"` e leva, sempre que houver:
+Só dias até ontem (regra da 363: hoje nunca é pendência). O item `batida_a_rever` aceita
+`motivo: "fora_do_horario"` e leva, sempre que houver:
 
 ```json
 {
@@ -68,14 +70,14 @@ Cada marcação traz `justificativa`; cada dia traz `almoco_descontado_min`; `re
 
 ### `PUT /api/ponto/lembretes` — logado com jornada vigente, sobre si
 
-Corpo `{ "ligado": boolean }`. **200** `{ "lembretes": { "ligado": boolean } }`. **422**
+Corpo `{ "ligado": boolean }`. **200** `{ "lembretes": { "ligado": boolean } }`. **400**
 `fields.ligado` se não for booleano. **403** sem jornada vigente.
 
 ### `PUT /api/rh/regras-do-ponto` — SUPERADMIN
 
 Corpo `{ "justificar_apos_min": number, "lembrete_almoco": "HH:MM" }` (os dois obrigatórios).
 **200** `{ "regras": { "justificar_apos_min": 15, "lembrete_almoco": "12:00" } }`.
-**422** `fields.justificar_apos_min` fora de 5 a 120 ou não inteiro; `fields.lembrete_almoco` fora do
+**400** `fields.justificar_apos_min` fora de 5 a 120 ou não inteiro; `fields.lembrete_almoco` fora do
 formato. **403** para quem não é Superadmin.
 
 ## Notificação (corpo entregue ao service worker — contrato da 332, sem mudança)

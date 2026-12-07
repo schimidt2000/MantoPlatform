@@ -19,9 +19,10 @@ aceita, então a regra do motivo e a tolerância do saldo leem o mesmo previsto 
 ## R-2. Como a recusa chega à tela
 
 **Decisão**: `RhRecusa(…, status=409, codigo="justificativa_obrigatoria", previsto="17:00",
-agora="16:00", diferenca_min=60, sentido="antes")`, **sem** `PontoTentativa` e fora de
-`RECUSAS_QUE_VIRAM_TENTATIVA`. A tela guarda a posição já lida, abre o pedido do motivo e reenvia a
-mesma batida com `justificativa`.
+agora="16:00", diferenca_min=60, sentido="antes")`, **sem** `PontoTentativa`: a recusa é levantada
+direto, nunca por `ponto_ops._recusar`, que é quem grava a tentativa. A tela guarda a posição já lida,
+abre o pedido do motivo e reenvia a mesma batida com `justificativa`. Motivo longo demais é erro de
+campo 400 (`erros.campo`), como todo erro de campo do RH.
 
 **Por quê**: é o formato das recusas da 363 (`json_recusa_rh` repassa os extras); a tentativa existe
 para provar que a pessoa tentou bater no lugar errado, o que não é o caso.
@@ -43,7 +44,8 @@ para provar que a pessoa tentou bater no lugar errado, o que não é o caso.
 **Decisão**: a batida com `justificativa` e `revista_em IS NULL` entra em `_a_rever` com o motivo
 `fora_do_horario`. O item da pendência leva a lista `justificativas` (marcação, tipo, hora, texto,
 previsto, diferença, sentido), calculada na leitura. "Marcar como vista" é o `marcar_revista` que já
-existe.
+existe. Entra no dia seguinte: `pendencias()` lê até ontem (regra 7 da 363, "hoje nunca é pendência"),
+e a 376 não muda isso; no mesmo dia o motivo já vem na marcação, no mês da pessoa.
 
 **Por quê**: as pendências do RH são calculadas, nunca gravadas (invariante da 363). O mecanismo de
 "vista" já existe e já tem botão. Um motivo de cobertura ou de evento (férias, evento cancelado)
@@ -69,7 +71,7 @@ agora, a partir do `Contexto` do dia:
 |---|---|---|
 | `entrada` | entrada prevista (`janela_prevista`) | nenhuma batida no dia; dia não eventual |
 | `almoco` | `hora_almoco` do dia | em expediente; `intervalo_min > 0`; sem saída para o almoço; `hora_almoco` dentro da janela prevista |
-| `almoco_volta` | saída para o almoço batida + `intervalo_min` | em almoço |
+| `almoco_volta` | saída para o almoço batida + `intervalo_min` | em almoço; `intervalo_min > 0` |
 | `saida` | saída prevista | em expediente |
 
 Nenhum é devido com cobertura (férias, sem expediente, ausência aceita de dia inteiro) nem sem previsto.
@@ -83,9 +85,11 @@ banco (cenário 12 do verify).
 
 **Decisão**: tabela `ponto_lembretes (user_id, dia, tipo, enviado_em)` com `UNIQUE (user_id, dia,
 tipo)`. O ciclo faz `INSERT … ON CONFLICT DO NOTHING RETURNING id`; só quem inseriu manda. A reserva é
-comitada antes da entrega.
+comitada antes da entrega, e a entrega da passada é uma chamada só a `push_ops.despachar_varios` (a 332
+não quer uma thread por aviso). O aviso vai com prazo de 20 minutos no serviço de avisos
+(`K.LEMBRETE_TTL_S`), não as 24 horas das Conversas: celular desligado não recebe lembrete velho.
 
-**Por quê**: o gunicorn tem mais de um processo e cada um roda as próprias threads (como a varredura do
+**Por quê**: o gunicorn tem três processos (`render.yaml`, sem `--preload`) e cada um roda as próprias threads (como a varredura do
 WhatsApp, que reclama linha a linha). A restrição única é a trava; não precisa de lock de ciclo.
 Lembrete reservado cujo envio falha se perde, como todo aviso da 332 ("aviso que se perde num deploy
 não volta").
@@ -106,7 +110,8 @@ banco, quando o push está parado (sem chaves ou travado no local).
 
 ## R-9. A quem o aparelho pertence
 
-**Decisão**: `Aviso` ganha `publico` (`"conversas"` por padrão, `"ponto"` nos lembretes).
+**Decisão**: `Aviso` ganha `publico` (`"conversas"` por padrão, `"ponto"` nos lembretes) e `ttl_s`
+(o prazo no serviço de avisos; vazio = as 24 horas de hoje).
 `push_ops._aparelhos` filtra pelo público: Conversas = `e_da_equipe` (como hoje); ponto = pessoa ativa
 e com acesso. `app/api/push.py::_negado` passa a aceitar `pode_conversas(user) or bate_ponto(user)`.
 
@@ -115,7 +120,11 @@ cliente. Esse cuidado continua: o filtro por público roda no envio, então um a
 recebe aviso de conversa, mesmo que alguém o enderece por engano (cenário 19).
 
 **Preferência da pessoa**: `users.ponto_lembretes` (booleano, `DEFAULT TRUE`). Desligar não remove o
-aparelho (quem atende as Conversas segue recebendo os avisos de lá).
+aparelho (quem atende as Conversas segue recebendo os avisos de lá). O "Sair" continua removendo o
+aparelho, como na 332; ao entrar de novo a oferta volta.
+
+**Na tela**: "Agora não" guarda a escolha no aparelho (`localStorage`), sem prazo. A oferta aparece no
+cartão do ponto (Início e "Meu ponto"); os estados sem ação e "Desativar lembretes" só em "Meu ponto".
 
 ## R-10. Textos (Princípio XV, app interno)
 
@@ -139,8 +148,14 @@ aparelho (quem atende as Conversas segue recebendo os avisos de lá).
 - Notificações: "Hora de bater o ponto" + "Sua entrada está prevista para as 08:00." · "Vai almoçar?"
   + "Bata a saída para o almoço antes de sair." · "Voltou do almoço?" + "Bata a volta do almoço." ·
   "Hora de bater a saída" + "Sua saída está prevista para as 16:00."
-- Configuração do RH: seção "Regras do ponto"; "Pedir o motivo a partir de (minutos)"; "Lembrete do
-  almoço às"; "Salvar regras"; "Regras salvas."
+- Configuração do RH: seção "Regras do ponto"; "Pedir o motivo acima de (minutos)" (o motivo é pedido
+  quando a diferença é maior que o limite); "Lembrete do almoço às"; "Salvar regras"; "Regras salvas."
+  Erros de campo: "Informe um número de 5 a 120." e "Informe a hora do lembrete, como 12:00."
+- Falha ao ligar ou desligar: "Não foi possível ativar os lembretes. Tente novamente." e "Não foi
+  possível desativar os lembretes. Tente novamente."
+- Pedido do motivo sem os dados do previsto (resposta incompleta): título "Entrada fora do horário" ou
+  "Saída fora do horário" e corpo "Informe o motivo para registrar a batida."
+- Diferença em minutos: o formato do ajudante `horas()` que o app já usa ("1h", "1h15", "20 min").
 
 ## R-11. O que NÃO muda
 

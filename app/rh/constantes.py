@@ -102,6 +102,9 @@ LEMBRETE_SAIDA = "saida"
 TIPOS_DE_LEMBRETE = (LEMBRETE_ENTRADA, LEMBRETE_ALMOCO, LEMBRETE_ALMOCO_VOLTA, LEMBRETE_SAIDA)
 #: Lembrete atrasado mais do que isto não sai: avisar a entrada às 9h30 só atrapalha.
 LEMBRETE_JANELA_MIN = 20
+#: Por quanto tempo o serviço de avisos guarda o lembrete para o celular desligado. O aviso das
+#: Conversas espera 24 horas; o lembrete da entrada que chega à tarde só confunde.
+LEMBRETE_TTL_S = LEMBRETE_JANELA_MIN * 60
 LEMBRETE_ALMOCO_PADRAO = time(12, 0)
 #: De quanto em quanto tempo a rotina olha se há lembrete a mandar.
 LEMBRETES_INTERVALO_S = 60

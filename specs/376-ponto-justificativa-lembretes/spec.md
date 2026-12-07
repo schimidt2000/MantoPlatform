@@ -2,7 +2,7 @@
 
 **Branch**: `376-ponto-justificativa-lembretes` (da ponta da `363b-sabado-eventual`, que ainda não subiu;
 as duas sobem juntas) · **Created**: 2026-12-07 · **Status**: Rascunho ·
-**Migration**: `f376a1b2c3d4` (aditiva: três colunas e uma tabela) · **Nível**: 1 (feature) —
+**Migration**: `f376a1b2c3d4` (aditiva: quatro colunas e uma tabela) · **Nível**: 1 (feature) —
 constituição, Princípio VI
 
 **Input**: pedido do dono em 07/12/2026, primeiro dia do ponto, depois de ler o tutorial da equipe.
@@ -62,12 +62,16 @@ todos os dias.
 
 ### História 2 — O RH lê o motivo (Prioridade: P1)
 
-O João abre o RH e vê, nas pendências, "Vânia, quinta 10/12: saída às 15:00, 1 h antes do previsto.
+O João abre o RH e vê, nas pendências, "Vânia, quinta 10/12: saída às 15:00, 1h antes do previsto (16:00).
 Motivo: Consulta do meu filho, combinei com o João." Ele toca em "Marcar como vista" e a pendência
 some. Se o motivo não convencer, ele conversa com a pessoa ou usa o que o RH já tem (anular, ajustar).
 No mês da Vânia, a batida segue mostrando o motivo. A Vânia também vê o que escreveu.
 
-O RH define, na configuração do RH, a partir de quantos minutos de diferença o motivo é pedido.
+O RH define, na configuração do RH, até quantos minutos de diferença a batida entra sem motivo
+(diferença maior que o limite pede; igual ao limite, não).
+
+A pendência aparece a partir do dia seguinte ao da batida, como toda pendência de dia do RH; no mesmo
+dia o motivo já está no mês da pessoa.
 
 **Por que esta prioridade**: "justificativa válida" só existe se alguém lê. Sem esta história a
 justificativa é um campo que ninguém abre.
@@ -159,8 +163,8 @@ de verdade (o Browser pane não entrega notificação).
 
 ### História 5 — O almoço não batido aparece no dia (Prioridade: P3)
 
-A Lucimara esqueceu de bater o almoço na terça. No mês dela, a terça mostra "Almoço não batido: 1 h
-descontada". O RH vê a mesma linha no mês da Lucimara. A conta do dia não muda: é a regra que já vale
+A Lucimara esqueceu de bater o almoço na terça. No mês dela, a terça mostra "Almoço não batido: 1h
+descontada.". O RH vê a mesma linha no mês da Lucimara. A conta do dia não muda: é a regra que já vale
 (desconta o intervalo previsto de quem ficou mais de 4 horas), só que agora escrita na tela.
 
 **Por que esta prioridade**: o dono estranhou o desconto feito "sozinho". O lembrete (História 3)
@@ -195,7 +199,15 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
   primeiro envio recusado, como já acontece nos avisos das Conversas.
 - **Pessoa desativada ou sem acesso**: não recebe lembrete, mesmo com aparelho registrado.
 - **Servidor reiniciando na hora do lembrete** (deploy): o lembrete sai quando o servidor volta, se
-  não passou de 20 minutos.
+  não passou de 20 minutos. O lembrete já reservado cujo envio falhou não é reenviado.
+- **Celular desligado ou sem rede na hora**: o serviço de avisos guarda o lembrete por 20 minutos; depois
+  disso ele não chega (lembrete da entrada à tarde só atrapalha).
+- **Sair do sistema**: o "Sair" remove o aparelho (regra da 332, que vale para todos os avisos). Ao
+  entrar de novo, a oferta de lembretes volta.
+- **Dia coberto** (férias, dia sem expediente, ausência aceita de dia inteiro): a batida não pede
+  motivo; ela já vira batida a rever pelo motivo da cobertura.
+- **Reenvio com motivo recusado por outra razão** (a pessoa saiu do raio enquanto escrevia): o pedido
+  do motivo fecha e a recusa do local aparece como sempre; o texto escrito não é guardado.
 - **Jornada sem intervalo** (intervalo zero): não há lembrete de almoço nem de volta.
 - **Pessoa em almoço na hora da saída prevista**: não recebe o lembrete de saída (falta a volta).
 
@@ -206,24 +218,28 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
 **Justificativa**
 
 - **FR-001**: O sistema DEVE recusar a batida de entrada ou de saída feita na sede quando a diferença
-  para o horário previsto do dia passa do limite configurado e não há motivo escrito. A recusa diz o
+  para o horário previsto do dia é maior que o limite configurado (igual ao limite não pede) e não há
+  motivo escrito. A recusa diz o
   horário previsto, a diferença em minutos e o sentido (antes ou depois), e não grava marcação nem
   tentativa.
 - **FR-002**: O sistema DEVE registrar a batida fora do horário quando o motivo vem escrito, guardando o
-  texto junto da marcação. Motivo: obrigatório, até 500 caracteres, não pode ser só espaço.
+  texto junto da marcação. Motivo: obrigatório, até 500 caracteres, não pode ser só espaço. O tamanho só é conferido quando o
+  motivo é exigido.
 - **FR-003**: O horário previsto usado na comparação DEVE ser o da jornada do dia, já deslocado pela
   ausência de trecho aceita que encosta na entrada ou na saída (o mesmo previsto do cálculo do dia).
 - **FR-004**: A regra DEVE valer nos quatro sentidos: entrada antes, entrada depois, saída antes, saída
   depois.
 - **FR-005**: A regra NÃO se aplica à saída para o almoço, à volta do almoço, à batida vinculada a
-  evento, ao pedido de ajuste e ao ajuste lançado pelo RH.
+  evento, ao pedido de ajuste, ao ajuste lançado pelo RH e à batida em dia coberto (férias, dia sem
+  expediente, ausência aceita de dia inteiro).
 - **FR-006**: A conferência do local continua vindo antes: fora do local, sem localização ou com
   localização imprecisa, a recusa é a que já existe.
 - **FR-007**: O motivo enviado numa batida que não precisa dele NÃO é guardado.
 - **FR-008**: O RH DEVE poder definir o limite, em minutos (de 5 a 120; padrão 15). A mudança vale para
   as batidas seguintes.
 - **FR-009**: A batida registrada com motivo DEVE entrar nas pendências do RH como batida a ver, com a
-  pessoa, o dia, o tipo, a hora, a diferença, o sentido e o texto, até o RH marcar como vista.
+  pessoa, o dia, o tipo, a hora, a diferença, o sentido e o texto, até o RH marcar como vista. Entra a
+  partir do dia seguinte ao da batida (hoje nunca é pendência, regra da 363).
 - **FR-010**: O motivo DEVE aparecer junto da batida no mês da pessoa: para o RH e para a própria
   pessoa. Ninguém mais lê.
 - **FR-011**: Na tela, a pessoa DEVE ver o pedido do motivo logo depois do toque, com o horário
@@ -235,14 +251,17 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
   lembrete de cada tipo por dia:
   - **entrada**: na hora da entrada prevista, se não há nenhuma batida no dia;
   - **almoço**: no horário do lembrete do almoço, se a pessoa está em expediente, a jornada do dia tem
-    intervalo e a saída para o almoço não foi batida;
+    intervalo, a saída para o almoço não foi batida e o horário do lembrete cai dentro do expediente
+    previsto do dia;
   - **volta do almoço**: quando termina o intervalo previsto, contado da saída para o almoço batida, se
-    a volta não foi batida;
+    a jornada do dia tem intervalo e a volta não foi batida;
   - **saída**: na hora da saída prevista, se a pessoa está em expediente.
 - **FR-013**: O sistema NÃO manda lembrete em dia de férias, dia sem expediente ou ausência aceita de
   dia inteiro; não manda o de entrada em dia "Nem toda semana"; não manda o de saída quando a pessoa
   está na escala de um evento do dia.
 - **FR-014**: O lembrete DEVE sair entre a hora devida e 20 minutos depois. Passado isso, é descartado.
+  O serviço de avisos guarda o lembrete pelos mesmos 20 minutos, não pelas 24 horas dos avisos das
+  Conversas.
 - **FR-015**: O mesmo lembrete NUNCA sai duas vezes, mesmo com mais de um processo do servidor rodando.
 - **FR-016**: O RH DEVE poder definir o horário do lembrete do almoço (padrão 12:00), um só para todos.
 - **FR-017**: Tocar no lembrete DEVE abrir "Meu ponto".
@@ -259,11 +278,14 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
 - **FR-022**: O aviso de conversa continua indo só a quem atende as Conversas; o lembrete do ponto vai a
   quem tem jornada, está ativo e tem acesso.
 - **FR-023**: A pessoa DEVE poder ligar e desligar os lembretes do ponto sem mexer nos outros avisos do
-  aparelho. Nasce ligado: quem registra o aparelho recebe.
+  aparelho. Nasce ligado: quem registra o aparelho recebe. Desligar grava só a preferência; o aparelho
+  continua registrado.
 - **FR-024**: "Meu ponto" DEVE oferecer "Ativar lembretes" depois do aviso da localização, com o pedido
   de permissão dentro do toque, e mostrar o estado do aparelho: ativado, desativado, bloqueado pelo
   navegador, iPhone fora da Tela de Início, ou navegador sem suporte. Sem envio configurado no
-  servidor, a oferta não aparece.
+  servidor, a oferta não aparece. "Agora não" guarda a escolha no aparelho, sem prazo: a oferta some do
+  cartão e fica, em "Meu ponto", uma linha discreta com "Ativar lembretes". A oferta aparece onde o
+  cartão do ponto aparece (Início e "Meu ponto"); os estados sem ação só em "Meu ponto".
 
 **Almoço**
 
@@ -277,7 +299,7 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
 - **Configuração do RH** (`site_settings`): ganha o limite da justificativa em minutos e o horário do
   lembrete do almoço. Vazio = o padrão do código (15 minutos; 12:00).
 - **Pessoa** (`users`): ganha a preferência "lembretes do ponto" (ligada por padrão).
-- **Lembrete enviado** (tabela nova): pessoa, dia do ponto, tipo e hora do envio; um por pessoa, dia e
+- **Lembrete enviado** (tabela nova): pessoa, dia (a data de São Paulo), tipo e hora do envio; um por pessoa, dia e
   tipo. É a trava contra o envio em dobro e o registro do que saiu.
 
 ### RBAC *(obrigatório se houver endpoint novo ou alterado)*
@@ -291,7 +313,7 @@ reduz os casos; esta história tira o silêncio dos que sobrarem.
   COMERCIAL, SUPERADMIN **ou** quem tem jornada vigente.
 - `PUT /api/rh/regras-do-ponto` (novo: limite da justificativa e horário do lembrete do almoço) —
   SUPERADMIN.
-- `GET /api/rh/painel`, `GET /api/rh/pendencias`, `GET /api/rh/pessoas/<id>/ponto` (alterados: as regras
+- `GET /api/rh/dashboard`, `GET /api/rh/pendencias`, `GET /api/rh/pessoas/<id>/ponto` (alterados: as regras
   do ponto, a pendência da batida justificada, o motivo e o almoço descontado) — SUPERADMIN.
 
 Linhas na tabela de `docs/01` §4.3.
@@ -309,21 +331,21 @@ Arquivo: `specs/376-ponto-justificativa-lembretes/verify_376.py`, contra o espel
 | 1 | Função pura: diferença e sentido nos quatro casos, no limite e um minuto além | FR-001, FR-004, FR-008 | não |
 | 2 | Saída 60 min antes, sem motivo | 409 `justificativa_obrigatoria`, com previsto, diferença e sentido; nenhuma marcação e nenhuma tentativa no banco | **sim** |
 | 3 | A mesma saída com motivo | 201; `justificativa` gravada | não |
-| 4 | Saída 10 min antes, com motivo enviado | 201; `justificativa` nula (FR-007) | não |
-| 5 | Motivo só com espaços; motivo com 501 caracteres | 409 e 422 | **sim** |
+| 4 | Saída 10 min antes, com motivo enviado (inclusive um de 501 caracteres) | 201; `justificativa` nula (FR-007) | não |
+| 5 | Motivo só com espaços; motivo com 501 caracteres (batida fora do limite) | 409 e 400 | **sim** |
 | 6 | Ausência de trecho aceita desloca o previsto | entrada no fim do trecho entra sem motivo (FR-003) | não |
 | 7 | Almoço fora de qualquer horário | 201 sem motivo (FR-005) | não |
 | 8 | Fora do local e fora do horário | 409 `fora_do_local` e tentativa gravada (FR-006) | **sim** |
-| 9 | Pendências do RH | a batida do cenário 3 aparece como batida a ver, motivo `fora_do_horario`, com texto, diferença e sentido; marcada como vista, some (FR-009) | não |
+| 9 | Pendências do RH, com o relógio no dia seguinte | a batida do cenário 3 aparece como batida a ver, motivo `fora_do_horario`, com texto, diferença e sentido; marcada como vista, some (FR-009) | não |
 | 10 | Mês da pessoa | o motivo vem na marcação, para o RH e para a própria pessoa (FR-010) | não |
-| 11 | Limite configurável | RH muda para 5 e a batida 10 min fora passa a pedir; valor 3 ou 200 é recusado; quem não é RH leva 403 | **sim** (403 e 422) |
-| 12 | Função pura dos lembretes | tabela de casos: os quatro tipos, já batido, coberturas, dia eventual, dia de evento, intervalo zero, em almoço na hora da saída (FR-012, FR-013) | não |
+| 11 | Limite configurável | RH muda para 5 e a batida 10 min fora passa a pedir; valor 3 ou 200 é recusado; quem não é RH leva 403 | **sim** (403 e 400) |
+| 12 | Função pura dos lembretes | tabela de casos: os quatro tipos, já batido, coberturas, dia eventual, intervalo zero (sem almoço e sem volta), almoço fora do expediente previsto, em almoço na hora da saída (FR-012, FR-013) | não |
 | 13 | Janela de 20 minutos | devido às 8:00: sai às 8:00 e às 8:19, não sai às 7:59 nem às 8:21 (FR-014) | não |
-| 14 | Ciclo com relógio trocado | um envio dublado por lembrete devido; linha em `ponto_lembretes` | não |
+| 14 | Ciclo com relógio trocado | com o push parado, zero reservas; destravado, um envio dublado por lembrete devido, com o prazo de 20 minutos, e a linha em `ponto_lembretes`; quem está na escala de um evento não recebe o de saída | não |
 | 15 | Segundo ciclo no mesmo minuto e inserção em dobro | zero envios; a restrição única segura (FR-015) | **sim** (a segunda inserção) |
-| 16 | Horário do almoço configurável | RH muda para 11:30 e o lembrete passa a ser devido às 11:30; hora inválida é recusada | **sim** (422) |
+| 16 | Horário do almoço configurável | RH muda para 11:30 e o lembrete passa a ser devido às 11:30; hora inválida é recusada | **sim** (400) |
 | 17 | Registro do aparelho por quem tem jornada e não é das Conversas | 201 (FR-021) | não |
-| 18 | Registro por quem não tem jornada nem papel de Conversas | 403 | **sim** |
+| 18 | Registro do aparelho e `PUT /api/ponto/lembretes` por quem não tem jornada nem papel de Conversas | 403 | **sim** |
 | 19 | Entrega por público | lembrete do ponto chega ao aparelho do Figurino; aviso de conversa endereçado a essa pessoa não é entregue (FR-022) | não |
 | 20 | Desligar os lembretes | `PUT /api/ponto/lembretes` com `ligado: false`; o ciclo não manda mais; religar volta a mandar (FR-023) | não |
 | 21 | Almoço descontado à vista | dia sem almoço batido e com mais de 4 h traz os minutos descontados; com almoço batido, zero (FR-025) | não |
@@ -339,8 +361,8 @@ conferem em aparelho de verdade.
 
 ## Critérios de sucesso *(obrigatório)*
 
-- **SC-001**: Nenhuma batida de entrada ou saída com diferença acima do limite existe sem motivo
-  escrito, a partir da publicação.
+- **SC-001**: Nenhuma batida de entrada ou saída feita pela pessoa na sede, em dia sem cobertura, com
+  diferença acima do limite existe sem motivo escrito, a partir da publicação.
 - **SC-002**: O RH lê o motivo de uma batida fora do horário em até dois toques a partir da tela do RH.
 - **SC-003**: Quem ativou os lembretes recebe o da entrada em até 2 minutos da hora prevista, com o
   servidor no ar.

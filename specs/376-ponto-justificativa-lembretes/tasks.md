@@ -100,11 +100,13 @@ descontado à vista (P3).
 
 - [ ] T020 [US3] `app/rh/lembrete_ops.py` (novo): `devidos(ctx, agora, *, hora_almoco, janela_min)`,
       função pura (R-6)
-- [ ] T021 [US3] `app/push/push_ops.py`: `Aviso.publico`, `_aparelhos` filtrando pelo público e
-      `parado()` público (R-9)
-- [ ] T022 [US3] `app/rh/lembrete_ops.py`: `ciclo(agora=None)` — sai cedo com o push parado; pessoas
-      com jornada, lembretes ligados e aparelho; reserva em `ponto_lembretes` comitada antes da
-      entrega (R-7); sem lembrete de saída em dia com evento na escala; textos da R-10
+- [ ] T021 [US3] `app/push/push_ops.py`: `Aviso.publico` e `Aviso.ttl_s`, `_aparelhos` filtrando pelo
+      público e `parado()` público (R-9)
+- [ ] T022 [US3] `app/rh/lembrete_ops.py`: `hora_do_almoco()` e `ciclo(agora=None, *, user_ids=None)`
+      — sai cedo com o push parado; pessoas ativas e com acesso, com jornada, lembretes ligados e
+      aparelho; reserva em `ponto_lembretes` comitada antes da entrega (R-7); uma chamada a
+      `despachar_varios` por passada; prazo de 20 minutos no serviço de avisos; sem lembrete de saída
+      em dia com evento na escala; textos da R-10
 - [ ] T023 [US3] `app/__init__.py`: `_start_ponto_lembretes(app)` atrás de `MANTO_SEM_THREADS` (R-8)
 
 **Checkpoint**: lembretes saem uma vez só, no minuto certo.
@@ -117,14 +119,15 @@ descontado à vista (P3).
 
 **Verificação da história**: cenários 17 a 20 em PASS; oferta e estados abertos em "Meu ponto".
 
-- [ ] T024 [US4] `app/api/push.py`: gate `pode_conversas(user) or bate_ponto(user)`
+- [ ] T024 [US4] `app/api/push.py`: gate `pode_conversas(user) or bate_ponto(user)` e o comentário
+      `RBAC:` do topo do módulo atualizado (Princípio XIII)
 - [ ] T025 [US4] `app/rh/lembrete_ops.py::ligar`, `app/api/ponto_write.py` (`PUT /api/ponto/lembretes`)
       e `app/rh/rh_leitura.py::meu_ponto` (`lembretes: {ligado}`)
 - [ ] T026 [P] [US4] `frontend/apps/internal/src/lib/ponto.ts`: `MeuPonto.lembretes` e
       `useLembretesDoPonto`
-- [ ] T027 [US4] `frontend/apps/internal/src/components/Ponto/LembretesDoPonto.tsx` (novo): oferta,
-      ativado, desativar, bloqueado, iPhone fora da Tela de Início e sem suporte (reusa
-      `lib/avisos.ts`)
+- [ ] T027 [US4] `frontend/apps/internal/src/components/Ponto/LembretesDoPonto.tsx` (novo): oferta
+      ("Ativar lembretes" e "Agora não", guardado no aparelho), ativado, desativar, bloqueado, iPhone
+      fora da Tela de Início e sem suporte (reusa `lib/avisos.ts`)
 - [ ] T028 [US4] `frontend/apps/internal/src/pages/MeuPontoPage.tsx` e
       `components/Ponto/BaterPontoCard.tsx`: a oferta aparece depois do aviso da localização
 

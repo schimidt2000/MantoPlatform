@@ -20,7 +20,7 @@ O lembrete que saiu. É a trava contra o envio em dobro (R-7) e o registro do qu
 |---|---|---|
 | `id` | `SERIAL PK` | |
 | `user_id` | `INTEGER NOT NULL` → `users.id` `ON DELETE CASCADE` | |
-| `dia` | `DATE NOT NULL` | O dia do lembrete (dia corrido de São Paulo). |
+| `dia` | `DATE NOT NULL` | O dia do lembrete: a data de São Paulo em que ele é devido (`agora.date()`). |
 | `tipo` | `VARCHAR(20) NOT NULL` | `CHECK (tipo IN ('entrada','almoco','almoco_volta','saida'))` |
 | `enviado_em` | `TIMESTAMP NOT NULL` | Hora do servidor na reserva. |
 
@@ -44,7 +44,7 @@ Sem retenção automática: quatro linhas por pessoa por dia. Limpeza fica como 
 `JUSTIFICATIVA_MAXIMO = 500`, `RECUSA_JUSTIFICATIVA = "justificativa_obrigatoria"`,
 `REVER_FORA_DO_HORARIO = "fora_do_horario"`, `SENTIDO_ANTES = "antes"`, `SENTIDO_DEPOIS = "depois"`,
 `LEMBRETE_ENTRADA = "entrada"`, `LEMBRETE_ALMOCO = "almoco"`, `LEMBRETE_ALMOCO_VOLTA = "almoco_volta"`,
-`LEMBRETE_SAIDA = "saida"`, `LEMBRETE_JANELA_MIN = 20`, `LEMBRETE_ALMOCO_PADRAO = time(12, 0)`,
-`LEMBRETES_INTERVALO_S = 60`.
+`LEMBRETE_SAIDA = "saida"`, `LEMBRETE_JANELA_MIN = 20`, `LEMBRETE_TTL_S = 1200`,
+`LEMBRETE_ALMOCO_PADRAO = time(12, 0)`, `LEMBRETES_INTERVALO_S = 60`.
 
 `app/push/constantes.py`: `PUBLICO_CONVERSAS = "conversas"`, `PUBLICO_PONTO = "ponto"`.
