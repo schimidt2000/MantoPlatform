@@ -4,7 +4,12 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-05** · **372-loja-novas-datas-em-breve** (a loja `alo.*` entre uma edição e
+> Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (caixa "Cliente não informou o
+> horário" na calculadora; o limite de cachê das vagas segue o horário real do evento; sem migration) **PRONTA NA
+> BRANCH, sem merge e sem push**: o dono decide quando publicar. `verify_375` 18/18 no espelho `manto_375` (dump de
+> produção de 06/12 02h, head `f363a1b2c3d4`); `verify_339` 37/37 e `verify_307` 17/17 de regressão. Mexe no backend:
+> quando subir, entra na regra de agrupar e publicar fora do horário da equipe.
+> Antes: **2026-12-05** · **372-loja-novas-datas-em-breve** (a loja `alo.*` entre uma edição e
 > outra: "Novas datas em breve", Instagram e a edição de Natal como encerrada; só frontend, sem migration) **EM
 > PRODUÇÃO desde 05/12/2026 ~18h45**, a pedido do dono ("Pode fechar a página por enquanto"): troca sem queda.
 > No mesmo dia, em produção: campanha `papai-noel` pausada, venda de teste do dono (pedido 9) desfeita e o
@@ -323,6 +328,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **375-cliente-nao-informou-horario** | *(PRONTA NA BRANCH 06/12, sem merge e sem push)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
 | **369-frentes-por-ocasiao** | *(pronta na branch, sem push)* As frentes passam a ser sete, por ocasião: Festa infantil, Festa de 15 anos, Casamento, Corporativo, Festa adulta, EducaManto e Loja virtual ("Social" sai). A sugestão da frente lê também o formulário ligado (idade do aniversariante, formulário corporativo) | 2026-12-01 | `f369a1b2c3d4` | (aqui) | ver Registro |
 | **368-cache-alterado-no-banco** | *(pronta na branch, não publicada)* Cachê alterado, pessoa trocada ou tirada e vaga excluída depois de a vaga ir ao banco (ou ser paga): a mudança vale, a situação não volta sozinha a Não pago, os Superadmins são avisados no sino, quem salvou vê "Este pagamento já estava no banco…" e a Planilha mostra o antes → depois até o "Conferido" do Superadmin | 2026-12-01 | `f368a1b2c3d4` | (aqui) | ver Registro |
 | **372-loja-novas-datas-em-breve** | *(EM PRODUÇÃO 05/12 ~18h45)* A loja `alo.*` sem campanha publicada mostra "Alô · Novas datas em breve" (Instagram, próximo tema e data, edição de Natal encerrada); campanha do Papai Noel pausada e venda de teste desfeita | 2026-12-05 | — | (aqui) | ver Registro |
@@ -578,6 +584,64 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
+### 375 — "Cliente não informou o horário": o noturno cobrado às claras e o limite pelo horário real   (375-cliente-nao-informou-horario · 2026-12-06 · sem migration)
+
+> **PRONTA NA BRANCH em 06/12/2026, sem merge e sem push** (o dono decide quando publicar). `verify_375` 18/18 no
+> espelho `manto_375` (dump de produção de 06/12 02h, head `f363a1b2c3d4`), com um cenário que deve falhar (Casting
+> não calcula orçamento); regressão: `verify_339` 37/37, `verify_307` 17/17 e `verify_359` 13/13. `verify_309`
+> (18/19), `verify_313` (16/18) e `verify_305` (66/68) falham em cenários que não tocam horário: o gabarito de
+> paridade da 309 está velho desde a linha de opt-in da 350 na mensagem (conferido por diff), o da 313 não
+> está gerado no worktree, e a 305 esbarra no tomador da nota da 342. Não foram rodados na `main` para
+> comparar. Typecheck das três SPAs limpo; `ruff check` limpo nos arquivos tocados, menos um aviso de
+> ordem de imports em `app/calendar/routes.py` que já existe na `main`. Telas abertas com usuário descartável
+> (Comercial) no espelho: calculadora, memória de cálculo, orçamento gerado, "Recalcular" e "Novo evento", em
+> desktop e em 390 px. Nível 1. Detalhe: `specs/375-cliente-nao-informou-horario/`.
+
+**O pedido.** Quando a cliente não informa o horário da festa, a Comercial digitava 19:00 na calculadora de
+propósito, para cobrar o adicional noturno. O dono confirmou em 06/12 que a cobrança é intencional e pediu um
+botão para fazer isso às claras. O truque deixava a mensagem para a cliente com "• Horário: 19h00" e dava R$ 50
+a mais de limite de cachê a cada vaga mesmo em festa de dia, porque o limite lia o horário do orçamento.
+
+**O que o dono decidiu (06/12).** Com a caixa marcada o noturno continua cobrado da cliente. O limite de cachê
+só ganha os R$ 50 se o evento de fato começar às 19h ou depois; em evento de dia a sobra fica com a Manto.
+Venda e comissão seguem normais, sobre o valor cheio. Nada retroativo: orçamento antigo fica como está.
+
+**O que mudou.**
+* **Calculadora** (`OrcamentoCalculadoraPage.tsx`, `lib/orcamento.ts`): caixa "Cliente não informou o horário" sob
+  Data e Horário. Marcada, o horário fica vazio e desabilitado e o corpo leva `horario_nao_informado: true`.
+  "Recalcular" reabre com a caixa; "Limpar tudo" desmarca.
+* **Núcleo** (`quote_ops.calculate_quote`): só `true` liga a marca; ela vence o horário enviado junto. Cobra o
+  noturno como às 19h, escreve "· horário não informado pela cliente" na linha da memória, tira "• Horário" da
+  mensagem e põe a chave no `quote` e no `snapshot` **só quando marcada**. Sem a caixa, a resposta é a de antes,
+  sem chave nova.
+* **Limite de cachê** (`teto_ops.noturno_do_teto`, fonte única): `_compute_performer_caches` ganhou
+  `inicio_evento`. Com a marca, o noturno entra pelo início real do evento; sem a marca, pelo horário do
+  orçamento. Passam o início a criação, o vínculo 273 e o recálculo por tipo da 339.
+* **Novo evento** (`_build_orcamento_prefill`, `DadosEventoBlock.tsx`): de orçamento com a marca o início nasce
+  vazio e a tela orienta a informar o horário combinado. O início segue obrigatório.
+* **Horário que muda depois** (`teto_ops.recalcular_tetos_pelo_horario`, `event_ops.ajustar_tetos_pelo_horario`):
+  quando o início cruza as 19h, pelo cabeçalho, pelo "Editar tudo" ou pelo Google Agenda, o limite das vagas
+  casadas com o orçamento sobe ou desce a diferença do noturno, com linha no histórico do evento e aviso a quem
+  editou. `_casar_vagas` saiu de dentro de `recalcular_tetos_pelo_tipo`, sem mudar o resultado.
+* Regras: [orçamento](regras-de-negocio/demais-dominios.md) e
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), invariante 11b. Decisão:
+  [o noturno do limite segue o horário real](decisoes/2026-12-06-noturno-do-limite-pelo-horario-real.md).
+
+**Riscos e pegadinhas.**
+* **Janela de deploy.** Com a tela nova e o servidor antigo, a caixa seria ignorada e o preço sairia sem o
+  noturno. O servidor devolve `quote.horario_nao_informado`; sem a chave, a tela trava o "Gerar orçamento".
+* **O ajuste pelo horário é por diferença.** O limite gravado depende do caminho (troca de tipo, duração do dia
+  da criação), então o horário só soma ou tira a parcela do noturno. Quando o resultado não bate com a conta do
+  orçamento, a nota do limite ganha " · noturno R$ 50 (início às 19h ou depois)" ou o inverso.
+* **Quem chamar `_compute_performer_caches` para um evento sem passar `inicio_evento`** calcula o limite sem o
+  noturno em orçamento com a marca. O `verify_307` tinha um dublê com a assinatura antiga e foi ajustado.
+* **Um orçamento liga a um evento só** (273): o verify salva um orçamento por evento.
+* "19h" e "R$ 50" moram na venda (`quote_ops`) e no limite (`teto_ops`): dívida 278.
+* O truque antigo continua funcionando: quem digitar 19:00 sem marcar a caixa gera orçamento pela regra antiga.
+
+**Perguntas abertas ao dono.** Avisar o Casting pelo sino quando o limite muda pelo horário (hoje: só histórico
+e aviso a quem editou)? A mudança de horário feita direto no Google Agenda deve mesmo ajustar o limite (hoje:
+ajusta)?
 ### 369 — Frentes por ocasião e sugestão pelo formulário   (369-frentes-por-ocasiao · 2026-12-01 · migration `f369a1b2c3d4`)
 
 > **Pronta na branch em 01/12/2026, sem push** (worktree `C:\tmp\mp369`). `verify_369` 8/8 no espelho `manto_369`

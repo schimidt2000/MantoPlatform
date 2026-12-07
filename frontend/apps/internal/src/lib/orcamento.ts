@@ -219,6 +219,8 @@ export interface CalcularOrcamentoInput {
   /** Só relevante com `fora_sp` — ausente/undefined equivale a "manto". */
   deslocamento_responsavel?: "manto" | "cliente";
   event_time?: string;
+  /** Feature 375: "Cliente não informou o horário" — cobra o adicional noturno sem horário. Só vai quando marcada. */
+  horario_nao_informado?: boolean;
   acrescimos?: Acrescimo[];
   show_sosia_tipo?: "predefinido" | "customizado";
   nota_fiscal?: boolean;
@@ -326,6 +328,8 @@ export interface Quote {
   client_name: string;
   fmt_date: string;
   fmt_time: string;
+  /** Feature 375: o servidor aplicou "Cliente não informou o horário" (ausente = não marcada, ou servidor antigo). */
+  horario_nao_informado?: boolean;
   event_location: string;
   team_lines: string[];
   nota_fiscal: boolean;
@@ -571,6 +575,8 @@ export interface OrcamentoFormSnapshot {
   num_colaboradores: string;
   event_date: string;
   event_time: string;
+  /** Feature 375: presente (true) só no orçamento feito com a caixa "Cliente não informou o horário". */
+  horario_nao_informado?: boolean;
   client_name: string;
   event_location: string;
   acrescimos: Acrescimo[];

@@ -1114,3 +1114,11 @@ ficou com esses números).
 |---|---|---|---|---|
 | 276 | **P4** | `calendar/frente_ops._pelo_formulario_sql` | a idade do aniversariante é lida do texto do JSON `form_responses.data` por expressão regular; mudar a serialização de `formularios_ops` (`ensure_ascii`, separadores) quebra a sugestão em SQL sem erro | o `verify_369` (cenário 6) acusa; coluna extraída se a regra crescer |
 | 277 | **P4** | formulário de pré-contrato | não pergunta a ocasião: a festa adulta e o casamento sem formulário e sem a palavra no título só aparecem se a vendedora escolher | campo "Tipo de festa" (seleção), decisão do dono |
+### Feature 375 (06/12/2026) — "Cliente não informou o horário"
+
+**Nada quitado.** **Criada** a 278 (na branch era a 271; renumerada no lote de 07/12, porque a 363b ficou com
+esse número).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 278 | **P4** | `app/orcamento/quote_ops.py` (`_is_noturno`, `_ADICIONAL_NOTURNO`) e `app/calendar/teto_ops.py` (`HORA_DO_NOTURNO`, `ADICIONAL_NOTURNO_DO_TETO`) | o corte das 19h e os R$ 50 do adicional noturno existem em dois lugares, um para a venda e outro para o limite de cachê; mudar um sem o outro desalinha preço e limite. A 375 juntou o lado do limite numa função, mas não uniu os dois | levar a hora e o valor para a tabela de preços (`pricing_config`) ou para um módulo lido pelos dois |

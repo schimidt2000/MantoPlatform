@@ -866,7 +866,10 @@ def aplicar_equipe_do_orcamento(
     duracao = _duracao_do_evento(event)
     chave = _chave_cache(duracao)
     itens = _compute_performer_caches(
-        snap, horas_extra=duracao if duracao > 4 else None, data_evento=data_do_evento(event)
+        snap,
+        horas_extra=duracao if duracao > 4 else None,
+        data_evento=data_do_evento(event),
+        inicio_evento=event.start_at,
     )
     papeis = list(event.roles)
     relatorio = {

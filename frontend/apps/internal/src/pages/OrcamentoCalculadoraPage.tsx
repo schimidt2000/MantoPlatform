@@ -79,6 +79,8 @@ const INITIAL_STATE = {
   coordenadorQty: 1,
   eventDate: "",
   eventTime: "",
+  // Feature 375: "Cliente não informou o horário" — cobra o adicional noturno sem gravar horário.
+  semHorario: false,
   clientName: "",
   eventLocation: "",
   deslocamento: "sp" as Deslocamento,
@@ -242,6 +244,7 @@ export function OrcamentoCalculadoraPage() {
   const [coordenadorQty, setCoordenadorQty] = useState(INITIAL_STATE.coordenadorQty);
   const [eventDate, setEventDate] = useState(INITIAL_STATE.eventDate);
   const [eventTime, setEventTime] = useState(INITIAL_STATE.eventTime);
+  const [semHorario, setSemHorario] = useState(INITIAL_STATE.semHorario);
   const [clientName, setClientName] = useState(() => nomeDaConversa || INITIAL_STATE.clientName);
   const [eventLocation, setEventLocation] = useState(INITIAL_STATE.eventLocation);
   const [deslocamento, setDeslocamento] = useState<Deslocamento>(INITIAL_STATE.deslocamento);
@@ -326,6 +329,7 @@ export function OrcamentoCalculadoraPage() {
     setCoordenadorQty(Math.max(1, snap.coordenador_qty ?? 1));
     setEventDate(snap.event_date ?? "");
     setEventTime(snap.event_time ?? "");
+    setSemHorario(snap.horario_nao_informado === true);
     setClientName(snap.client_name ?? "");
     setEventLocation(snap.event_location ?? "");
     // Snapshot pré-feature não tem `deslocamento_responsavel` — fora de SP era sempre "manto".
@@ -368,6 +372,7 @@ export function OrcamentoCalculadoraPage() {
     setCoordenadorQty(INITIAL_STATE.coordenadorQty);
     setEventDate(INITIAL_STATE.eventDate);
     setEventTime(INITIAL_STATE.eventTime);
+    setSemHorario(INITIAL_STATE.semHorario);
     setClientName(INITIAL_STATE.clientName);
     setEventLocation(INITIAL_STATE.eventLocation);
     setDeslocamento(INITIAL_STATE.deslocamento);
@@ -406,7 +411,10 @@ export function OrcamentoCalculadoraPage() {
       coral: coral ?? undefined,
       coordenador_qty: coordenadorQty,
       event_date: eventDate,
-      event_time: eventTime,
+      // Feature 375: com a caixa marcada o horário não vai (o servidor também o descarta) e a chave só
+      // existe quando marcada — sem ela o corpo é o de sempre.
+      event_time: semHorario ? "" : eventTime,
+      horario_nao_informado: semHorario || undefined,
       client_name: clientName,
       event_location: eventLocation,
       fora_sp: deslocamento !== "sp",
@@ -443,6 +451,7 @@ export function OrcamentoCalculadoraPage() {
       coordenadorQty,
       eventDate,
       eventTime,
+      semHorario,
       clientName,
       eventLocation,
       deslocamento,
@@ -548,6 +557,10 @@ export function OrcamentoCalculadoraPage() {
   // Feature 362, a mesma janela: coral escolhido e `quote.coral` ausente (a chave) = backend de antes, sem o coral.
   const coralSemBackend = !!coral && !!result && result.quote.coral === undefined;
   const tabelaDoCoral = opcoes.data?.settings.coral;
+  // Feature 375, a mesma janela: caixa marcada e a resposta sem a marca = backend de antes, que ignora a caixa
+  // e devolve o preço sem o adicional noturno. Só vale para o resultado do payload atual.
+  const semHorarioSemBackend =
+    semHorario && resultadoVivo && !!result && result.quote.horario_nao_informado !== true;
   // Feature 313, a mesma janela: desconto digitado e `quote.desconto_pct` ausente (a chave, não o valor) = backend
   // de antes, que ignora o desconto — gerar gravaria o orçamento cheio (converge, T053).
   const descontoSemBackend =
@@ -688,9 +701,36 @@ export function OrcamentoCalculadoraPage() {
                     )}
                   </div>
                   <div>
-                    <label className={LABEL}>Horário</label>
-                    <Input type="time" value={eventTime} onChange={(e) => setEventTime(e.target.value)} />
+                    <label className={LABEL} htmlFor="orcamento-horario">
+                      Horário
+                    </label>
+                    <Input
+                      id="orcamento-horario"
+                      type="time"
+                      value={semHorario ? "" : eventTime}
+                      disabled={semHorario}
+                      onChange={(e) => setEventTime(e.target.value)}
+                    />
                   </div>
+                </div>
+                <div>
+                  {/* min-h de 44px: área de toque no celular (a caixa é usada no meio do atendimento). */}
+                  <label className="flex min-h-[44px] items-center gap-2 text-sm text-ink">
+                    <input
+                      type="checkbox"
+                      checked={semHorario}
+                      onChange={(e) => {
+                        setSemHorario(e.target.checked);
+                        if (e.target.checked) setEventTime("");
+                      }}
+                    />
+                    Cliente não informou o horário
+                  </label>
+                  {semHorario && (
+                    <p className="mt-1 text-xs text-muted">
+                      O adicional noturno entra no preço. A proposta sai sem horário.
+                    </p>
+                  )}
                 </div>
 
                 {eventDate && <AgendaNoDiaAlert date={eventDate} />}
@@ -1197,6 +1237,11 @@ export function OrcamentoCalculadoraPage() {
                       O servidor não aplicou o desconto — recarregue a página.
                     </p>
                   )}
+                  {semHorarioSemBackend && (
+                    <p className="text-sm text-red" role="alert">
+                      O servidor não aplicou o adicional noturno sem horário — recarregue a página.
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Button variant="outline" onClick={() => setMemoriaOpen(true)}>
                       Ver memória de cálculo
@@ -1211,7 +1256,8 @@ export function OrcamentoCalculadoraPage() {
                         calcular.isError ||
                         produtoSemBackend ||
                         coralSemBackend ||
-                        descontoSemBackend
+                        descontoSemBackend ||
+                        semHorarioSemBackend
                       }
                     >
                       {saved ? "Orçamento salvo" : calcPendente || calcular.isPending ? "Recalculando…" : "Gerar orçamento"}

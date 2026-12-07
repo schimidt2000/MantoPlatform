@@ -7,7 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-01** · lote de 01/12 (~03h02) em produção; head **`f363a1b2c3d4`**.
+> Última atualização: **2026-12-06** · **375-cliente-nao-informou-horario** (PRONTA NA BRANCH, sem merge e sem
+> push; sem migration; `horario_nao_informado` no corpo, no `quote` e no `snapshot` de `/orcamento/calcular` e no
+> prefill do Novo evento, e o noturno do teto das vagas pelo início real do evento — §3.13, "Feature 375"; nenhum
+> gate muda, §4.3).
+> Antes: **2026-12-01** · lote de 01/12 (~03h02) em produção; head **`f363a1b2c3d4`**.
 > **363-ponto-digital** (migration **`f363a1b2c3d4`**, aditiva, sobre `f364a1b2c3d4`: nove tabelas de RH e
 > colunas em `users` e `site_settings`, §2.10.3; rotas `/api/ponto/*` e `/api/rh/*` em §3.2; gates
 > `_require_ponto` e `_require_rh` e a pasta `atestados` conferida por dono em §4.3).
@@ -1909,6 +1913,24 @@ antes. A memória ganha "Desconto (N%)" e "BV a repassar a quem indicou" só com
 **Evento**: a tela manda `sale_value_gross` = cheio e `sale_value` = final; o BV gravado (305) e `deduzir_duracao`
 usam o **cheio** da duração como denominador (cheio primeiro, depois o final); o vínculo 273
 (`aplicar_valores_do_orcamento`) grava o mesmo par. O EducaManto tira `desconto_*` do payload em `_totais_contratacao`.
+**Feature 375 (sem migration) — "Cliente não informou o horário".** `POST /calcular` aceita
+`horario_nao_informado` (só `true` liga; ausente, `false` ou outro tipo = a conta de sempre). Com a marca o servidor
+descarta o `event_time` enviado junto, cobra o adicional noturno como às 19h (mesma regra de quem soma: avulso,
+coordenador da fórmula e pessoa de produto sem `inclui_noturno`), põe "· horário não informado pela cliente" no detalhe
+da linha "Adicional noturno" da memória e tira a linha "• Horário" da mensagem (o PDF já omite horário vazio).
+`quote.horario_nao_informado: true` e `snapshot.horario_nao_informado: true` existem **só** com a marca; o snapshot
+grava `event_time: ""`. A tela trava o "Gerar orçamento" se mandou a caixa e a resposta não traz a chave (janela de
+deploy). **Prefill** (`_build_orcamento_prefill`): `horario_nao_informado: true` só com a marca, `start_time` vazio e
+`caches` sem o noturno. **Teto das vagas**: `_compute_performer_caches(..., inicio_evento=)` decide o noturno por
+`teto_ops.noturno_do_teto(snapshot, inicio_evento)` — com a marca, R$ 50 só se `CalendarEvent.start_at.hour >= 19`;
+sem a marca, pelo `event_time` do snapshot, como antes. Passam o início: a criação (`POST /api/events`), o vínculo
+273 (`PATCH /events/<id>/orcamento`) e o recálculo por tipo (339). **Horário que muda depois**:
+`event_ops.ajustar_tetos_pelo_horario` (chamada por `PATCH /events/<id>`, `PATCH /events/<id>/basico` e `sync_events`)
+sobe ou desce o `cache_cap` das vagas casadas com o orçamento quando o início cruza as 19h, grava uma linha no
+`EventLog` e devolve um aviso em `warnings` (nas duas rotas; o sync só registra, com autor "Sistema"). Não toca
+`cache_value` nem `teto_autorizado`, não age em cancelado nem em evento de orçamento sem a marca. Regra:
+[agenda e eventos](regras-de-negocio/agenda-e-eventos.md), invariante 11b; decisão:
+[o noturno do limite segue o horário real](decisoes/2026-12-06-noturno-do-limite-pelo-horario-real.md).
 **Feature 273 (sem migration)**: cada item de `GET /api/orcamento/historico` traz `event_id` /
 `event_title` do evento **não cancelado** que aponta para ele (uma consulta para a página inteira);
 `DELETE .../historico/<id>` responde **409 + `event_id`** enquanto houver evento vivo vinculado — a

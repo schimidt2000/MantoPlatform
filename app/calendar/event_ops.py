@@ -524,6 +524,42 @@ def _recalcular_e_avisar(
     return trecho, avisos
 
 
+def ajustar_tetos_pelo_horario(
+    event: Any, inicio_antigo: datetime | None, *, actor_name: str, actor_role: str
+) -> list[str]:
+    """Feature 375: o início cruzou as 19h — o limite de cachê das vagas acompanha o horário real.
+
+    Só tem efeito em evento com orçamento marcado "Cliente não informou o horário" (a regra mora em
+    `teto_ops.recalcular_tetos_pelo_horario`). Chamada pelas três portas por onde o horário muda: o
+    cabeçalho, o "Editar tudo" e o sync do Google Agenda. Registra a mudança no histórico do evento;
+    o cachê de quem está escalado não muda sozinho (regra da 339), por isso não há sino novo. Não comita.
+
+    Returns:
+        O aviso para quem editou (lista vazia quando nada mudou).
+    """
+    from app.calendar import teto_ops
+
+    inicio = event.start_at
+    if inicio is None or inicio_antigo is None:
+        return []
+    if (inicio.hour >= teto_ops.HORA_DO_NOTURNO) == (inicio_antigo.hour >= teto_ops.HORA_DO_NOTURNO):
+        return []
+    # A reconciliação do elenco pode ter criado ou tirado vagas fora da coleção já carregada.
+    db.session.flush()
+    db.session.expire(event, ["roles"])
+    mudancas, subiu = teto_ops.recalcular_tetos_pelo_horario(event, inicio_antigo)
+    if not mudancas:
+        return []
+    db.session.add(EventLog(
+        event_id=event.id,
+        actor_name=actor_name,
+        actor_role=actor_role,
+        message=teto_ops.frase_do_horario(event, mudancas, subiu),
+        created_at=now_sp(),
+    ))
+    return [teto_ops.aviso_do_horario(subiu)]
+
+
 def avisar_troca_de_tipo_do_google(event: Any, tipo_antigo: str | None, tipo_novo: str | None) -> bool:
     """Feature 339 (converge, T044): troca de tipo com SHOW feita direto no Google Agenda.
 
@@ -1266,6 +1302,10 @@ def update_event_core(
         )
 
     _reconciliar_pelo_titulo(event, old_title, autor_id=autor_id, actor_name=actor_name)
+    # Feature 375: o horário cruzou as 19h num evento vendido sem horário informado.
+    warnings += ajustar_tetos_pelo_horario(
+        event, old_start, actor_name=actor_name, actor_role="Comercial"
+    )
     db.session.add(EventLog(
         event_id=event.id,
         actor_name=actor_name,
@@ -1392,6 +1432,10 @@ def update_event_basics(
 
     garantir_vaga_de_maquiador(event, tz=tz)
     _reconciliar_pelo_titulo(event, old_title, autor_id=autor_id, actor_name=actor_name)
+    # Feature 375: o horário cruzou as 19h num evento vendido sem horário informado.
+    avisos_do_horario = ajustar_tetos_pelo_horario(
+        event, old_start, actor_name=actor_name, actor_role="Comercial"
+    )
 
     db.session.add(EventLog(
         event_id=event.id,
@@ -1411,7 +1455,7 @@ def update_event_basics(
     )
     # Mesma ordem obrigatória de `update_event_core` (feature 239): o título novo vai ao Google
     # ANTES da automação da troca de tipo, que é irreversível na saída de SHOW.
-    return _sincronizar_e_trocar_tipo(
+    return avisos_do_horario + _sincronizar_e_trocar_tipo(
         event,
         old_title=old_title,
         old_event_type=old_event_type,

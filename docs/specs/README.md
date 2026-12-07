@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (298 pastas, da mais nova para a mais antiga)
+## Specs numeradas (299 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`375-cliente-nao-informou-horario`](../../specs/375-cliente-nao-informou-horario/spec.md) | "Cliente não informou o horário": cobrar o adicional noturno às claras | 2026-12-06 |
 | [`372-loja-novas-datas-em-breve`](../../specs/372-loja-novas-datas-em-breve/spec.md) | Loja entre uma edição e outra: "Novas datas em breve" | — |
 | [`370-exportar-elenco-cache-whatsapp`](../../specs/370-exportar-elenco-cache-whatsapp/spec.md) | WhatsApp e cachê no "Exportar elenco" | — |
 | [`369-frentes-por-ocasiao`](../../specs/369-frentes-por-ocasiao/spec.md) | Frentes por ocasião: infantil, 15 anos, casamento, corporativo, adulta, EducaManto e loja | 2026-12-01 |

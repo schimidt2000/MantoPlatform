@@ -55,6 +55,8 @@ export interface OrcamentoPrefill {
   cliente?: { id: number; nome: string };
   date?: string;
   start_time?: string;
+  /** Feature 375: o orçamento foi feito com "Cliente não informou o horário" (`start_time` vem vazio). */
+  horario_nao_informado?: boolean;
   location?: string;
   client_name?: string;
   total_1h?: number;

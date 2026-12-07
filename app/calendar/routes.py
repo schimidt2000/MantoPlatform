@@ -2471,6 +2471,7 @@ def sync_events(items: list[dict]) -> None:
             old_needs_rehearsal = event.needs_rehearsal
             old_location = event.location
             old_title = event.title
+            old_start_at = event.start_at
 
             event.title = title
             event.description = description
@@ -2525,6 +2526,14 @@ def sync_events(items: list[dict]) -> None:
             if _changes:
                 _notify_accepted_roles(event, _changes)
                 _log_sync("google_updated", event, details="; ".join(_changes))
+
+            # Feature 375: horário mudado direto no Google Agenda — o limite de cachê das vagas de
+            # evento vendido sem horário informado acompanha o início real (mesma regra da plataforma).
+            from app.calendar.event_ops import ajustar_tetos_pelo_horario
+
+            ajustar_tetos_pelo_horario(
+                event, old_start_at, actor_name="Sistema", actor_role="Sistema"
+            )
 
             # Garante técnico de som para eventos SHOW existentes (idempotente). Usa o tipo
             # EFETIVO (o que ficou gravado), não o lido do título: senão a vaga voltaria a ser
@@ -3094,7 +3103,10 @@ def _montar_cap_note(
 
 
 def _compute_performer_caches(
-    snapshot: dict, horas_extra: int | None = None, data_evento: str | None = None
+    snapshot: dict,
+    horas_extra: int | None = None,
+    data_evento: str | None = None,
+    inicio_evento: datetime | None = None,
 ) -> list[dict]:
     """Retorna lista de {label, cache_1h..cache_4h, cap_notes, needs_makeup, is_singer} para
     cada performer + coordenadores + técnico + maquiador do snapshot.
@@ -3118,6 +3130,10 @@ def _compute_performer_caches(
     chave de cachê (``cache_1h``..``cache_4h`` e ``cache_custom``). É o que
     ``_create_roles_from_input`` grava em ``EventRole.cache_cap_note`` para o superadmin
     entender de onde saiu o teto, em vez de ver só um número que ninguém sabe explicar.
+
+    Feature 375: ``inicio_evento`` é o início real do evento (`CalendarEvent.start_at`). Só é lido quando o
+    orçamento tem a marca "Cliente não informou o horário": aí o noturno entra no teto pelo horário real,
+    não pelo do orçamento (que está vazio). Sem a marca, a saída é a de sempre.
     """
     from app.orcamento import produtos as _produtos
     from app.orcamento import settings as _orc_cfg
@@ -3147,14 +3163,11 @@ def _compute_performer_caches(
     coordenador_qty, coord_formula, _coord_inclusos = _produtos.split_coordenadores(coordenador_qty, produtos)
     makes_produtos = _produtos.makes_dos_produtos(produtos)
 
-    # Adicional noturno (+R$50 por performer/coord se horário >= 19h)
-    event_time_str = (snapshot.get("event_time") or "").strip()
-    noturno_add = 0
-    try:
-        if event_time_str and int(event_time_str.split(":")[0]) >= 19:
-            noturno_add = 50
-    except (ValueError, IndexError):
-        pass
+    # Adicional noturno (+R$ 50 por performer/coordenador). Fonte única em `teto_ops`: pelo horário do
+    # orçamento ou, quando a cliente não informou o horário (375), pelo início real do evento.
+    from app.calendar.teto_ops import noturno_do_teto
+
+    noturno_add = noturno_do_teto(snapshot, inicio_evento)
 
     # Adicional fora SP (parcela afsp = km×2 ÷ divisor, por pessoa)
     transport_add: float = 0.0
@@ -3495,6 +3508,7 @@ def _build_orcamento_prefill(orcamento_id: int | None) -> dict:
         return {}
 
     from app.calendar.orcamento_evento_ops import snapshot_do_orcamento
+    from app.calendar.teto_ops import MARCA_SEM_HORARIO, sem_horario_informado
 
     snap = snapshot_do_orcamento(entry)
     transport_val = 0
@@ -3602,6 +3616,9 @@ def _build_orcamento_prefill(orcamento_id: int | None) -> dict:
         **({"cliente": {"id": entry.cliente.id, "nome": entry.cliente.name}} if entry.cliente else {}),
         # Feature 313 (só orçamento da versão 2; ausentes no de antes): bruto_*, desconto_pct, extra_por_horas.
         **novas,
+        # Feature 375: a cliente não informou o horário — o início sai vazio (o snapshot não grava horário)
+        # e a tela orienta quem cria o evento. Sem a marca, a chave não vem.
+        **({MARCA_SEM_HORARIO: True} if sem_horario_informado(snap) else {}),
     }
 
 
@@ -4209,6 +4226,7 @@ def _create_event_core(
             orc_caches = _compute_performer_caches(
                 snap, horas_extra=duracao if duracao > 4 else None,
                 data_evento=data_do_evento(event),
+                inicio_evento=event.start_at,
             )
             # Feature 273: a caixinha "evento fora de São Paulo" do orçamento vale mais que o
             # endereço — e traz a quilometragem que dá base ao carrinho de transporte.
