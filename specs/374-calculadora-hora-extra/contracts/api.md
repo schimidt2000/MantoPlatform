@@ -33,7 +33,8 @@ ausente = todas as que entram na conta.
   "termino_novo": "2026-12-06T16:00:00",
   "linhas": [
     {"role_id": 11, "personagem": "Luke", "pessoa": "Fulana", "funcao": "Ator cara-limpa (show)",
-     "referencia": "tabela", "valor_hora": 100.0, "valor_a_mais": 200.0, "marcada": true,
+     "referencia": "tabela", "abaixo_da_tabela": false,
+     "valor_hora": 100.0, "valor_a_mais": 200.0, "marcada": true,
      "situacao_pagamento": "nao_pago",
      "cache_atual": 350.0, "cache_novo": 550.0,
      "valor_hora_funcao": 100.0, "valor_funcao": 200.0}
@@ -52,6 +53,11 @@ ausente = todas as que entram na conta.
 }
 ```
 
+- `referencia`: `tabela` (a vaga casou com um item do orçamento, ou é coordenador/técnico pela linha
+  própria) ou `padrao_ator` (personagem que o orçamento não conhece: hora de ator).
+- `abaixo_da_tabela`: a pessoa foi combinada abaixo da tabela e recebe pela hora de ator, menor que
+  a da função. Vai para todos os papéis: é fato de cachê, e explica na tela por que duas pessoas na
+  mesma função recebem horas diferentes.
 - `cache_atual`/`cache_novo`: só com `show_casting`.
 - `valor_hora_funcao`, `valor_funcao` e o bloco `cliente`: só com `show_comercial`. Para o Casting as
   chaves **não existem**.

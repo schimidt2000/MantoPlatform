@@ -33,6 +33,7 @@ import { KebabMenu, type KebabMenuItem } from "../KebabMenu";
 import { AvisosDoEvento } from "./AvisosDoEvento";
 import { EditarMotivoDialog } from "./EditarMotivoDialog";
 import { ExcluirEventoDialog } from "./ExcluirEventoDialog";
+import { HoraExtraDialog } from "./HoraExtraDialog";
 import { PedirCancelamentoDialog } from "./PedirCancelamentoDialog";
 import { PosEventoDialog } from "./PosEventoDialog";
 import { QuadroDoPedido } from "./QuadroDoPedido";
@@ -234,6 +235,7 @@ export function EventHeader({ data }: EventHeaderProps) {
   const recusar = useRecusarPedido(event.id);
   const { data: usuario } = useCurrentUser();
   const [posEventoOpen, setPosEventoOpen] = useState(false);
+  const [horaExtraOpen, setHoraExtraOpen] = useState(false);
   const cobrarContrato = useCobrarContrato(event.id);
   // A devolução mora aqui, não no banner: o banner some no sucesso, e callback de `mutate` não
   // dispara em componente desmontado (TanStack Query 5).
@@ -303,6 +305,16 @@ export function EventHeader({ data }: EventHeaderProps) {
   }
   if (canCasting || canComercial) {
     items.push({ label: "📋 Exportar elenco", onClick: () => setExportOpen(true) });
+  }
+  // Feature 374: o item aparece em todo evento que entra na regra, mesmo antes do dia — o diálogo
+  // explica que a hora extra só vale no dia do evento. Fora da regra (cancelado, grupo,
+  // EducaManto, sem venda), o item some.
+  if (data.hora_extra && data.hora_extra.codigo !== "fora_do_escopo" && !cancelado) {
+    items.push({
+      label: "⏱️ Calcular hora extra",
+      title: "A cliente pediu mais tempo no dia do evento",
+      onClick: () => setHoraExtraOpen(true),
+    });
   }
   if (canComercial) {
     if (event.google_html_link) {
@@ -594,6 +606,13 @@ export function EventHeader({ data }: EventHeaderProps) {
       <PosEventoDialog
         eventId={posEventoOpen ? event.id : null}
         onClose={() => setPosEventoOpen(false)}
+        onAviso={(mensagem) => anunciar(mensagem, 3000)}
+      />
+
+      <HoraExtraDialog
+        data={data}
+        aberto={horaExtraOpen}
+        onClose={() => setHoraExtraOpen(false)}
         onAviso={(mensagem) => anunciar(mensagem, 3000)}
       />
 

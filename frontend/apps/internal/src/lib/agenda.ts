@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@manto/api-client";
 import type { ContratoDaVenda } from "./contratos";
 import type { DadosDaNotaDoEvento } from "./notaFiscal";
+import type { HoraExtraDoEvento } from "./horaExtra";
 import type { Event3DGift } from "./impressoes3d";
 import type { AvisoFalho } from "./virtuais";
 
@@ -640,6 +641,11 @@ export interface EventoDetalhe {
   avisos?: AvisoDoEvento[];
   /** Feature 339 — avisos não bloqueantes que algumas escritas devolvem (falha do Google no título). */
   warnings?: string[];
+  /**
+   * Feature 374 — hora extra no dia do evento: se a ação está disponível, o que o papel pode fazer
+   * e as contas já guardadas. Ausente para quem não vê Casting nem Comercial (e no servidor antigo).
+   */
+  hora_extra?: HoraExtraDoEvento;
   elenco?: RoleItem[];
   /**
    * Resumo de maquiador para o badge do Casting (feature 239, decisão 17). `precisa` = algum

@@ -630,6 +630,10 @@ def cen_06a_especial_combinada_abaixo() -> None:
     _igual(conta["cliente"]["valor"], 645, "cliente (430 × 1,5)")
     cast = _calc("cast", estado["ev_rec"], 60)
     _igual(_linha(cast, "Pernalta A")["valor_hora"], 80, "o Casting vê os R$ 80")
+    # A marca explica na tela por que A e B, na mesma função, recebem horas diferentes; vai também
+    # para o Casting porque é fato de cachê, não de venda.
+    _garante(_linha(cast, "Pernalta A")["abaixo_da_tabela"] is True, "A: marca de abaixo da tabela")
+    _garante(_linha(cast, "Pernalta B")["abaixo_da_tabela"] is False, "B: sem a marca")
 
 
 # ── Quem vê o quê e quem pode ───────────────────────────────────────────────────────────────────

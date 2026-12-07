@@ -166,6 +166,11 @@ export interface PricingSettings {
   produtos_estimativa?: ProdutosEstimativa;
   /** Feature 362: coral terceirizado. Opcional: backend velho na janela de deploy (sem ele, sem card). */
   coral?: CoralTabela;
+  /**
+   * Feature 374: hora extra no dia do evento. `ajuste` multiplica a hora da pessoa (cachê de 4h ÷ 4);
+   * `markup` é o que a cliente paga sobre a soma das funções vendidas. Opcional: backend velho.
+   */
+  hora_extra?: { ajuste: number; markup: number };
 }
 
 export interface OrcamentoOpcoes {

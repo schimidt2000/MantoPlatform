@@ -121,6 +121,10 @@ class Linha:
     marcada: bool = True
     valor_funcao: Decimal = Decimal("0")
     valor_pessoa: Decimal = Decimal("0")
+    # Cachê combinado abaixo da tabela: a pessoa recebe pela hora de ator, menor que a da função.
+    # Vai na resposta de todos os papéis (é fato de cachê, não de venda), para a tela explicar por
+    # que duas pessoas na mesma função recebem horas diferentes.
+    abaixo_da_tabela: bool = False
 
     @property
     def pessoa(self) -> str:
@@ -445,7 +449,16 @@ def _classificar(event: Any, ajuste: Decimal) -> tuple[list[Linha], list[dict]]:
             # ator; o cliente segue pagando pela função vendida.
             abaixo = tabela is not None and _dec(role.cache_value) < _dec(tabela)
             hora_pessoa = min(hora_funcao, hora_ator) if abaixo else hora_funcao
-            linhas.append(Linha(role, funcao, REF_TABELA, hora_funcao, hora_pessoa))
+            linhas.append(
+                Linha(
+                    role,
+                    funcao,
+                    REF_TABELA,
+                    hora_funcao,
+                    hora_pessoa,
+                    abaixo_da_tabela=hora_pessoa < hora_funcao,
+                )
+            )
         elif not apoio:
             # Personagem que o orçamento não conhece (ou evento sem orçamento): valor de ator.
             linhas.append(Linha(role, f"Ator ({tipo})", REF_PADRAO_ATOR, hora_ator, hora_ator))
@@ -569,6 +582,7 @@ def serializar_conta(conta: Conta, flags: dict) -> dict:
             "pessoa": x.pessoa,
             "funcao": x.funcao,
             "referencia": x.referencia,
+            "abaixo_da_tabela": x.abaixo_da_tabela,
             "valor_hora": float(x.hora_pessoa),
             "valor_a_mais": float(x.valor_pessoa),
             "marcada": x.marcada,
