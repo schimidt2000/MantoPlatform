@@ -339,6 +339,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **377-renomear-personagem** | *(PRONTA NA BRANCH 07/12)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
 | **363b-sabado-eventual** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
 | **375-cliente-nao-informou-horario** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
@@ -596,6 +597,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 377 — Alterar o nome de um personagem sem excluir e refazer   (377-renomear-personagem · 2026-12-07 · sem migration)
+
+> **PRONTA NA BRANCH** `377-renomear-personagem`, sem merge. Nível 2. Só frontend: troca sem queda quando subir.
+> Detalhe: `specs/377-renomear-personagem/spec.md`. Verificação: `verify_377` 4/4 (dois cenários que devem
+> falhar) no espelho `manto_377` (dump de 07/12 02h + upgrade até `f376a1b2c3d4`); typecheck das três SPAs
+> limpo; tela aberta a 375 px e no desktop.
+
+**O pedido.** Em 07/12 a Gabi mandou ao dono um print do painel de Personagens de um tema: "tem q colocar um
+botao para alterar o nome", "pq agora eu tenho q excluir e refazer td". O painel não deixava trocar o nome
+depois de criado, e excluir para refazer leva junto a foto, a ficha e a página própria.
+
+**O que mudou.** Tela em [docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (painel de Personagens do gerenciador). Um lápis
+(✎) ao lado do nome abre o campo abaixo da linha, com Cancelar e Salvar nome. O `PATCH
+/api/admin/catalogo/personagens/<id>` já aceitava `name` (só Superadmin, nome vazio = 400); o backend não mudou.
+
+**Pegadinha.** A primeira versão punha o campo dentro da coluna do nome: a 375 px ele sumia, espremido entre a
+foto e o botão "Ficha & página". O campo agora ocupa a largura toda da linha. O slug não acompanha o nome de
+propósito: é o endereço já publicado.
 
 ### 376 — Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater   (376-ponto-justificativa-lembretes · 2026-12-07 · `f376a1b2c3d4`)
 

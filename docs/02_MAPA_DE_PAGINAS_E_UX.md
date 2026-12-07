@@ -1221,6 +1221,10 @@ Comercial 19 (eram 27).
 > é só para tema de verdade; avulso recebe ficha direto.* Na tela da Ficha, um figurino que
 > pertence a um item avulso aparece como "Vinculado a um item do Catálogo", não como sem vínculo.
 
+> **Alterar o nome (377).** Cada personagem do painel tem um lápis (✎) ao lado do nome: abre, abaixo da
+> linha, o campo "Nome do personagem" com **Cancelar** e **Salvar nome** (Enter salva, Esc cancela), pelo
+> mesmo `PATCH /api/admin/catalogo/personagens/<id>`. O slug não muda; foto, ficha e página própria ficam.
+
 #### `/figurinos/new` e `/figurinos/:id/edit` — Ficha de Figurino
 - **UX**: nome do personagem (obrigatório), foto (upload, rotação, remoção), **peças** como lista
   `{name, qty}`, **tags** via `ChipInput`, notas.

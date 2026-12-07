@@ -248,6 +248,82 @@ function OwnPageControls({
   );
 }
 
+/**
+ * Troca do nome do personagem ali mesmo (feature 377). Antes não havia como corrigir o nome
+ * depois de criado: quem errava excluía e refazia o personagem e perdia foto, ficha e página
+ * própria junto. O slug não muda de propósito — é o endereço já publicado. Ocupa a largura toda
+ * da linha porque, no celular, a coluna do nome é estreita demais para um campo de texto.
+ */
+function RenameCharacterForm({
+  itemId,
+  character,
+  onDone,
+}: {
+  itemId: number;
+  character: CatalogCharacter;
+  onDone: () => void;
+}) {
+  const updateCharacter = useUpdateCharacter(itemId);
+  const [value, setValue] = useState(character.name);
+  const [error, setError] = useState<string | null>(null);
+
+  function save() {
+    const clean = value.trim();
+    if (clean === character.name) {
+      onDone();
+      return;
+    }
+    setError(null);
+    updateCharacter.mutate(
+      { id: character.id, input: { name: clean } },
+      {
+        onSuccess: onDone,
+        onError: (err) => {
+          setError(err instanceof ApiRequestError ? err.message : "Não foi possível salvar o nome.");
+        },
+      },
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2 rounded-md bg-surface-2/50 p-3">
+      <label className={LABEL} htmlFor={`nome-personagem-${character.id}`}>
+        Nome do personagem
+      </label>
+      <input
+        id={`nome-personagem-${character.id}`}
+        className={INPUT}
+        value={value}
+        autoFocus
+        disabled={updateCharacter.isPending}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") onDone();
+        }}
+      />
+      {error && (
+        <p className="text-xs text-red" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={updateCharacter.isPending}
+          onClick={onDone}
+        >
+          Cancelar
+        </Button>
+        <Button size="sm" loading={updateCharacter.isPending} onClick={save}>
+          Salvar nome
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /** Painel de gerenciamento de Personagens filhos de um Tema (feature 185, FR-010). */
 export function AdminCatalogCharacterPanel({
   itemId,
@@ -265,6 +341,7 @@ export function AdminCatalogCharacterPanel({
   const [draft, setDraft] = useState<DraftState>(EMPTY_DRAFT);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [renamingId, setRenamingId] = useState<number | null>(null);
   const [showAdopt, setShowAdopt] = useState(false);
   const adoptItem = useAdoptItemAsCharacter(itemId);
   const reuseCharacter = useReuseCharacter();
@@ -426,7 +503,20 @@ export function AdminCatalogCharacterPanel({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink">{character.name}</p>
+                    <div className="flex min-w-0 items-center gap-1">
+                      <p className="truncate text-sm font-medium text-ink">{character.name}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRenamingId((prev) => (prev === character.id ? null : character.id))
+                        }
+                        className="flex-none rounded px-1 text-sm text-muted hover:text-ink"
+                        aria-label={`Alterar o nome de ${character.name}`}
+                        title="Alterar o nome"
+                      >
+                        ✎
+                      </button>
+                    </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       {/* O selo é o próprio atalho para vincular: é nele que o olho bate ao
                           procurar o que está faltando, e sem isso a ação só existe atrás do
@@ -506,6 +596,14 @@ export function AdminCatalogCharacterPanel({
                     </button>
                   </div>
                 </div>
+
+                {renamingId === character.id && (
+                  <RenameCharacterForm
+                    itemId={itemId}
+                    character={character}
+                    onDone={() => setRenamingId(null)}
+                  />
+                )}
 
                 {expandedId === character.id && (
                   <div className="mt-2 space-y-3 rounded-md bg-surface-2/50 p-3">
