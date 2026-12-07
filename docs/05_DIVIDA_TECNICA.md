@@ -1104,3 +1104,13 @@ dono (pedido 9).
 |---|---|---|---|---|
 | 269 | **P5** | `frontend/server.js` (`OG_SOURCES.loja`) | a prévia de link da loja sai sem imagem: a arte `og-natal.jpg` diz "Reservas abertas para o Natal" e não há arte neutra | arte 1200×630 da próxima edição (ou uma neutra do Alô) e `hasImage: true` de volta |
 | 270 | **P4** | `specs/310-pagamento-loja-virtual/limpar_venda_teste.py` | desfaz a venda mas não devolve a vaga de vídeo: pedido `gravado` cancelado deixa `recorded_sold` com 1 a mais (em 05/12 foi acertado à mão, com `AuditLog`) | no script, travar a campanha e subtrair 1 como faz `cancelar_pedido_pago` |
+
+## Baixa da feature 369-frentes-por-ocasiao (2026-12-01, branch)
+
+**Nada quitado.** **Criadas** 276 e 277 (na branch eram 269 e 270; renumeradas no lote de 07/12, porque a 372
+ficou com esses números).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 276 | **P4** | `calendar/frente_ops._pelo_formulario_sql` | a idade do aniversariante é lida do texto do JSON `form_responses.data` por expressão regular; mudar a serialização de `formularios_ops` (`ensure_ascii`, separadores) quebra a sugestão em SQL sem erro | o `verify_369` (cenário 6) acusa; coluna extraída se a regra crescer |
+| 277 | **P4** | formulário de pré-contrato | não pergunta a ocasião: a festa adulta e o casamento sem formulário e sem a palavra no título só aparecem se a vendedora escolher | campo "Tipo de festa" (seleção), decisão do dono |

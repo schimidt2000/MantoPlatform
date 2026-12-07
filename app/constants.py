@@ -818,21 +818,29 @@ FINDING_SEVERITIES = ["critico", "atencao", "info"]
 
 
 # ── Marketing integrado (feature 345) ───────────────────────────────────────
-# As frentes de negócio que o dono separou em 16/11/2026. A ordem é a do painel.
+# As frentes de negócio, por ocasião (feature 369, 01/12/2026). A ordem é a do painel e do seletor da
+# aba Comercial. Em 16/11 (345) eram cinco, com "Social" juntando 15 anos e casamento e "Festas" juntando
+# criança e adulto. O slug `festas` ficou para a festa infantil: as festas gravadas e as campanhas `FESTA`
+# não mudam de lugar.
 MARKETING_FRENTES = {
+    "festas": "Festa infantil",
+    "quinze_anos": "Festa de 15 anos",
+    "casamento": "Casamento",
     "corporativo": "Corporativo",
-    "social": "Social (15 anos e casamento)",
+    "adulta": "Festa adulta",
     "educamanto": "EducaManto",
-    "festas": "Festas",
     "loja": "Loja virtual",
 }
 # Primeira palavra do nome da campanha → frente. Convenção vale igual na Meta e no Google; a
 # correção manual (`marketing_campanha_frentes`) vence o nome.
 MARKETING_FRENTE_PREFIXOS = {
-    "CORP": "corporativo",
-    "SOCIAL": "social",
-    "EDU": "educamanto",
     "FESTA": "festas",
+    "INFANTIL": "festas",
+    "15ANOS": "quinze_anos",
+    "CASAMENTO": "casamento",
+    "CORP": "corporativo",
+    "ADULTO": "adulta",
+    "EDU": "educamanto",
     "LOJA": "loja",
 }
 # Formatos da peça pedida. O prefixo diz quem produz: foto/arte ou vídeo (responsáveis em

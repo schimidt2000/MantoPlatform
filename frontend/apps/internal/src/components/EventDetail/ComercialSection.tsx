@@ -180,8 +180,11 @@ function frenteInicial(frente: FrenteDaVenda): string | null {
   return frente.sugestao_certa ? frente.sugestao : null;
 }
 
-function rotuloDaFrente(frente: FrenteDaVenda, slug: string): string {
-  return frente.opcoes.find((opcao) => opcao.slug === slug)?.rotulo ?? slug;
+/** Feature 369: de onde veio a frente que ninguém escolheu ("sugerida pelo formulário"). */
+function origemDaSugestao(frente: FrenteDaVenda): string {
+  if (frente.sugestao_origem === "formulario") return "sugerida pelo formulário";
+  if (frente.sugestao_origem === "titulo") return "sugerida pelo título";
+  return "a confirmar";
 }
 
 /** Feature 348: o contato que trouxe a venda, numa linha ("Anúncio da Meta: “…” · campanha"). */
@@ -392,12 +395,16 @@ function VendaForm({
             <p role="alert" className="mt-1 text-xs text-red">
               {erroDaFrente}
             </p>
+          ) : !venda.frente.definida && venda.frente.sugestao_certa && form.frente === venda.frente.sugestao ? (
+            <p className="mt-1 text-xs text-muted">
+              Sugerida pelo {venda.frente.sugestao_origem === "formulario" ? "formulário" : "título"}. Confira
+              antes de salvar.
+            </p>
           ) : (
             !form.frente &&
             !venda.frente.sugestao_certa && (
               <p className="mt-1 text-xs text-muted">
-                Sugestão pelo título: {rotuloDaFrente(venda.frente, venda.frente.sugestao)}. Selecione a
-                frente da venda.
+                O título e o formulário não dizem a frente. Selecione a frente da venda.
               </p>
             )
           )}
@@ -1303,7 +1310,7 @@ function VendaPanel({ data }: { data: EventoDetalhe }) {
         {venda.frente && (
           <DataRow label="Frente">
             {venda.frente.rotulo}
-            {!venda.frente.definida && <span className="text-muted"> · sugerida pelo título</span>}
+            {!venda.frente.definida && <span className="text-muted"> · {origemDaSugestao(venda.frente)}</span>}
           </DataRow>
         )}
         {venda.origem && (

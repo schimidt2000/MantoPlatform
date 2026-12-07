@@ -356,7 +356,8 @@ export interface EventAcrescimo {
 
 /**
  * Feature 348 — a frente da venda (`frente_ops.frente_do_evento`). `definida` = alguém escolheu; sem isso,
- * vale a sugestão pelo título, e `sugestao_certa` diz se ela é certa (o resto cai em festas por exclusão).
+ * vale a sugestão pelo título ou pelo formulário (369), e `sugestao_certa` diz se ela é certa (o resto cai na
+ * festa infantil por exclusão).
  */
 export interface FrenteDaVenda {
   frente: string;
@@ -364,6 +365,8 @@ export interface FrenteDaVenda {
   definida: boolean;
   sugestao: string;
   sugestao_certa: boolean;
+  /** Feature 369 — de onde veio a sugestão certa; nulo = caiu na festa infantil por exclusão. */
+  sugestao_origem: "titulo" | "formulario" | null;
   opcoes: { slug: string; rotulo: string }[];
 }
 

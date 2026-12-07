@@ -720,8 +720,10 @@ Pontos que valem para quem for ler esses dados:
       `site`, nos 90 dias anteriores à ligação (`origem_ops.contato_de_origem`). `conversa_id` preenchido e
       `origem_contato_id` nulo = venda orgânica; os dois nulos = venda sem conversa;
     - a frente do evento só por `app/calendar/frente_ops.py`: `frente_do_evento(evento)` (`frente`, `rotulo`,
-      `definida`, `sugestao`, `sugestao_certa`, `opcoes`; o satélite responde com o principal) ou
-      `frente_sql()` (`COALESCE(frente, regra de 16/11)`, filtre `group_leader_id IS NULL`).
+      `definida`, `sugestao`, `sugestao_certa`, `sugestao_origem` (369: `titulo`/`formulario`/`null`), `opcoes`;
+      o satélite responde com o principal) ou `frente_sql()` (`COALESCE(frente, sugestão)`, com a sugestão pelo
+      título e, desde a 369, pelo formulário ligado mais recente numa subconsulta em `form_responses`; filtre
+      `group_leader_id IS NULL`).
       `comando_ops.frente_venda_sql()` (345) devolve a mesma expressão;
     - a origem legível da venda: `origem_ops.origem_da_venda(evento, user)`; o lead casa com a campanha por
       `clients.utm_campaign_id`.
@@ -1508,7 +1510,8 @@ anúncio.
   - `marketing_campaign_metrics`: `conversations`, `leads`;
   - `site_settings`: `marketing_resp_foto_id`, `marketing_resp_video_id`.
 - Tabelas novas:
-  - `marketing_frentes` — 5 linhas, teto nulo = padrão;
+  - `marketing_frentes` — 5 linhas, teto nulo = padrão (desde a 369, migration `f369a1b2c3d4`: sete — `festas`
+    (Festa infantil), `quinze_anos`, `casamento`, `corporativo`, `adulta`, `educamanto`, `loja`; `social` saiu);
   - `marketing_campanha_frentes`;
   - `marketing_ad_metrics` — única por plataforma + anúncio + dia;
   - `marketing_post_anuncios` — única por plataforma + anúncio;
