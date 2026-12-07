@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (301 pastas, da mais nova para a mais antiga)
+## Specs numeradas (302 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`377-renomear-personagem`](../../specs/377-renomear-personagem/spec.md) | Alterar o nome de um personagem | 2026-12-07 |
 | [`376-ponto-justificativa-lembretes`](../../specs/376-ponto-justificativa-lembretes/spec.md) | Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater | 2026-12-07 |
 | [`375-cliente-nao-informou-horario`](../../specs/375-cliente-nao-informou-horario/spec.md) | "Cliente não informou o horário": cobrar o adicional noturno às claras | 2026-12-06 |
 | [`372-loja-novas-datas-em-breve`](../../specs/372-loja-novas-datas-em-breve/spec.md) | Loja entre uma edição e outra: "Novas datas em breve" | — |
