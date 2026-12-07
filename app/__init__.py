@@ -523,6 +523,53 @@ def _start_whatsapp_sweep(app: Flask) -> None:
     app.logger.info(f"[whatsapp-sweep] thread iniciada (intervalo: {VARREDURA_INTERVALO_S}s)")
 
 
+def _passada_ponto_lembretes(app: Flask) -> None:
+    """Uma passada dos lembretes do ponto (feature 376). Sem push configurado, sai sem tocar o banco."""
+    from app.rh import lembrete_ops
+
+    with app.app_context():
+        try:
+            enviados = lembrete_ops.ciclo()
+            if enviados:
+                app.logger.info("[ponto-lembretes] %s lembrete(s) mandado(s)", enviados)
+        finally:
+            # A sessão da thread não pode segurar conexão nem transação abortada até o próximo
+            # minuto (ex.: a tabela ainda não existe porque a migration não rodou).
+            db.session.remove()
+
+
+def _start_ponto_lembretes(app: Flask) -> None:
+    """Thread de minuto que manda os lembretes do ponto no celular (feature 376, research R-8).
+
+    Cada um dos 3 workers do gunicorn roda a sua cópia, sem lock de ciclo: a restrição única de
+    ``ponto_lembretes`` decide quem manda cada lembrete (R-7). Dorme 75 s antes da primeira passada
+    porque o `startCommand` roda `flask db upgrade && python seed.py` sem `MANTO_SEM_THREADS`: esses
+    processos terminam antes disso, e neles a tabela pode ainda não existir. Se mesmo assim faltar,
+    a passada falha, registra e tenta de novo no minuto seguinte.
+    """
+    import os as _os
+    import threading
+    import time
+
+    flask_env = _os.environ.get("FLASK_ENV", "")
+    if flask_env == "development" and _os.environ.get("WERKZEUG_RUN_MAIN") != "true":
+        return
+
+    from app.rh.constantes import LEMBRETES_INTERVALO_S
+
+    def _loop() -> None:
+        time.sleep(75)  # aguarda o app estar pronto (e o `flask db upgrade` do start)
+        while True:
+            try:
+                _passada_ponto_lembretes(app)
+            except Exception as exc:  # noqa: BLE001 — nunca deixar a thread morrer
+                app.logger.warning(f"[ponto-lembretes] erro: {exc}")
+            time.sleep(LEMBRETES_INTERVALO_S)
+
+    threading.Thread(target=_loop, daemon=True, name="ponto-lembretes").start()
+    app.logger.info(f"[ponto-lembretes] thread iniciada (intervalo: {LEMBRETES_INTERVALO_S}s)")
+
+
 def _start_nfc_video_worker(app):
     """Thread que converte os vídeos das tags NFC, um de cada vez (feature 297).
 
@@ -1283,6 +1330,9 @@ def create_app():
 
         # ── Reprocessamento de avisos e mídias do WhatsApp (feature 325) ──
         _start_whatsapp_sweep(app)
+
+        # ── Lembretes do ponto no celular (feature 376) ────────────
+        _start_ponto_lembretes(app)
 
         # ── Backup automático para o Google Drive (feature 264) ────
         from app.backup_drive import start_backup_thread

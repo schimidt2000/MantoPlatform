@@ -215,7 +215,8 @@ def cen_08_sair_antes_no_sabado() -> None:
     v.agora_e(SAB3, "08:00")
     v.bater("luci", "entrada", esperado=201)
     v.agora_e(SAB3, "15:30")
-    v.bater("luci", "saida", esperado=201)
+    # 30 minutos antes passam do limite da 376: a saída leva o motivo; a conta não muda.
+    v.bater("luci", "saida", esperado=201, justificativa="verify 363b: saída 30 min antes")
     dia = _dia_da_semana(_meu("luci"), SAB3)
     v._garante(
         dia["previsto_min"] == DIA_FIXO_MIN and dia["saldo_min"] == -30,

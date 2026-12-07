@@ -89,6 +89,22 @@ class Resultado:
     falta_descontada: bool = False
     #: Há batida num dia que não devia ter: ``dia_de_ferias`` | ``dia_de_ausencia`` | ``dia_sem_expediente``.
     rever: str | None = None
+    #: Feature 376: minutos do intervalo previsto descontados sem o almoço batido (regra 2). Zero
+    #: quando o almoço foi batido, quando o dia não fechou ou em dia de evento. Só informa: o saldo
+    #: já leva o desconto.
+    almoco_descontado_min: int = 0
+
+
+@dataclass(frozen=True)
+class ForaDoHorario:
+    """A batida de entrada ou de saída comparada com o previsto do dia (feature 376)."""
+
+    #: A entrada ou a saída prevista com que a batida foi comparada.
+    previsto: datetime
+    #: Minutos cheios, sempre positivo.
+    diferenca_min: int
+    #: ``K.SENTIDO_ANTES`` | ``K.SENTIDO_DEPOIS``.
+    sentido: str
 
 
 def _minutos_entre(inicio: time, fim: time) -> int:
@@ -140,9 +156,13 @@ def _tem_ausencia_inteira(ctx: Contexto, *, aceita: bool) -> bool:
     return any(a.dia_inteiro and a.aceita is aceita for a in ctx.ausencias)
 
 
-def _janela_prevista(ctx: Contexto) -> tuple[time, time] | None:
+def janela_prevista(ctx: Contexto) -> tuple[time, time] | None:
     """Entrada e saída previstas do dia, já deslocadas pela ausência de trecho que encosta numa
-    das pontas da jornada (regra 3)."""
+    das pontas da jornada (regra 3). ``None`` quando o dia não tem previsto.
+
+    Pública desde a 376: a tolerância do saldo, o motivo da batida fora do horário e os lembretes
+    leem o mesmo previsto, para nunca discordarem.
+    """
     if ctx.previsto is None:
         return None
     entrada, saida = ctx.previsto.entrada, ctx.previsto.saida
@@ -187,6 +207,44 @@ _REVER_POR_COBERTURA = {
     K.DIA_SEM_EXPEDIENTE: K.REVER_DIA_SEM_EXPEDIENTE,
     K.DIA_AUSENCIA: K.REVER_DIA_DE_AUSENCIA,
 }
+
+
+# ── a batida fora do horário (feature 376) ──────────────────────────────────────────────────────
+
+
+def comparar_com_previsto(ctx: Contexto, tipo: str, quando: datetime) -> ForaDoHorario | None:
+    """A diferença entre a batida e a entrada ou a saída prevista, sem limite nem cobertura.
+
+    É a conta crua que o RH vê ao lado do motivo, mesmo que o limite tenha mudado depois. ``None``
+    para o almoço e para o dia sem previsto. A hora é truncada no minuto: 16:45:59 está a 15
+    minutos das 17:00, não a 14.
+    """
+    if tipo not in (K.TIPO_ENTRADA, K.TIPO_SAIDA):
+        return None
+    janela = janela_prevista(ctx)
+    if janela is None:
+        return None
+    previsto = datetime.combine(ctx.dia, janela[0] if tipo == K.TIPO_ENTRADA else janela[1])
+    batida = quando.replace(second=0, microsecond=0)
+    sentido = K.SENTIDO_ANTES if batida < previsto else K.SENTIDO_DEPOIS
+    return ForaDoHorario(previsto, abs(_minutos(batida - previsto)), sentido)
+
+
+def fora_do_horario(
+    ctx: Contexto, tipo: str, quando: datetime, limite_min: int
+) -> ForaDoHorario | None:
+    """A batida de entrada ou de saída que pede o motivo: diferença maior que ``limite_min``.
+
+    ``None`` (não pede) para o almoço, para o dia sem previsto, para o dia coberto (férias, sem
+    expediente, ausência aceita de dia inteiro: a batida já vira "a rever" pela cobertura) e para a
+    diferença igual ou menor que o limite.
+    """
+    if _cobertura(ctx):
+        return None
+    comparada = comparar_com_previsto(ctx, tipo, quando)
+    if comparada is None or comparada.diferenca_min <= limite_min:
+        return None
+    return comparada
 
 
 # ── o dia ───────────────────────────────────────────────────────────────────────────────────────
@@ -288,7 +346,7 @@ def _em_evento(ctx: Contexto, entrada: Batida, saida: Batida, feito: int) -> int
 
 def _dentro_da_tolerancia(ctx: Contexto, entrada: Batida, saida: Batida, saldo: int) -> bool:
     """Regra 3: entrada e saída a até 5 minutos do previsto, com saldo de até 10 minutos."""
-    janela = _janela_prevista(ctx)
+    janela = janela_prevista(ctx)
     if janela is None or abs(saldo) > K.TOLERANCIA_DIA_MIN:
         return False
     limite = timedelta(minutes=K.TOLERANCIA_MARCACAO_MIN)
@@ -305,7 +363,12 @@ def _dia_fechado(
 ) -> Resultado:
     entrada, saida = marcadas[K.TIPO_ENTRADA], marcadas[K.TIPO_SAIDA]
     bruto = max(0, _minutos(saida.quando - entrada.quando))
-    feito = max(0, bruto - _intervalo(ctx, marcadas, bruto))
+    intervalo = _intervalo(ctx, marcadas, bruto)
+    feito = max(0, bruto - intervalo)
+    # Feature 376: o desconto presumido (sem o almoço batido) passa a ser dito na tela. A conta é a
+    # mesma de `_intervalo`; aqui só se separa o que foi presumido do que foi batido.
+    almoco_batido = K.TIPO_ALMOCO_SAIDA in marcadas and K.TIPO_ALMOCO_VOLTA in marcadas
+    descontado = 0 if almoco_batido else intervalo
     if entrada.com_evento or saida.com_evento:
         # Regra 4: o dia conta como cumprido; o que passou do horário fica à parte, fora do saldo.
         return Resultado(
@@ -320,7 +383,15 @@ def _dia_fechado(
     saldo = feito - previsto
     if _dentro_da_tolerancia(ctx, entrada, saida, saldo):
         saldo = 0
-    return Resultado(ctx.dia, K.DIA_FECHADO, previsto, feito, saldo, rever=rever)
+    return Resultado(
+        ctx.dia,
+        K.DIA_FECHADO,
+        previsto,
+        feito,
+        saldo,
+        rever=rever,
+        almoco_descontado_min=descontado,
+    )
 
 
 # ── a semana (regra 8) ──────────────────────────────────────────────────────────────────────────
@@ -353,7 +424,7 @@ def saida_de_referencia(ctx: Contexto, agora: datetime) -> datetime | None:
     ``None`` quando não há o que projetar: dia sem jornada, sem entrada, já fechado, ou com a pessoa
     em almoço (sem a volta batida não se sabe quanto o intervalo vai durar).
     """
-    janela = _janela_prevista(ctx)
+    janela = janela_prevista(ctx)
     marcadas = _por_tipo(ctx.batidas)
     if janela is None or K.TIPO_ENTRADA not in marcadas or K.TIPO_SAIDA in marcadas:
         return None

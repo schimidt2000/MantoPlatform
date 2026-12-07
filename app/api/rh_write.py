@@ -288,6 +288,23 @@ def api_rh_definir_sede() -> Any:
     return jsonify(rh_leitura.painel(current_user.has_permission("user.manage")))
 
 
+@api_bp.route("/rh/regras-do-ponto", methods=["PUT"])
+@api_login_required
+def api_rh_definir_regras_do_ponto() -> Any:
+    """Define acima de quantos minutos a batida pede o motivo e a hora do lembrete do almoço.
+
+    RBAC: Superadmin real (`_require_rh`), como toda a configuração do RH.
+    """
+    denied = _require_rh()
+    if denied is not None:
+        return denied
+    try:
+        regras = cadastro_ops.definir_regras(_corpo())
+    except RhRecusa as exc:
+        return json_recusa_rh(exc)
+    return jsonify({"regras": regras})
+
+
 @api_bp.route("/rh/sede/do-endereco", methods=["POST"])
 @api_login_required
 def api_rh_sede_do_endereco() -> Any:

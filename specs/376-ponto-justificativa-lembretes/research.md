@@ -156,6 +156,12 @@ cartão do ponto (Início e "Meu ponto"); os estados sem ação e "Desativar lem
 - Pedido do motivo sem os dados do previsto (resposta incompleta): título "Entrada fora do horário" ou
   "Saída fora do horário" e corpo "Informe o motivo para registrar a batida."
 - Diferença em minutos: o formato do ajudante `horas()` que o app já usa ("1h", "1h15", "20 min").
+- Textos de reserva, que a tela e a rotina não chegam a provocar: "Escolha ligar ou desligar os
+  lembretes." (o `PUT /api/ponto/lembretes` sem `ligado` booleano) e "Bata a entrada." / "Bata a
+  saída." (lembrete sem o horário previsto).
+
+**Urgência do lembrete**: alta (`URGENCIA_MENSAGEM`). Com a urgência normal o celular em economia de
+bateria pode segurar o aviso além do prazo de 20 minutos, e o serviço de avisos o descarta.
 
 ## R-11. O que NÃO muda
 

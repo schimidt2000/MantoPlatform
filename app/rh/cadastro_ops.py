@@ -5,6 +5,8 @@ Núcleo puro: recebe os dados já lidos do corpo. Só o RH chama (o gate fica na
 
 from __future__ import annotations
 
+import re
+from datetime import time
 from decimal import Decimal
 from typing import Any
 
@@ -13,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from app import db, maps
 from app.models import DiaSemExpediente, SiteSetting, Talent, User
 from app.rh import constantes as K
-from app.rh import geo, jornada_ops, relogio
+from app.rh import geo, jornada_ops, relogio, rh_leitura
 from app.rh.erros import RhRecusa, campo, nao_encontrado
 
 _FERIAS_MAXIMO_POR_ANO = 60
@@ -109,6 +111,51 @@ def definir_sede(dados: dict[str, Any]) -> SiteSetting:
     cfg.ponto_raio_sede_m, cfg.ponto_raio_evento_m = raio_sede, raio_evento
     db.session.commit()
     return cfg
+
+
+_HORA_HHMM = re.compile(r"^\d{2}:\d{2}$")
+
+
+def _limite_da_justificativa(valor: Any) -> int:
+    # bool é int no Python: `True` não pode virar "1 minuto".
+    if (
+        isinstance(valor, bool)
+        or not isinstance(valor, int)
+        or not K.JUSTIFICAR_APOS_MINIMO <= valor <= K.JUSTIFICAR_APOS_MAXIMO
+    ):
+        raise campo(
+            "justificar_apos_min",
+            f"Informe um número de {K.JUSTIFICAR_APOS_MINIMO} a {K.JUSTIFICAR_APOS_MAXIMO}.",
+        )
+    return valor
+
+
+def _hora_do_lembrete(valor: Any) -> time:
+    # Só "HH:MM": `hora_de` sozinho aceitaria "9:5" ou "11:30:00", que a tela nunca manda.
+    hora = (
+        jornada_ops.hora_de(valor)
+        if isinstance(valor, str) and _HORA_HHMM.match(valor.strip())
+        else None
+    )
+    if hora is None:
+        raise campo("lembrete_almoco", "Informe a hora do lembrete, como 12:00.")
+    return hora
+
+
+def definir_regras(dados: dict[str, Any]) -> dict[str, Any]:
+    """Grava as regras do ponto (feature 376): acima de quantos minutos a entrada e a saída pedem o
+    motivo, e a hora do lembrete do almoço. Os dois são obrigatórios e são conferidos antes de
+    qualquer gravação. Vale para as batidas seguintes. Comita.
+
+    Returns:
+        As regras como ``rh_leitura.regras()`` as devolve.
+    """
+    limite = _limite_da_justificativa(dados.get("justificar_apos_min"))
+    almoco = _hora_do_lembrete(dados.get("lembrete_almoco"))
+    cfg = _configuracao()
+    cfg.ponto_justificar_apos_min, cfg.ponto_lembrete_almoco = limite, almoco
+    db.session.commit()
+    return rh_leitura.regras()
 
 
 def sede_do_endereco() -> tuple[Decimal, Decimal]:
