@@ -128,6 +128,17 @@ inteiro pela `expense_date` (decisão do dono, 17/11): a parcela muda o caixa, n
 derivada das parcelas. ⚠️ A página Jinja de pagamentos (não servida em produção) tem cópia própria do filtro e mostra o
 parcelado inteiro.
 
+**Cachê alterado depois do banco (feature 368).** Vaga No banco ou Paga cujo cachê muda, cuja pessoa é
+trocada ou tirada, ou que é excluída, pelo card do Casting, pelo "Remover vaga" ou pelo "Editar tudo":
+a mudança vale, a situação **não** muda quando a pessoa é a mesma (quem entra numa troca começa Não
+pago), e nasce uma linha em `alteracoes_de_cache` na mesma transação. Os Superadmins recebem o aviso no
+sino, menos o autor (`urgent` se estava No banco). Quem salvou vê "Este pagamento já estava no banco.
+Os Superadmins foram avisados da alteração.". A Planilha traz `alteracoes_pendentes` de **qualquer
+mês** e marca o item de cachê com o "era" da pendência mais antiga da vaga. A marca só sai com o
+"Conferido" do **Superadmin** (`POST /api/financeiro/alteracoes-de-cache/<id>/conferido`), que nunca
+muda valor nem situação. Núcleo único: `app/financeiro/alteracao_cache_ops.py` (foto antes, `registrar`
+depois). Decisão: [2026-12-01](../decisoes/2026-12-01-alteracao-de-cache-depois-do-banco.md).
+
 **O mês de cada item e o que ficou para trás (correção 331).** Cada item pertence a um mês da
 planilha: cachê e BV pelo mês do evento, salário e conta recorrente pelo `month_ref`, gasto pela
 `expense_date`, comissão pelo mês do **repasse** (o ciclo de outubro é o item de 05/11). Na API, o

@@ -127,6 +127,7 @@ def assign_role(
     is_superadmin: bool,
     tz: ZoneInfo,
     autor_id: int | None = None,
+    avisos: list[str] | None = None,
 ) -> str:
     """Escala/atualiza/desescala o talento de um cargo. Núcleo extraído de `_handle_assign_casting`.
 
@@ -146,10 +147,14 @@ def assign_role(
         is_superadmin: Se pode ultrapassar o teto de cachê.
         tz: Fuso para timestamps (São Paulo).
         autor_id: `User.id` de quem salva — vira o autor do teto autorizado (feature 339).
+        avisos: Lista que recebe a frase da feature 368 quando a vaga já tinha ido ao banco (ou
+            sido paga) e mudou de valor ou de pessoa — a rota a devolve em `warnings`.
 
     Returns:
         Mensagem de sucesso descrevendo o efeito.
     """
+    from app.financeiro import alteracao_cache_ops
+
     # Feature 312 (Q5 do dono): no cancelado ninguém entra na escala — a recusa vem antes de
     # qualquer escrita e do convite por e-mail. Tirar alguém (talento vazio) segue: é o pedido ao
     # Casting (Q10), e quem pode tirar a rota decide.
@@ -157,6 +162,8 @@ def assign_role(
         from app.calendar.cancel_ops import recusar_se_cancelado_para_ligar
 
         recusar_se_cancelado_para_ligar(event, "Este evento foi cancelado — não dá para escalar nem convidar ninguém.")
+    # Feature 368: a vaga como estava, para saber depois se o que foi ao banco mudou.
+    foto = alteracao_cache_ops.tirar_foto(role)
     old_talent_id = role.talent_id
     old_cache_value = role.cache_value
     old_travel_cache = role.travel_cache
@@ -231,8 +238,19 @@ def assign_role(
     # A presença também não entra no fluxo de pagamento: marcá-la como "a pagar" a colocaria
     # de volta na planilha por outra porta (paridade com `assign_tech_presence`, que só mexe
     # no `talent_id`).
-    if role.talent_id and not presenca:
+    # Feature 368 (decisão do dono, 01/12): só a pessoa NOVA começa em Não pago. Antes todo "Salvar"
+    # do card voltava a vaga para Não pago, e a vaga que já tinha ido ao banco sumia do "No banco"
+    # (Karen e Sambra, domingo das princesas).
+    if role.talent_id and not presenca and role.talent_id != old_talent_id:
         role.payment_status = "nao_pago"
+    # Antes da sobra (que pode excluir a vaga) e do commit: o rastro nasce na mesma gravação.
+    frase = alteracao_cache_ops.frase_para_quem_salvou([
+        alteracao_cache_ops.registrar(
+            event, role, foto, autor_id=autor_id, autor_nome=actor_name, agora=now_sp()
+        )
+    ])
+    if frase and avisos is not None:
+        avisos.append(frase)
     # Remoção: avisa o talento trocado, salvo se ele havia recusado voluntariamente. A presença
     # fica de fora: ela nunca convidou ninguém, então "você foi removido do evento" seria um
     # e-mail sobre um convite que não existiu.
@@ -696,6 +714,7 @@ def delete_role(
     actor_name: str,
     tz: ZoneInfo,
     avisos: list[str] | None = None,
+    autor_id: int | None = None,
 ) -> bool:
     """Remove um cargo. Núcleo de `_handle_delete_role`. Cargo com convite aceito só sai por
     superadmin (retorna False sem remover, nesse caso).
@@ -710,6 +729,18 @@ def delete_role(
     """
     if role.invite_status == "accepted" and not is_superadmin:
         return False
+    # Feature 368: excluir a vaga de quem já foi ao banco (ou já recebeu) deixa rastro e avisa os
+    # Superadmins — o dinheiro saiu para alguém que não está mais no evento. Antes do `delete`.
+    from app.financeiro import alteracao_cache_ops
+
+    frase = alteracao_cache_ops.frase_para_quem_salvou([
+        alteracao_cache_ops.registrar(
+            event, None, alteracao_cache_ops.tirar_foto(role),
+            autor_id=autor_id, autor_nome=actor_name, agora=now_sp(),
+        )
+    ])
+    if frase and avisos is not None:
+        avisos.append(frase)
     nome = role.character_name
     era_personagem = role.role_type != "extra" and not e_vaga_de_presenca(role)
     db.session.add(EventLog(

@@ -657,6 +657,9 @@ def _serialize_pagamento_item(item: dict) -> dict:
     if item.get("de_mes_anterior"):
         out["mes_origem"] = item["mes_origem"]
         out["dias_em_atraso"] = item["dias_em_atraso"]
+    # Feature 368: o cachê mudou depois de ir ao banco (ou de ser pago) e ninguém conferiu ainda.
+    if item.get("alteracao"):
+        out["alteracao"] = item["alteracao"]
     if item["type"] == "salary":
         out["gross_amount"] = float(item.get("gross_amount") or 0)
         out["advance_amount"] = float(item.get("advance_amount") or 0)
@@ -759,6 +762,13 @@ def api_financeiro_pagamentos() -> Any:
     items += anteriores
     items.sort(key=lambda x: x["date"])
 
+    # Feature 368: as alterações pendentes vêm em todo mês (a do domingo passado não pode sumir por
+    # estar em outra planilha) e marcam o item de cachê da vaga, inclusive o trazido dos atrasados.
+    from app.financeiro import alteracao_cache_ops
+
+    pendentes = alteracao_cache_ops.pendentes()
+    alteracao_cache_ops.anotar_itens(items, pendentes)
+
     def _amt(item: dict) -> Decimal:
         v = item["amount"]
         return Decimal(str(v)) if v else Decimal("0")
@@ -783,4 +793,6 @@ def api_financeiro_pagamentos() -> Any:
         "totals": totals,
         "status_labels": _STATUS_LABELS,
         "items": [_serialize_pagamento_item(i) for i in items],
+        "alteracoes_pendentes": [alteracao_cache_ops.serializar(a) for a in pendentes],
+        "pode_conferir_alteracoes": _has_role(RoleName.SUPERADMIN),
     })

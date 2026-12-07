@@ -95,6 +95,10 @@ KIND_MARKETING_PROPOSTA = "marketing.proposta"
 KIND_CONVERSA_LEMBRETE = "conversa.lembrete"
 KIND_CONVERSA_ORCAMENTO_PARADO = "conversa.orcamento_parado"
 
+# Feature 368: cachê ou pessoa mudou numa vaga que já tinha ido ao banco (ou sido paga). O autor fica de
+# fora — vai explícito pelo produtor.
+KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO = "cache.alterado_depois_do_banco"
+
 # Feature 363: o ponto e a ausência. O pedido e o aviso vão a quem gere o RH; a decisão, só à pessoa.
 KIND_PONTO_PEDIDO_AJUSTE = "ponto.pedido_ajuste"
 KIND_PONTO_PEDIDO_DECIDIDO = "ponto.pedido_decidido"
@@ -151,6 +155,8 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     KIND_PONTO_PEDIDO_DECIDIDO: (),
     KIND_RH_AUSENCIA_NOVA: (RoleName.SUPERADMIN,),
     KIND_RH_AUSENCIA_DECIDIDA: (),
+    # Feature 368: o pedido do dono foi "alerta para os superadmins" — quem decide o acerto no banco.
+    KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO: (RoleName.SUPERADMIN,),
 }
 
 SEVERIDADES = ("info", "urgent")
@@ -1025,4 +1031,26 @@ def notificar_proposta_marketing(proposta: MarketingProposta) -> int:
         link_path="/marketing/decisoes",
         entidade=("marketing_proposta", proposta.id),
         dedupe_key=f"{KIND_MARKETING_PROPOSTA}:{proposta.id}",
+    )
+
+
+def notificar_cache_alterado_depois_do_banco(
+    alteracao, *, titulo: str, corpo: str, link_path: str, urgente: bool
+) -> int:
+    """Cachê ou pessoa mudou numa vaga No banco ou Paga → SUPERADMIN, menos o autor (feature 368).
+
+    Regime A, sem commit: roda na transação da mudança. Os textos vêm prontos de
+    `app/financeiro/alteracao_cache_ops.py`, que conhece o antes e o depois; a chave por alteração
+    impede o aviso repetido. `urgent` quando o dinheiro ainda está no banco (dá para segurar).
+    """
+    _garante_id(alteracao)
+    return emitir(
+        KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO,
+        title=titulo,
+        body=corpo,
+        link_path=link_path,
+        entidade=("alteracao_de_cache", alteracao.id),
+        dedupe_key=f"{KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO}:{alteracao.id}",
+        severity="urgent" if urgente else "info",
+        destinatarios=_sem_o_autor(KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO, alteracao.autor_id),
     )

@@ -261,6 +261,8 @@ def api_assign_role(role_id: int) -> Any:
     from app.calendar.cancel_ops import CancelValidationError
     from app.calendar.casting_ops import _UNSET, assign_role
 
+    # Feature 368: a vaga que já tinha ido ao banco avisa quem salvou.
+    avisos: list[str] = []
     try:
         assign_role(
             event,
@@ -277,11 +279,12 @@ def api_assign_role(role_id: int) -> Any:
             is_superadmin=is_superadmin,
             tz=_TZ_SP,
             autor_id=current_user.id,
+            avisos=avisos,
         )
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
-    return _event_detail_json(event)
+    return _event_detail_json(event, avisos)
 
 
 @api_bp.route("/events/<int:event_id>/roles", methods=["POST"])
@@ -338,7 +341,7 @@ def api_delete_role(role_id: int) -> Any:
     avisos: list[str] = []
     removed = delete_role(
         event, role, is_superadmin=is_superadmin, actor_name=current_user.name, tz=_TZ_SP,
-        avisos=avisos,
+        avisos=avisos, autor_id=current_user.id,
     )
     if not removed:
         return json_error("Cargo com convite aceito só pode ser removido pelo Superadmin", 403)

@@ -196,7 +196,10 @@ function textoDaAutorizacao(role: RoleItem): string {
  */
 function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: RoleCardProps) {
   const eventId = data.event.id;
-  const assign = useAssignRole(eventId);
+  // Feature 368: "Este pagamento já estava no banco…" fica no próprio card, ao lado do Salvar que
+  // o provocou — o banner da seção pode estar fora da tela numa lista longa.
+  const [avisosDoPagamento, setAvisosDoPagamento] = useState<string[]>([]);
+  const assign = useAssignRole(eventId, setAvisosDoPagamento);
   const remove = useDeleteRole(eventId, onAvisos);
   const invite = useSendInvite(eventId);
   const dismiss = useDismissRole(eventId);
@@ -454,6 +457,26 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
               {assign.isSuccess && !sujo ? "✓ Salvo" : "Salvar"}
             </Button>
           </div>
+        </div>
+      )}
+
+      {avisosDoPagamento.length > 0 && !sujo && (
+        <div
+          className="mt-1.5 flex items-start gap-3 rounded-md border border-gold/40 bg-gold-soft px-3 py-2 text-sm text-ink"
+          role="status"
+        >
+          <div className="flex-1 space-y-1">
+            {avisosDoPagamento.map((aviso, i) => (
+              <p key={i}>{aviso}</p>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="text-xs text-muted hover:text-ink"
+            onClick={() => setAvisosDoPagamento([])}
+          >
+            Fechar
+          </button>
         </div>
       )}
 

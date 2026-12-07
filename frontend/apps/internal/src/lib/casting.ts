@@ -54,7 +54,14 @@ interface AssignInput {
  * Escala/atualiza/desescala o talento de um cargo. Ao suceder, atualiza o cache do evento
  * com o estado retornado (a tela re-renderiza sem reload).
  */
-export function useAssignRole(eventId: number) {
+/**
+ * Escala, troca ou atualiza o cachê de um cargo.
+ *
+ * Feature 368: quando a vaga já tinha ido ao banco (ou sido paga) e o valor ou a pessoa mudou, o
+ * servidor devolve em `warnings` a frase "Este pagamento já estava no banco. …" e `onAvisos` a
+ * entrega ao card — vazio quando nada foi ao banco.
+ */
+export function useAssignRole(eventId: number, onAvisos?: (avisos: string[]) => void) {
   const queryClient = useQueryClient();
   return useMutation<EventoDetalhe, Error, AssignInput>({
     mutationFn: ({ roleId, ...body }) =>
@@ -64,6 +71,7 @@ export function useAssignRole(eventId: number) {
       }),
     onSuccess: (updated) => {
       queryClient.setQueryData(["event", eventId], updated);
+      onAvisos?.(updated.warnings ?? []);
     },
   });
 }

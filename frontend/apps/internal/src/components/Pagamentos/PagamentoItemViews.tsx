@@ -257,6 +257,30 @@ function AdvancesButton({
   );
 }
 
+/**
+ * Feature 368: o cachê (ou a pessoa) mudou depois de ir ao banco e nenhum Superadmin conferiu.
+ * Mostra o que estava quando o dinheiro saiu — a lista do alto da Planilha tem o detalhe e o
+ * "Conferido".
+ */
+function AlteracaoHint({ item }: { item: PagamentoItem }) {
+  const alt = item.alteracao;
+  if (!alt) return null;
+  const onde = alt.situacao === "pago" ? "depois de pago" : "depois do banco";
+  const trocou = alt.era_pessoa != null && item.person_name != null && alt.era_pessoa !== item.person_name;
+  const texto = trocou
+    ? `Pessoa trocada ${onde}: era ${alt.era_pessoa}, ${brl(alt.era_valor ?? 0)}`
+    : `Valor alterado ${onde}: era ${brl(alt.era_valor ?? 0)}, agora ${brl(item.amount)}`;
+  return (
+    <div
+      className="mt-1 w-fit rounded-md bg-gold-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-gold-ink"
+      role="note"
+    >
+      {texto}
+      {alt.quantidade > 1 ? ` (${alt.quantidade} alterações)` : ""}
+    </div>
+  );
+}
+
 /** Linha da tabela — desktop (`xl` e acima, onde os 1040px da tabela cabem). */
 export function PagamentoRow({
   item,
@@ -330,6 +354,9 @@ export function PagamentoRow({
         </div>
         <CommissionLines item={item} />
         <AdvanceHint item={item} />
+        <div className="flex justify-end">
+          <AlteracaoHint item={item} />
+        </div>
         <AdvancesButton item={item} onOpenAdvances={onOpenAdvances} className="mt-1 h-7 px-2 text-[11px]" />
       </td>
 
@@ -447,6 +474,7 @@ export function PagamentoCard({
           </div>
           <CommissionLines item={item} toque />
           <AdvanceHint item={item} />
+          <AlteracaoHint item={item} />
         </div>
         <StatusSelect
           item={item}
