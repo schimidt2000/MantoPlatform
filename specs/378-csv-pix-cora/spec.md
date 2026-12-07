@@ -1,6 +1,6 @@
 # Correção 378 — CSV de Pix em lote do Cora na Planilha de Pagamentos
 
-**Branch**: `378-csv-pix-cora` (da `main`, `696156e7`) · **Created**: 2026-12-07 · **Status**: Pronto na branch ·
+**Branch**: `378-csv-pix-cora` (da `main`, `696156e7`) · **Created**: 2026-12-07 · **Status**: Em produção (07/12/2026, lote 377 + 378) ·
 **Migration**: nenhuma · **Nível**: 2 (ajuste num domínio, só frontend, sem endpoint novo) — constituição,
 Princípio VI
 

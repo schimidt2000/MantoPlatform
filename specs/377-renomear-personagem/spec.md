@@ -1,6 +1,6 @@
 # 377 — Alterar o nome de um personagem
 
-**Branch**: `377-renomear-personagem` (da `main`) · **Created**: 2026-12-07 · **Status**: Pronto na branch ·
+**Branch**: `377-renomear-personagem` (da `main`) · **Created**: 2026-12-07 · **Status**: Em produção (07/12/2026, lote 377 + 378) ·
 **Migration**: nenhuma · **Nível**: 2 (correção: ajuste de tela num domínio, sem migration nem endpoint novo)
 
 ## O pedido

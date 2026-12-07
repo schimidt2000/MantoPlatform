@@ -4,7 +4,15 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-07** · Estado do repositório: pós-**deploy em lote de 07/12/2026 ~05h46**, a
+> Última atualização: **2026-12-07** · Estado do repositório: pós-**deploy de 07/12/2026 ~11h41**, a pedido do
+> dono ("Tem dois pushs pendentes acho, podemos fazer rapidamente?"), num push só (`lote-0712b` → `main`, avanço
+> direto, ponta `32746a25`): **377-renomear-personagem** (merge `64cb1b81`; `verify_377` 4/4 no espelho
+> `manto_377`) e **378-csv-pix-cora** (merge `32746a25`; `verify_378` 8/8 no espelho `manto_378`). Só frontend,
+> sem migration e sem queda; head em produção segue **`f376a1b2c3d4`**. Typecheck das três SPAs limpo no lote
+> mesclado; os arquivos de tela são idênticos aos das branches, onde as telas foram abertas, e não foram
+> reabertos no lote. Produção conferida: bundle novo no ar às 11h41 com os dois textos, `/api/` em JSON 200 e
+> `manto-avisos` 200. Não conferido: um upload de verdade do CSV no Cora.
+> Antes, no mesmo dia: **deploy em lote de 07/12/2026 ~05h46**, a
 > pedido do dono ("Pode mandar bala. Pushar e enviar pro povo."), num push só (`lote-0712` → `main`, avanço
 > direto, ponta `fbc6cffb`), antes de a equipe chegar, na ordem dos merges: **368-cache-alterado-no-banco** (merge
 > `89918217`; `verify_368` 11/11; migration **`f368a1b2c3d4`**), **369-frentes-por-ocasiao** (merge `31529221`;
@@ -339,8 +347,8 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **378-csv-pix-cora** | *(PRONTA NA BRANCH, sem push)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
-| **377-renomear-personagem** | *(PRONTA NA BRANCH 07/12)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
+| **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
+| **377-renomear-personagem** | *(EM PRODUÇÃO 07/12 ~11h41)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
 | **363b-sabado-eventual** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Dia da jornada que não é de toda semana ("Nem toda semana"): a batida é aceita e, sem batida, o dia é folga, não falta (os 2 sábados por mês da Lucimara e do Ruan). A lista da equipe mostra a jornada que começa depois; campos de hora do formulário legíveis no celular | 2026-12-01 | — | (aqui) | ver Registro |
 | **375-cliente-nao-informou-horario** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Caixa "Cliente não informou o horário" na calculadora: cobra o adicional noturno sem gravar horário, a proposta sai sem a linha "• Horário" e o limite de cachê das vagas passa a seguir o horário real do evento (19h ou depois), também quando o horário muda depois | 2026-12-06 | — | (aqui) | ver Registro |
@@ -601,7 +609,7 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 378 — Planilha de Pagamentos exporta o lote de Pix do Cora   (378-csv-pix-cora · 2026-12-07 · sem migration)
 
-> **PRONTA NA BRANCH** (`378-csv-pix-cora`, worktree `C:\tmp\mp378`), sem push. Nível 2, só frontend: troca sem
+> **EM PRODUÇÃO desde 07/12/2026 ~11h41** (merge `32746a25`, junto com a 377). Nível 2, só frontend: trocou sem
 > queda. Detalhe: `specs/378-csv-pix-cora/spec.md`. Verificação: `verify_378` 8/8 no espelho `manto_378` (dump de
 > produção de 07/12 02h + `flask db upgrade`), com o módulo da tela empacotado pelo esbuild e rodado no node; as 12
 > chaves do lote do 13º de 05/12 saem iguais a partir do cadastro. Typecheck das três SPAs limpo; tela aberta a
@@ -629,7 +637,7 @@ pendentes visíveis), normaliza a chave Pix, agrupa um Pix por chave em centavos
 
 ### 377 — Alterar o nome de um personagem sem excluir e refazer   (377-renomear-personagem · 2026-12-07 · sem migration)
 
-> **PRONTA NA BRANCH** `377-renomear-personagem`, sem merge. Nível 2. Só frontend: troca sem queda quando subir.
+> **EM PRODUÇÃO desde 07/12/2026 ~11h41** (merge `64cb1b81`, junto com a 378). Nível 2. Só frontend: trocou sem queda.
 > Detalhe: `specs/377-renomear-personagem/spec.md`. Verificação: `verify_377` 4/4 (dois cenários que devem
 > falhar) no espelho `manto_377` (dump de 07/12 02h + upgrade até `f376a1b2c3d4`); typecheck das três SPAs
 > limpo; tela aberta a 375 px e no desktop.
