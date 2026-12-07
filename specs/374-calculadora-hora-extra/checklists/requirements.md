@@ -42,8 +42,9 @@
 - Achado da leitura do código que mudou a spec: a linha de acréscimo não soma em venda, cobrança,
   comissão nem DRE; quem carrega o dinheiro é o valor da venda. Por isso "Aplicar" sobe a venda e cria
   a linha (FR-017).
-- Achado que virou regra de bloqueio: alterar cachê de vaga paga devolve a vaga inteira para "A pagar"
-  (dívida 238); a aplicação recusa pessoa com cachê pago ou no banco (FR-019a).
+- Achado que tinha virado regra de bloqueio (cachê de vaga paga voltava para "A pagar", dívida 238):
+  a 368 quitou a dívida e entrou em produção em 07/12; a FR-019a agora segue o caminho dela e não
+  bloqueia.
 - Dois casos reais lidos no CRM em 06/12 entraram na spec para calibrar o cliente: 29/11 (receptivo
   de 4h, 1h a mais, R$ 736,25 por metade do elenco, R$ 280 de cachês) e 06/12 (show de 2h, 2h a mais,
   R$ 2.800).

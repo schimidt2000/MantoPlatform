@@ -1,6 +1,6 @@
 # Feature 374 — Hora extra no dia do evento: quanto cada pessoa ganha e quanto cobrar do cliente
 
-**Branch**: `374-calculadora-hora-extra` (da `main`) · **Created**: 2026-12-06 · **Status**: Rascunho ·
+**Branch**: `374-calculadora-hora-extra` (da `main`) · **Created**: 2026-12-06 · **Status**: Em implementação ·
 **Migration**: uma, aditiva (registro da hora extra aplicada) · **Nível**: 1 (feature) — constituição,
 Princípio VI
 
@@ -84,6 +84,29 @@ O que os dois casos mostram:
   ator (R$ 80 por hora; o Casting pagou R$ 90) e o cliente paga pela função vendida (R$ 130 × 1,5 =
   R$ 195 por hora). Naquele caso a regra daria R$ 250 ao elenco e R$ 525 ao cliente (pagou-se R$ 280
   e cobrou-se R$ 736,25).
+
+## Esclarecimentos
+
+### Sessão de 2026-12-07
+
+- P: Qual multiplicador leva dos cachês ao valor do cliente? → R: 1,5 (dono). FR-011.
+- P: Vaga de função cara combinada a cachê menor: qual valor vale? → R: opção C (dono) — a pessoa
+  pelo cachê combinado, o cliente pela função vendida. FR-005a.
+- P: Quem aplica? → R: só Comercial e Superadmin; o Casting calcula e combina (dono, 06/12). FR-021.
+- P: A feature 368 (cachê alterado depois do banco) entrou em produção em 07/12. A hora extra ainda
+  recusa pessoa com cachê no banco ou pago? → R: não recusa mais. A premissa da spec já dizia que a
+  regra seria revista quando a 368 entrasse: a aplicação segue, a situação da vaga continua a mesma, e
+  a mudança vai para a Planilha de Pagamentos e para o sino dos Superadmins até o "Conferido", como
+  qualquer cachê alterado depois do banco. FR-019a. (Decisão minha, pela regra que o dono fechou na
+  368.)
+- P: O Maquiador e as outras vagas de apoio entram na conta? → R: Maquiador não (cobra por maquiagem,
+  não por hora, como na régua de eventos acima de 4h). Vaga de apoio que não é coordenador nem técnico
+  de som também fica fora, na lista "Fora da conta", com o motivo. (Decisão minha.)
+- P: Evento sem orçamento ligado: de onde sai a função? → R: do nome da vaga — coordenador pela linha
+  de coordenador, técnico de som pela linha do técnico, personagem pela linha de ator. (Decisão minha;
+  refina a FR-009.)
+- P: O adicional de "show customizado" entra na hora extra? → R: não; como o noturno e o fora de São
+  Paulo, é adicional fixo. A faixa de data especial (Natal) entra, porque é a tabela daquele dia.
 
 ## Cenários e Verificação *(obrigatório)*
 
@@ -241,10 +264,13 @@ testar em alguns eventos, sem pedir mudança no sistema.
   não aparece.
 - **Cachê a mais passa do limite da vaga**: o limite sobe junto, pelo mesmo valor; a hora extra nunca
   esbarra no limite de cachê.
-- **Cachê da vaga já pago ou no banco**: hoje, alterar o cachê de uma vaga paga devolve a vaga inteira
-  para "A pagar", o que abriria caminho para pagar duas vezes. Por isso a aplicação recusa enquanto
-  houver pessoa marcada com cachê pago ou no banco, e diz quem são. A saída é o Financeiro acertar a
-  situação dessas vagas antes, ou desmarcar a pessoa.
+- **Cachê da vaga já pago ou no banco**: a hora extra é aplicada mesmo assim. A situação da vaga
+  continua a mesma e a mudança segue o caminho de todo cachê alterado depois do banco (feature 368):
+  aviso aos Superadmins e marca na Planilha de Pagamentos até o "Conferido". O resumo de confirmação
+  diz quem já está no banco ou pago.
+- **Maquiador e outras vagas de apoio**: o Maquiador não recebe hora extra (cobra por maquiagem, não
+  por hora). Vaga de apoio que não é coordenador nem técnico de som também fica fora. As duas aparecem
+  em "Fora da conta", com o motivo.
 - **O horário já foi mudado na agenda do Google** antes de alguém abrir a calculadora: o resumo mostra
   o término atual e deixa escolher "O horário já está certo", para não estender duas vezes.
 - **A agenda do Google não aceita a mudança de horário**: a hora extra fica aplicada, a tela avisa que
@@ -282,8 +308,11 @@ testar em alguns eventos, sem pedir mudança no sistema.
   aparecem à parte, sem valor. Para quem vê o valor do cliente, a vaga em que o valor da função
   vendida é diferente do valor da pessoa mostra os dois.
 - **FR-008**: Quem calcula DEVE poder desmarcar quem não vai ficar; a conta refaz sem essa pessoa.
-- **FR-009**: Vaga sem referência de tabela DEVE usar o valor de ator do tipo do evento, para a pessoa
-  e para o cliente, e ser marcada como tal na tela.
+- **FR-009**: Vaga de personagem sem referência de tabela DEVE usar o valor de ator do tipo do evento,
+  para a pessoa e para o cliente, e ser marcada como tal na tela. Sem orçamento ligado, coordenador e
+  técnico de som usam a linha deles na tabela, pelo nome da vaga.
+- **FR-009a**: Maquiador e vaga de apoio que não é coordenador nem técnico de som NÃO entram na conta
+  e aparecem em "Fora da conta", com o motivo.
 - **FR-010**: A tela DEVE oferecer "Copiar para o WhatsApp" com a lista de nomes e valores a mais, sem
   nenhum valor de venda.
 
@@ -320,8 +349,9 @@ testar em alguns eventos, sem pedir mudança no sistema.
   de hoje: o valor a receber, a comissão do vendedor ainda não paga (sobre a venda inteira, menos BV) e
   o BV em % a pagar. O resumo depois de aplicar DEVE listar o que não acompanha sozinho: comissão já
   paga, nota já emitida e contrato já assinado.
-- **FR-019a**: A aplicação DEVE recusar, dizendo quem são, enquanto houver pessoa marcada com cachê
-  pago ou no banco.
+- **FR-019a**: Pessoa marcada com cachê no banco ou pago NÃO bloqueia a aplicação: a situação da vaga
+  fica como está, a mudança é registrada como cachê alterado depois do banco (feature 368) e o resumo
+  de confirmação e a resposta dizem quem são.
 - **FR-020**: Se o evento mudou desde que a tela abriu, "Aplicar" DEVE recusar, mostrar a conta
   refeita e pedir nova confirmação.
 - **FR-021**: Só Comercial e Superadmin DEVEM poder tocar em "Aplicar hora extra", depois de a cliente
@@ -345,13 +375,14 @@ testar em alguns eventos, sem pedir mudança no sistema.
   criado.
 - **FR-025**: A aba Comercial DEVE mostrar as horas extras do evento, da mais nova para a mais antiga,
   com a conta inteira. O histórico do evento DEVE ganhar uma frase por aplicação.
-- **FR-026**: Comercial e Superadmin DEVEM poder desfazer uma hora extra enquanto nenhum cachê dela
-  foi pago: o valor da venda e o valor cheio descem, a linha de acréscimo sai, os cachês e os limites
+- **FR-026**: Comercial e Superadmin DEVEM poder desfazer uma hora extra enquanto nenhuma vaga dela
+  está no banco ou paga: o valor da venda e o valor cheio descem, a linha de acréscimo sai, os cachês e os limites
   voltam, o término volta (se foi a hora extra que o mudou) e o registro fica marcado como desfeito,
   com quem e quando.
-- **FR-027**: Desfazer DEVE ser recusado, com o motivo, quando algum cachê daquela hora extra já foi
-  pago, quando a linha de acréscimo já foi alterada à mão ou quando o cachê de alguma pessoa da lista
-  já não é o que a hora extra deixou.
+- **FR-027**: Desfazer DEVE ser recusado, com o motivo, quando alguma vaga daquela hora extra está no
+  banco ou paga, quando a linha de acréscimo "Hora extra" daquele valor já não existe ou quando o cachê
+  ou a pessoa de alguma vaga da lista já não é o que a hora extra deixou. Com duas horas extras no
+  evento, desfaz-se primeiro a mais nova.
 
 **Configuração**
 
@@ -414,7 +445,7 @@ semeada com personagem inventado: o verify assume vagas que já existem.
 | 6 | Uma pessoa desmarcada | o total de cachês cai pelo valor dela e o valor do cliente pela função da vaga × 1,5 | não |
 | 6a | Receptivo, 1 hora, vaga de função especial com cachê combinado abaixo da tabela | pessoa R$ 80 (linha de ator); a vaga entra no cliente por R$ 130 × 1,5 = R$ 195; outra pessoa combinada no valor da tabela recebe os R$ 130 | não |
 | 7 | Aplicar | venda e valor cheio maiores, linha "Hora extra", cachês, limites, término e registro gravados (conexão separada); comissão não paga recalculada | não |
-| 7a | Aplicar com pessoa de cachê pago ou no banco marcada | recusa com os nomes; nada gravado | **sim** |
+| 7a | Aplicar com pessoa de cachê no banco marcada | aplica; a vaga continua No banco; nasce a alteração pendente da 368; a resposta traz o aviso | não |
 | 7b | Aplicar com "O horário já está certo" | tudo gravado, término intocado | não |
 | 8 | Aplicar com falha no meio | nada fica gravado | não |
 | 9 | Casting marca "Elenco confirmado"; Comercial aplica a conta pronta | conta guardada sem mexer no evento; aviso à Comercial com o valor a cobrar; ao aplicar, aviso ao Casting sem valor de cliente | não |
@@ -424,12 +455,12 @@ semeada com personagem inventado: o verify assume vagas que já existem.
 | 11 | Papel sem permissão (Figurino) calcula ou aplica | 403 | **sim** |
 | 12 | Antes do dia do evento; evento cancelado; evento de grupo | recusa com a mensagem certa, nada gravado | **sim** |
 | 13 | Segunda hora extra | soma sobre a primeira; dois registros | não |
-| 14 | Desfazer sem cachê pago; desfazer com cachê pago | o primeiro volta tudo e marca desfeito; o segundo é recusado | o segundo, **sim** |
+| 14 | Desfazer com as vagas A pagar; desfazer com vaga no banco; desfazer a mais antiga de duas | o primeiro volta tudo e marca desfeito; os outros dois são recusados | os dois últimos, **sim** |
 | 15 | Ajuste 1,25 | ator de show R$ 130; hora extra já aplicada não muda | não |
 | 15a | Markup da hora extra 2,0 | cliente do exemplo R$ 4.240, cachês iguais; hora extra já aplicada não muda | não |
 | 15b | Papel que não é Superadmin altera o ajuste ou o markup | 403, configuração intocada | **sim** |
 | 16 | Evento mudou entre abrir e aplicar | recusa e conta refeita | **sim** |
-| 17 | Vaga vazia, vaga sem cachê, vaga sem referência | fora da conta as duas primeiras; a terceira com valor de ator | não |
+| 17 | Vaga vazia, vaga sem cachê, Maquiador, vaga de personagem sem referência | fora da conta as três primeiras, com o motivo; a quarta com valor de ator | não |
 | 18 | Limpeza | registros descartáveis apagados, evento e vagas de volta ao estado inicial | — |
 
 Conferência de tela: evento → "Calcular hora extra" em viewport de 390 px como Casting (sem valor do
@@ -494,8 +525,11 @@ vaga paga para "A pagar").
   cachê alterado, como em qualquer mudança de cachê.
 - **Comissão**: a hora extra entra na venda e comissiona normal, pela taxa do evento.
 - **Financeiro** consulta a conta e não aplica: hoje ele não altera o valor da venda.
-- **Cachê já pago** bloqueia a aplicação até a feature que trata cachê alterado depois do pagamento
-  (368, pronta em branch, ainda não publicada) entrar; quando entrar, esta regra pode ser revista.
+- **Cachê já pago ou no banco** não bloqueia mais: a feature 368 entrou em produção em 07/12 e a hora
+  extra usa o caminho dela (ver Esclarecimentos).
+- **Duração na agenda**: a hora extra estende o término, então a agenda passa a mostrar a duração
+  nova. Quem re-aplicar o orçamento ou trocar o tipo do evento depois recalcula venda e limites pela
+  duração nova, pela tabela, por cima da hora extra — dívida registrada no `docs/05`.
 - **"Elenco confirmado"** (FR-021a) é leitura minha do fluxo que o dono descreveu ("o Casting calcula
   e passa aos artistas; quando a cliente confirmar, Comercial ou Superadmin confirmam"): sem a conta
   guardada, a Comercial teria de marcar de novo quem fica.
