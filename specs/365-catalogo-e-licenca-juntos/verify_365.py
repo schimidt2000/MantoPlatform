@@ -359,7 +359,7 @@ def cen_10_intacta_e_sem_leitura() -> None:
 
 def cen_11_de_novo() -> None:
     feito = _recuperar()
-    _garante(feito == {"recuperadas": 0, "sem_foto": 0, "restantes": 0}, f"{feito}")
+    _garante(feito == {"recuperadas": 0, "sem_foto": 0, "conferidas": 0, "restantes": 0}, f"{feito}")
 
 
 def cen_12_rbac() -> None:

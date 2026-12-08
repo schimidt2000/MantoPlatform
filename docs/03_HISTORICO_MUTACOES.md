@@ -347,6 +347,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
 | **377-renomear-personagem** | *(EM PRODUÇÃO 07/12 ~11h41)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
@@ -606,6 +607,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"   (365b-fotos-conferidas · 2026-12-08 · sem migration)
+
+> **Na branch, sem push.** Hotfix da 365. A Gabi sentiu que as observações da conferência de personagens (360)
+> não tinham sido levadas em conta. Causas achadas: os 170 personagens que ela acrescentou à mão nasceram sem
+> foto (a tela só pede o nome), 4 observações ficaram sem solução e as 191 fotos perdidas seguem quebradas porque
+> ninguém clicou em "Recuperar fotos". Nova leitura das fotos, conferida por ela ("Tudo certo, pode gravar.",
+> 08/12 16h32). Detalhe: `specs/365b-fotos-conferidas/spec.md`.
+>
+> **O que mudou**: `app/admin/dados/fotos_conferidas.json` (188 linhas) e `catalog_foto_ops.recuperar_lote`, que
+> grava essas linhas depois das perdidas; o resumo devolve `conferidas`; o aviso da visão Personagens conta as
+> duas coisas. **Pegadinha**: o `ajustes_conferencia.json` da 364 só mexe em item ainda não gravado, então não
+> serve para corrigir depois da gravação; este arquivo casa por personagem e só escreve em quem está sem foto.
+> Ensaiar isto fora do servidor exige pôr no disco as fotos que existem em produção: sem elas, a recuperação
+> da 365 trata todas como perdidas e apaga o endereço (aconteceu no primeiro ensaio, no espelho).
+>
+> **Verificação**: `verify_365b` 8/8 no espelho descartável `manto_365b` (186 conferidas gravadas, 191 perdidas
+> tratadas: 176 refeitas e 15 sem foto). Typecheck e `ruff check` limpos. Tela não aberta no navegador.
+> Depois do push, alguém Superadmin clica em "Recuperar fotos" na visão Personagens.
 
 ### 378 — Planilha de Pagamentos exporta o lote de Pix do Cora   (378-csv-pix-cora · 2026-12-07 · sem migration)
 
