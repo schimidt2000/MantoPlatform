@@ -13,6 +13,11 @@ interface ProductCardProps {
    * histórico, no mesmo ponto (feature 320). Os relacionados do detalhe não marcam.
    */
   deLista?: boolean;
+  /**
+   * Linha curta acima das etiquetas, só na busca da grade (correção 381): diz qual personagem do
+   * elenco fez o tema aparecer ("Com Gambá").
+   */
+  destaque?: string;
 }
 
 /**
@@ -28,7 +33,7 @@ const SIZES_CATEGORIA = "(min-width: 640px) 33vw, calc(50vw - 34px)";
 const LARGURAS_CARD = [320, 480, 640] as const;
 
 /** Card de produto reutilizado pela grade geral, grade de categoria e relacionados do detalhe. */
-export function ProductCard({ item, large = false, deLista = false }: ProductCardProps) {
+export function ProductCard({ item, large = false, deLista = false, destaque }: ProductCardProps) {
   return (
     <div className="relative">
       <Link
@@ -52,6 +57,11 @@ export function ProductCard({ item, large = false, deLista = false }: ProductCar
           <div className={`font-display font-medium text-ink ${large ? "mb-2 text-xl" : "mb-2 text-base"}`}>
             {item.name}
           </div>
+          {destaque && (
+            <div className="mb-2 text-[12.5px] font-semibold leading-snug text-accent-dark">
+              <span className="text-gold">✦</span> {destaque}
+            </div>
+          )}
           {!large && item.categories.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {item.categories.slice(0, 3).map((name) => (

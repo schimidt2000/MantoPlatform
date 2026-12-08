@@ -10,6 +10,12 @@ export interface CatalogItemSummary {
   categories: string[];
   /** Tags de marketing — entram no texto da busca da grade (feature 209). */
   tags: string[];
+  /**
+   * Nomes dos personagens do tema — entram na busca da grade (correção 381): "gambá" acha o
+   * Bosque Encantado. Só vem na grade geral, e é opcional porque o bundle novo pode conversar
+   * com o backend antigo durante o deploy.
+   */
+  personagens?: string[];
 }
 
 /** Forma resumida de uma categoria, com contagem e foto de capa. */
