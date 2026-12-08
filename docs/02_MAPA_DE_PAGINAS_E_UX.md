@@ -2973,6 +2973,10 @@ Todas as telas são **mobile-first** (Princípio VIII).
 - **App instalado** (feature 320): faixa fixa "← Voltar ao sistema" no alto das páginas do catálogo
   (não na loja `/v`, cadastro, formulários, avaliação nem NFC); recua tudo o que a pessoa navegou no
   catálogo e volta à tela interna de onde saiu. A cliente no navegador comum não vê a faixa.
+- **Busca** (correção 381): procura no nome, nas categorias, nas tags e nos **personagens do elenco**
+  do tema, sem diferença de maiúscula nem de acento. "gambá" devolve o Bosque Encantado. Quando o
+  tema vem por um personagem e não pelo próprio nome, o card mostra "✦ Com Gambá" (ou "✦ Com Elsa
+  (Frozen 1) e mais 1") acima das etiquetas.
 - **API**: `GET /api/catalogo`.
 
 #### `/catalogo/categorias` e `/catalogo/categoria/:slug`
