@@ -11,6 +11,7 @@ import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from . import cartao as _cartao
 from . import coral as _coral
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,8 @@ DEFAULTS: dict = {
     "produtos_estimativa": copy.deepcopy(_ESTIMATIVA_PADRAO),
     # Feature 362: coral terceirizado (pacote do fornecedor + técnica opcional, markup próprio).
     "coral": copy.deepcopy(_coral.CORAL_PADRAO),
+    # Feature 382: taxas do cartão (1x a 12x) usadas na cotação; a cliente paga a taxa inteira.
+    "cartao": _cartao.padrao(),
 }
 
 # Especiais que têm checkbox de show (técnico de som é adicionado se marcado)
@@ -351,6 +354,8 @@ def _migrate(data: dict) -> dict:
     _migrar_309(data)
     # Feature 362: config salva antes do coral recebe o padrão; campo inválido volta ao padrão.
     data["coral"] = _coral.normalizar(data.get("coral"))
+    # Feature 382: config salva antes da cotação do cartão recebe a tabela padrão; bloco com defeito também.
+    data["cartao"] = _cartao.normalizar(data.get("cartao"))
 
     return data
 
