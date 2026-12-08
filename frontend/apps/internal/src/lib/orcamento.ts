@@ -166,6 +166,16 @@ export interface PricingSettings {
   produtos_estimativa?: ProdutosEstimativa;
   /** Feature 362: coral terceirizado. Opcional: backend velho na janela de deploy (sem ele, sem card). */
   coral?: CoralTabela;
+  /** Feature 382: taxas do cartão. Opcional: backend velho na janela de deploy (sem ele, sem card). */
+  cartao?: CartaoTaxas;
+}
+
+/**
+ * Feature 382 — taxas do cartão de crédito, em %, uma por número de parcelas (índice 0 = 1x … 11 = 12x). A
+ * cotação soma a taxa inteira ao valor: quem paga é a cliente.
+ */
+export interface CartaoTaxas {
+  taxas: number[];
 }
 
 export interface OrcamentoOpcoes {
