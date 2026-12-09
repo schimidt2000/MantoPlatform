@@ -1993,7 +1993,7 @@ sobe ou desce o `cache_cap` das vagas casadas com o orçamento quando o início 
 (`app/api/cartao_read.py`; gate `_pode_cotar`: `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` pelo papel real) devolve
 `{valor, linhas: [{parcelas, taxa_pct, parcela, total}] × 12, mensagem}`. A conta mora só em
 `app/orcamento/cartao.py` (puro, `Decimal`): total = valor ÷ (1 − taxa), parcela = total ÷ n ao centavo
-(`ROUND_HALF_UP`), `total` devolvido = parcela × n; `mensagem` é o texto pronto para o WhatsApp. `valor` aceita
+para cima (`ROUND_CEILING`, como o app da InfinitePay), `total` devolvido = parcela × n; `mensagem` é o texto pronto para o WhatsApp. `valor` aceita
 `2000`, `2000.00` e `2.000,00`; ausente, zero, negativo, texto ou acima de R$ 1.000.000 → 400 com
 `fields.valor`. Nada é gravado e a InfinitePay não é chamada. `GET /orcamento/settings` devolve o bloco `cartao`
 já normalizado; `POST /orcamento/settings` valida o bloco quando ele vem (`cartao.validar`: doze taxas de 0,01 a

@@ -24,7 +24,7 @@ Sem tabela, sem coluna, sem migration.
 |---|---|---|
 | `parcelas` | int 1–12 | número de parcelas |
 | `taxa_pct` | número | a taxa usada, em % |
-| `parcela` | reais | valor de cada parcela, ao centavo |
+| `parcela` | reais | valor de cada parcela, ao centavo, arredondado para cima |
 | `total` | reais | `parcela × parcelas` |
 
 ## Entrega 2 (só referência; plano próprio)

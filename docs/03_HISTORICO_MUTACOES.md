@@ -6,8 +6,9 @@
 >
 > Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 1** (cotação do cartão, sem link;
 > sem migration) **PRONTA NA BRANCH, sem push**: `verify_382` 11/11 no espelho `manto_382`, typecheck das três
-> SPAs limpo, `ruff check` sem erro novo, telas abertas a 390 px e a 1280 px. Falta, com o dono, conferir a conta contra um checkout
-> de verdade (dívida 279). A Entrega 2 (link na venda) está só especificada. Produção não mudou.
+> SPAs limpo, `ruff check` sem erro novo, telas abertas a 390 px e a 1280 px. O dono conferiu a conta no app da
+> InfinitePay (R$ 2.000,00 em 1x e 12x) e a parcela passou a arredondar para cima; falta um segundo valor (dívida
+> 279). A Entrega 2 (link na venda) está só especificada. Produção não mudou.
 > Antes: **2026-12-07** · Estado do repositório: pós-**deploy de 07/12/2026 ~11h41**, a pedido do
 > dono ("Tem dois pushs pendentes acho, podemos fazer rapidamente?"), num push só (`lote-0712b` → `main`, avanço
 > direto, ponta `32746a25`): **377-renomear-personagem** (merge `64cb1b81`; `verify_377` 4/4 no espelho
@@ -621,8 +622,10 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 > inválida, Casting e sem sessão, Comercial gravando a tabela). Typecheck das três SPAs limpo e `ruff check` sem erro
 > novo (o I001 de `app/api/__init__.py` já está na `main`);
 > telas abertas a 390 px e a 1280 px (resultado do orçamento, página do evento com saldo e quitada, Config.
-> Preços com erro, gravação e volta da taxa). Não conferido: a conta contra um checkout de verdade da InfinitePay
-> (dívida 279) — depende do dono e vem antes de avisar a equipe. As etapas `/speckit-clarify`, `-checklist`,
+> Preços com erro, gravação e volta da taxa). Conferência com a operadora (09/12): o dono simulou
+> R$ 2.000,00 no app da InfinitePay — 1x de R$ 2.087,69 e 12x de R$ 199,99, um centavo acima da primeira versão
+> nos dois; a parcela passou a arredondar para cima (`ROUND_CEILING`) e o verify prende os dois valores. Falta
+> um segundo valor e uma parcela do meio (dívida 279). As etapas `/speckit-clarify`, `-checklist`,
 > `-analyze` e `-converge` não foram rodadas; o `tasks.md` foi escrito à mão no modelo. O verify foi escrito antes
 > do núcleo, mas a primeira execução parou no esquema do `manto_local`: não foi visto falhando pelos motivos certos.
 
@@ -640,12 +643,14 @@ aba Comercial do evento e `/orcamento/configuracoes`; regra em
 382"). Decisão: [a conta do cartão existe só no servidor](decisoes/2026-12-08-cotacao-do-cartao-so-no-servidor.md).
 
 **Pegadinhas.**
-- A fórmula (valor ÷ (1 − taxa)) é premissa: a InfinitePay publica a tabela, não a conta, e não tem API de
-  simulação nem ambiente de teste. Não se criou link na conta de produção para conferir.
+- A InfinitePay publica a tabela, não a conta, e não tem API de simulação nem ambiente de teste. A fórmula
+  (valor ÷ (1 − taxa)) nasceu como premissa e só a simulação do dono no app mostrou o detalhe: a operadora
+  arredonda a parcela para cima. Com o arredondamento comum a cotação ficava um centavo abaixo do checkout — e a
+  Manto receberia centavos a menos. Não se criou link na conta de produção para conferir.
 - A regra de repasse da 318 (`pix_ops.sugestoes_de_repasse`) procura PIX da InfinitePay perto de 0,96 do saldo,
   o que sugere que, em vendas passadas de 1x, a taxa foi absorvida pela Manto. A resposta do dono agora é "sempre
   repassada": se a prática mudar de vez, o alvo de 0,96 deixa de valer para as vendas novas. Não mexido aqui.
-- No orçamento cota-se o valor cheio da duração, não o "PIX à vista".
+- No orçamento cota-se o valor cheio da duração, não o "PIX à vista" (confirmado pelo dono em 09/12).
 - Salvar Config. Preços com uma taxa inválida não grava nada do formulário (o bloco é validado antes do `save`).
 - O módulo `cartao_read` só existe porque está importado em `app/api/__init__.py`.
 - Dívidas 279 a 281 numeradas na branch: renumerar no merge se outra branch subir antes.

@@ -53,7 +53,7 @@ componente novo, 3 telas tocadas.
 | VI. Esteira (Nível 1) | specify → plan → tasks → implement; clarify dispensado (o dono respondeu as três perguntas antes da spec) |
 | VII. Living Spec | spec escrita antes do código; premissas listadas |
 | VIII. Verify antes do núcleo | `verify_382.py` escrito na fase Foundational, falhando por falta do módulo e do endpoint |
-| IX. Dinheiro BRL | `Decimal` com `ROUND_HALF_UP` no núcleo; JSON em reais decimais; `formatBRL` na tela |
+| IX. Dinheiro BRL | `Decimal` no núcleo (`ROUND_HALF_UP` ao ler valor e taxa; `ROUND_CEILING` na parcela, como a operadora — pesquisa R1); JSON em reais decimais; `formatBRL` na tela |
 | X. Mobile-first público | não toca superfície pública; mesmo assim nasce a 390 px (preferência do dono) |
 | XI. Framer Motion | só o `Dialog` de `@manto/ui`, que já anima |
 | XII. Combobox / Maps | não se aplica |

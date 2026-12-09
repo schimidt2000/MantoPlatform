@@ -42,8 +42,11 @@ PREFIX = "__v382_"
 SENHA = "verify-382-senha"
 URL = "/api/cartao/cotacao"
 TAXAS = [4.2, 6.09, 7.01, 7.91, 8.8, 9.67, 12.59, 13.42, 14.25, 15.06, 15.87, 16.66]
-# Meio centavo de arredondamento por parcela: em 12x a soma mostrada fica a até 6 centavos da conta exata.
-FOLGA_POR_PARCELA = Decimal("0.005")
+# A parcela arredonda para CIMA (conferido pelo dono no app da InfinitePay em 09/12/2026): em 12x a soma mostrada
+# fica até 12 centavos acima da conta exata, e nunca abaixo — a Manto não recebe menos que o valor.
+FOLGA_POR_PARCELA = Decimal("0.01")
+# A divisão em Decimal tem 28 dígitos: a volta (total × (1 − taxa)) pode ficar um fio abaixo do valor exato.
+FIO = Decimal("0.000001")
 
 app = create_app()
 app.config["TESTING"] = True
@@ -146,11 +149,17 @@ def cen_01_cotacao_de_2000() -> None:
     _garante(
         [linha["parcelas"] for linha in linhas] == list(range(1, 13)), "parcelas fora de ordem"
     )
-    _garante(linhas[0]["parcela"] == Decimal("2087.68"), f"1x = {linhas[0]['parcela']}")
-    _garante(linhas[0]["total"] == Decimal("2087.68"), f"total de 1x = {linhas[0]['total']}")
+    # 1x e 12x são os dois valores que o dono leu no app da InfinitePay para R$ 2.000,00 (09/12/2026).
+    _garante(linhas[0]["parcela"] == Decimal("2087.69"), f"1x = {linhas[0]['parcela']}")
+    _garante(linhas[0]["total"] == Decimal("2087.69"), f"total de 1x = {linhas[0]['total']}")
     _garante(linhas[1]["parcela"] == Decimal("1064.85"), f"2x = {linhas[1]['parcela']}")
-    _garante(linhas[11]["parcela"] == Decimal("199.98"), f"12x = {linhas[11]['parcela']}")
-    _garante(linhas[11]["total"] == Decimal("2399.76"), f"total de 12x = {linhas[11]['total']}")
+    _garante(linhas[11]["parcela"] == Decimal("199.99"), f"12x = {linhas[11]['parcela']}")
+    _garante(linhas[11]["total"] == Decimal("2399.88"), f"total de 12x = {linhas[11]['total']}")
+    # Conta que já fecha no centavo não sobe: R$ 958,00 a 4,2% são R$ 1.000,00 cravados.
+    _garante(
+        cartao.cotar(Decimal("958"), TAXAS)[0]["parcela"] == Decimal("1000.00"),
+        "conta exata subiu um centavo",
+    )
     _garante(
         cartao.TAXAS_PADRAO == TAXAS,
         "a tabela padrão não é a do plano 'Em 1 dia útil' de 08/12/2026",
@@ -163,9 +172,9 @@ def cen_02_a_cliente_paga_a_taxa_inteira() -> None:
     for valor in (Decimal("2000"), Decimal("350.90"), Decimal("18750")):
         for linha in cartao.cotar(valor, TAXAS):
             liquido = linha["total"] * (1 - Decimal(str(linha["taxa_pct"])) / 100)
-            folga = FOLGA_POR_PARCELA * linha["parcelas"] + Decimal("0.01")
+            folga = FOLGA_POR_PARCELA * linha["parcelas"]
             _garante(
-                abs(liquido - valor) <= folga,
+                -FIO <= liquido - valor <= folga,
                 f"{valor} em {linha['parcelas']}x: a Manto receberia {liquido:.2f}",
             )
 
@@ -213,11 +222,11 @@ def cen_04_comercial_cota() -> None:
     corpo = r.get_json()
     _garante(corpo["valor"] == 2000, f"valor {corpo['valor']}")
     _garante(len(corpo["linhas"]) == 12, "não vieram 12 linhas")
-    _garante(_linha(corpo, 1)["parcela"] == 2087.68, f"1x {_linha(corpo, 1)}")
-    _garante(_linha(corpo, 12)["total"] == 2399.76, f"12x {_linha(corpo, 12)}")
+    _garante(_linha(corpo, 1)["parcela"] == 2087.69, f"1x {_linha(corpo, 1)}")
+    _garante(_linha(corpo, 12)["total"] == 2399.88, f"12x {_linha(corpo, 12)}")
     msg = corpo["mensagem"]
-    _garante("R$ 2.000,00" in msg and "1x de R$ 2.087,68" in msg, "mensagem sem a base ou sem 1x")
-    _garante("12x de R$ 199,98 (total R$ 2.399,76)" in msg, "mensagem sem a linha de 12x")
+    _garante("R$ 2.000,00" in msg and "1x de R$ 2.087,69" in msg, "mensagem sem a base ou sem 1x")
+    _garante("12x de R$ 199,99 (total R$ 2.399,88)" in msg, "mensagem sem a linha de 12x")
     r = _cliente("comercial").get(f"{URL}?valor=1.234,57")
     _garante(
         r.status_code == 200 and r.get_json()["valor"] == 1234.57, "valor com vírgula recusado"
@@ -252,7 +261,7 @@ def cen_07_superadmin_troca_a_taxa() -> None:
     _garante(_taxas_no_banco() == novas, f"no banco: {_taxas_no_banco()}")
     corpo = c.get(f"{URL}?valor=2000").get_json()
     _garante(_linha(corpo, 3)["taxa_pct"] == 7.5, f"3x usa {_linha(corpo, 3)['taxa_pct']}")
-    _garante(_linha(corpo, 3)["parcela"] == 720.72, f"3x = {_linha(corpo, 3)['parcela']}")
+    _garante(_linha(corpo, 3)["parcela"] == 720.73, f"3x = {_linha(corpo, 3)['parcela']}")
     _garante(_linha(corpo, 2)["parcela"] == 1064.85, "2x mudou junto")
     # Tela aberta desde antes do deploy salva sem a chave: a tabela gravada fica.
     r = c.post("/api/orcamento/settings", json={})
@@ -324,7 +333,7 @@ def main() -> int:
     print("Feature 382 (Entrega 1) — cotação do cartão")
     preparar()
     passos = [
-        ("1. R$ 2.000,00: doze linhas, 1x 2.087,68, 12x 12 × 199,98", cen_01_cotacao_de_2000),
+        ("1. R$ 2.000,00: doze linhas, 1x 2.087,69, 12x 12 × 199,99", cen_01_cotacao_de_2000),
         (
             "2. total × (1 − taxa) devolve o valor (a cliente paga a taxa)",
             cen_02_a_cliente_paga_a_taxa_inteira,

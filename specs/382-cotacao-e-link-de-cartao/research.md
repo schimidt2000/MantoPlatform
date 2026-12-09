@@ -2,17 +2,22 @@
 
 ## R1 — A fórmula do repasse
 
-**Decisão**: total = valor ÷ (1 − taxa); parcela = total ÷ n, arredondada ao centavo (`ROUND_HALF_UP`); o total
-mostrado é parcela × n.
+**Decisão**: total = valor ÷ (1 − taxa); parcela = total ÷ n, arredondada ao centavo **para cima**
+(`ROUND_CEILING`); o total mostrado é parcela × n.
+
+**Conferência (09/12/2026)**: o dono simulou R$ 2.000,00 no app da InfinitePay: 1x de R$ 2.087,69 e 12x de
+R$ 199,99. A divisão dá 2.087,6827 e 199,9840: a conta é esta, e a operadora sobe o centavo (a primeira versão
+usava `ROUND_HALF_UP` e ficava um centavo abaixo nos dois). Arredondar o total para cima e depois a parcela dá o
+mesmo resultado que arredondar só a parcela. Falta conferir um segundo valor e uma parcela do meio.
 
 **Por quê**: o dono disse que a taxa é sempre da cliente e que não há parcela sem juros. Para a Manto receber o
 valor inteiro com a taxa incidindo sobre o que é cobrado, a conta é a divisão. A documentação pública do
 Checkout diz só que, com o repasse ligado, "o checkout aplica as taxas sobre o valor que recebe", sem fórmula
 (relida em 08/12/2026).
 
-**Alternativa**: valor × (1 + taxa). Em 12x (16,66%), R$ 2.000,00 dariam R$ 2.333,20 em vez de R$ 2.399,76 — a
-Manto receberia R$ 1.944,49. Fica descartada como premissa, mas é a troca prevista se a conferência do SC-002
-mostrar que o checkout faz assim: a fórmula mora numa função só (`cartao.total_com_taxa`).
+**Alternativa**: valor × (1 + taxa). Em 12x (16,66%), R$ 2.000,00 dariam R$ 2.333,20 em vez de R$ 2.399,88 — a
+Manto receberia R$ 1.944,49. Descartada pela conferência de 09/12: em 1x daria R$ 2.084,00, e o app mostra
+R$ 2.087,69. A fórmula mora numa função só (`cartao.total_com_taxa`).
 
 **Conferência pendente (SC-002)**: comparar com o checkout real em dois valores e três parcelamentos antes de
 avisar a equipe. Sem efeito colateral: o dono informa o que o app mostra, ou confere-se num link que ele mesmo
@@ -79,10 +84,10 @@ cliente (a cotação não conhece a conversa):
 ```text
 No cartão de crédito, R$ 2.000,00 ficam assim:
 
-1x de R$ 2.087,68
+1x de R$ 2.087,69
 2x de R$ 1.064,85 (total R$ 2.129,70)
 …
-12x de R$ 199,98 (total R$ 2.399,76)
+12x de R$ 199,99 (total R$ 2.399,88)
 
 Os valores já incluem a taxa da operadora do cartão. O valor exato aparece na hora do pagamento.
 ```

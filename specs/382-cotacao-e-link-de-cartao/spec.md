@@ -52,7 +52,7 @@ nada externo.
 **Cenários de aceite**:
 
 1. **Dado** um orçamento com total de R$ 2.000,00 em uma duração, **Quando** a Comercial abre as parcelas dessa
-   duração, **Então** vê doze linhas, de "1x de R$ 2.087,68" a "12x de R$ 199,98 (total R$ 2.399,76)", cada uma
+   duração, **Então** vê doze linhas, de "1x de R$ 2.087,69" a "12x de R$ 199,99 (total R$ 2.399,88)", cada uma
    com o total que a cliente paga.
 2. **Dado** a tabela aberta, **Quando** ela toca em "Copiar valores do cartão", **Então** a área de transferência
    recebe um texto curto com as opções de parcelamento, pronto para o WhatsApp, e o botão confirma "Valores
@@ -185,8 +185,9 @@ venda.
 
 - **Valor pequeno**: a operadora tem valor mínimo por parcela, que ela não publica. A cotação mostra as doze
   linhas e avisa, abaixo de R$ 100,00, que parte das parcelas pode não aparecer no checkout.
-- **Arredondamento**: a parcela é arredondada ao centavo e o total mostrado é a parcela vezes o número de
-  parcelas. A diferença para a conta exata é de centavos e fica a favor da leitura da cliente.
+- **Arredondamento**: a parcela é arredondada ao centavo **para cima**, como o app da operadora faz (conferido
+  pelo dono em 09/12/2026), e o total mostrado é a parcela vezes o número de parcelas. A diferença para a conta
+  exata é de centavos e a Manto nunca recebe menos que o valor.
 - **Taxa que muda no meio de uma negociação**: a cotação é uma estimativa do dia. A tela e o texto copiado dizem
   que o valor final aparece no checkout no momento do pagamento.
 - **Evento cancelado**: a cotação é só leitura e continua disponível; gerar link (Entrega 2) é recusado no
@@ -203,8 +204,8 @@ venda.
 
 - **FR-001**: O sistema DEVE calcular, para um valor em reais, o que a cliente paga no cartão de 1x a 12x, com a
   taxa inteira repassada a ela: total = valor ÷ (1 − taxa da parcela); parcela = total ÷ número de parcelas,
-  arredondada ao centavo; o total mostrado é a parcela vezes o número de parcelas, para a soma fechar com o que
-  a cliente lê (R$ 2.000,00 em 12x: 12 × R$ 199,98 = R$ 2.399,76).
+  arredondada ao centavo para cima; o total mostrado é a parcela vezes o número de parcelas, para a soma fechar
+  com o que a cliente lê (R$ 2.000,00 em 12x: 12 × R$ 199,99 = R$ 2.399,88).
 - **FR-002**: A conta DEVE existir em um lugar só. A calculadora e a página do evento usam o mesmo cálculo e a
   mesma tabela de taxas.
 - **FR-003**: A tabela padrão DEVE ser a do plano "Em 1 dia útil" da InfinitePay para link de pagamento, lida em
@@ -277,8 +278,8 @@ Entrega 1:
 
 | # | Cenário | O que prova | Deve falhar? |
 |---|---|---|---|
-| 1 | cotação de R$ 2.000,00 pelo núcleo | doze linhas; 1x = 2.087,68; 12x = 12 × 199,98 | não |
-| 2 | cada linha: total × (1 − taxa) devolve o valor, com folga de meio centavo por parcela mais 1 centavo (o arredondamento da parcela) | a cliente paga a taxa inteira | não |
+| 1 | cotação de R$ 2.000,00 pelo núcleo | doze linhas; 1x = 2.087,69; 12x = 12 × 199,99 (os dois valores lidos no app da operadora); conta exata não sobe | não |
+| 2 | cada linha: total × (1 − taxa) devolve o valor ou até 1 centavo por parcela a mais, nunca menos (a parcela arredonda para cima) | a cliente paga a taxa inteira | não |
 | 3 | centavos quebrados (R$ 1.234,57) | arredondamento ao centavo, sem `float` | não |
 | 4 | `GET /api/cartao/cotacao?valor=2000` como Comercial | 200 com as doze linhas e a base | não |
 | 5 | o mesmo como Financeiro e como Superadmin | 200 | não |
@@ -302,6 +303,9 @@ Conferência de tela: resultado do orçamento (as quatro durações, tabela aber
   evento, sem pegar o celular e sem criar link.
 - **SC-002**: A cotação do sistema bate ao centavo com o que o checkout da InfinitePay mostra para o mesmo valor,
   conferida em pelo menos dois valores e três parcelamentos antes de a Entrega 1 ir para a equipe.
+  *Conferido em parte (09/12/2026): o dono simulou R$ 2.000,00 no app — 1x de R$ 2.087,69 e 12x de R$ 199,99 —,
+  um centavo acima da primeira versão nos dois; a parcela passou a arredondar para cima e bate nos dois. Falta
+  um segundo valor e uma parcela do meio.*
 - **SC-003**: Zero links criados só para cotar, a partir do aviso à equipe.
 - **SC-004** (Entrega 2): Todo pagamento feito por link gerado no sistema aparece na venda certa em até 5
   minutos, sem ninguém lançar à mão.
@@ -336,16 +340,17 @@ do Checkout da InfinitePay e a tabela de taxas, relidas em 08/12/2026.
 - **A fórmula do repasse.** A InfinitePay não publica a conta. A premissa é que a cliente paga o bastante para a
   Manto receber o valor inteiro: total = valor ÷ (1 − taxa). O SC-002 confere isso contra o checkout real antes
   de a equipe usar; se o checkout usar outra conta (valor × (1 + taxa)), troca-se a fórmula, que mora em um
-  lugar só.
+  lugar só. **Confirmada em 09/12/2026** pelos dois valores que o dono leu no app (a outra conta daria R$ 2.084,00
+  em 1x), com um ajuste: a parcela arredonda para cima.
 - **"Plano básico, recebe no dia seguinte"** é o plano "Em 1 dia útil" da tabela pública. Se a conta estiver em
   outro plano, a tabela se corrige em "Config. Preços", sem publicação.
 - **Base da cotação no orçamento**: o valor final da duração, com o desconto negociado e sem o desconto de Pix à
-  vista.
+  vista. **Confirmada pelo dono em 09/12/2026** ("valor cheio mesmo").
 - **Quem vê**: os papéis que já veem o dinheiro da venda (Comercial, Financeiro, Superadmin).
 - **Todas as bandeiras** usam a mesma taxa (é o que a tabela do plano diz).
 - **Entrega 2 exige a chave de API.** Sem ela o link aceitaria mais de um pagamento, não venceria e seguiria a
   configuração geral da conta para os juros. O dono gera a chave no painel da InfinitePay e a cadastra no Render;
   o sistema nunca a mostra.
 - **Entrega 2: o pagamento conta o valor da venda**, não o que a cliente pagou à operadora com os juros.
-- **Validade do link** (Entrega 2): 7 dias, ou até a véspera do evento, o que vier primeiro. A confirmar com o
-  dono no plano da Entrega 2.
+- **Validade do link** (Entrega 2): 7 dias, ou até a véspera do evento, o que vier primeiro. **Confirmada pelo
+  dono em 09/12/2026** ("essa sua regra de duração está boa").

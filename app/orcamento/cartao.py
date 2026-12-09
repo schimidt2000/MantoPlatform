@@ -3,10 +3,12 @@
 A taxa da operadora é sempre da cliente e não há parcela sem juros (dono, 08/12/2026). A conta parte do valor
 que a Manto quer receber e acha o que a cliente paga::
 
-    total = valor ÷ (1 − taxa)        parcela = total ÷ n, ao centavo        total mostrado = parcela × n
+    total = valor ÷ (1 − taxa)        parcela = total ÷ n, ao centavo PARA CIMA        total mostrado = parcela × n
 
-A InfinitePay não publica a fórmula do repasse; a divisão é a premissa da spec (a Manto recebe o valor inteiro)
-e mora só em `total_com_taxa` — se a conferência com o checkout real mostrar outra conta, troca-se aqui.
+A InfinitePay não publica a fórmula do repasse. A divisão era a premissa da spec (a Manto recebe o valor inteiro)
+e o dono conferiu no app em 09/12/2026: R$ 2.000,00 dão 1x de R$ 2.087,69 e 12x de R$ 199,99 — a divisão, com a
+parcela arredondada para cima (o arredondamento comum daria 2.087,68 e 199,98). Para cima, a Manto nunca recebe
+menos que o valor. A conta mora só em `total_com_taxa` e `cotar`: se a operadora mudar, troca-se aqui.
 
 A tabela de taxas é um bloco do ``pricing_config`` (``cartao.taxas``, doze percentuais, índice 0 = 1x), no molde
 do coral (feature 362): `normalizar` na leitura (bloco ausente ou estragado volta ao padrão inteiro) e `validar`
@@ -15,7 +17,7 @@ na gravação (erro por campo). O módulo não importa Flask nem fala com a oper
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from app.money import format_brl, parse_brl
@@ -183,7 +185,8 @@ def cotar(valor: Decimal, taxas: list) -> list[dict]:
     linhas: list[dict] = []
     for parcelas, taxa in enumerate(taxas, start=1):
         bruto = total_com_taxa(base, Decimal(str(taxa)))
-        parcela = (bruto / parcelas).quantize(_CENTAVO, rounding=ROUND_HALF_UP)
+        # Para cima, como a operadora faz: com o arredondamento comum a Manto receberia centavos a menos.
+        parcela = (bruto / parcelas).quantize(_CENTAVO, rounding=ROUND_CEILING)
         linhas.append(
             {
                 "parcelas": parcelas,

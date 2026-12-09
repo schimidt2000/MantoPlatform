@@ -22,8 +22,9 @@ valor que a cotação mostrou.
   pedem o resultado a `GET /api/cartao/cotacao`. Não existe cópia da fórmula em TypeScript.
 - As doze taxas (1x a 12x) moram no bloco `cartao` do `SiteSetting.pricing_config`, no molde do coral (362):
   padrão no código, normalização no `_migrate`, edição só pelo Superadmin em Config. Preços. Sem migration.
-- A fórmula é total = valor ÷ (1 − taxa), parcela arredondada ao centavo, total mostrado = parcela × n. É
-  premissa nossa e a tela diz que é estimativa; quem manda é o valor do checkout.
+- A fórmula é total = valor ÷ (1 − taxa), parcela arredondada ao centavo para cima, total mostrado = parcela × n.
+  Nasceu como premissa e o dono conferiu no app em 09/12/2026 (R$ 2.000,00: 1x de R$ 2.087,69 e 12x de
+  R$ 199,99); a tela segue dizendo que é estimativa, porque quem manda é o valor do checkout.
 
 ## Alternativas descartadas
 
@@ -42,9 +43,9 @@ valor que a cotação mostrou.
 - Cada valor digitado na página do evento custa uma requisição (com espera de 400 ms e cache de um minuto na
   tela). É barato: a rota não toca o banco além de ler o `pricing_config`.
 - A Entrega 2 deve cobrar pelo mesmo módulo, e não refazer a conta.
-- Armadilha conhecida: a fórmula não foi conferida contra um checkout de verdade (spec, SC-002). Se a
-  InfinitePay calcular de outro jeito, a diferença aparece em centavos por parcela; a correção é na função
-  única.
+- Armadilha conhecida: a conferência cobriu um valor em dois parcelamentos (spec, SC-002), e foi ela que mostrou
+  o arredondamento para cima — a primeira versão ficava um centavo abaixo. Se a InfinitePay mudar a conta, a
+  diferença aparece em centavos por parcela; a correção é em `cotar` e `total_com_taxa`.
 
 ## Fontes
 
