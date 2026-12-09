@@ -56,6 +56,7 @@
 | [Batida fora do horário é aceita com o motivo escrito; o RH lê, não aprova](2026-12-07-batida-fora-do-horario-pede-motivo.md) | rh | 2026-12-07 | vigente |
 | [Lembrete do ponto sai de uma rotina de minuto no backend; a trava é uma restrição única](2026-12-07-lembrete-do-ponto-por-rotina-de-minuto.md) | rh | 2026-12-07 | vigente |
 | [O aviso no celular tem público: Conversas para quem atende, ponto para quem tem jornada](2026-12-07-aviso-no-celular-tem-publico.md) | arquitetura | 2026-12-07 | vigente |
+| [A conta do cartão existe só no servidor; as taxas moram no `pricing_config`](2026-12-08-cotacao-do-cartao-so-no-servidor.md) | financeiro | 2026-12-08 | vigente |
 
 ## De onde vieram
 

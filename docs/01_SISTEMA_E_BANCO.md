@@ -7,7 +7,10 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 1** (NA BRANCH, sem push; sem
+> migration; bloco `cartao` no `pricing_config`, §2.10; `GET /api/cartao/cotacao` e o bloco `cartao` em
+> `/orcamento/settings`, §3.13, "Feature 382"; gate `_pode_cotar`, §4.3).
+> Antes: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
 > f363 → f368 → f369 → f376 (as três migrations nasceram sobre `f363a1b2c3d4` e foram reencadeadas no lote).
 > **376-ponto-justificativa-lembretes** (migration **`f376a1b2c3d4`**, aditiva: `ponto_marcacoes.justificativa`,
 > duas colunas em `site_settings`, `users.ponto_lembretes` e a tabela `ponto_lembretes`, §2.10.3; rotas novas e
@@ -860,7 +863,7 @@ especial|ator|coordenador|maquiador, cache: null|R$, needs_makeup}], inclui_notu
 "visita padrão, até 1h" por "visita de até 30 minutos" e dá o texto da arte a Visita salva sem a chave) (preço FIXO
 por visita, fora do markup; `cache: null` = pela tabela vigente na data do evento; labels de
 coordenador/maquiador forçados a "Coordenador"/"Maquiador") e `produtos_estimativa {fator_cache,
-markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); desde a **362** tem o bloco `coral` `{ativo, cache_por_cantor, fixo_producao, min_cantores, max_cantores, markup, microfone, pedestal, retorno, retornos_qtd}` (coral terceirizado: preço = (cantores × cachê + fixo + [técnica nossa] cantores × (microfone + pedestal) + retornos × retorno) × markup, UM valor por apresentação; padrão 600/3.500/8–14/2,5/100/40/180×3; `_migrate` normaliza campo a campo); os dois
+markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); desde a **362** tem o bloco `coral` `{ativo, cache_por_cantor, fixo_producao, min_cantores, max_cantores, markup, microfone, pedestal, retorno, retornos_qtd}` (coral terceirizado: preço = (cantores × cachê + fixo + [técnica nossa] cantores × (microfone + pedestal) + retornos × retorno) × markup, UM valor por apresentação; padrão 600/3.500/8–14/2,5/100/40/180×3; `_migrate` normaliza campo a campo); desde a **382** tem o bloco `cartao` `{taxas: [12 números]}` (taxa da operadora, em %, de 1x a 12x, usada só na cotação "Quanto fica no cartão"; padrão = tabela "Em 1 dia útil" do link de pagamento da InfinitePay, 4,20 … 16,66, em `app/orcamento/cartao.py`; `_migrate` troca um bloco defeituoso pela tabela padrão inteira); os dois
 produtos padrão "Visita Mágica — Papai Noel" (2.500; natal 5.000; vagas Papai Noel com make,
 Coordenador, Maquiador) e "… + Ajudante" (3.600; natal 6.500; + Ajudante do Noel) entram pelo
 `setdefault` só quando a chave está AUSENTE; `_migrar_309` normaliza o bloco na defensiva e DESFAZ a
@@ -1986,6 +1989,17 @@ sobe ou desce o `cache_cap` das vagas casadas com o orçamento quando o início 
 `cache_value` nem `teto_autorizado`, não age em cancelado nem em evento de orçamento sem a marca. Regra:
 [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), invariante 11b; decisão:
 [o noturno do limite segue o horário real](decisoes/2026-12-06-noturno-do-limite-pelo-horario-real.md).
+**Feature 382, Entrega 1 (sem migration) — cotação do cartão.** `GET /api/cartao/cotacao?valor=<reais>`
+(`app/api/cartao_read.py`; gate `_pode_cotar`: `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` pelo papel real) devolve
+`{valor, linhas: [{parcelas, taxa_pct, parcela, total}] × 12, mensagem}`. A conta mora só em
+`app/orcamento/cartao.py` (puro, `Decimal`): total = valor ÷ (1 − taxa), parcela = total ÷ n ao centavo
+(`ROUND_HALF_UP`), `total` devolvido = parcela × n; `mensagem` é o texto pronto para o WhatsApp. `valor` aceita
+`2000`, `2000.00` e `2.000,00`; ausente, zero, negativo, texto ou acima de R$ 1.000.000 → 400 com
+`fields.valor`. Nada é gravado e a InfinitePay não é chamada. `GET /orcamento/settings` devolve o bloco `cartao`
+já normalizado; `POST /orcamento/settings` valida o bloco quando ele vem (`cartao.validar`: doze taxas de 0,01 a
+49,99; erro em `fields` `cartao.taxas.<n>` ou `cartao.taxas`; inválido não grava nada) e mantém o salvo quando a
+chave não vem. Contrato: `specs/382-cotacao-e-link-de-cartao/contracts/api-382.md`; decisão:
+[a conta do cartão existe só no servidor](decisoes/2026-12-08-cotacao-do-cartao-so-no-servidor.md).
 **Feature 273 (sem migration)**: cada item de `GET /api/orcamento/historico` traz `event_id` /
 `event_title` do evento **não cancelado** que aponta para ele (uma consulta para a página inteira);
 `DELETE .../historico/<id>` responde **409 + `event_id`** enquanto houver evento vivo vinculado — a
@@ -2934,7 +2948,8 @@ Gates por módulo (todos em `app/api/`):
 
 | Gate | Onde | Papéis aceitos |
 |---|---|---|
-| `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
+| `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa`, desde a 382 com `cartao` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
+| `_pode_cotar()` (feature 382) | `cartao_read` (`GET /cartao/cotacao`) | `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` — papel real; não reusa o `_require_vendas` do orçamento porque o Financeiro também cota na página do evento |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
 | `_require_rh()` → `app/rh/acesso.pode_gerir_rh(user)` (feature 363) | `rh_read`, `rh_write` (as 23 rotas `/api/rh/*`; 24 com o `PUT /api/rh/regras-do-ponto` da 376); também o item "RH" do menu (`pode_gerir_rh` em `/api/auth/me`) e o arquivo do atestado | `SUPERADMIN` pelo **papel real** (`user.roles`): o "Ver como" não abre nem fecha o RH. Os demais → 403. Substitui o `has_permission("rh.view")`, que nunca foi semeado |
 | `_require_ponto()` → `app/rh/acesso.bate_ponto(user)` (feature 363) | `ponto_read`, `ponto_write` (as 10 rotas `/api/ponto/*`; 11 com o `PUT /api/ponto/lembretes` da 376) | qualquer usuário com acesso e **jornada vigente hoje**, sempre sobre os próprios dados: a pessoa vem da sessão (`current_user`), nunca de id do cliente, e o "Ver como" não muda de quem é o ponto. Sem jornada → 403; pedido ou ausência de outra pessoa → 404 |

@@ -1,6 +1,6 @@
 # Feature 382 — Cartão pelo sistema: a cotação sai na hora e o link nasce na venda
 
-**Branch**: `382-cotacao-e-link-de-cartao` (da `main` em `67122d01`) · **Created**: 2026-12-08 · **Status**: Rascunho ·
+**Branch**: `382-cotacao-e-link-de-cartao` (da `main` em `67122d01`) · **Created**: 2026-12-08 · **Status**: Entrega 1 pronta na branch (09/12/2026, sem push); Entrega 2 só especificada ·
 **Migration**: Entrega 1 nenhuma (a tabela de taxas mora no `pricing_config`, que já é JSON); Entrega 2 uma,
 aditiva (o link de cartão da venda) · **Nível**: 1 (feature: endpoint novo, dois domínios — orçamento e venda do
 evento — e, na Entrega 2, integração com a operadora) — constituição, Princípio VI
@@ -83,7 +83,7 @@ negativo, ilegível); conferência de tela na página do evento.
 2. **Dado** a cotação aberta, **Quando** ela digita R$ 900,00 no campo do valor, **Então** a tabela se refaz para
    R$ 900,00 sem recarregar a página.
 3. **Dado** um evento quitado, cortesia ou permuta, ou sem valor de venda, **Quando** a pessoa abre a cotação,
-   **Então** o campo do valor vem vazio e a tela pede o valor a cotar, sem mostrar conta sobre zero.
+   **Então** o campo do valor vem zerado ("0,00") e a tela pede o valor a cotar, sem mostrar conta sobre zero.
 4. **Dado** um evento que faz parte de um grupo, **Quando** a cotação abre, **Então** o valor sugerido é o que
    falta da venda do grupo (a mesma conta da cobrança).
 
@@ -278,7 +278,7 @@ Entrega 1:
 | # | Cenário | O que prova | Deve falhar? |
 |---|---|---|---|
 | 1 | cotação de R$ 2.000,00 pelo núcleo | doze linhas; 1x = 2.087,68; 12x = 12 × 199,98 | não |
-| 2 | cada linha: total × (1 − taxa) devolve o valor, com folga de 1 centavo | a cliente paga a taxa inteira | não |
+| 2 | cada linha: total × (1 − taxa) devolve o valor, com folga de meio centavo por parcela mais 1 centavo (o arredondamento da parcela) | a cliente paga a taxa inteira | não |
 | 3 | centavos quebrados (R$ 1.234,57) | arredondamento ao centavo, sem `float` | não |
 | 4 | `GET /api/cartao/cotacao?valor=2000` como Comercial | 200 com as doze linhas e a base | não |
 | 5 | o mesmo como Financeiro e como Superadmin | 200 | não |

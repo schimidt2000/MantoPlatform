@@ -364,6 +364,13 @@ ato (306), não da vaga de hoje.
     é `conta_propria`; o resto é repasse da InfinitePay ("É esta?" só do Financeiro, pago pelo valor cobrado e com
     a conta InfinitePay). Comprovante manual igual a PIX sem arquivo → 409 `possivel_duplicata` (sob a trava);
     pagamento ligado a PIX não se exclui, se desfaz. O padrão "liga sozinho / É esta?" é o mesmo da 298 e da 317.
+12c. **Cotação do cartão na venda** (feature 382, Entrega 1). "Quanto fica no cartão", no bloco dos comprovantes,
+    sugere **o que falta da venda** (`cobranca.outstanding`, que no grupo já é o saldo do grupo) e aceita outro
+    valor; venda quitada, cortesia, sem valor ou cancelada (menos o cancelamento no dia, que segue devendo) não
+    sugere nada. É só consulta: não cria link, não grava
+    pagamento e não muda saldo. A conta e as taxas são as do orçamento
+    ([demais domínios](demais-dominios.md), "Orçamento — cotação do cartão"). O pagamento em cartão segue lançado à
+    mão até a Entrega 2 (dívida 157).
 13. **O sync nunca apaga evento com dinheiro** (feature 303, `sumico_ops.preso_ao_evento`): segura o
     evento ter venda, qualquer comprovante (mesmo sem valor), contrato, escala com talento — menos,
     em SHOW, a vaga automática do técnico de som com o técnico padrão — ou pertencer a grupo

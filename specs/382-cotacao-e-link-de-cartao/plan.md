@@ -109,4 +109,8 @@ servidor (decisão registrada em `research.md` R3 e em nota de `docs/decisoes/`)
 
 ## Rastreamento de complexidade
 
-Sem violação a justificar.
+| Desvio | Por que foi preciso | Alternativa mais simples, e por que não |
+|---|---|---|
+| Verify contra o espelho `manto_382`, não contra o `manto_local` (Princípio VIII) | em 08/12 o `manto_local` estava em recuperação e depois numa migration antiga (`d334b2c4e6f8`, sem `users.talent_id`): o app nem subia | atualizar o `manto_local` — é o banco das outras worktrees em andamento; o espelho próprio veio do dump de produção de 08/12 02h (head `f376a1b2c3d4`), que é o que o `manto_local` deveria ser |
+
+Nenhum outro desvio.

@@ -4,7 +4,11 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-07** · Estado do repositório: pós-**deploy de 07/12/2026 ~11h41**, a pedido do
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 1** (cotação do cartão, sem link;
+> sem migration) **PRONTA NA BRANCH, sem push**: `verify_382` 11/11 no espelho `manto_382`, typecheck das três
+> SPAs limpo, `ruff check` sem erro novo, telas abertas a 390 px e a 1280 px. Falta, com o dono, conferir a conta contra um checkout
+> de verdade (dívida 279). A Entrega 2 (link na venda) está só especificada. Produção não mudou.
+> Antes: **2026-12-07** · Estado do repositório: pós-**deploy de 07/12/2026 ~11h41**, a pedido do
 > dono ("Tem dois pushs pendentes acho, podemos fazer rapidamente?"), num push só (`lote-0712b` → `main`, avanço
 > direto, ponta `32746a25`): **377-renomear-personagem** (merge `64cb1b81`; `verify_377` 4/4 no espelho
 > `manto_377`) e **378-csv-pix-cora** (merge `32746a25`; `verify_378` 8/8 no espelho `manto_378`). Só frontend,
@@ -347,6 +351,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **382-cotacao-e-link-de-cartao** | *(NA BRANCH, sem push — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
 | **377-renomear-personagem** | *(EM PRODUÇÃO 07/12 ~11h41)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
@@ -606,6 +611,48 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 382 — "Quanto fica no cartão": a cotação sai na hora, sem link (Entrega 1)   (382-cotacao-e-link-de-cartao · 2026-12-09 · sem migration)
+
+> **PRONTA NA BRANCH, sem push** (`C:\tmp\mp382`, da `main` em `67122d01`). Nível 1, backend e frontend, sem
+> migration. Detalhe: `specs/382-cotacao-e-link-de-cartao/` (spec com as duas entregas; plano, pesquisa, contrato
+> e tasks só da Entrega 1). Verificação: `verify_382` 11/11 no espelho `manto_382` (dump de produção de 08/12
+> 02h; o `manto_local` estava numa migration antiga), com quatro cenários que devem falhar (valor inválido, taxa
+> inválida, Casting e sem sessão, Comercial gravando a tabela). Typecheck das três SPAs limpo e `ruff check` sem erro
+> novo (o I001 de `app/api/__init__.py` já está na `main`);
+> telas abertas a 390 px e a 1280 px (resultado do orçamento, página do evento com saldo e quitada, Config.
+> Preços com erro, gravação e volta da taxa). Não conferido: a conta contra um checkout de verdade da InfinitePay
+> (dívida 279) — depende do dono e vem antes de avisar a equipe. As etapas `/speckit-clarify`, `-checklist`,
+> `-analyze` e `-converge` não foram rodadas; o `tasks.md` foi escrito à mão no modelo. O verify foi escrito antes
+> do núcleo, mas a primeira execução parou no esquema do `manto_local`: não foi visto falhando pelos motivos certos.
+
+**O pedido.** "Às vezes as pessoas pedem só uma cotação, quanto ficaria? Aí a gente vai, gera o link, manda pra
+ela, só pra ela falar, não, eu vou pagar no Pix mesmo" (dono, 08/12). Respostas dele no mesmo dia: taxa do cartão
+sempre repassada à cliente; não há parcela sem juros; plano básico, recebe no dia seguinte; a cotação fica na
+calculadora e na página do evento.
+
+**O que mudou.** Diálogo "Quanto fica no cartão" (telas em [docs/02](02_MAPA_DE_PAGINAS_E_UX.md): `/orcamento/:id`,
+aba Comercial do evento e `/orcamento/configuracoes`; regra em
+[demais domínios](regras-de-negocio/demais-dominios.md), "Orçamento — cotação do cartão", e em
+[agenda e eventos](regras-de-negocio/agenda-e-eventos.md), invariante 12c). Núcleo puro
+`app/orcamento/cartao.py`; `GET /api/cartao/cotacao` em `app/api/cartao_read.py`; bloco `cartao` no
+`pricing_config` e no `POST /api/orcamento/settings` (contrato em [docs/01](01_SISTEMA_E_BANCO.md) §3.13, "Feature
+382"). Decisão: [a conta do cartão existe só no servidor](decisoes/2026-12-08-cotacao-do-cartao-so-no-servidor.md).
+
+**Pegadinhas.**
+- A fórmula (valor ÷ (1 − taxa)) é premissa: a InfinitePay publica a tabela, não a conta, e não tem API de
+  simulação nem ambiente de teste. Não se criou link na conta de produção para conferir.
+- A regra de repasse da 318 (`pix_ops.sugestoes_de_repasse`) procura PIX da InfinitePay perto de 0,96 do saldo,
+  o que sugere que, em vendas passadas de 1x, a taxa foi absorvida pela Manto. A resposta do dono agora é "sempre
+  repassada": se a prática mudar de vez, o alvo de 0,96 deixa de valer para as vendas novas. Não mexido aqui.
+- No orçamento cota-se o valor cheio da duração, não o "PIX à vista".
+- Salvar Config. Preços com uma taxa inválida não grava nada do formulário (o bloco é validado antes do `save`).
+- O módulo `cartao_read` só existe porque está importado em `app/api/__init__.py`.
+- Dívidas 279 a 281 numeradas na branch: renumerar no merge se outra branch subir antes.
+
+**Entrega 2 (não feita).** Link gerado na venda pela `infinitepay_client` (opção `assured_installments: 0` exige
+a `INFINITEPAY_API_KEY`, que só o dono gera e cadastra no Render), aviso pelo `manto-avisos`, reconsulta e
+pagamento lançado sozinho; quita a dívida 157. Histórias 4 a 6 e FR-020 a FR-031 da spec; sem plano ainda.
 
 ### 378 — Planilha de Pagamentos exporta o lote de Pix do Cora   (378-csv-pix-cora · 2026-12-07 · sem migration)
 

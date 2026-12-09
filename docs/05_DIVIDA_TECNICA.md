@@ -1147,3 +1147,16 @@ indo só ao sino: falta mandar esse aviso ao celular com o público `ponto`. **C
 | 273 | **P3** | 376, `lembrete_ops.ciclo` e a entrega do Web Push | o lembrete nunca foi visto num aparelho de verdade: o espelho local trava o envio (`WEB_PUSH_SUPPRESS`) e o verify dubla a entrega | depois do deploy, conferir num Android e num iPhone com o sistema na Tela de Início (as chaves de aviso já estão em produção: conferido em 07/12) |
 | 274 | **P4** | 376, "Sair" (regra da 332) | o "Sair" remove o aparelho: quem sai do sistema perde os lembretes até entrar e ativar de novo | decidir com o dono se o aparelho de quem só bate ponto deve sobreviver ao "Sair" |
 | 275 | **P5** | 376, `BaterPontoCard` + `JustificarBatidaModal` | no reenvio da batida com o motivo, se a recusa for outra (saiu do raio), o pedido fecha e o texto escrito se perde | guardar o rascunho do motivo no cartão |
+
+## Baixa da feature 382-cotacao-e-link-de-cartao, Entrega 1 (2026-12-09, branch)
+
+**Nada quitado.** A 157 (InfinitePay fora da loja: o cartão da venda de evento não avisa o sistema) segue aberta:
+a Entrega 1 só cota; quem quita é a Entrega 2 (link gerado na venda, aviso pelo `manto-avisos` e pagamento lançado
+sozinho), que está especificada e sem plano. **Criadas** a 279 a 281 (numeradas na branch; renumerar no merge se
+outra branch subir antes com os mesmos números).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 279 | **P2** | 382, `app/orcamento/cartao.py` (`total_com_taxa`) | a fórmula do repasse (valor ÷ (1 − taxa), parcela ao centavo) é premissa: a InfinitePay não publica a conta e a cotação nunca foi comparada com um checkout de verdade (spec, SC-002) | o dono simula dois valores em 1x, 6x e 12x no app da InfinitePay e compara com a tela; diferença → corrigir a função única, antes de avisar a equipe |
+| 280 | **P4** | 382, `CotacaoCartaoDialog` | o valor mínimo por parcela da InfinitePay é desconhecido: a tela mostra as doze linhas para qualquer valor e só avisa, abaixo de R$ 100, que a operadora pode não oferecer todas | descobrir o mínimo no checkout e cortar as linhas que a operadora não oferece |
+| 281 | **P4** | 382, bloco `cartao` do `pricing_config` | a tabela de taxas é cópia manual da página da InfinitePay (08/12/2026): se a operadora mudar a taxa, a cotação erra calada até alguém trocar em Config. Preços | na Entrega 2, comparar o cobrado (`paid_amount` do aviso) com o cotado e avisar o Superadmin quando divergir |
