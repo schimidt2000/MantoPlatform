@@ -1168,18 +1168,22 @@ def _add_payment_record(
     file_storage,
     sem_arquivo: bool = False,
     conta_id: int | None = None,
+    origem: str = EVENT_PAYMENT_ORIGEM_PIX,
 ) -> EventPayment | None:
     """Adiciona um comprovante de pagamento ao evento (feature 153).
 
     Paridade com `_handle_add_payment`: exige valor E arquivo — exceto o pagamento de PIX lido do
-    aviso do banco (feature 318, `sem_arquivo=True`), cuja prova é o próprio aviso.
+    aviso do banco (feature 318, `sem_arquivo=True`), cuja prova é o próprio aviso, e o pagamento do
+    link de cartão (feature 382), cuja prova é a reconsulta à operadora.
 
     Args:
         event: evento ao qual o pagamento pertence.
         amount: valor recebido.
         file_storage: arquivo do comprovante (``FileStorage``).
-        sem_arquivo: pagamento de origem PIX, gravado sem arquivo.
+        sem_arquivo: pagamento gravado sem arquivo (origem PIX ou link de cartão).
         conta_id: conta da empresa que recebeu (feature 318), opcional.
+        origem: a origem gravada no pagamento sem arquivo (o CHECK do banco só aceita as de
+            `EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO`).
 
     Returns:
         O ``EventPayment`` criado, ou None se faltar valor válido ou arquivo (ausente/> 10 MB).
@@ -1191,7 +1195,7 @@ def _add_payment_record(
             event_id=event.id,
             file_path=None,
             amount=amount,
-            origem=EVENT_PAYMENT_ORIGEM_PIX,
+            origem=origem,
             conta_id=conta_id,
         )
         db.session.add(payment)

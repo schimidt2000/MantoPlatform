@@ -25,7 +25,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app import db
-from app.constants import EVENT_PAYMENT_ORIGEM_PIX
+from app.constants import EVENT_PAYMENT_ORIGEM_PIX, EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO
 from app.models import (
     CalendarEvent,
     CommissionPayment,
@@ -3147,7 +3147,8 @@ def gravar_comprovante_no_grupo(
 
     Feature 318: `actor=None` é o "Sistema" (a leitura de PIX roda numa thread, sem usuário);
     `origem="pix_email"` grava sem arquivo (a prova é o aviso do banco); `conta_id` marca a conta
-    que recebeu; a ação "anexar" põe o arquivo num pagamento de PIX que ainda não tinha.
+    que recebeu; a ação "anexar" põe o arquivo num pagamento de PIX que ainda não tinha. Feature 382:
+    `origem="link_cartao"` também grava sem arquivo (a prova é a reconsulta à operadora).
 
     Args:
         acao: "adicionar", "editar", "excluir" ou "anexar".
@@ -3199,12 +3200,16 @@ def gravar_comprovante_no_grupo(
                 pagamento=pix_ops.resumo_da_duplicata(duplicata),
             )
     if acao == "adicionar":
+        # Feature 382: o pagamento do link de cartão também nasce sem arquivo (a prova é a reconsulta
+        # à operadora) e guarda a própria origem.
+        sem_arquivo = origem in EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO
         comprovante = _add_payment_record(
             event,
             amount=valor,
             file_storage=arquivo,
-            sem_arquivo=origem == EVENT_PAYMENT_ORIGEM_PIX,
+            sem_arquivo=sem_arquivo,
             conta_id=conta_id,
+            **({"origem": origem} if sem_arquivo else {}),
         )
         if comprovante is None:
             raise CancelValidationError(

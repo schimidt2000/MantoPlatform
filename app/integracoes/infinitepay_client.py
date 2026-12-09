@@ -175,12 +175,13 @@ def criar_link_pagamento(
     order_nsu: str,
     total: Decimal,
     description: str,
-    redirect_url: str,
+    redirect_url: str | None = None,
     webhook_url: str,
     customer: dict | None = None,
     travada: bool = True,
     api_key: str | None = None,
     valid_until: str | None = None,
+    parcelas_por_conta_do_vendedor: int | None = None,
 ) -> dict:
     """Cria o link de pagamento de um pedido e devolve para onde mandar a família.
 
@@ -199,6 +200,13 @@ def criar_link_pagamento(
         travada: Trava do processo (ver ``_post``).
         api_key: ``INFINITEPAY_API_KEY``, quando configurada.
         valid_until: Fim da reserva em ISO 8601 com fuso; só usado com ``api_key``.
+        parcelas_por_conta_do_vendedor: Feature 382 — ``options.assured_installments``: até quantas
+            parcelas o vendedor absorve a taxa. ``0`` repassa a taxa à cliente em todas as parcelas
+            (o link da venda). ``None`` não envia a opção (a loja: vale a configuração da conta).
+            Só usado com ``api_key``.
+
+    ``redirect_url`` é opcional na operadora: sem ele a cliente vê o recibo ao pagar (o link da
+    venda, feature 382, não tem página de retorno).
 
     Returns:
         ``{"payment_url": str}``.
@@ -210,7 +218,6 @@ def criar_link_pagamento(
     payload: dict[str, Any] = {
         "handle": handle,
         "order_nsu": order_nsu,
-        "redirect_url": redirect_url,
         "webhook_url": webhook_url,
         "items": [
             {
@@ -220,12 +227,16 @@ def criar_link_pagamento(
             }
         ],
     }
+    if redirect_url:
+        payload["redirect_url"] = redirect_url
     if customer:
         payload["customer"] = customer
     if api_key:
         opcoes: dict[str, Any] = {"single_payment": True}
         if valid_until:
             opcoes["valid_until"] = valid_until
+        if parcelas_por_conta_do_vendedor is not None:
+            opcoes["assured_installments"] = parcelas_por_conta_do_vendedor
         payload["options"] = opcoes
 
     body = _post(LINKS_ENDPOINT, payload, travada=travada, api_key=api_key)
@@ -302,5 +313,8 @@ def consultar_pagamento(
             else None
         ),
         "capture_method": body.get("capture_method"),
+        # Feature 382: o número de parcelas, para o link da venda mostrar "6x". Ausente nas respostas
+        # sem pagamento (`nao_encontrado`): quem lê usa `.get`.
+        "installments": body.get("installments"),
         "raw": body,
     }
