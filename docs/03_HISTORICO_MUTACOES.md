@@ -347,6 +347,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
 | **377-renomear-personagem** | *(EM PRODUÇÃO 07/12 ~11h41)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
@@ -606,6 +607,20 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 384 — "BV" uma vez só no tipo do acréscimo das calculadoras   (384-bv-duplicado-acrescimos · 2026-12-09 · sem migration)
+
+> **PRONTA NA BRANCH** (09/12/2026). Nível 2, só frontend. Detalhe: `specs/384-bv-duplicado-acrescimos/spec.md`.
+> Verificação: `verify_384` 5/5 no espelho `manto_384` (dump de 09/12 02h); typecheck das três SPAs limpo; seletor
+> aberto nas duas calculadoras com o BV uma vez só.
+
+**O pedido.** "No campo de acréscimos, lá na calculadora, tem 2 BVs" (dono, 09/12) — a dívida 140.
+
+**O que mudou.** `OrcamentoCalculadoraPage.tsx` e `EducaMantoCalculadoraPage.tsx` passam ao `AcrescimosEditor` a
+lista `acrescimo_tipos` como o servidor manda. Dívida 140 quitada no [docs/05](05_DIVIDA_TECNICA.md).
+
+**Pegadinha.** `acrescimo_tipos_list()` (`app/orcamento/settings.py`) já junta salvos + BV + Outro sem repetição;
+`acrescimo_tipo_bv` existe só para a tela saber qual tipo é o BV (o "%" automático), não para somar à lista.
 
 ### 378 — Planilha de Pagamentos exporta o lote de Pix do Cora   (378-csv-pix-cora · 2026-12-07 · sem migration)
 

@@ -913,7 +913,8 @@ export function OrcamentoCalculadoraPage() {
                 <AcrescimosEditor
                   acrescimos={acrescimos}
                   onChange={setAcrescimos}
-                  tipos={[...opcoes.data.acrescimo_tipos, opcoes.data.acrescimo_tipo_bv]}
+                  // `acrescimo_tipos_list()` já inclui o BV (e o Outro): somar o BV aqui o repetia (dívida 140).
+                  tipos={opcoes.data.acrescimo_tipos}
                   tipoBv={opcoes.data.acrescimo_tipo_bv}
                   ajuda="O acréscimo em R$ entra uma vez, em qualquer duração; o BV é calculado sobre o valor com os acréscimos (o BV em reais também entra uma vez) e acompanha o desconto. O BV é um repasse — não aparece para o cliente — e o PIX de quem recebe é informado no evento."
                 />
