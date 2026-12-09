@@ -72,7 +72,13 @@ ainda não existe. O primeiro link real é o teste.
 1. **Chave de API**: no app ou na Conta Web da InfinitePay, Configurações do Checkout → "Habilitar checkout
    integrado" → criar a chave. Ela aparece uma vez só. Cadastrar como `INFINITEPAY_API_KEY` no `manto-backend`
    do Render (fora do horário da equipe: a troca de variável reinicia o backend). Sem a chave, o botão "Gerar
-   link de cartão" não aparece e nada mais muda.
+   link de cartão" não aparece e nada mais muda. A chave começa com `inchk_`; salvar com "Save only" guarda a
+   variável sem reiniciar, e ela passa a valer no próximo deploy ou reinício do backend (o log de subida diz
+   `[infinitepay] … api_key=configurada`).
+   **A chave também muda a loja virtual**, que já está em produção: com ela, o link da loja passa a levar
+   `single_payment` e `valid_until` (o fim da reserva), caminho escrito na 310 e nunca exercitado com chave
+   real. Vale a partir do primeiro reinício do backend, seja qual for o deploy. Se a loja estiver vendendo,
+   fazer um pedido de teste nela logo depois.
 2. **Primeiro link**: numa venda de verdade com valor a receber, gerar um link de valor baixo (R$ 5,00, por
    exemplo), abrir e conferir, antes de pagar:
    - a página mostra o valor certo e as parcelas com acréscimo (taxa por conta de quem paga);
