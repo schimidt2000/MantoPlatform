@@ -6,7 +6,10 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 1** (NA BRANCH, sem push): o
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 2** (NA BRANCH, sem push): na
+> aba Comercial do evento, bloco "Comprovantes de pagamento", o botão "Gerar link de cartão", a lista "Links de
+> cartão" e o lançamento "Cartão pelo link" (`components/EventDetail/LinksCartao.tsx`).
+> Antes, no mesmo dia: **Entrega 1** (NA BRANCH, sem push): o
 > diálogo "Quanto fica no cartão" (`CotacaoCartaoDialog`) em `/orcamento/:id` ("Ver no cartão" em cada duração) e
 > na aba Comercial do evento (bloco "Comprovantes de pagamento"), e a seção "Cartão de crédito" em
 > `/orcamento/configuracoes`.
@@ -859,7 +862,20 @@ Comercial 19 (eram 27).
     "Recebido X de Y", o botão **Quanto fica no cartão** abre o mesmo diálogo do orçamento com o campo
     "Valor a cotar" editável — vem com o que falta da venda, "Sugerido: o que falta desta venda."; venda
     quitada, cortesia, sem valor ou cancelada abre zerado com "Informe o valor a cotar."; abaixo de R$ 100
-    avisa que a operadora pode não oferecer todas as parcelas) · *Reembolsos*.
+    avisa que a operadora pode não oferecer todas as parcelas. **382, Entrega 2**
+    (`components/EventDetail/LinksCartao.tsx`): ao lado, **Gerar link de cartão** — só aparece com a chave da
+    InfinitePay configurada, para quem pode inserir comprovante, em venda viva com pelo menos R$ 1,00 a
+    receber. O diálogo traz "Valor do link" com o que falta (acima do que falta acusa no campo e desliga o
+    botão), a validade ("O link vale até … e aceita um pagamento só.") e, se já há link aguardando, o aviso
+    "Ao gerar outro, o anterior é cancelado." com o botão **Cancelar o anterior e gerar**; depois de gerar vira
+    "Link gerado", com o endereço, **Copiar mensagem** (texto pronto para o WhatsApp) e **Copiar link**. Abaixo
+    do resumo, a lista **Links de cartão**: o que aguarda (valor, selo "Aguardando pagamento", validade, quem
+    gerou, copiar e **Cancelar link**, que avisa que a InfinitePay mantém o link aberto até vencer); o que foi
+    pago e pede conferência ("Para conferir: pago depois de o link ser cancelado."); e, recolhido, "N links
+    encerrados" (pago, cancelado, vencido). Enquanto há link aguardando a tela relê o evento a cada 20 s: o
+    pagamento aparece sozinho na lista de comprovantes como **Cartão pelo link · 6x · conta · data**, selo
+    "automático" e **Ver recibo** (o recibo da InfinitePay, em outra aba), sem "Anexar comprovante") ·
+    *Reembolsos*.
     Menu ⋯ (COMERCIAL/SA): **"📝 Cobrar contrato"** depois de "💸 Cobrar reembolsos", ativo só no
     principal/avulso com contrato aguardando; desativado com o motivo no `title`; no cancelado some com
     o bloco comercial. O chip "Contrato" do Resumo passa a mostrar a situação da venda.

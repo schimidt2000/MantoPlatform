@@ -57,6 +57,8 @@
 | [Lembrete do ponto sai de uma rotina de minuto no backend; a trava é uma restrição única](2026-12-07-lembrete-do-ponto-por-rotina-de-minuto.md) | rh | 2026-12-07 | vigente |
 | [O aviso no celular tem público: Conversas para quem atende, ponto para quem tem jornada](2026-12-07-aviso-no-celular-tem-publico.md) | arquitetura | 2026-12-07 | vigente |
 | [A conta do cartão existe só no servidor; as taxas moram no `pricing_config`](2026-12-08-cotacao-do-cartao-so-no-servidor.md) | financeiro | 2026-12-08 | vigente |
+| [O link de cartão da venda usa a caixa de avisos e a fila da loja, roteado pelo identificador](2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) | financeiro | 2026-12-09 | vigente |
+| [O pagamento do link de cartão entra pela porta do comprovante, pelo valor do link e sem arquivo](2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md) | financeiro | 2026-12-09 | vigente |
 
 ## De onde vieram
 

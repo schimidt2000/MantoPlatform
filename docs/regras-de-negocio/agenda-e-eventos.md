@@ -369,8 +369,29 @@ ato (306), não da vaga de hoje.
     valor; venda quitada, cortesia, sem valor ou cancelada (menos o cancelamento no dia, que segue devendo) não
     sugere nada. É só consulta: não cria link, não grava
     pagamento e não muda saldo. A conta e as taxas são as do orçamento
-    ([demais domínios](demais-dominios.md), "Orçamento — cotação do cartão"). O pagamento em cartão segue lançado à
-    mão até a Entrega 2 (dívida 157).
+    ([demais domínios](demais-dominios.md), "Orçamento — cotação do cartão").
+12d. **Link de cartão da venda** (feature 382, Entrega 2; `app/financeiro/link_cartao_ops.py`). Quem pode inserir
+    comprovante gera, no bloco dos comprovantes, um link de cartão da InfinitePay para a venda.
+    - **O link é do principal da venda** e nasce pelo valor que a Manto quer receber: maior que zero, de pelo menos
+      R$ 1,00 e nunca acima do que falta. A taxa do parcelamento é da cliente (a operadora soma no checkout). Aceita
+      um pagamento só e vale 7 dias ou até a véspera do primeiro evento vivo do grupo, o que vier primeiro, às
+      23h59. Evento ou principal cancelado não gera link, para ninguém.
+    - **Um link aguardando por venda.** Gerar outro exige confirmação e cancela o anterior na mesma gravação; se
+      a operadora não responder, o anterior continua valendo. O mesmo toque duas vezes devolve o mesmo link.
+    - **Cancelar é só no sistema**: a InfinitePay não cancela link, que segue pagável lá até vencer. "Vencido" é
+      calculado na leitura (aguardando com a validade no passado).
+    - **O aviso é gatilho; a reconsulta é a prova** (a regra da loja). Pago e conferido, o sistema lança na venda
+      o **valor do link** (não o pago com a taxa), com origem `link_cartao`, sem arquivo, na conta InfinitePay, e
+      avisa Comercial e Financeiro no sino. O mesmo pagamento nunca entra duas vezes (restrição de banco).
+    - **Pagamento provado nunca é descartado.** Link cancelado ou vencido que é pago lança e fica marcado para
+      conferir; valor pago menor que o do link não lança e avisa o Financeiro; em evento cancelado o link fica
+      pago **sem lançamento** (o "Sistema" não lança em cancelado, regra da 306) e o Financeiro decide.
+    - **O repasse não conta de novo.** O PIX da InfinitePay ("Prime Dreams") que leva ao banco o dinheiro de links
+      pagos é `conta_propria` e não sugere a venda; cada link explica um repasse só. Sem link que explique o
+      valor, vale a regra de antes (12b).
+    - **Sem a chave da InfinitePay no ambiente o botão não existe**, e fora da produção nenhuma chamada sai.
+    Decisões: [o aviso pela caixa da loja](../decisoes/2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) e
+    [o pagamento pela porta do comprovante](../decisoes/2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md).
 13. **O sync nunca apaga evento com dinheiro** (feature 303, `sumico_ops.preso_ao_evento`): segura o
     evento ter venda, qualquer comprovante (mesmo sem valor), contrato, escala com talento — menos,
     em SHOW, a vaga automática do técnico de som com o técnico padrão — ou pertencer a grupo
