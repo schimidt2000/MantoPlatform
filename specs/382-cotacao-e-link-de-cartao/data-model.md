@@ -27,7 +27,39 @@ Sem tabela, sem coluna, sem migration.
 | `parcela` | reais | valor de cada parcela, ao centavo, arredondado para cima |
 | `total` | reais | `parcela × parcelas` |
 
-## Entrega 2 (só referência; plano próprio)
+## Entrega 2 — `links_cartao` (modelo `LinkCartao`)
 
-Tabela nova para o link de cartão da venda (venda, valor, identificador que volta no aviso, endereço, validade,
-situação, autor, pagamento originado), migration aditiva sobre o head da `main` no dia.
+Migration `f382a1b2c3d4`, escrita à mão, sobre `f376a1b2c3d4`. Aditiva: uma tabela nova, vazia, e o CHECK de
+`event_payments` ampliado (nenhuma linha existente muda).
+
+| Coluna | Tipo | Regra |
+|---|---|---|
+| `id` | inteiro | chave |
+| `event_id` | FK `calendar_events`, `ON DELETE CASCADE` | o **principal** da venda |
+| `order_nsu` | texto(64), único | `venda-<event_id>-<12 hex>`; volta em todo aviso e reconsulta |
+| `chave` | texto(40), único, opcional | uma por abertura do diálogo; o segundo toque devolve o mesmo link |
+| `valor` | numérico(12,2), CHECK `> 0` | o que a Manto recebe; é o valor lançado na venda |
+| `situacao` | texto(12), CHECK | `aguardando`, `pago`, `cancelado` ("vencido" é calculado: aguardando com a validade no passado) |
+| `payment_url` | texto | o endereço que a cliente abre |
+| `valido_ate` | data e hora (São Paulo, sem fuso) | R17 |
+| `criado_em`, `criado_por_id` | data e hora; FK `users` `SET NULL` | quem gerou |
+| `cancelado_em`, `cancelado_por_id` | opcionais | quem cancelou |
+| `pago_em` | opcional | quando a reconsulta provou |
+| `valor_pago` | numérico(12,2), opcional | o `paid_amount`: o que a cliente pagou, com a taxa |
+| `parcelas`, `forma` | inteiro; texto(20) | `installments` e `capture_method` da operadora |
+| `transaction_nsu` | texto(120), único, opcional | gravado só depois da prova |
+| `invoice_slug`, `receipt_url` | opcionais | idem; o recibo é o "Ver recibo" da tela |
+| `pagamento_id` | FK `event_payments` `SET NULL`, único | o lançamento que o link originou |
+| `pendencia` | texto(30), opcional | `pago_apos_cancelar`, `pago_apos_vencer`, `evento_cancelado`, `acima_do_que_falta` |
+| `repasse_pix_id` | FK `pix_recebidos` `SET NULL`, opcional | o Pix de repasse que este link explicou (R15) |
+
+Índice em `event_id`. Sem relacionamento a partir de `CalendarEvent`: excluir o evento apaga os links pelo
+`CASCADE` do banco, sem passar por `_clear_event_side_tables`.
+
+**Transições**: `aguardando → pago` (reconsulta provou) · `aguardando → cancelado` (pessoa) ·
+`cancelado → pago` (pagou depois de cancelado; pendência). `pago` não regride.
+
+**`event_payments`**: `origem` ganha o valor `link_cartao`; o CHECK
+`ck_event_payments_arquivo_ou_pix` é trocado por `ck_event_payments_arquivo_ou_aviso`
+(`file_path IS NOT NULL OR origem IN ('pix_email','link_cartao')`). O `downgrade` volta o CHECK antigo depois de
+apagar os lançamentos de link sem arquivo.

@@ -5,8 +5,8 @@
 **Input**: `/specs/382-cotacao-e-link-de-cartao/spec.md`
 
 **Escopo deste plano**: só a **Entrega 1** (histórias 1 a 3, FR-001 a FR-011). A Entrega 2 (link gerado na venda,
-histórias 4 a 6) está descrita na spec e recebe plano próprio depois de a cotação estar em uso e de o dono criar
-a chave de API da InfinitePay.
+histórias 4 a 6) tem plano próprio em [plan-entrega2.md](./plan-entrega2.md) e tarefas em
+[tasks-entrega2.md](./tasks-entrega2.md), escritos em 09/12/2026.
 
 ## Resumo
 

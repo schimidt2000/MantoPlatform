@@ -97,3 +97,140 @@ Os valores já incluem a taxa da operadora do cartão. O valor exato aparece na 
 A tabela e a conta servem para mostrar, ao gerar o link, quanto a cliente vai ver no checkout. O link em si é
 criado pelo valor da venda com `assured_installments: 0` (a operadora soma a taxa). Nada da Entrega 1 precisa
 mudar para isso.
+
+---
+
+# Entrega 2 — link de cartão na venda (pesquisa de 09/12/2026)
+
+## R9 — O que a API do checkout da InfinitePay oferece
+
+Lido em 09/12/2026 na documentação pública do checkout e na central de ajuda (artigo atualizado em 11/11/2026).
+
+- `POST /links`: `handle`, `items[{quantity, price em centavos, description}]`, `order_nsu`, `redirect_url`
+  (opcional), `webhook_url`, `customer` (opcional) e `options`. **`options` exige a chave** (`X-Api-Key`).
+- `options.assured_installments` (0 a 12): até quantas parcelas o vendedor absorve a taxa. **0 repassa a taxa em
+  todas as parcelas** — é a regra do dono. `single_payment: true`: um pagamento só. `valid_until` (ISO 8601 com
+  fuso, no futuro, até 1 ano): vencimento; sem ele o link não vence.
+- `options.payment_methods_enabled` aceita `credit_card` e `pix`; o cartão fica sempre ligado. **Não é enviado**:
+  a página não traz exemplo de "só cartão", e uma opção recusada derrubaria a criação de todo link. A cliente
+  que pagar por Pix pelo link entra pelo mesmo caminho (pergunta aberta ao dono: quer o Pix desligado no link?).
+- Aviso (`webhook_url`): `invoice_slug`, `amount` (o valor original), `paid_amount` (o que foi pago; maior que
+  `amount` quando a taxa é da cliente), `installments`, `capture_method`, `transaction_nsu`, `order_nsu`,
+  `receipt_url`. Sem assinatura: a prova é o `payment_check`. Resposta fora de 2xx é reenviada.
+- `POST /payment_check`: devolve `success`, `paid`, `amount`, `paid_amount`, `installments`, `capture_method`.
+- **Não existe**: cancelar link, consultar link por `order_nsu`, estorno, ambiente de teste. Mínimo de R$ 1,00
+  por pagamento e por parcela.
+
+**Decisão**: o link nasce com `assured_installments: 0`, `single_payment: true` e `valid_until`. "Cancelar" é
+só do lado do sistema: o link continua pagável na operadora até vencer, e a tela diz isso. O primeiro link real
+é o teste (ver `quickstart.md`, "Antes de avisar a equipe").
+
+**O que só a chave real prova** (nada disso foi exercitado: sem chave e sem ambiente de teste): que a operadora
+aceita as três opções juntas; o formato exato do aviso com taxa repassada; se `paid_amount` cobre `amount` em
+toda parcela. O código trata resposta inesperada como "não sei" ou "a conferir", nunca como pago.
+
+## R10 — O aviso entra pela caixa da loja e é roteado pelo identificador
+
+**Decisão**: o link da venda usa o mesmo endereço de aviso da loja (`manto-avisos`, feature 340) e o mesmo
+segredo. `processar_aviso` (`app/marketing/virtuais_ops.py`) procura o `order_nsu` nos pedidos da loja; se não
+achar, procura nos links de cartão; só então fecha como órfão. O ramo do link reusa o registro do aviso
+(`virtual_payment_notifications`: claim por linha, `UNIQUE(transaction_nsu)`, reprocessamento nos minutos 0/1/2 e
+a cada 10 min por 48 h) e a reconsulta da loja (`_reconsultar`).
+
+**Por quê**: o receptor não cai em publicação e não conhece regra de negócio — só grava o corpo. Um segundo
+endereço pediria segundo segredo, mudança no `manto-avisos` e outra fila com a mesma máquina de estados.
+
+**Alternativas descartadas**: endpoint próprio no backend (perde aviso durante o deploy — é o que a 340 resolveu);
+tabela de avisos própria (duplica claim, reprocesso e "a conferir").
+
+**Consequência**: aviso de link que passa 48 h sem desfecho aparece em "Pagamentos a conferir" da loja, com o
+identificador `venda-<evento>-…`. É raro e não se perde; o título do sino segue dizendo "Loja virtual".
+
+## R11 — Idempotência por restrição de banco
+
+- `virtual_payment_notifications.transaction_nsu` é único (já existia): a reentrega não vira segundo registro.
+- `links_cartao.transaction_nsu` único e `links_cartao.pagamento_id` único: um pagamento da operadora liga a um
+  link só, e um link origina um lançamento só.
+- A efetivação trava o grupo (`travar_grupo`, T1) e depois a linha do link (`FOR UPDATE`); relê a situação sob a
+  trava. Dois processos com o mesmo aviso: o segundo encontra "pago" com a mesma transação e devolve duplicado.
+- `links_cartao.chave` único: a tela manda uma chave por abertura do diálogo; o segundo toque devolve o link do
+  primeiro.
+
+## R12 — A chamada à operadora fica fora de toda trava
+
+**Decisão**: validar sem trava → chamar a operadora → travar o grupo → validar de novo → gravar. Nenhuma chamada
+externa dentro de trava de linha (invariante 2 da loja).
+
+**Consequência aceita**: se a segunda validação recusar (outro link nasceu no meio, a venda foi quitada, dois
+toques), o link criado na operadora fica sem dono — mas ninguém o viu, então ninguém paga. Se pagassem, o aviso
+cairia como órfão em "a conferir".
+
+**Alternativa descartada**: gravar a linha "criando" antes de chamar — pediria faxina de linha presa quando o
+processo morre no meio.
+
+## R13 — O pagamento entra pela porta de todo comprovante
+
+**Decisão**: `gravar_comprovante_no_grupo(principal, "adicionar", actor=None, valor=<valor do link>,
+origem="link_cartao", conta_id=<conta InfinitePay>)`. Origem nova, sem arquivo: a prova é a reconsulta à
+operadora, e o recibo dela fica no link. O CHECK de `event_payments` passa a aceitar `link_cartao` sem arquivo.
+
+- Valor lançado = valor do link (o que a Manto recebe), nunca o `paid_amount` (FR-025).
+- Conta: `ContaRecebimento` com `banco = "infinitepay"` (a mesma busca do repasse da 318).
+- Ator "Sistema": o núcleo recusa lançamento automático em evento cancelado. Nesse caso o link fica **pago, sem
+  lançamento, com pendência** `evento_cancelado`, e o Financeiro é avisado — o dinheiro não some nem entra à
+  revelia numa venda cancelada.
+- Link cancelado ou vencido que recebe pagamento: lança na venda e marca a pendência (`pago_apos_cancelar`,
+  `pago_apos_vencer`). Pagamento que deixa a venda com mais do que o valor: lança e marca `acima_do_que_falta`.
+- Excluir o lançamento (Superadmin) não desfaz o link: ele segue "pago" e a tela diz que o lançamento foi excluído.
+
+## R14 — Quando o valor confere
+
+`paid` verdadeiro e `paid_amount >= valor do link` (a regra `_pagamento_confere` da loja). `paid_amount` menor é
+**divergente**: nada é lançado, o aviso vai para "a conferir" e o Financeiro é avisado. Reconsulta que não diz
+"pago" (`nao_pago`, `nao_encontrado`) volta para a fila; indisponível retém.
+
+## R15 — O repasse que já está na venda
+
+O dinheiro do link cai na conta InfinitePay e depois é transferido ao banco ("Prime Dreams" no MEI). Hoje esse
+Pix procura venda no cartão com saldo e pergunta "É esta?". Com o link, a venda já recebeu o lançamento; se o
+saldo não zerou (sinal no cartão), a sugestão levaria a lançar o mesmo dinheiro de novo.
+
+**Decisão**: em `pix_ops.vincular`, depois de procurar o par na Prime e **antes** das sugestões de repasse,
+`link_cartao_ops.links_do_repasse(pix)` procura até 3 links pagos, ainda sem repasse, pagos nos 15 dias
+anteriores, cuja soma explique o Pix. Achou: o Pix vira `conta_propria`, os links guardam `repasse_pix_id` e não
+servem a outro repasse.
+
+**Faixa**: com a taxa repassada, a Manto recebe o valor do link mais a sobra do arredondamento da parcela (até
+1 centavo por parcela). Por link: de `valor − 0,02` a `valor + 0,01 × parcelas + 0,02`.
+
+**Limite conhecido**: transferência que junta link com venda de maquininha, ou taxa real diferente da tabela, não
+casa — o Pix segue o caminho de hoje (sugestão ou "sem venda"), com a pessoa decidindo. Registrado no `docs/05`.
+
+## R16 — Quando o botão existe
+
+`disponivel` = chave de API no ambiente + InfiniteTag + segredo do aviso (os dois últimos são os da loja). Sem
+qualquer um, o bloco de links some da página (FR-031) e a rota responde 409 `link_indisponivel`. O interruptor
+"pagamento da loja ligado" não conta: é da loja.
+
+Fora da produção a trava `INFINITEPAY_SUPPRESS_CALLS` faz a criação responder 503 `travado`, sem gravar nada
+(FR-028). A chave nunca sai do processo: não vai no JSON, no log, no banco.
+
+## R17 — Validade
+
+7 dias corridos ou a véspera do primeiro evento vivo do grupo, o que vier primeiro, sempre às 23h59 de São
+Paulo. Evento hoje ou já passado: o link vale até as 23h59 de hoje. "Vencido" não é gravado: é "aguardando" com
+a validade no passado, calculado na leitura (sem varredura nova).
+
+## R18 — Sino
+
+- `cartao.link_pago` → Comercial e Financeiro (FR-029): "Cartão pago: R$ 2.000,00 em 6x — <evento>".
+- `cartao.link_a_conferir` → Financeiro e Superadmin, urgente: pagamento com pendência ou divergente.
+
+Só sino (caixa de notificações). Nada vai para o celular: o aviso no celular tem público próprio
+(`docs/decisoes/2026-12-07-aviso-no-celular-tem-publico.md`) e este não foi pedido.
+
+## R19 — Onde mora o código
+
+Núcleo em `app/financeiro/link_cartao_ops.py` (ao lado de `pix_ops.py`: dinheiro que chega e se liga à venda).
+Rotas em `app/api/link_cartao_write.py`. A leitura vai dentro do detalhe do evento (`links_cartao`, no bloco
+comercial), porque toda escrita da página devolve o detalhe inteiro.

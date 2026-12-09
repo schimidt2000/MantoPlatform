@@ -5,7 +5,7 @@
 **Pré-requisitos**: plan.md, spec.md (histórias 1 a 3 e seção "Verificação"), research.md, data-model.md,
 contracts/api-382.md
 
-**Escopo**: só a Entrega 1. As histórias 4 a 6 (link) recebem plano e tasks próprios.
+**Escopo**: só a Entrega 1. As histórias 4 a 6 (link) estão em `plan-entrega2.md` e `tasks-entrega2.md`.
 
 ## Formato: `[ID] [P?] [Story] Descrição`
 
