@@ -7,7 +7,7 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-10** · **383-diferenca-cache-pago** (NA BRANCH, sem push): migration
+> Última atualização: **2026-12-10** · **383-diferenca-cache-pago** (EM PRODUÇÃO 10/12 ~13h30; head **`f383a1b2c3d4`**): migration
 > **`f383a1b2c3d4`** (aditiva, sobre `f374a1b2c3d4`): coluna `event_roles.cache_lancado` e tabela
 > `diferencas_de_cache` (§2.2); campos novos de `GET /api/financeiro/pagamentos` e do portal, e
 > `POST /api/financeiro/diferencas-de-cache/<id>/aprovar` (§3); gate no §4.3.
