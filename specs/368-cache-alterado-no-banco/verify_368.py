@@ -62,6 +62,13 @@ TITULO = "(R&I) FLORISTA + RAPOSA + CERVO"
 FRASE_BANCO = "Este pagamento já estava no banco. Os Superadmins foram avisados da alteração."
 FRASE_PAGO = "Este pagamento já estava pago. Os Superadmins foram avisados da alteração."
 
+
+def _tem(frase: str, avisos: list[str]) -> bool:
+    """Feature 383: a frase da mudança de VALOR passou a citar a diferença (ou o pago a mais) depois
+    do começo comum ("Este pagamento já estava …."); aqui se confere esse começo."""
+    inicio = frase.split(". ")[0] + "."
+    return any(a == frase or a.startswith(inicio) for a in avisos)
+
 app = create_app()
 app.config["TESTING"] = True
 limiter.enabled = False
@@ -308,7 +315,7 @@ def c2_sino_e_frase() -> None:
     _garante(not _avisos_de(estado["cast"], a), "o autor (Casting) recebeu aviso")
     _garante(not _avisos_de(estado["fin"], a), "o Financeiro recebeu aviso (só Superadmin)")
     avisos = estado["resp1"].get("warnings") or []
-    _garante(FRASE_BANCO in avisos, f"warnings = {avisos}")
+    _garante(_tem(FRASE_BANCO, avisos), f"warnings = {avisos}")
 
 
 def c3_valor_pago() -> None:
@@ -320,7 +327,7 @@ def c3_valor_pago() -> None:
     _garante(depois.payment_status == "pago", f"situação virou {depois.payment_status}")
     alts = [a for a in _alteracoes(eid) if a.event_role_id == v.id]
     _garante(len(alts) == 1 and alts[0].situacao == "pago", f"alterações: {alts}")
-    _garante(FRASE_PAGO in (resp.get("warnings") or []), f"warnings = {resp.get('warnings')}")
+    _garante(_tem(FRASE_PAGO, resp.get("warnings") or []), f"warnings = {resp.get('warnings')}")
     _garante(_avisos_de(estado["sa"], alts[0].id)[0].severity == "info", "Pago deveria ser info")
 
 
@@ -392,7 +399,7 @@ def c7_troca_de_pessoa() -> None:
         alt.talento_antes_id == v.talent_id and alt.talento_depois_id == estado["t"][3],
         "antes/depois da pessoa",
     )
-    _garante(FRASE_BANCO in (resp.get("warnings") or []), f"warnings = {resp.get('warnings')}")
+    _garante(_tem(FRASE_BANCO, resp.get("warnings") or []), f"warnings = {resp.get('warnings')}")
 
 
 def c8_tirar_e_excluir() -> None:
@@ -404,7 +411,7 @@ def c8_tirar_e_excluir() -> None:
     raposa = _vagas(eid)["Raposa"]  # Paga desde o cenário 3
     r = _cliente("cast").delete(f"/api/roles/{raposa.id}")
     _garante(r.status_code == 200, f"DELETE → {r.status_code} {r.get_data(as_text=True)[:200]}")
-    _garante(FRASE_PAGO in (r.get_json().get("warnings") or []), "frase na exclusão")
+    _garante(_tem(FRASE_PAGO, r.get_json().get("warnings") or []), "frase na exclusão")
     excl = [a for a in _alteracoes(eid) if a.tipo == "vaga_excluida"]
     _garante(len(excl) == 1 and excl[0].event_role_id is None, f"exclusão: {excl}")
     _garante(excl[0].talento_antes_id == raposa.talent_id, "pessoa da vaga excluída")
@@ -427,7 +434,7 @@ def c9_editar_tudo() -> None:
     _garante(depois.payment_status == "no_banco", f"situação {depois.payment_status}")
     novas = _alteracoes(eid)[antes:]
     _garante(len(novas) == 1 and novas[0].tipo == "valor_alterado", f"novas: {novas}")
-    _garante(FRASE_BANCO in (r.get_json().get("warnings") or []), "frase no warnings")
+    _garante(_tem(FRASE_BANCO, r.get_json().get("warnings") or []), "frase no warnings")
     _garante(not _avisos_de(estado["sa"], novas[0].id), "o autor Superadmin recebeu aviso")
     # Troca de pessoa pelo formulário: quem entra fica Não pago.
     r = c.patch(
@@ -460,6 +467,8 @@ def limpar() -> None:
             {"i": eid},
         )
         db.session.execute(text("DELETE FROM alteracoes_de_cache WHERE event_id = :i"), {"i": eid})
+        # Feature 383: subir o cachê de vaga no banco gera diferença de cachê.
+        db.session.execute(text("DELETE FROM diferencas_de_cache WHERE event_id = :i"), {"i": eid})
         db.session.execute(
             text(
                 "DELETE FROM notifications WHERE entity_type = 'calendar_event' AND entity_id = :i"

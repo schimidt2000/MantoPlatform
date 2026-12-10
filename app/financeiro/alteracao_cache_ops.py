@@ -65,6 +65,8 @@ class Foto:
     talento_nome: str | None
     personagem: str
     presenca: bool
+    # Feature 383: o que o item da vaga valia na Planilha (`cache_lancado`); None = o próprio cachê.
+    lancado: Decimal | None = None
 
 
 def tirar_foto(role: Any) -> Foto:
@@ -88,6 +90,7 @@ def tirar_foto(role: Any) -> Foto:
         talento_nome=talento.full_name if talento else None,
         personagem=role.character_name or "",
         presenca=e_vaga_de_presenca(role),
+        lancado=getattr(role, "cache_lancado", None),
     )
 
 
@@ -156,7 +159,17 @@ def registrar(
         A alteração gravada, ou `None` quando não havia o que registrar (situação Não pago, vaga sem
         pessoa, mesma pessoa e mesmo valor).
     """
+    from app.financeiro import diferenca_cache_ops
+
     tipo = _tipo_da_mudanca(role, foto)
+    agora = agora or now_sp()
+    # Feature 383: antes do rastro, a diferença da vaga acompanha o cachê novo. Roda também sem rastro
+    # (vaga Não pago que já tem `cache_lancado`), para o item da vaga absorver a mudança.
+    diferenca = None
+    if tipo is not None or (role is not None and role.cache_lancado is not None):
+        diferenca = diferenca_cache_ops.depois_da_mudanca(
+            event, role, foto, tipo, autor_id=autor_id, autor_nome=autor_nome, agora=agora
+        )
     if tipo is None:
         return None
     from app.notificacoes.notificacoes_ops import notificar_cache_alterado_depois_do_banco
@@ -172,6 +185,10 @@ def registrar(
 
         talento_depois = Talent.query.get(role.talent_id)
     data_do_evento = event.start_at.date() if getattr(event, "start_at", None) else None
+    valor_antes = foto.cache
+    if tipo != TIPO_VALOR and foto.lancado is not None:
+        # 383: quem saiu recebeu o lançado mais as diferenças pagas, não o cachê que ainda faltava pagar.
+        valor_antes = diferenca_cache_ops.ja_saiu(foto.lancado, foto.role_id)
     alteracao = AlteracaoDeCache(
         # Vaga excluída nasce sem o vínculo: o DELETE dela sai no mesmo flush.
         event_role_id=foto.role_id if role is not None else None,
@@ -181,7 +198,7 @@ def registrar(
         personagem=foto.personagem[:120],
         evento_titulo=(getattr(event, "title", None) or "")[:255] or None,
         evento_data=data_do_evento,
-        valor_antes=foto.cache,
+        valor_antes=valor_antes,
         valor_depois=role.cache_value if role is not None else None,
         talento_antes_id=foto.talento_id,
         talento_antes_nome=foto.talento_nome,
@@ -189,10 +206,12 @@ def registrar(
         talento_depois_nome=talento_depois.full_name if talento_depois else None,
         autor_id=autor_id,
         autor_nome=(autor_nome or "—")[:120],
-        criado_em=agora or now_sp(),
+        criado_em=agora,
     )
     db.session.add(alteracao)
     db.session.flush()
+    # Não mapeado: só viaja até `frase_para_quem_salvou`, na mesma gravação.
+    alteracao.diferenca_383 = diferenca
 
     situacao = SITUACAO_LABELS.get(foto.situacao, foto.situacao).lower()
     pessoa = foto.talento_nome or "—"
@@ -201,6 +220,11 @@ def registrar(
         corpo = f"{pessoa}: {_resumo(alteracao)} ({situacao}). Alterado por {alteracao.autor_nome}."
     else:
         corpo = f"{_resumo(alteracao)} ({situacao}). Alterado por {alteracao.autor_nome}."
+    if diferenca is not None and diferenca.valor:
+        estado = "já aprovada" if diferenca.aprovada else "aguardando aprovação"
+        corpo += f" Diferença de {_brl(diferenca.valor)} {estado} na Planilha."
+    elif diferenca is not None and diferenca.pago_a_mais:
+        corpo += f" Pago a mais: {_brl(diferenca.pago_a_mais)}."
     notificar_cache_alterado_depois_do_banco(
         alteracao,
         titulo=titulo,
@@ -221,11 +245,29 @@ def frase_para_quem_salvou(alteracoes: list[AlteracaoDeCache | None]) -> str | N
     if not feitas:
         return None
     if len(feitas) > 1:
+        com_diferenca = any(getattr(a, "diferenca_383", None) and a.diferenca_383.valor for a in feitas)
         return (
             f"{len(feitas)} pagamentos já estavam no banco ou pagos. "
             "Os Superadmins foram avisados das alterações."
+            + (" As diferenças vão para a Planilha de Pagamentos." if com_diferenca else "")
         )
     onde = "pago" if feitas[0].situacao == "pago" else "no banco"
+    diferenca = getattr(feitas[0], "diferenca_383", None)
+    if diferenca is not None and diferenca.valor:
+        if diferenca.aprovada:
+            return (
+                f"Este pagamento já estava {onde}. A diferença de {_brl(diferenca.valor)} já está na "
+                "Planilha de Pagamentos."
+            )
+        return (
+            f"Este pagamento já estava {onde}. A diferença de {_brl(diferenca.valor)} vai para a "
+            "Planilha de Pagamentos depois da aprovação de um Superadmin."
+        )
+    if diferenca is not None and diferenca.pago_a_mais:
+        return (
+            f"Este pagamento já estava {onde}. Foram pagos {_brl(diferenca.pago_a_mais)} a mais. "
+            "Os Superadmins foram avisados da alteração."
+        )
     return f"Este pagamento já estava {onde}. Os Superadmins foram avisados da alteração."
 
 

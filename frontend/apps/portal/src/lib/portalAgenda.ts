@@ -24,6 +24,12 @@ export interface PortalRole {
   cache_defined: boolean;
   payment_status: string;
   /**
+   * Feature 383: o que já foi pago e o que falta desta escalação (cachê + deslocamento). Diferem de
+   * "tudo ou nada" quando o cachê subiu depois de pago. Opcionais: backend e bundle sobem separados.
+   */
+  cache_recebido?: number;
+  cache_a_receber?: number;
+  /**
    * Há ficha de figurino que ESTA pessoa pode ver neste evento — como intérprete (personagem
    * dela) ou como coordenadora (elenco inteiro). `false` esconde o link: mandar o artista para
    * uma tela que diz "ainda não há ficha" é o que fazia parecer que o figurino não subiu.
@@ -138,4 +144,20 @@ export function useAckEventChange() {
       queryClient.invalidateQueries({ queryKey: AGENDA_KEY });
     },
   });
+}
+
+/**
+ * Feature 383: a situação do cachê no histórico. "Pago em parte" quando o cachê subiu depois de
+ * pago e a diferença ainda não saiu; sem os campos novos (backend antigo), vale a situação da vaga.
+ */
+export function situacaoDoCache(role: PortalRole): {
+  rotulo: "Pago" | "Pago em parte" | "A receber";
+  recebido: number;
+  aReceber: number;
+} {
+  const pago = role.payment_status === "pago";
+  const recebido = role.cache_recebido ?? (pago ? role.cache_total : 0);
+  const aReceber = role.cache_a_receber ?? (pago ? 0 : role.cache_total);
+  if (recebido > 0 && aReceber > 0) return { rotulo: "Pago em parte", recebido, aReceber };
+  return { rotulo: aReceber > 0 || !pago ? "A receber" : "Pago", recebido, aReceber };
 }

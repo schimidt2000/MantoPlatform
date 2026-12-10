@@ -4,7 +4,10 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy de 09/12/2026 ~23h27**, a pedido do
+> Última atualização: **2026-12-10** · Na branch, sem push: **383-diferenca-cache-pago** PRONTA (migration
+> `f383a1b2c3d4` sobre `f374a1b2c3d4`; `verify_383` 14/14, `verify_368` 11/11 e `verify_374` 27/27 no espelho
+> `manto_383`). Produção não mudou.
+> Antes: estado do repositório pós-**deploy de 09/12/2026 ~23h27**, a pedido do
 > dono ("Pode publicar"): merge `424a2333` (`publica-374` → `main`), backend + frontend, head **`f374a1b2c3d4`**
 > (a migration da 374 foi reencadeada sobre `f382a1b2c3d4`). **374-calculadora-hora-extra em produção**: hora
 > extra no dia do evento. Sondas: `POST /api/orcamento/hora-extra/previa` 401 em JSON (rota nova no ar),
@@ -384,6 +387,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **383-diferenca-cache-pago** | *(PRONTA NA BRANCH 10/12, sem push)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
@@ -649,6 +653,45 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha, com aprovação do Superadmin   (383-diferenca-cache-pago · 2026-12-10 · migration `f383a1b2c3d4`)
+
+> **PRONTA NA BRANCH 10/12, sem push** (worktree `C:\tmp\mp383`; commits `8602bb3d` plano e verify, `355dd375`
+> backend, `4ad9ae26` frontend). Nível 1. Migration **`f383a1b2c3d4`**, aditiva, sobre `f374a1b2c3d4`.
+> Verificação: `verify_383` **14/14** no espelho `manto_383` (dump de 10/12; as tabelas da 382 e da 374 foram
+> recriadas pelas migrations, porque o `pg_restore` local é mais velho que o `pg_dump`), com e-mail travado e
+> Google dublado; `verify_368` 11/11 (as frases de quem salvou mudaram: o verify compara pelo começo) e
+> `verify_374` 27/27. `ruff check` limpo; typecheck das três SPAs limpo. Telas abertas com backend e Vite da
+> worktree: Planilha a 1280 px como Superadmin (aprovar pela tela) e a 390 px como Financeiro (sem "Aprovar",
+> sem rolagem lateral), e o histórico do portal a 390 px.
+
+**O pedido.** Em 09/12 o dono tinha pago à Débora R$ 900 adiantados, e o certo era R$ 1.650 (cachê mais
+transporte). Pela 368, subir o cachê punha R$ 1.650 no item da Planilha: "a Gabi, que não tá sabendo, vai lá
+e coloca 1.650 para pagar para ela, ela vai receber dobrado". Regra do dono: "tem que ir para ser aprovado pelo
+superadmin, tem que ir para planilha só a diferença". As quatro premissas da spec foram confirmadas em 10/12
+("Confirmo, segue").
+
+**O que mudou.** Regra em [financeiro](regras-de-negocio/financeiro.md), "Só a diferença vai para a Planilha";
+por que foi assim na [decisão](decisoes/2026-12-10-diferenca-de-cache-linha-propria.md); schema, endpoint e
+campos no [docs/01](01_SISTEMA_E_BANCO.md) (`event_roles`, `diferencas_de_cache`, `GET /api/financeiro/pagamentos`,
+`POST /api/financeiro/diferencas-de-cache/<id>/aprovar`, portal); telas no [docs/02](02_MAPA_DE_PAGINAS_E_UX.md)
+(Planilha, card do Casting, `/portal/historico`).
+
+- Núcleo novo `app/financeiro/diferenca_cache_ops.py`, chamado pelo `alteracao_cache_ops.registrar` (368): todas as
+  portas que já registravam a alteração passam a gerar, refazer ou apagar a diferença sem mudança própria.
+- Planilha (`financeiro_read`, `atrasados_ops`, `financeiro_write`): item `diferenca_cache`, status
+  `aguardando_aprovacao`, `totals.aguardando`, aprovação, `set-status`, lote com `diferenca_ids` e CSV.
+- Frontend: selo "Diferença", cartão "Aguardando aprovação", botão "Aprovar" só do Superadmin, "Pago a mais";
+  portal com "Pago em parte".
+
+**Pegadinhas.**
+- Diferença é caixa, não custo: DRE, custo do evento e teto seguem no `cache_value`. Quem soma "o que falta pagar"
+  precisa somar a diferença aberta (o cancelamento ainda não soma: dívida 290).
+- A troca de pessoa apaga a diferença aberta e grava no "era" da 368 o que já saiu, não o `cache_value`.
+- Os verifies da 368 e da 374 passaram a apagar `diferencas_de_cache` na limpeza: a vaga deles sobe cachê No banco.
+- Fora do escopo: diferença retroativa para alterações conferidas antes da 383. Os acertos de Débora, Raul,
+  Giovanny e Zentais seguem sem lançar e esperam a decisão do dono.
+- Dívidas criadas: **290** e **291** — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 374 — Hora extra no dia do evento: quanto cada pessoa ganha e quanto cobrar da cliente   (374-calculadora-hora-extra · 2026-12-09 · migration `f374a1b2c3d4`)
 

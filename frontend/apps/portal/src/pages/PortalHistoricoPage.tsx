@@ -4,6 +4,7 @@ import { AvisoEmConfirmacao } from "../components/AvisoEmConfirmacao";
 import { RoleLine } from "../components/RoleLine";
 import { RatingLink } from "../components/RatingLink";
 import { formatShortDate } from "../lib/format";
+import { situacaoDoCache } from "../lib/portalAgenda";
 import { useHistorico, type PortalHistoricoItem } from "../lib/portalHistorico";
 import { ErroDeCarregamento } from "../components/ErroDeCarregamento";
 
@@ -21,7 +22,9 @@ function TotalCard({ label, value, tone }: { label: string; value: number; tone:
 // precisar exatamente do mesmo botão (fonte única, Princípio I).
 
 function HistoricoRow({ item }: { item: PortalHistoricoItem }) {
-  const paid = item.payment_status === "pago";
+  // Feature 383: "Pago em parte" quando o cachê subiu depois de pago e a diferença ainda não saiu.
+  const situacao = situacaoDoCache(item);
+  const paid = situacao.rotulo === "Pago";
 
   return (
     <Card>
@@ -41,9 +44,12 @@ function HistoricoRow({ item }: { item: PortalHistoricoItem }) {
           </div>
           <div className="shrink-0 text-right">
             <p className="text-sm font-semibold text-ink">R$ {formatBRL(item.cache_total)}</p>
-            <p className={`text-xs ${paid ? "text-green" : "text-muted"}`}>
-              {paid ? "Pago" : "A receber"}
-            </p>
+            <p className={`text-xs ${paid ? "text-green" : "text-muted"}`}>{situacao.rotulo}</p>
+            {situacao.rotulo === "Pago em parte" && (
+              <p className="text-xs text-muted">
+                A receber: R$ {formatBRL(situacao.aReceber)}
+              </p>
+            )}
           </div>
         </div>
 

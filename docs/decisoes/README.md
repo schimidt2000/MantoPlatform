@@ -48,6 +48,7 @@
 | [Aviso de pagamento em serviço próprio](2026-11-10-aviso-de-pagamento-em-servico-proprio.md) | loja | 2026-11-10 | vigente |
 | [`produtos_total` é a parte fixa do orçamento: produtos de tabela + coral](2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md) | financeiro | 2026-11-24 | vigente |
 | [Cachê de vaga No banco ou Paga pode mudar, mas deixa rastro próprio e avisa os Superadmins](2026-12-01-alteracao-de-cache-depois-do-banco.md) | financeiro | 2026-12-01 | vigente |
+| [Cachê que sobe depois de pago vira linha própria de diferença, que só conta depois da aprovação do Superadmin](2026-12-10-diferenca-de-cache-linha-propria.md) | financeiro | 2026-12-10 | vigente |
 | [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
 | [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |
 | [Frentes por ocasião; a sugestão lê o formulário ligado](2026-12-01-frentes-por-ocasiao.md) | marketing | 2026-12-01 | vigente |

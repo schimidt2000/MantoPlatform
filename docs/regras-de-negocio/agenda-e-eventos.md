@@ -345,7 +345,9 @@ pela duração nova, por cima da hora extra (dívida 287, [docs/05](../05_DIVIDA
     **Feature 368 — a situação de pagamento também só muda com a pessoa.** O "Salvar" do card e o
     "Editar tudo" põem Não pago só em quem **entra**. Mudar valor ou pessoa de vaga No banco/Paga, ou
     excluí-la, avisa os Superadmins e vai para a Planilha (regra em
-    [financeiro](financeiro.md), "Cachê alterado depois do banco").
+    [financeiro](financeiro.md), "Cachê alterado depois do banco"). **Feature 383**: se o valor subiu,
+    o item de cachê fica com o que já saiu e só a diferença vai para a Planilha, aguardando a aprovação do
+    Superadmin ([financeiro](financeiro.md), "Só a diferença vai para a Planilha").
 10b. **Título ↔ vagas ↔ ensaio (feature 339, `app/calendar/titulo_ops.py`).** O título conta
     personagens com repetição (`parse_characters` + `orcamento_evento_ops._chave`). O que **sai** do
     título (antigo × novo, por sync ou edição) mexe nas vagas; diferença antiga de grafia nunca.

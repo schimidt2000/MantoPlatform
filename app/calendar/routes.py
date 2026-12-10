@@ -292,6 +292,11 @@ def _clear_event_side_tables(event_id: int) -> None:
     ClientFeedback.query.filter_by(event_id=event_id).delete()
     EventReimbursement.query.filter_by(event_id=event_id).delete()
     SpecialExpense.query.filter_by(event_id=event_id).update({"event_id": None})
+    # Feature 383: a diferença de cachê ainda não paga morre com o evento; a No banco/Paga é caixa que
+    # saiu e fica (o `SET NULL` do banco solta o vínculo).
+    from app.financeiro.diferenca_cache_ops import apagar_abertas_do_evento
+
+    apagar_abertas_do_evento(event_id)
     # A resposta de formulário é DESVINCULADA, nunca apagada: o pré-contrato é o registro da
     # festa da cliente e é a fonte do histórico anterior a 2026 (`list_client_form_history`) —
     # apagar junto destruiria dado que não existe em outro lugar. Limpar `event_link_source` é

@@ -77,6 +77,90 @@ def _marcar_parcela(parcela_id: int | None, status: str) -> Any:
     return jsonify({"status": status})
 
 
+def _marcar_diferenca(dif_id: int | None, status: str) -> Any:
+    """Situação de pagamento de uma diferença de cachê (feature 383). Audita e comita."""
+    from app.financeiro import diferenca_cache_ops as dif_ops
+    from app.models import DiferencaDeCache
+    from app.utils import audit
+
+    dif = db.session.get(DiferencaDeCache, dif_id) if dif_id is not None else None
+    if dif is None:
+        return json_error("Item não encontrado", 400)
+    try:
+        anterior = dif_ops.marcar_situacao(dif, status)
+    except dif_ops.AguardandoAprovacao:
+        return json_error(
+            "Esta diferença aguarda a aprovação de um Superadmin.", 409, code="aguardando_aprovacao"
+        )
+    except dif_ops.OutraEmAberto:
+        return json_error(
+            "Esta vaga já tem outra diferença em aberto. Marque aquela antes.", 409, code="outra_em_aberto"
+        )
+    audit(
+        "payment",
+        "diferenca_de_cache",
+        dif.id,
+        dif.talento_nome or "—",
+        f"Diferença de cachê: {anterior} → {status} | {dif.personagem} (API)",
+    )
+    db.session.commit()
+    return jsonify({"status": status})
+
+
+@api_bp.route("/financeiro/diferencas-de-cache/<int:dif_id>/aprovar", methods=["POST"])
+@api_login_required
+def api_aprovar_diferenca_de_cache(dif_id: int) -> Any:
+    """Aprova a diferença de cachê e confere as alterações pendentes da vaga (feature 383).
+
+    RBAC: só Superadmin (pedido do dono, 09/12/2026). O corpo traz o valor que a tela mostrou: se o
+    cachê mudou entretanto, a aprovação é recusada para ninguém aprovar um número que não viu.
+    """
+    if not _has_role(RoleName.SUPERADMIN):
+        return json_error("Só o Superadmin aprova diferenças de cachê", 403)
+
+    from app.financeiro import diferenca_cache_ops as dif_ops
+    from app.money import parse_brl
+    from app.utils import audit
+
+    body = request.get_json(silent=True) or {}
+    try:
+        valor = parse_brl(body.get("valor"))
+    except (ValueError, TypeError, ArithmeticError):
+        valor = None
+    if valor is None:
+        return json_error("Informe o valor da diferença", 400, fields={"valor": "Obrigatório"})
+    try:
+        resultado = dif_ops.aprovar(
+            dif_id, valor, user_id=current_user.id, user_nome=current_user.name
+        )
+    except dif_ops.DiferencaJaAprovada:
+        db.session.rollback()
+        return json_error("Esta diferença já foi aprovada.", 409, code="ja_aprovada")
+    except dif_ops.ValorMudou:
+        db.session.rollback()
+        return json_error(
+            "O valor desta diferença mudou. Confira e aprove novamente.", 409, code="valor_mudou"
+        )
+    if resultado is None:
+        return json_error("Diferença não encontrada", 404)
+    dif, conferidas = resultado
+    audit(
+        "approve",
+        "diferenca_de_cache",
+        dif.id,
+        dif.talento_nome or "—",
+        f"Diferença de cachê aprovada: R$ {dif.valor} | {dif.personagem} (API)",
+    )
+    db.session.commit()
+    return jsonify({
+        "id": dif.id,
+        "status": dif.payment_status,
+        "aprovada_em": dif.aprovada_em.isoformat() if dif.aprovada_em else None,
+        "aprovada_por_nome": dif.aprovada_por_nome,
+        "conferidas": conferidas,
+    })
+
+
 @api_bp.route("/financeiro/pagamentos/set-status", methods=["POST"])
 @api_login_required
 def api_set_payment_status() -> Any:
@@ -223,6 +307,12 @@ def api_set_payment_status() -> Any:
         # casa com nada cai no `EventRole` de mesmo id logo abaixo.
         return _marcar_parcela(_to_int(item_id), status)
 
+    from app.financeiro import diferenca_cache_ops as dif_ops
+
+    if item_type == dif_ops.TIPO_ITEM_PLANILHA:
+        # Feature 383: ramo próprio ANTES do cachê, pelo mesmo motivo da parcela.
+        return _marcar_diferenca(_to_int(item_id), status)
+
     role = EventRole.query.get(_to_int(item_id))
     if not role:
         return json_error("Item não encontrado", 400)
@@ -289,9 +379,15 @@ def api_bulk_payment_action() -> Any:
     expense_ids = body.get("expense_ids") or []
     commission_ids = body.get("commission_ids") or []
     parcela_ids = body.get("parcela_ids") or []  # feature 353: parcelas de gasto, pelo id da parcela
+    diferenca_ids = body.get("diferenca_ids") or []  # feature 383: diferenças de cachê
 
-    if not role_ids and not salary_ids and not expense_ids and not commission_ids and not parcela_ids:
+    if not (role_ids or salary_ids or expense_ids or commission_ids or parcela_ids or diferenca_ids):
         return jsonify({"changed": 0, "skipped": []})
+
+    from app.financeiro import diferenca_cache_ops as dif_ops
+    from app.models import DiferencaDeCache
+
+    d_ids = [i for i in (_to_int(x) for x in diferenca_ids) if i is not None]
 
     from app.utils import audit
 
@@ -304,6 +400,11 @@ def api_bulk_payment_action() -> Any:
     skipped: list[str] = []
 
     if action == "delete":
+        # 383: a diferença ainda não paga da vaga excluída sai junto; a diferença não se exclui
+        # pela Planilha.
+        dif_ops.apagar_abertas(r_ids)
+        if d_ids:
+            skipped.append(f"{len(d_ids)} diferença(s) de cachê — mude o cachê da vaga")
         for rid in r_ids:
             role = EventRole.query.get(rid)
             if role:
@@ -377,6 +478,26 @@ def api_bulk_payment_action() -> Any:
         for cid in commission_ids:
             if _bulk_set_commission_period(cid, action):
                 changed += 1
+        aguardando = 0
+        for did in d_ids:
+            dif = db.session.get(DiferencaDeCache, did)
+            if dif is None:
+                continue
+            try:
+                anterior = dif_ops.marcar_situacao(dif, action)
+            except (dif_ops.AguardandoAprovacao, dif_ops.OutraEmAberto):
+                aguardando += 1
+                continue
+            audit(
+                "payment",
+                "diferenca_de_cache",
+                dif.id,
+                dif.talento_nome or "—",
+                f"Bulk diferença de cachê: {anterior} → {action} | {dif.personagem} (API)",
+            )
+            changed += 1
+        if aguardando:
+            skipped.append(f"{aguardando} diferença(s) de cachê aguardando aprovação")
         db.session.commit()
     else:
         return json_error("Ação inválida", 400)
@@ -613,9 +734,34 @@ def api_export_pagamentos() -> Any:
                 r.event.title,
                 r.character_name,
                 r.talent.full_name if r.talent else "",
-                r.cache_value or "",
+                # 383: com o cachê alterado depois do banco, o item da vaga é o que foi lançado.
+                (r.cache_lancado if r.cache_lancado is not None else r.cache_value) or "",
                 r.talent.pix_key if r.talent else "",
                 _STATUS_LABELS.get(r.payment_status, r.payment_status),
+            ]
+        )
+    # 383: as diferenças de cachê do mês (e as em aberto dos anteriores, no mês atual).
+    from app.financeiro import diferenca_cache_ops as dif_ops
+
+    inicio = date.fromisoformat(f"{month}-01")
+    fim = date(inicio.year + (inicio.month == 12), inicio.month % 12 + 1, 1)
+    difs = dif_ops.diferencas_entre(inicio, fim)
+    if month == today.strftime("%Y-%m"):
+        from app.constants import PLANILHA_ATRASADOS_DESDE
+
+        difs = dif_ops.diferencas_entre(PLANILHA_ATRASADOS_DESDE, inicio, ("nao_pago", "no_banco")) + difs
+    for item in dif_ops.itens_da_planilha(difs, today, now_sp()):
+        writer.writerow(
+            [
+                item["date"].strftime("%d/%m/%Y") if item["date"] != date.min else "",
+                item["event_title"],
+                item["sublabel"],
+                item["person_name"],
+                item["amount"],
+                item["pix_key"],
+                "Aguardando aprovação"
+                if item["status"] == dif_ops.STATUS_AGUARDANDO
+                else _STATUS_LABELS.get(item["status"], item["status"]),
             ]
         )
 
