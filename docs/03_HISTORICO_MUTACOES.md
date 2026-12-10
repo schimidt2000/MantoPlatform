@@ -364,6 +364,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
@@ -627,6 +628,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"   (365b-fotos-conferidas · 2026-12-08 · sem migration)
+
+> **Na branch, sem push.** Hotfix da 365. A Gabi sentiu que as observações da conferência de personagens (360)
+> não tinham sido levadas em conta. Causas achadas: os 170 personagens que ela acrescentou à mão nasceram sem
+> foto (a tela só pede o nome), 4 observações ficaram sem solução e as 191 fotos perdidas seguem quebradas porque
+> ninguém clicou em "Recuperar fotos". Nova leitura das fotos, conferida por ela ("Tudo certo, pode gravar.",
+> 08/12 16h32). Detalhe: `specs/365b-fotos-conferidas/spec.md`.
+>
+> **O que mudou**: `app/admin/dados/fotos_conferidas.json` (188 linhas) e `catalog_foto_ops.recuperar_lote`, que
+> grava essas linhas depois das perdidas; o resumo devolve `conferidas`; o aviso da visão Personagens conta as
+> duas coisas. **Pegadinha**: o `ajustes_conferencia.json` da 364 só mexe em item ainda não gravado, então não
+> serve para corrigir depois da gravação; este arquivo casa por personagem e só escreve em quem está sem foto.
+> Ensaiar isto fora do servidor exige pôr no disco as fotos que existem em produção: sem elas, a recuperação
+> da 365 trata todas como perdidas e apaga o endereço (aconteceu no primeiro ensaio, no espelho).
+>
+> **Verificação**: `verify_365b` 8/8 no espelho descartável `manto_365b` (186 conferidas gravadas, 191 perdidas
+> tratadas: 176 refeitas e 15 sem foto). Typecheck e `ruff check` limpos. Tela não aberta no navegador.
+> Depois do push, alguém Superadmin clica em "Recuperar fotos" na visão Personagens.
 
 ### 381 — A busca do catálogo acha o tema pelo personagem   (381-busca-por-personagem · 2026-12-08 · sem migration)
 

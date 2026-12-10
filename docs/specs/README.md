@@ -14,7 +14,7 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (306 pastas, da mais nova para a mais antiga)
+## Specs numeradas (307 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
@@ -31,6 +31,7 @@
 | [`368-cache-alterado-no-banco`](../../specs/368-cache-alterado-no-banco/spec.md) | Cachê alterado depois de ir ao banco avisa os Superadmins | 2026-12-01 |
 | [`367-menu-e-inicio`](../../specs/367-menu-e-inicio/spec.md) | Menu lateral na ordem do fluxo e Início como caixa de entrada | 2026-11-30 |
 | [`366-ficha-figurino-margem-segura`](../../specs/366-ficha-figurino-margem-segura/spec.md) | A ficha de figurino imprime inteira, seja qual for a margem escolhida | — |
+| [`365b-fotos-conferidas`](../../specs/365b-fotos-conferidas/spec.md) | Fotos aprovadas na conferência entram pelo "Recuperar fotos" | 2026-12-08 |
 | [`365-catalogo-e-licenca-juntos`](../../specs/365-catalogo-e-licenca-juntos/spec.md) | Catálogo e licença na mesma tela, mais rápida; fotos perdidas recuperadas | 2026-11-27 |
 | [`364-gravar-conferido-no-catalogo`](../../specs/364-gravar-conferido-no-catalogo/spec.md) | Gravar no catálogo o que a conferência de personagens aprovou | 2026-11-27 |
 | [`363b-sabado-eventual`](../../specs/363b-sabado-eventual/spec.md) | Dia da jornada que não é de toda semana (o sábado da Lucimara e do Ruan) | 2026-12-01 |
