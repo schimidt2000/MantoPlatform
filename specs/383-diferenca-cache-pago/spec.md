@@ -1,7 +1,7 @@
 # Feature 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha
 
 **Branch**: `383-diferenca-cache-pago` (da `main`, worktree `C:\tmp\mp383`) · **Created**: 2026-12-09 ·
-**Status**: Rascunho · **Migration**: uma tabela nova, a confirmar no plano (aditiva) · **Nível**: 1
+**Status**: Spec confirmada (10/12) · **Migration**: `f383a1b2c3d4` — tabela nova e uma coluna (aditiva) · **Nível**: 1
 (feature) — constituição, Princípio VI
 
 **Input**: pedido do dono: "Eu já paguei para a Débora de forma antecipada os 900. Se eu colocar lá
@@ -36,6 +36,17 @@ O que o dono pediu em 09/12/2026:
 - Essa linha **espera a aprovação de um Superadmin** antes de poder ser paga.
 - O que já foi pago continua pago: ninguém vê o valor cheio para pagar de novo.
 - A mesma regra serve para a hora extra no dia do evento (feature 374), quando ela for publicada.
+
+## Clarifications
+
+### Session 2026-12-10
+
+- Q: No banco vale igual a Pago (o valor lançado no banco não é reescrito, a diferença vira linha
+  própria)? → A: sim.
+- Q: Superadmin que altera o cachê precisa aprovar a própria diferença? → A: não; ela nasce aprovada.
+- Q: Há botão "Recusar"? → A: não; nega-se alterando o cachê de volta, e a diferença some.
+- Q: Cachê que desce gera desconto automático? → A: não; só o "Pago a mais" até o "Conferido".
+- Q: O portal do artista (pago × a receber) entra? → A: entra como História 5 (P3), cortável.
 
 ## Cenários e Verificação *(obrigatório)*
 
@@ -231,10 +242,10 @@ dono; entra por último e pode sair da entrega sem prejudicar as outras históri
 - **Diferença de cachê**: o que falta pagar a uma pessoa por uma vaga cujo cachê subiu depois de ir ao
   banco ou ser pago. Guarda vaga e evento (sem depender deles para existir), personagem e pessoa como
   texto, valor, situação de aprovação (aguardando, aprovada, por quem e quando) e situação de pagamento
-  (Não pago, No banco, Pago, quando). Liga-se às alterações de cachê da 368 que a originaram. Modelo em
+  (Não pago, No banco, Pago, quando). Liga-se às alterações de cachê da 368 pela vaga. Modelo em
   `app/models.py`, migration à mão.
-- **Alteração de cachê (368)**: continua como está; ganha o vínculo com a diferença e é conferida pela
-  aprovação.
+- **Alteração de cachê (368)**: continua como está; é conferida pela aprovação da diferença da mesma
+  vaga.
 
 ### RBAC
 
@@ -319,8 +330,8 @@ atrasados da 331, lote do Cora da 378) · `docs/regras-de-negocio/agenda-e-event
 
 ## Premissas
 
-Decididas por mim onde o pedido não disse; as quatro primeiras mudam o comportamento e precisam do "ok"
-do dono antes do plano.
+Decididas por mim onde o pedido não disse; as quatro primeiras foram confirmadas pelo dono em
+10/12/2026 (ver Clarifications).
 
 - **No banco vale igual a Pago.** O valor lançado no banco não é reescrito; a diferença vira linha
   própria. (O dono falou de "foi pago"; a 368 trata as duas situações juntas, e reexportar um item No
