@@ -364,6 +364,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
@@ -625,6 +626,20 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 384 — "BV" uma vez só no tipo do acréscimo das calculadoras   (384-bv-duplicado-acrescimos · 2026-12-09 · sem migration)
+
+> **PRONTA NA BRANCH** (09/12/2026). Nível 2, só frontend. Detalhe: `specs/384-bv-duplicado-acrescimos/spec.md`.
+> Verificação: `verify_384` 5/5 no espelho `manto_384` (dump de 09/12 02h); typecheck das três SPAs limpo; seletor
+> aberto nas duas calculadoras com o BV uma vez só.
+
+**O pedido.** "No campo de acréscimos, lá na calculadora, tem 2 BVs" (dono, 09/12) — a dívida 140.
+
+**O que mudou.** `OrcamentoCalculadoraPage.tsx` e `EducaMantoCalculadoraPage.tsx` passam ao `AcrescimosEditor` a
+lista `acrescimo_tipos` como o servidor manda. Dívida 140 quitada no [docs/05](05_DIVIDA_TECNICA.md).
+
+**Pegadinha.** `acrescimo_tipos_list()` (`app/orcamento/settings.py`) já junta salvos + BV + Outro sem repetição;
+`acrescimo_tipo_bv` existe só para a tela saber qual tipo é o BV (o "%" automático), não para somar à lista.
 
 ### 382 — O link de cartão nasce na venda e o pagamento entra sozinho (Entrega 2)   (382-cotacao-e-link-de-cartao · 2026-12-09 · migration `f382a1b2c3d4`)
 
