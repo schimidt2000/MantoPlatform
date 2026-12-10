@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Skeleton, useRestaurarRolagem } from "@manto/ui";
 import { useChegouPeloHistorico } from "../lib/navegacao";
-import { useCatalogList } from "../lib/catalogo";
+import { useCatalogList, type CatalogItemSummary } from "../lib/catalogo";
 import { ProductCard } from "../components/ProductCard";
 
 function normalize(value: string): string {
@@ -10,6 +10,18 @@ function normalize(value: string): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
+}
+
+/**
+ * Por que este tema apareceu na busca (correção 381): quando o termo bate num personagem do
+ * elenco e não no nome do tema, o card diz qual. Sem isso, "gambá" devolve o Bosque Encantado
+ * e a cliente não tem como saber que é ali que o Gambá está.
+ */
+function personagensEncontrados(item: CatalogItemSummary, term: string): string | undefined {
+  if (!term || normalize(item.name).includes(term)) return undefined;
+  const achados = (item.personagens ?? []).filter((nome) => normalize(nome).includes(term));
+  if (achados.length === 0) return undefined;
+  return achados.length === 1 ? `Com ${achados[0]}` : `Com ${achados[0]} e mais ${achados.length - 1}`;
 }
 
 export function CatalogGridPage() {
@@ -37,18 +49,21 @@ export function CatalogGridPage() {
   const setSearch = (valor: string) => setFiltro("q", valor);
   const setActiveCategory = (valor: string) => setFiltro("categoria", valor);
 
+  const term = normalize(search.trim());
   const filtered = useMemo(() => {
     if (!data) return [];
-    const term = normalize(search.trim());
     return data.items.filter((item) => {
       // Tags entram na busca (feature 209): "alice" acha o Coelho Branco pela tag, sem
-      // poluir a grade com personagens sem página própria.
-      const searchText = normalize([item.name, ...item.categories, ...item.tags].join(" "));
+      // poluir a grade com personagens sem página própria. O elenco entra desde a 381:
+      // "gambá" acha o Bosque Encantado mesmo sem ninguém ter repetido o nome numa tag.
+      const searchText = normalize(
+        [item.name, ...item.categories, ...item.tags, ...(item.personagens ?? [])].join(" "),
+      );
       const matchesSearch = !term || searchText.includes(term);
       const matchesCategory = !activeCategory || item.categories.includes(activeCategory);
       return matchesSearch && matchesCategory;
     });
-  }, [data, search, activeCategory]);
+  }, [data, term, activeCategory]);
 
   return (
     <div className="pb-24">
@@ -141,7 +156,12 @@ export function CatalogGridPage() {
               {filtered.length > 0 ? (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                   {filtered.map((item) => (
-                    <ProductCard key={item.id} item={item} deLista />
+                    <ProductCard
+                      key={item.id}
+                      item={item}
+                      deLista
+                      destaque={personagensEncontrados(item, term)}
+                    />
                   ))}
                 </div>
               ) : (

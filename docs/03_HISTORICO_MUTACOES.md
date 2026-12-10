@@ -364,6 +364,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
@@ -626,6 +627,30 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 381 — A busca do catálogo acha o tema pelo personagem   (381-busca-por-personagem · 2026-12-08 · sem migration)
+
+> **PRONTA NA BRANCH, sem push** (`381-busca-por-personagem`, saída da `main` em `67122d01`). Nível 2. Toca
+> backend (`app/api/catalogo_read.py`) e a vitrine: quando subir, o backend reinicia (~1 min).
+> Detalhe: `specs/381-busca-por-personagem/spec.md`. Verificação: `verify_381` 8/8 (dois cenários que devem
+> falhar; mutação conferida) no espelho `manto_381` (dump de 08/12 02h, em `f376a1b2c3d4`); `ruff check` e
+> typecheck das três SPAs limpos; tela aberta a 375 px.
+
+**O pedido.** Em 08/12 o dono relatou que pesquisar "gambá" no catálogo não devolvia nada: tinha de aparecer o
+Bosque Encantado, porque o Gambá está dentro dele, e o mesmo para qualquer personagem ("Elsa" → Frozen).
+
+**O que mudou.** A busca da grade só olhava nome, categorias e tags do tema. "elsa" funcionava por sorte das
+tags antigas do Frozen; o Bosque Encantado não tem tag. Agora `GET /api/catalogo` devolve `personagens` (nomes
+dos personagens ativos, na ordem do elenco) em cada item da grade geral, a busca os inclui, e o card diz qual
+personagem trouxe o tema ("✦ Com Gambá"). Contrato em [docs/01](01_SISTEMA_E_BANCO.md) §3.9, tela em
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (Vitrine), regra na nota do
+[catálogo](regras-de-negocio/demais-dominios.md).
+
+**Pegadinha.** `personagens` existe **só** na grade geral. `_item_summary` também serve a lista de categoria e
+os relacionados do detalhe, que não carregam o elenco de antemão: pôr o campo ali traria de volta uma consulta
+por item (invariante da 300; sem o `selectinload` a grade foi de 6 para 489 consultas na mutação). O
+`verify_300` compara a resposta de `/api/catalogo` com uma impressão gravada antes da 300 e passa a divergir
+nesse cenário: é o campo novo, não regressão.
 
 ### 384 — "BV" uma vez só no tipo do acréscimo das calculadoras   (384-bv-duplicado-acrescimos · 2026-12-09 · sem migration)
 

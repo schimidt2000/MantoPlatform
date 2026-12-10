@@ -79,6 +79,24 @@ def _item_summary(item: CatalogItem) -> dict[str, Any]:
     }
 
 
+def _nomes_do_elenco(item: CatalogItem) -> list[str]:
+    """Nomes dos personagens ativos de um tema, para a busca da vitrine (correção 381).
+
+    Quem digita "gambá" espera ver o Bosque Encantado, o tema em que o Gambá está. Até aqui a
+    busca só enxergava nome, categoria e tag do tema, então só achava quando alguém tinha
+    lembrado de repetir o personagem numa tag. Empate de `position` ordena por `id`, como no
+    resto do catálogo (feature 300).
+
+    Args:
+        item: Item do catálogo, com `characters` já carregado pela consulta.
+
+    Returns:
+        Os nomes na ordem do elenco; lista vazia para item sem elenco.
+    """
+    ativos = sorted((c for c in item.characters if c.is_active), key=lambda c: (c.position, c.id))
+    return [c.name for c in ativos]
+
+
 def _category_summary(category: CatalogCategory, items_by_category: dict[int, list[CatalogItem]]) -> dict[str, Any]:
     """Forma resumida de uma categoria, com contagem e capa — só chamada para categorias com item ativo."""
     items = items_by_category[category.id]
@@ -99,10 +117,15 @@ def api_catalogo_list() -> Any:
 
     # `categories` (agrupamento) e `images` (a capa) são tocados item a item logo abaixo — eram
     # 917 consultas numa abertura, medido. `cover_image` é property sobre `images[0]`: pedir a
-    # capa carrega a coleção inteira de fotos do produto.
+    # capa carrega a coleção inteira de fotos do produto. `characters` entra pelo mesmo motivo
+    # desde a 381: o elenco de cada tema vai na resposta para a busca da grade.
     items = (
         CatalogItem.query.filter_by(is_active=True)
-        .options(selectinload(CatalogItem.categories), selectinload(CatalogItem.images))
+        .options(
+            selectinload(CatalogItem.categories),
+            selectinload(CatalogItem.images),
+            selectinload(CatalogItem.characters),
+        )
         .order_by(CatalogItem.name.asc())
         .all()
     )
@@ -119,7 +142,9 @@ def api_catalogo_list() -> Any:
 
     return jsonify(
         {
-            "items": [_item_summary(item) for item in items],
+            # `personagens` só existe AQUI, na grade geral, que é onde a busca roda. Nas outras
+            # listas (categoria, relacionados) ele custaria uma consulta por item e ninguém lê.
+            "items": [{**_item_summary(item), "personagens": _nomes_do_elenco(item)} for item in items],
             "total": len(items),
             "categories": [_category_summary(c, items_by_category) for c in categories],
             "whatsapp_number": _whatsapp_target() or DEFAULT_WHATSAPP_NUMBER,
