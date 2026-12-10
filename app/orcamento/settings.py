@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 # multiplicaria o Natal por 10 ao vivo na calculadora).
 MARKUP_FAIXA_MIN = 1.0
 MARKUP_FAIXA_MAX = 6.0
+# Feature 374: a hora extra pedida no dia do evento. O ajuste multiplica o cachê de 4h ÷ 4 de cada
+# função; o markup leva do total pela função vendida ao valor do cliente. As faixas seguram um erro de
+# digitação (15 no lugar de 1,5) que iria direto à conta de quem está no evento.
+HORA_EXTRA_PADRAO = {"ajuste": 1.0, "markup": 1.5}
+HORA_EXTRA_FAIXAS = {"ajuste": (0.5, 3.0), "markup": (1.0, 3.0)}
 # Feature 309: a 307 tinha posto "Papai Noel" em 712 e "Ajudante do Noel" em 423 para o preço da
 # Visita Mágica (R$ 2.500 / R$ 3.600) sair do markup — e esse número virava o TETO da vaga. Com o
 # produto de tabela o preço vem da tabela de venda e cachê volta a ser cachê (600 / 270): a troca
@@ -212,6 +217,8 @@ DEFAULTS: dict = {
     "produtos_estimativa": copy.deepcopy(_ESTIMATIVA_PADRAO),
     # Feature 362: coral terceirizado (pacote do fornecedor + técnica opcional, markup próprio).
     "coral": copy.deepcopy(_coral.CORAL_PADRAO),
+    # Feature 374: hora extra no dia do evento (ajuste do cachê e markup do cliente).
+    "hora_extra": dict(HORA_EXTRA_PADRAO),
     # Feature 382: taxas do cartão (1x a 12x) usadas na cotação; a cliente paga a taxa inteira.
     "cartao": _cartao.padrao(),
 }
@@ -354,10 +361,69 @@ def _migrate(data: dict) -> dict:
     _migrar_309(data)
     # Feature 362: config salva antes do coral recebe o padrão; campo inválido volta ao padrão.
     data["coral"] = _coral.normalizar(data.get("coral"))
+    # Feature 374: config salva antes da hora extra recebe o padrão; número fora da faixa também.
+    data["hora_extra"] = _normalizar_hora_extra(data.get("hora_extra"))
     # Feature 382: config salva antes da cotação do cartão recebe a tabela padrão; bloco com defeito também.
     data["cartao"] = _cartao.normalizar(data.get("cartao"))
 
     return data
+
+
+def _numero_da_hora_extra(raw, campo: str) -> float | None:
+    """O número com 2 casas dentro da faixa do campo, ou ``None`` (texto, bool, NaN, fora da faixa)."""
+    if isinstance(raw, bool) or raw is None:
+        return None
+    try:
+        valor = float(Decimal(str(raw).replace(",", ".")).quantize(_CENTAVO, rounding=ROUND_HALF_UP))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    minimo, maximo = HORA_EXTRA_FAIXAS[campo]
+    return valor if math.isfinite(valor) and minimo <= valor <= maximo else None
+
+
+def _normalizar_hora_extra(bloco) -> dict:
+    bruto = bloco if isinstance(bloco, dict) else {}
+    limpo = {}
+    for campo, padrao in HORA_EXTRA_PADRAO.items():
+        valor = _numero_da_hora_extra(bruto.get(campo), campo)
+        limpo[campo] = padrao if valor is None else valor
+    return limpo
+
+
+def validar_hora_extra(bloco) -> dict:
+    """Valida o bloco ``hora_extra`` das Configurações de Preços (feature 374).
+
+    Args:
+        bloco: ``{"ajuste": número, "markup": número}`` como veio da tela.
+
+    Returns:
+        O bloco pronto para gravar, com 2 casas.
+
+    Raises:
+        SettingsValidationError: campo ausente, não numérico ou fora da faixa; ``fields`` aponta
+            ``hora_extra.ajuste`` / ``hora_extra.markup``. Nada é gravado.
+    """
+    if not isinstance(bloco, dict):
+        raise SettingsValidationError("Hora extra inválida.", {"hora_extra": "bloco inválido"})
+    erros: dict[str, str] = {}
+    limpo: dict[str, float] = {}
+    rotulos = {"ajuste": "O ajuste do cachê", "markup": "O markup da hora extra"}
+    for campo in HORA_EXTRA_PADRAO:
+        valor = _numero_da_hora_extra(bloco.get(campo), campo)
+        if valor is None:
+            minimo, maximo = HORA_EXTRA_FAIXAS[campo]
+            faixa = f"{minimo:.1f} a {maximo:.1f}".replace(".", ",")
+            erros[f"hora_extra.{campo}"] = f"{rotulos[campo]} vai de {faixa}."
+        else:
+            limpo[campo] = valor
+    if erros:
+        raise SettingsValidationError("Corrija os números da hora extra.", erros)
+    return limpo
+
+
+def hora_extra_cfg(settings: dict | None = None) -> dict:
+    """``{"ajuste", "markup"}`` em vigor (feature 374), sempre dentro das faixas."""
+    return _normalizar_hora_extra((settings if settings is not None else load()).get("hora_extra"))
 
 
 def _lista4(valor, padrao: list) -> list:

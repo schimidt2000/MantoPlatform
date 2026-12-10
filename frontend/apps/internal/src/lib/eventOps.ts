@@ -649,7 +649,7 @@ export interface ParcelaInput {
 }
 
 /** Invalida o detalhe do evento e o que depende do dinheiro dele. */
-function invalidarComercial(queryClient: ReturnType<typeof useQueryClient>, eventId: number) {
+export function invalidarComercial(queryClient: ReturnType<typeof useQueryClient>, eventId: number) {
   queryClient.invalidateQueries({ queryKey: ["event", eventId] });
   queryClient.invalidateQueries({ queryKey: ["vendas-dashboard"] });
   queryClient.invalidateQueries({ queryKey: ["financeiro-dashboard"] });

@@ -364,6 +364,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **374-calculadora-hora-extra** | *(NA BRANCH, sem push)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-07 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
@@ -628,6 +629,54 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 374 — Hora extra no dia do evento: quanto cada pessoa ganha e quanto cobrar da cliente   (374-calculadora-hora-extra · na branch, 2026-12-07 · `f374a1b2c3d4`)
+
+> **NA BRANCH, sem push** (`374-calculadora-hora-extra`, worktree `C:\tmp\mp374`; commits `b98f5d06` backend e
+> `d90c432b` frontend). Nível 1. Migration **`f374a1b2c3d4`**, aditiva, reencadeada sobre `f382a1b2c3d4`
+> no merge de 09/12 (nasceu sobre `f376a1b2c3d4`; a 382 subiu antes). Verificação: `verify_374` **27/27** no espelho `manto_374` (dump de produção de 07/12
+> + `flask db upgrade`), com Google dublado e e-mail travado; mutação em memória do corte do Casting e do gate de
+> aplicar derruba os cenários 10 e 9a. `ruff check` limpo nos arquivos novos e tocados; typecheck das três SPAs
+> limpo (um app por vez: o comando único estourou memória na máquina). Telas abertas a 390 px com backend e Vite
+> da worktree: Casting (calcular, desmarcar pessoa, "Elenco confirmado"), Comercial (painel, "Abrir conta",
+> conferência, aplicar, desfazer), evento de amanhã (frase da regra) e Configurações de Preços (prévia). Não
+> conferido: um evento de verdade em andamento, e a ida do término ao Google (dívida 288).
+
+**O pedido.** Em 06/12 um show vendido com 2h virou 4h no local, e não havia regra para quanto pagar a cada
+pessoa nem quanto cobrar da cliente. O dono fechou a regra em 06 e 07/12: hora da pessoa pelo cachê de 4h da
+função; cliente a "1,5"; pessoa combinada abaixo da tabela pela opção "C" (recebe pela linha de ator, a cliente
+paga pela função vendida); só no dia do evento; o Casting calcula e confirma o elenco, a Comercial ou o
+Superadmin aplicam depois de a cliente confirmar.
+
+**O que mudou.** Regra em [agenda-e-eventos](regras-de-negocio/agenda-e-eventos.md), "Hora extra no dia do
+evento"; por que foi assim na [decisão](decisoes/2026-12-07-hora-extra-no-dia-do-evento.md); schema, endpoints e
+gates no [docs/01](01_SISTEMA_E_BANCO.md) (§2.2, §3.3, §3.13 e §4.3, "Feature 374"); telas no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (`/events/:id` e `/orcamento/configuracoes`).
+
+- Núcleo novo `app/calendar/hora_extra_ops.py` (calcular, confirmar elenco, aplicar, descartar, desfazer,
+  prévia); views `app/api/hora_extra_read.py` e `hora_extra_write.py`; tabelas `horas_extras_do_evento` e
+  `horas_extras_linhas`; bloco `hora_extra` em `pricing_config`; dois avisos do sino
+  (`evento.hora_extra_elenco`, `evento.hora_extra_decidida`); chave `hora_extra` no detalhe do evento.
+- Frontend: `lib/horaExtra.ts`, `HoraExtraDialog`, `HorasExtrasPanel` (aba Comercial), `HoraExtraConfigCard`.
+
+**Premissas minhas, aceitas pelo dono em 09/12** ("acredito que as premissas estejam corretas"; estão na spec): markup editável nas Configurações; "abaixo da
+tabela" vale também para quem está pouco abaixo e para coordenador e técnico; vaga No banco ou Paga não bloqueia
+a aplicação (segue a 368) e bloqueia o desfazer; Maquiador e apoio sem tabela ficam fora; sem orçamento,
+personagem pela hora de ator; a faixa de Natal entra, noturno, fora de SP e "show customizado" não; com duas
+horas extras, desfaz-se a mais nova primeiro.
+
+**Pegadinhas.**
+- `referencia = "padrao_ator"` quer dizer "personagem que o orçamento não conhece", não "abaixo da tabela". A
+  tela mostrava a frase errada; nasceu a chave `abaixo_da_tabela` na linha da conta (vai também para o Casting:
+  é fato de cachê), para explicar por que duas pessoas na mesma função recebem horas diferentes.
+- O verify precisa das duas tabelas para a própria limpeza: modelos e migration vieram antes da primeira rodada
+  "vermelha", que falhou por 404 nas rotas.
+- `_igual` do verify compara por `Decimal`: booleano vai por `_garante(... is True)`.
+- `_sync_commission_payment` mora em `app/financeiro/comissoes_ops.py`; as views importam de
+  `app.financeiro.routes` e injetam no núcleo, como as outras escritas do evento.
+- A aba do evento é Radix: `click()` por JavaScript não troca de aba na conferência de tela; clique real.
+- Dívidas criadas: **287** (reaplicar o orçamento ou trocar o tipo depois do término estendido recalcula por
+  cima da hora extra) e **288** (conferir a primeira hora extra real); nasceram como 279 e 280 na branch — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"   (365b-fotos-conferidas · 2026-12-08 · sem migration)
 

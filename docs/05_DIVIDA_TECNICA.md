@@ -1175,3 +1175,13 @@ branch; renumerar no merge se outra branch subir antes com os mesmos números).
 | 284 | **P4** | 382, `virtuais_ops.reprocessar_avisos` e `listar_a_conferir` | o aviso de link que esgota 48 h sem desfecho, e o divergente, aparecem em "Pagamentos a conferir" da loja virtual, com o título da loja e sem dizer que é venda de evento | rótulo próprio para aviso com `order_nsu` de venda, com link para o evento |
 | 285 | **P4** | 382, `link_cartao_ops.cancelar` | a InfinitePay não cancela link nem estorna por API: o link cancelado ou vencido segue pagável lá, e excluir o lançamento de um link pago deixa o link "pago" sem lançamento | acompanhar a API da operadora; hoje o sino "para conferir" cobre o pagamento tardio |
 | 286 | **P5** | 382, `link_cartao_ops.gerar` | uma venda tem um link aguardando por vez: dois pagadores (metade cada) exigem um link depois do outro | decidir com o dono se vale permitir links simultâneos até o que falta |
+
+## Baixa da feature 374-calculadora-hora-extra (2026-12-09)
+
+**Nada quitado.** **Criadas** a 287 e a 288 (nasceram na branch como 279 e 280; renumeradas no merge de 09/12, porque a
+382 publicou antes com esses números).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 287 | **P3** | 374, `hora_extra_ops.aplicar` × `orcamento_evento_ops` (reaplicar orçamento) e a troca de tipo do evento | depois de a hora extra estender o término, reaplicar o orçamento ou trocar o tipo recalcula venda, cachês e limites pela duração nova, por cima da hora extra já aplicada (cobra e paga em dobro, ou apaga o valor a mais) | a reaplicação ler as horas extras aplicadas do evento e descontar o tempo delas da duração, ou recusar com aviso enquanto houver hora extra aplicada |
+| 288 | **P4** | 374, `HoraExtraDialog` e o Google Agenda | a tela nunca foi usada num evento de verdade em andamento: o espelho local trava a escrita no Google (`CALENDAR_SUPPRESS_EVENT_WRITES`) e o verify dubla o `update_event` | depois do deploy, conferir na primeira hora extra real se o término chega ao Google e se a mensagem copiada serve à equipe |

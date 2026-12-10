@@ -761,6 +761,100 @@ class AlteracaoDeCache(db.Model):
     conferente = db.relationship("User", lazy=True, foreign_keys=[conferido_por])
 
 
+class HoraExtraDoEvento(db.Model):
+    """Uma conta de hora extra pedida no dia do evento (feature 374).
+
+    Nasceu do show de 06/12/2026: vendido por 2h, virou 4h no local, e ninguém sabia quanto passar ao
+    elenco nem quanto cobrar. A linha guarda a conta inteira — tempo, totais, os dois números das
+    Configurações usados e o valor do cliente — em quatro situações: `aguardando` (o Casting marcou
+    "Elenco confirmado" e espera a cliente), `aplicada`, `descartada` e `desfeita`. Nada é apagado.
+
+    Sem relationship a partir de `CalendarEvent`: quem apaga com o evento é o `ON DELETE CASCADE` do
+    banco (padrão da `AlteracaoDeCache`). O índice único parcial (no máximo uma `aguardando` por
+    evento) está aqui E na migration `f374a1b2c3d4`. Núcleo: `app/calendar/hora_extra_ops.py`.
+    """
+    __tablename__ = "horas_extras_do_evento"
+    __table_args__ = (
+        db.Index("ix_horas_extras_do_evento_event_id", "event_id"),
+        db.Index(
+            "uq_horas_extras_aguardando_por_evento", "event_id", unique=True,
+            postgresql_where=db.text("situacao = 'aguardando'"),
+            sqlite_where=db.text("situacao = 'aguardando'"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), nullable=False
+    )
+    # aguardando | aplicada | descartada | desfeita
+    situacao = db.Column(db.String(20), nullable=False)
+    minutos = db.Column(db.Integer, nullable=False)
+    # Hora de parede de SP, como `CalendarEvent.end_at`; preenchidos ao aplicar.
+    termino_antes = db.Column(db.DateTime, nullable=True)
+    termino_depois = db.Column(db.DateTime, nullable=True)
+    mexeu_no_termino = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    total_caches = db.Column(db.Numeric(12, 2), nullable=False)
+    total_funcoes = db.Column(db.Numeric(12, 2), nullable=False)
+    ajuste = db.Column(db.Numeric(6, 3), nullable=False)
+    markup = db.Column(db.Numeric(6, 3), nullable=False)
+    imposto_nota = db.Column(db.Numeric(12, 2), nullable=True)
+    valor_cliente = db.Column(db.Numeric(12, 2), nullable=False)
+    venda_antes = db.Column(db.Numeric(12, 2), nullable=True)
+    venda_depois = db.Column(db.Numeric(12, 2), nullable=True)
+    confirmado_por_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    confirmado_por_nome = db.Column(db.String(120), nullable=True)
+    confirmado_em = db.Column(db.DateTime, nullable=True)
+    aplicado_por_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    aplicado_por_nome = db.Column(db.String(120), nullable=True)
+    aplicado_em = db.Column(db.DateTime, nullable=True)
+    encerrado_por_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    encerrado_por_nome = db.Column(db.String(120), nullable=True)
+    encerrado_em = db.Column(db.DateTime, nullable=True)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+
+    linhas = db.relationship(
+        "HoraExtraLinha", lazy=True, cascade="all, delete-orphan", passive_deletes=True,
+        order_by="HoraExtraLinha.id",
+    )
+
+
+class HoraExtraLinha(db.Model):
+    """Uma pessoa numa conta de hora extra (feature 374): a vaga, a função e os dois valores.
+
+    `hora_funcao` é a hora extra da função vendida (dela sai o valor do cliente); `hora_pessoa`, a da
+    pessoa (igual, ou a linha de ator quando o cachê foi combinado abaixo da tabela). Pessoa e
+    personagem ficam em texto porque a vaga pode ser excluída depois (`ON DELETE SET NULL`).
+    """
+    __tablename__ = "horas_extras_linhas"
+    __table_args__ = (
+        db.Index("ix_horas_extras_linhas_hora_extra_id", "hora_extra_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    hora_extra_id = db.Column(
+        db.Integer, db.ForeignKey("horas_extras_do_evento.id", ondelete="CASCADE"), nullable=False
+    )
+    event_role_id = db.Column(
+        db.Integer, db.ForeignKey("event_roles.id", ondelete="SET NULL"), nullable=True
+    )
+    talento_id = db.Column(db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True)
+    talento_nome = db.Column(db.String(200), nullable=True)
+    personagem = db.Column(db.String(120), nullable=False)
+    funcao = db.Column(db.String(200), nullable=False)
+    # tabela | padrao_ator
+    referencia = db.Column(db.String(20), nullable=False)
+    hora_funcao = db.Column(db.Numeric(10, 2), nullable=False)
+    hora_pessoa = db.Column(db.Numeric(10, 2), nullable=False)
+    valor_funcao = db.Column(db.Numeric(10, 2), nullable=False)
+    valor_pessoa = db.Column(db.Numeric(10, 2), nullable=False)
+    # Preenchidos ao aplicar; `cap_*` nulo = vaga sem limite.
+    cache_antes = db.Column(db.Numeric(10, 2), nullable=True)
+    cache_depois = db.Column(db.Numeric(10, 2), nullable=True)
+    cap_antes = db.Column(db.Numeric(10, 2), nullable=True)
+    cap_depois = db.Column(db.Numeric(10, 2), nullable=True)
+
+
 class EventLog(db.Model):
     __tablename__ = "event_logs"
     __table_args__ = (

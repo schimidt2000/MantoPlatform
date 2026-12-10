@@ -105,6 +105,11 @@ KIND_PONTO_PEDIDO_DECIDIDO = "ponto.pedido_decidido"
 KIND_RH_AUSENCIA_NOVA = "rh.ausencia_nova"
 KIND_RH_AUSENCIA_DECIDIDA = "rh.ausencia_decidida"
 
+# Feature 374: a hora extra do dia do evento. O Casting confirma o elenco e avisa quem cobra a cliente;
+# a decisão (aplicada, descartada, desfeita) volta ao Casting, sem valor de cliente. O autor fica de
+# fora — vai explícito pelo produtor (`hora_extra_ops`).
+KIND_HORA_EXTRA_ELENCO = "evento.hora_extra_elenco"
+KIND_HORA_EXTRA_DECIDIDA = "evento.hora_extra_decidida"
 # Feature 382: o link de cartão da venda foi pago (FR-029), ou foi pago de um jeito que pede conferência
 # (depois de cancelado ou vencido, em evento cancelado, acima do que faltava, valor divergente).
 KIND_CARTAO_LINK_PAGO = "cartao.link_pago"
@@ -162,6 +167,10 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     KIND_RH_AUSENCIA_DECIDIDA: (),
     # Feature 368: o pedido do dono foi "alerta para os superadmins" — quem decide o acerto no banco.
     KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO: (RoleName.SUPERADMIN,),
+    # Feature 374: quem aplica a hora extra (Comercial, Superadmin) sabe que o elenco topou; quem
+    # escala sabe o que foi decidido.
+    KIND_HORA_EXTRA_ELENCO: (RoleName.COMERCIAL, RoleName.SUPERADMIN),
+    KIND_HORA_EXTRA_DECIDIDA: (RoleName.CASTING,),
     # Feature 382: o cartão pago avisa quem vende e quem cuida do dinheiro (FR-029); o que pede
     # conferência vai a quem cuida do dinheiro e a quem corrige a venda do cancelado.
     KIND_CARTAO_LINK_PAGO: (RoleName.COMERCIAL, RoleName.FINANCEIRO),

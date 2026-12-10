@@ -7,6 +7,7 @@ import { formatBRL, MoneyInput } from "@manto/money";
 import type { EventoDetalhe } from "../../lib/agenda";
 import { useSetAcrescimos, type AcrescimoInput } from "../../lib/eventOps";
 import { AlertaBvDoOrcamento } from "./AlertaBvDoOrcamento";
+import { HorasExtrasPanel } from "./HorasExtrasPanel";
 import { DataRow, Empty, INPUT_CLASS, Panel } from "./parts";
 
 const LABEL = "mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted";
@@ -477,6 +478,8 @@ export function ColecoesComerciaisPanel({ data }: ColecoesComerciaisPanelProps) 
   return (
     <>
       <AcrescimosPanel data={data} />
+      {/* Feature 374: logo abaixo dos acréscimos, porque a hora extra aplicada É um acréscimo. */}
+      <HorasExtrasPanel data={data} />
       <ParcelasPanel data={data} />
     </>
   );

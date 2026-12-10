@@ -314,6 +314,14 @@ def api_orcamento_settings_save() -> Any:
         except _cartao.CartaoConfigInvalida as exc:
             return json_error(exc.message, 400, fields=exc.fields)
 
+    # Feature 374: hora extra no dia do evento — regra no núcleo (`settings.validar_hora_extra`); chave
+    # ausente mantém o salvo; número fora da faixa é 400 por campo e nada é gravado.
+    if "hora_extra" in body:
+        try:
+            s["hora_extra"] = _cfg.validar_hora_extra(body["hora_extra"])
+        except _cfg.SettingsValidationError as exc:
+            return json_error(exc.message, 400, fields=exc.fields)
+
     _cfg.save(s)
     return jsonify({"settings": s, "avisos": avisos})
 

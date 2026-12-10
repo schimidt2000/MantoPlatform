@@ -1124,6 +1124,15 @@ def serialize_event_detail(
         else None
     )
 
+    # Feature 374: hora extra no dia do evento — se a ação vale, o que o papel pode e os registros.
+    # Chave ausente para quem não é Casting nem Comercial/Financeiro (e some no "Ver como" deles);
+    # o Casting recebe os registros sem valor de cliente (o corte mora no núcleo).
+    from app.calendar import hora_extra_ops
+
+    hora_extra = hora_extra_ops.resumo_do_evento(event, flags)
+    if hora_extra is not None:
+        data["hora_extra"] = hora_extra
+
     from app.calendar.event_ops import talent_availability
 
     # `CalendarEvent.roles` não tem `order_by`, então o Postgres devolve os cargos em ordem

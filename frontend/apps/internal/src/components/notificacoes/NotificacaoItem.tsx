@@ -2,6 +2,7 @@ import {
   Bell,
   CalendarCheck,
   CalendarX,
+  Clock,
   FileText,
   FileX,
   Megaphone,
@@ -33,6 +34,9 @@ const ICONE_POR_KIND: Record<string, LucideIcon> = {
   "evento.vaga_sobrando": UserMinus,
   // Feature 351 — a rotina de marketing propôs uma mudança na Meta/Google.
   "marketing.proposta": Megaphone,
+  // Feature 374 — hora extra no dia: o Casting confirmou o elenco; a Comercial aplicou ou descartou.
+  "evento.hora_extra_elenco": Clock,
+  "evento.hora_extra_decidida": Clock,
 };
 
 interface NotificacaoItemProps {

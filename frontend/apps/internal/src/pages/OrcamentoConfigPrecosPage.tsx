@@ -18,6 +18,7 @@ import { INPUT_PRECOS, PriceTable, type PriceTableRow } from "../components/orca
 import { ProdutosConfigCard } from "../components/orcamento/ProdutosConfigCard";
 import { CartaoConfigCard } from "../components/orcamento/CartaoConfigCard";
 import { CoralConfigCard } from "../components/orcamento/CoralConfigCard";
+import { HoraExtraConfigCard } from "../components/orcamento/HoraExtraConfigCard";
 import {
   useAddEspecial,
   useOrcamentoSettings,
@@ -35,6 +36,7 @@ const SECOES = [
   { id: "markup", titulo: "Markup" },
   { id: "caches", titulo: "Cachês do elenco" },
   { id: "servicos", titulo: "Técnico, maquiador e brinde" },
+  { id: "hora-extra", titulo: "Hora extra" },
   { id: "transporte", titulo: "Transporte" },
   { id: "acrescimos", titulo: "Acréscimos" },
   { id: "datas-especiais", titulo: "Datas especiais" },
@@ -269,7 +271,10 @@ export function OrcamentoConfigPrecosPage() {
     // Os erros das datas especiais e dos produtos aparecem no próprio card (campo destacado);
     // aqui só o resto. `produtos` cobre também `produtos_estimativa`.
     ([campo]) =>
-      !campo.startsWith("datas_especiais") && !campo.startsWith("produtos") && !campo.startsWith("coral.") &&
+      !campo.startsWith("datas_especiais") &&
+      !campo.startsWith("produtos") &&
+      !campo.startsWith("coral.") &&
+      !campo.startsWith("hora_extra.") &&
       !campo.startsWith("cartao."),
   );
 
@@ -577,6 +582,21 @@ export function OrcamentoConfigPrecosPage() {
           </Card>
         </div>
       </Secao>
+
+      {/* Feature 374: hora extra no dia do evento. Sem o bloco (backend velho) não há card nem `hora_extra` no "Salvar". */}
+      {settings.hora_extra && (
+        <Secao
+          id="hora-extra"
+          titulo="Hora extra no dia do evento"
+          descricao="Quando a cliente pede mais tempo com o evento em andamento. Antes do dia, a alteração segue a tabela."
+        >
+          <HoraExtraConfigCard
+            horaExtra={settings.hora_extra}
+            erros={errosDeSalvar}
+            onChange={(hora_extra) => setSettings({ ...settings, hora_extra })}
+          />
+        </Secao>
+      )}
 
       <Secao
         id="transporte"
