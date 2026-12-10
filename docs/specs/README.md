@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (303 pastas, da mais nova para a mais antiga)
+## Specs numeradas (304 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`382-cotacao-e-link-de-cartao`](../../specs/382-cotacao-e-link-de-cartao/spec.md) | Cartão pelo sistema: a cotação sai na hora e o link nasce na venda | 2026-12-08 |
 | [`378-csv-pix-cora`](../../specs/378-csv-pix-cora/spec.md) | Correção 378 — CSV de Pix em lote do Cora na Planilha de Pagamentos | 2026-12-07 |
 | [`377-renomear-personagem`](../../specs/377-renomear-personagem/spec.md) | Alterar o nome de um personagem | 2026-12-07 |
 | [`376-ponto-justificativa-lembretes`](../../specs/376-ponto-justificativa-lembretes/spec.md) | Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater | 2026-12-07 |

@@ -573,6 +573,17 @@ def vincular(pix: PixRecebido, *, vendas: list | None = None, permitir_auto: boo
                 + ")"
             )
             return
+        # Feature 382: o cartão pago pelo link do sistema já foi lançado na venda quando a
+        # operadora confirmou. O repasse desse dinheiro é transferência entre contas próprias —
+        # sugerir a venda aqui lançaria o mesmo dinheiro duas vezes.
+        from app.financeiro import link_cartao_ops
+
+        links = link_cartao_ops.links_do_repasse(pix)
+        if links:
+            pix.estado = PIX_ESTADO_CONTA_PROPRIA
+            pix.candidatos = [{"links_cartao": [link.id for link in links]}]
+            pix.motivo = link_cartao_ops.marcar_repasse(pix, links)
+            return
         sugestoes = sugestoes_de_repasse(pix, vendas)[:PIX_MAX_SUGESTOES]
         if sugestoes:
             pix.estado = PIX_ESTADO_PARA_CONFERIR

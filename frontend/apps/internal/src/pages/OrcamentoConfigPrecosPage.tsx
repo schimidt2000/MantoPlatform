@@ -16,6 +16,7 @@ import { MoneyInput } from "@manto/money";
 import { DatasEspeciaisCard } from "../components/orcamento/DatasEspeciaisCard";
 import { INPUT_PRECOS, PriceTable, type PriceTableRow } from "../components/orcamento/PriceTable";
 import { ProdutosConfigCard } from "../components/orcamento/ProdutosConfigCard";
+import { CartaoConfigCard } from "../components/orcamento/CartaoConfigCard";
 import { CoralConfigCard } from "../components/orcamento/CoralConfigCard";
 import {
   useAddEspecial,
@@ -39,6 +40,7 @@ const SECOES = [
   { id: "datas-especiais", titulo: "Datas especiais" },
   { id: "produtos", titulo: "Produtos de tabela" },
   { id: "coral", titulo: "Coral terceirizado" },
+  { id: "cartao", titulo: "Cartão de crédito" },
   { id: "educamanto", titulo: "EducaManto" },
 ] as const;
 
@@ -267,7 +269,8 @@ export function OrcamentoConfigPrecosPage() {
     // Os erros das datas especiais e dos produtos aparecem no próprio card (campo destacado);
     // aqui só o resto. `produtos` cobre também `produtos_estimativa`.
     ([campo]) =>
-      !campo.startsWith("datas_especiais") && !campo.startsWith("produtos") && !campo.startsWith("coral."),
+      !campo.startsWith("datas_especiais") && !campo.startsWith("produtos") && !campo.startsWith("coral.") &&
+      !campo.startsWith("cartao."),
   );
 
   return (
@@ -776,6 +779,21 @@ export function OrcamentoConfigPrecosPage() {
             coral={settings.coral}
             erros={errosDeSalvar}
             onChange={(coral) => setSettings({ ...settings, coral })}
+          />
+        </Secao>
+      )}
+
+      {/* Feature 382: taxas do cartão. Sem o bloco (backend velho) não há card nem `cartao` no "Salvar". */}
+      {settings.cartao && (
+        <Secao
+          id="cartao"
+          titulo="Cartão de crédito"
+          descricao="Taxas usadas em “Quanto fica no cartão”, no orçamento e na página do evento."
+        >
+          <CartaoConfigCard
+            cartao={settings.cartao}
+            erros={errosDeSalvar}
+            onChange={(cartao) => setSettings({ ...settings, cartao })}
           />
         </Secao>
       )}

@@ -1049,6 +1049,49 @@ PIX_KIND_REPASSE = "pix.repasse_infinitepay"
 PIX_KIND_SEM_COMPROVANTE = "pix.sem_comprovante"
 PIX_ENTIDADE_PAGAMENTO = "event_payment"
 
+# ── Feature 382 (Entrega 2) — link de cartão da venda ─────────────────────────────────────────────
+# O lançamento que nasce do link pago não tem arquivo: a prova é a reconsulta à InfinitePay, e o
+# recibo dela fica no link. O CHECK de `event_payments` aceita NULL em `file_path` só nestas origens.
+EVENT_PAYMENT_ORIGEM_LINK_CARTAO = "link_cartao"
+EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO = frozenset({EVENT_PAYMENT_ORIGEM_PIX, EVENT_PAYMENT_ORIGEM_LINK_CARTAO})
+
+# Situação gravada. "vencido" não se grava: é "aguardando" com a validade no passado (sem varredura).
+LINK_CARTAO_AGUARDANDO = "aguardando"
+LINK_CARTAO_PAGO = "pago"
+LINK_CARTAO_CANCELADO = "cancelado"
+LINK_CARTAO_VENCIDO = "vencido"  # só na leitura
+LINK_CARTAO_SITUACOES = (LINK_CARTAO_AGUARDANDO, LINK_CARTAO_PAGO, LINK_CARTAO_CANCELADO)
+
+# O pagamento provado nunca é descartado; quando entra fora do esperado, o link diz por quê.
+LINK_CARTAO_PENDENCIA_APOS_CANCELAR = "pago_apos_cancelar"
+LINK_CARTAO_PENDENCIA_APOS_VENCER = "pago_apos_vencer"
+LINK_CARTAO_PENDENCIA_EVENTO_CANCELADO = "evento_cancelado"  # não lança: o núcleo recusa o "Sistema"
+LINK_CARTAO_PENDENCIA_ACIMA = "acima_do_que_falta"
+
+# Validade: 7 dias corridos ou a véspera do evento, o que vier primeiro (confirmada pelo dono, 09/12).
+LINK_CARTAO_VALIDADE_DIAS = 7
+# Mínimo da operadora por pagamento.
+LINK_CARTAO_VALOR_MINIMO = Decimal("1.00")
+LINK_CARTAO_PREFIXO_NSU = "venda-"
+
+# Repasse da InfinitePay ao banco que corresponde a links já lançados: até 3 links pagos nos 15 dias
+# anteriores. Com a taxa por conta da cliente a Manto recebe o valor do link mais a sobra do
+# arredondamento da parcela (até 1 centavo por parcela); a folga cobre o arredondamento da taxa.
+LINK_CARTAO_REPASSE_DIAS = 15
+LINK_CARTAO_REPASSE_MAX_LINKS = 3
+LINK_CARTAO_REPASSE_FOLGA = Decimal("0.02")
+LINK_CARTAO_REPASSE_SOBRA_POR_PARCELA = Decimal("0.01")
+
+LINK_CARTAO_KIND_PAGO = "cartao.link_pago"
+LINK_CARTAO_KIND_A_CONFERIR = "cartao.link_a_conferir"
+LINK_CARTAO_ENTIDADE = "link_cartao"
+
+CODIGO_LINK_INDISPONIVEL = "link_indisponivel"
+CODIGO_LINK_ABERTO = "link_aberto"
+CODIGO_LINK_TRAVADO = "travado"
+CODIGO_OPERADORA_INDISPONIVEL = "operadora_indisponivel"
+CODIGO_OPERADORA_RECUSOU = "operadora_recusou"
+
 # ── Feature 322 — o que o casting precisa saber para fechar a vaga ─────────────────────────────
 # Separador do perfil de cada personagem ("Cantor · show · com maquiagem"). Uma fonte só para o
 # que se grava (`calendar/routes._perfil_do_performer`) e o que se lê (`api/agenda_read._perfil_da_vaga`).

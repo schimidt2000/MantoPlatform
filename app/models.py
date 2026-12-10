@@ -865,15 +865,17 @@ class EventPayment(db.Model):
     __table_args__ = (
         db.Index("ix_event_payments_event_id", "event_id"),
         db.CheckConstraint(
-            "file_path IS NOT NULL OR origem = 'pix_email'",
-            name="ck_event_payments_arquivo_ou_pix",
+            "file_path IS NOT NULL OR origem IN ('pix_email','link_cartao')",
+            name="ck_event_payments_arquivo_ou_aviso",
         ),
     )
 
     id = db.Column(db.Integer, primary_key=True)
     event_id = db.Column(db.Integer, db.ForeignKey("calendar_events.id"), nullable=False)
     # Feature 318: NULL só no pagamento de origem PIX ainda sem arquivo — a prova é o aviso
-    # autenticado do banco (`PixRecebido`). O CHECK do banco impede NULL em qualquer outra origem.
+    # autenticado do banco (`PixRecebido`). Feature 382: também no pagamento que veio de um link de
+    # cartão (`LinkCartao`) — a prova é a reconsulta à operadora. O CHECK do banco impede NULL em
+    # qualquer outra origem.
     file_path = db.Column(db.String(300), nullable=True)
     amount = db.Column(db.Numeric(12, 2), nullable=True)  # aceita centavos
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
@@ -882,7 +884,8 @@ class EventPayment(db.Model):
     conta_id = db.Column(
         db.Integer, db.ForeignKey("contas_recebimento.id", ondelete="SET NULL"), nullable=True
     )
-    # "comprovante" (anexado à mão) ou "pix_email" (criado/conciliado pelo PIX lido do e-mail).
+    # "comprovante" (anexado à mão), "pix_email" (criado/conciliado pelo PIX lido do e-mail) ou
+    # "link_cartao" (lançado pelo link de cartão pago, feature 382).
     origem = db.Column(
         db.String(20), nullable=False, default="comprovante", server_default="comprovante"
     )
@@ -4861,6 +4864,77 @@ class ContaRecebimento(db.Model):
     numero_conta = db.Column(db.String(30), nullable=True, unique=True)
     ativa = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class LinkCartao(db.Model):
+    """Link de pagamento no cartão gerado para uma venda (feature 382, Entrega 2).
+
+    Nasce na InfinitePay pelo valor que a Manto quer receber: a taxa do parcelamento é da cliente e é
+    somada pela operadora no checkout. Pertence ao **principal** da venda. Carimbos no relógio de São
+    Paulo (`now_sp`), como as tabelas da loja: `valido_ate` é comparado com o mesmo relógio.
+
+    Três restrições são a regra, não otimização:
+
+    * ``order_nsu`` único — é por ele que o aviso da operadora acha o link;
+    * ``transaction_nsu`` único e ``pagamento_id`` único — o mesmo pagamento da operadora nunca vira
+      dois lançamentos, e um link origina um lançamento só (FR-026);
+    * ``chave`` única — dois toques em "Gerar link" devolvem o mesmo link.
+
+    "Vencido" não é gravado: é ``aguardando`` com ``valido_ate`` no passado. A operadora não oferece
+    cancelamento: ``cancelado`` vale só aqui, e o pagamento que chegar depois entra com ``pendencia``.
+    Sem relacionamento a partir de ``CalendarEvent``: excluir o evento apaga os links pelo CASCADE.
+    """
+
+    __tablename__ = "links_cartao"
+    __table_args__ = (
+        db.Index("ix_links_cartao_event_id", "event_id"),
+        db.CheckConstraint("valor > 0", name="ck_links_cartao_valor"),
+        db.CheckConstraint(
+            "situacao IN ('aguardando','pago','cancelado')", name="ck_links_cartao_situacao"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), nullable=False
+    )
+    order_nsu = db.Column(db.String(64), nullable=False, unique=True)
+    chave = db.Column(db.String(40), nullable=True, unique=True)
+    valor = db.Column(db.Numeric(12, 2), nullable=False)
+    situacao = db.Column(
+        db.String(12), nullable=False, default="aguardando", server_default="aguardando"
+    )
+    payment_url = db.Column(db.Text, nullable=False)
+    valido_ate = db.Column(db.DateTime, nullable=False)
+    criado_em = db.Column(db.DateTime, default=now_sp, nullable=False)
+    criado_por_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    cancelado_em = db.Column(db.DateTime, nullable=True)
+    cancelado_por_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    pago_em = db.Column(db.DateTime, nullable=True)
+    # O que a cliente pagou à operadora (com a taxa). O lançado na venda é `valor`.
+    valor_pago = db.Column(db.Numeric(12, 2), nullable=True)
+    parcelas = db.Column(db.Integer, nullable=True)
+    forma = db.Column(db.String(20), nullable=True)  # `capture_method`: credit_card | pix
+    # Identificadores da operadora: gravados só depois de a reconsulta provar o pagamento.
+    transaction_nsu = db.Column(db.String(120), nullable=True, unique=True)
+    invoice_slug = db.Column(db.String(120), nullable=True)
+    receipt_url = db.Column(db.Text, nullable=True)
+    pagamento_id = db.Column(
+        db.Integer, db.ForeignKey("event_payments.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    pendencia = db.Column(db.String(30), nullable=True)
+    # O PIX de repasse (InfinitePay → banco) que este link explicou: não serve a outro repasse.
+    repasse_pix_id = db.Column(
+        db.Integer, db.ForeignKey("pix_recebidos.id", ondelete="SET NULL"), nullable=True
+    )
+
+    event = db.relationship("CalendarEvent", lazy=True)
+    criado_por = db.relationship("User", foreign_keys=[criado_por_id], lazy=True)
+    pagamento = db.relationship("EventPayment", lazy=True)
 
 
 class PixRecebido(db.Model):

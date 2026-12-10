@@ -105,6 +105,11 @@ KIND_PONTO_PEDIDO_DECIDIDO = "ponto.pedido_decidido"
 KIND_RH_AUSENCIA_NOVA = "rh.ausencia_nova"
 KIND_RH_AUSENCIA_DECIDIDA = "rh.ausencia_decidida"
 
+# Feature 382: o link de cartão da venda foi pago (FR-029), ou foi pago de um jeito que pede conferência
+# (depois de cancelado ou vencido, em evento cancelado, acima do que faltava, valor divergente).
+KIND_CARTAO_LINK_PAGO = "cartao.link_pago"
+KIND_CARTAO_LINK_A_CONFERIR = "cartao.link_a_conferir"
+
 #: Quem é avisado de cada fato. Nenhum `kind` endereça "todo mundo": a decisão 5 da 266 vale para a
 #: caixa — aviso que vira ruído deixa de avisar.
 DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
@@ -157,6 +162,10 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     KIND_RH_AUSENCIA_DECIDIDA: (),
     # Feature 368: o pedido do dono foi "alerta para os superadmins" — quem decide o acerto no banco.
     KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO: (RoleName.SUPERADMIN,),
+    # Feature 382: o cartão pago avisa quem vende e quem cuida do dinheiro (FR-029); o que pede
+    # conferência vai a quem cuida do dinheiro e a quem corrige a venda do cancelado.
+    KIND_CARTAO_LINK_PAGO: (RoleName.COMERCIAL, RoleName.FINANCEIRO),
+    KIND_CARTAO_LINK_A_CONFERIR: (RoleName.FINANCEIRO, RoleName.SUPERADMIN),
 }
 
 SEVERIDADES = ("info", "urgent")
