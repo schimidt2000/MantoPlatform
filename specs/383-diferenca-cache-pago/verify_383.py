@@ -366,9 +366,7 @@ def c2b_nao_marca_sem_aprovar() -> None:
     r = _set_status("fin", "diferenca_cache", estado["d1"], "no_banco")
     _garante(r.status_code == 409, f"marcou No banco sem aprovação → {r.status_code}")
     corpo = r.get_json() or {}
-    _garante(
-        "aguarda a aprovação" in str(corpo), f"mensagem {corpo}"
-    )
+    _garante("aguarda a aprovação" in str(corpo), f"mensagem {corpo}")
     r2 = _cliente("fin").post(
         "/api/financeiro/pagamentos/bulk-action",
         json={"action": "no_banco", "diferenca_ids": [estado["d1"]]},
@@ -637,8 +635,12 @@ def preparar() -> None:
         estado["a"] = _evento(
             TITULO_A,
             futuro,
-            [("Linguine", t[0], "250"), ("Remy", t[1], "900"), ("Colette", t[2], "250"),
-             ("Skinner", t[3], "300")],
+            [
+                ("Linguine", t[0], "250"),
+                ("Remy", t[1], "900"),
+                ("Colette", t[2], "250"),
+                ("Skinner", t[3], "300"),
+            ],
         )
         estado["b"] = _evento(TITULO_B, passado, [("Emile", t[0], "300")])
 

@@ -887,7 +887,9 @@ def _build_payment_items(roles, salary_payments, today: date, expenses=None, now
             "copy_label": copy_label,
             "sublabel":   r.character_name or "—",
             "person_name": r.talent.full_name if r.talent else "—",
-            "amount":     r.cache_value,
+            # Feature 383: cachê alterado depois do banco — o item da vaga é o que foi lançado; a
+            # falta é a linha `diferenca_cache` (`diferenca_cache_ops`).
+            "amount":     r.cache_lancado if r.cache_lancado is not None else r.cache_value,
             "pix_key":    pix,
             "pix_key_type": pix_type,
             "status":     r.payment_status or "nao_pago",

@@ -97,6 +97,11 @@ def _do_evento_e_dos_gastos(
         .all()
     )
     itens += parcela_ops.itens_da_planilha(parcelas, hoje)
+    # Feature 383: a diferença de cachê em aberto (aguardando aprovação inclusive), pelo mês do evento.
+    from app.financeiro import diferenca_cache_ops
+
+    difs = diferenca_cache_ops.diferencas_entre(desde, ate, STATUS_EM_ABERTO)
+    itens += diferenca_cache_ops.itens_da_planilha(difs, hoje, agora)
     return [(mes_de(item["date"]), item) for item in itens]
 
 
@@ -150,7 +155,8 @@ def itens_em_aberto_anteriores(inicio_do_mes: date, hoje: date, agora: datetime)
     pares += _comissoes_e_contas(meses, hoje)
     anteriores = []
     for mes_origem, item in pares:
-        if item["status"] not in STATUS_EM_ABERTO or item["is_future"]:
+        # 383: a diferença aguardando aprovação também é dinheiro em aberto (o Superadmin a acha aqui).
+        if item["status"] not in (*STATUS_EM_ABERTO, "aguardando_aprovacao") or item["is_future"]:
             continue
         item.update(
             de_mes_anterior=True,

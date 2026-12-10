@@ -361,9 +361,15 @@ def _role_summary(
     Returns:
         O dicionário da escalação, tal como o portal o recebe.
     """
+    from app.financeiro.diferenca_cache_ops import recebido_da_vaga
+
     event = role.event
     cache_value = float(role.cache_value or 0)
     travel_cache = float(role.travel_cache or 0)
+    # Feature 383: o cachê que subiu depois de pago tem uma parte recebida e uma a receber. O
+    # adicional de viagem acompanha a situação da vaga, como sempre.
+    recebido, a_receber = recebido_da_vaga(role)
+    viagem_recebida = travel_cache if role.payment_status == "pago" else 0.0
     return {
         "role_id": role.id,
         "event_id": event.id,
@@ -377,6 +383,8 @@ def _role_summary(
         "cache_value": cache_value,
         "travel_cache": travel_cache,
         "cache_total": cache_value + travel_cache,
+        "cache_recebido": float(recebido) + viagem_recebida,
+        "cache_a_receber": float(a_receber) + (travel_cache - viagem_recebida),
         # `None` quando o cachê ainda não foi definido pela produção — a tela precisa distinguir
         # "combinado R$ 0,00" de "ainda não informado" para não anunciar um valor que não existe.
         "cache_defined": role.cache_value is not None,
@@ -1025,10 +1033,9 @@ def get_historico(talent: Talent) -> dict[str, Any]:
         item = _role_summary(
             role, has_figurino=role.event_id in com_ficha, pedido_da_venda=role.event_id in da_venda
         )
-        if item["payment_status"] == "pago":
-            total_paid += item["cache_total"]
-        else:
-            total_pending += item["cache_total"]
+        # Feature 383: por partes — a vaga paga com diferença a receber entra nos dois totais.
+        total_paid += item["cache_recebido"]
+        total_pending += item["cache_a_receber"]
         items.append(item)
 
     return {

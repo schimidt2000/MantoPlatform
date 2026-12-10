@@ -694,6 +694,11 @@ class EventRole(db.Model):
     # voltam a bater (`titulo_ops.resolver_sobra`). Persistido porque a régua é "o que SAIU do
     # título", que só se vê no momento da troca.
     sobrando_desde = db.Column(db.DateTime, nullable=True)  # hora de parede de SP
+    # Feature 383 — o que o item DA VAGA vale na Planilha depois que o cachê mudou com a vaga No banco
+    # ou Paga: o que foi lançado. A falta vira `DiferencaDeCache`. NULL = o item vale o `cache_value`
+    # (todo o histórico e toda vaga que nunca mudou depois do banco). Quem grava é só
+    # `app/financeiro/diferenca_cache_ops.py`; custo, DRE e teto continuam lendo o `cache_value`.
+    cache_lancado = db.Column(db.Numeric(10, 2), nullable=True)
 
     talent = db.relationship("Talent", lazy=True)
     figurino_sheet = db.relationship("FigurinoSheet", lazy=True)
@@ -759,6 +764,55 @@ class AlteracaoDeCache(db.Model):
     )
 
     conferente = db.relationship("User", lazy=True, foreign_keys=[conferido_por])
+
+
+class DiferencaDeCache(db.Model):
+    """O que falta pagar a uma pessoa depois que o cachê subiu com a vaga No banco ou Paga (383).
+
+    Nasceu da semana de 03 a 05/12/2026: quatro acertos de cachê (Débora, Raul, Giovanny, Zentais)
+    chegaram por WhatsApp depois de o pagamento sair, e o único jeito de pagar era subir o cachê da
+    vaga — que já estava paga — e lembrar de fazer um Pix por fora. Esta linha é a falta, com ciclo de
+    pagamento próprio: aguarda a aprovação de um Superadmin (`aprovada_em IS NULL`), depois Não pago →
+    No banco → Pago, como um item de cachê.
+
+    No máximo uma em aberto (`payment_status = 'nao_pago'`) por vaga — índice único parcial aqui E na
+    migration `f383a1b2c3d4`. Sem relationship com `EventRole`/`CalendarEvent` (padrão da
+    `AlteracaoDeCache`): a linha paga é histórico de caixa e sobrevive à vaga pelo `SET NULL`. Nunca é
+    custo: DRE e custo do evento leem o `cache_value`. Núcleo: `app/financeiro/diferenca_cache_ops.py`.
+    """
+    __tablename__ = "diferencas_de_cache"
+    __table_args__ = (
+        db.Index("ix_diferencas_de_cache_event_role_id", "event_role_id"),
+        db.Index("ix_diferencas_de_cache_evento_data", "evento_data"),
+        db.Index(
+            "uq_diferencas_de_cache_aberta_por_vaga", "event_role_id", unique=True,
+            postgresql_where=db.text("payment_status = 'nao_pago'"),
+            sqlite_where=db.text("payment_status = 'nao_pago'"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_role_id = db.Column(
+        db.Integer, db.ForeignKey("event_roles.id", ondelete="SET NULL"), nullable=True
+    )
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    talento_id = db.Column(db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True)
+    talento_nome = db.Column(db.String(200), nullable=True)
+    personagem = db.Column(db.String(120), nullable=False)
+    evento_titulo = db.Column(db.String(255), nullable=True)
+    evento_data = db.Column(db.Date, nullable=True)  # mês da Planilha (o do evento)
+    valor = db.Column(db.Numeric(10, 2), nullable=False)
+    # nao_pago | no_banco | pago
+    payment_status = db.Column(db.String(20), nullable=False, default="nao_pago", server_default="nao_pago")
+    aprovada_em = db.Column(db.DateTime, nullable=True)  # NULL = aguardando aprovação
+    aprovada_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    aprovada_por_nome = db.Column(db.String(120), nullable=True)
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    autor_nome = db.Column(db.String(120), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+    atualizado_em = db.Column(db.DateTime, nullable=False)
 
 
 class HoraExtraDoEvento(db.Model):

@@ -660,6 +660,12 @@ def _serialize_pagamento_item(item: dict) -> dict:
     # Feature 368: o cachê mudou depois de ir ao banco (ou de ser pago) e ninguém conferiu ainda.
     if item.get("alteracao"):
         out["alteracao"] = item["alteracao"]
+    # Feature 383: vaga com cachê alterado depois do banco (o `amount` é o lançado) e a diferença.
+    if "cache_atual" in item:
+        out["cache_atual"] = item["cache_atual"]
+        out["pago_a_mais"] = item.get("pago_a_mais")
+    if item.get("diferenca"):
+        out["diferenca"] = item["diferenca"]
     if item["type"] == "salary":
         out["gross_amount"] = float(item.get("gross_amount") or 0)
         out["advance_amount"] = float(item.get("advance_amount") or 0)
@@ -744,6 +750,12 @@ def api_financeiro_pagamentos() -> Any:
     # Feature 353: o gasto parcelado entra parcela a parcela, cada uma na sua data.
     items += parcela_ops.itens_da_planilha(parcela_ops.parcelas_da_planilha_entre(m_start, m_end).all(), today)
     items += _build_bv_items(_pagamentos_bvs_entre(m_start, m_end).all(), today, now_sp)
+    # Feature 383: a diferença de cachê já pago, no mês do evento, como o cachê.
+    from app.financeiro import diferenca_cache_ops
+
+    items += diferenca_cache_ops.itens_da_planilha(
+        diferenca_cache_ops.diferencas_entre(m_start, m_end), today, now_sp
+    )
 
     prev_year, prev_month = (year - 1, 12) if mon == 1 else (year, mon - 1)
     prev_start = date(prev_year, prev_month, 1)
@@ -768,13 +780,19 @@ def api_financeiro_pagamentos() -> Any:
 
     pendentes = alteracao_cache_ops.pendentes()
     alteracao_cache_ops.anotar_itens(items, pendentes)
+    # Feature 383: o cachê atual e o "pago a mais" das vagas que mudaram depois do banco.
+    pago_a_mais = diferenca_cache_ops.anotar_itens(items)
 
     def _amt(item: dict) -> Decimal:
         v = item["amount"]
         return Decimal(str(v)) if v else Decimal("0")
 
+    # A diferença aguardando aprovação não é dinheiro a pagar ainda: fica fora de todos os totais e
+    # ganha o seu (FR-007).
+    aguardando = [i for i in items if i["status"] == diferenca_cache_ops.STATUS_AGUARDANDO]
+    items_a_pagar = [i for i in items if i["status"] != diferenca_cache_ops.STATUS_AGUARDANDO]
     totals = {
-        "total": float(sum(_amt(i) for i in items)),
+        "total": float(sum(_amt(i) for i in items_a_pagar)),
         "pago": float(sum(_amt(i) for i in items if i["status"] == "pago")),
         "no_banco": float(sum(_amt(i) for i in items if i["status"] == "no_banco")),
         "pendente": float(
@@ -783,8 +801,17 @@ def api_financeiro_pagamentos() -> Any:
         "futuro": float(
             sum(_amt(i) for i in items if i["status"] == "nao_pago" and i["is_future"])
         ),
-        "anteriores": float(sum(_amt(i) for i in anteriores)),
+        "anteriores": float(
+            sum(_amt(i) for i in anteriores if i["status"] != diferenca_cache_ops.STATUS_AGUARDANDO)
+        ),
+        "aguardando": float(sum(_amt(i) for i in aguardando)),
     }
+
+    alteracoes = []
+    for a in pendentes:
+        serializada = alteracao_cache_ops.serializar(a)
+        serializada["pago_a_mais"] = pago_a_mais.get(a.event_role_id) if a.event_role_id else None
+        alteracoes.append(serializada)
 
     return jsonify({
         "month": month,
@@ -793,6 +820,7 @@ def api_financeiro_pagamentos() -> Any:
         "totals": totals,
         "status_labels": _STATUS_LABELS,
         "items": [_serialize_pagamento_item(i) for i in items],
-        "alteracoes_pendentes": [alteracao_cache_ops.serializar(a) for a in pendentes],
+        "alteracoes_pendentes": alteracoes,
         "pode_conferir_alteracoes": _has_role(RoleName.SUPERADMIN),
+        "pode_aprovar_diferencas": _has_role(RoleName.SUPERADMIN),
     })
