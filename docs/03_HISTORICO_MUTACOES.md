@@ -365,6 +365,9 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
 | **374-calculadora-hora-extra** | *(NA BRANCH, sem push)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-07 | `f374a1b2c3d4` | (aqui) | ver Registro |
+| **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
+| **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
+| **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
@@ -674,6 +677,63 @@ horas extras, desfaz-se a mais nova primeiro.
 - A aba do evento é Radix: `click()` por JavaScript não troca de aba na conferência de tela; clique real.
 - Dívidas criadas: **287** (reaplicar o orçamento ou trocar o tipo depois do término estendido recalcula por
   cima da hora extra) e **288** (conferir a primeira hora extra real); nasceram como 279 e 280 na branch — [docs/05](05_DIVIDA_TECNICA.md).
+
+### 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"   (365b-fotos-conferidas · 2026-12-08 · sem migration)
+
+> **Na branch, sem push.** Hotfix da 365. A Gabi sentiu que as observações da conferência de personagens (360)
+> não tinham sido levadas em conta. Causas achadas: os 170 personagens que ela acrescentou à mão nasceram sem
+> foto (a tela só pede o nome), 4 observações ficaram sem solução e as 191 fotos perdidas seguem quebradas porque
+> ninguém clicou em "Recuperar fotos". Nova leitura das fotos, conferida por ela ("Tudo certo, pode gravar.",
+> 08/12 16h32). Detalhe: `specs/365b-fotos-conferidas/spec.md`.
+>
+> **O que mudou**: `app/admin/dados/fotos_conferidas.json` (188 linhas) e `catalog_foto_ops.recuperar_lote`, que
+> grava essas linhas depois das perdidas; o resumo devolve `conferidas`; o aviso da visão Personagens conta as
+> duas coisas. **Pegadinha**: o `ajustes_conferencia.json` da 364 só mexe em item ainda não gravado, então não
+> serve para corrigir depois da gravação; este arquivo casa por personagem e só escreve em quem está sem foto.
+> Ensaiar isto fora do servidor exige pôr no disco as fotos que existem em produção: sem elas, a recuperação
+> da 365 trata todas como perdidas e apaga o endereço (aconteceu no primeiro ensaio, no espelho).
+>
+> **Verificação**: `verify_365b` 8/8 no espelho descartável `manto_365b` (186 conferidas gravadas, 191 perdidas
+> tratadas: 176 refeitas e 15 sem foto). Typecheck e `ruff check` limpos. Tela não aberta no navegador.
+> Depois do push, alguém Superadmin clica em "Recuperar fotos" na visão Personagens.
+
+### 381 — A busca do catálogo acha o tema pelo personagem   (381-busca-por-personagem · 2026-12-08 · sem migration)
+
+> **PRONTA NA BRANCH, sem push** (`381-busca-por-personagem`, saída da `main` em `67122d01`). Nível 2. Toca
+> backend (`app/api/catalogo_read.py`) e a vitrine: quando subir, o backend reinicia (~1 min).
+> Detalhe: `specs/381-busca-por-personagem/spec.md`. Verificação: `verify_381` 8/8 (dois cenários que devem
+> falhar; mutação conferida) no espelho `manto_381` (dump de 08/12 02h, em `f376a1b2c3d4`); `ruff check` e
+> typecheck das três SPAs limpos; tela aberta a 375 px.
+
+**O pedido.** Em 08/12 o dono relatou que pesquisar "gambá" no catálogo não devolvia nada: tinha de aparecer o
+Bosque Encantado, porque o Gambá está dentro dele, e o mesmo para qualquer personagem ("Elsa" → Frozen).
+
+**O que mudou.** A busca da grade só olhava nome, categorias e tags do tema. "elsa" funcionava por sorte das
+tags antigas do Frozen; o Bosque Encantado não tem tag. Agora `GET /api/catalogo` devolve `personagens` (nomes
+dos personagens ativos, na ordem do elenco) em cada item da grade geral, a busca os inclui, e o card diz qual
+personagem trouxe o tema ("✦ Com Gambá"). Contrato em [docs/01](01_SISTEMA_E_BANCO.md) §3.9, tela em
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (Vitrine), regra na nota do
+[catálogo](regras-de-negocio/demais-dominios.md).
+
+**Pegadinha.** `personagens` existe **só** na grade geral. `_item_summary` também serve a lista de categoria e
+os relacionados do detalhe, que não carregam o elenco de antemão: pôr o campo ali traria de volta uma consulta
+por item (invariante da 300; sem o `selectinload` a grade foi de 6 para 489 consultas na mutação). O
+`verify_300` compara a resposta de `/api/catalogo` com uma impressão gravada antes da 300 e passa a divergir
+nesse cenário: é o campo novo, não regressão.
+
+### 384 — "BV" uma vez só no tipo do acréscimo das calculadoras   (384-bv-duplicado-acrescimos · 2026-12-09 · sem migration)
+
+> **PRONTA NA BRANCH** (09/12/2026). Nível 2, só frontend. Detalhe: `specs/384-bv-duplicado-acrescimos/spec.md`.
+> Verificação: `verify_384` 5/5 no espelho `manto_384` (dump de 09/12 02h); typecheck das três SPAs limpo; seletor
+> aberto nas duas calculadoras com o BV uma vez só.
+
+**O pedido.** "No campo de acréscimos, lá na calculadora, tem 2 BVs" (dono, 09/12) — a dívida 140.
+
+**O que mudou.** `OrcamentoCalculadoraPage.tsx` e `EducaMantoCalculadoraPage.tsx` passam ao `AcrescimosEditor` a
+lista `acrescimo_tipos` como o servidor manda. Dívida 140 quitada no [docs/05](05_DIVIDA_TECNICA.md).
+
+**Pegadinha.** `acrescimo_tipos_list()` (`app/orcamento/settings.py`) já junta salvos + BV + Outro sem repetição;
+`acrescimo_tipo_bv` existe só para a tela saber qual tipo é o BV (o "%" automático), não para somar à lista.
 
 ### 382 — O link de cartão nasce na venda e o pagamento entra sozinho (Entrega 2)   (382-cotacao-e-link-de-cartao · 2026-12-09 · migration `f382a1b2c3d4`)
 

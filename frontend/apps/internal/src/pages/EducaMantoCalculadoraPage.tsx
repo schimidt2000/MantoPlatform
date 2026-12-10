@@ -888,7 +888,8 @@ export function EducaMantoCalculadoraPage() {
                               onChange={(acrescimos) =>
                                 alterarConfig({ contratacao: { ...config.contratacao, acrescimos } })
                               }
-                              tipos={[...opcoes.data.acrescimo_tipos, opcoes.data.acrescimo_tipo_bv]}
+                              // `acrescimo_tipos_list()` já inclui o BV: somá-lo aqui o repetia (dívida 140).
+                              tipos={opcoes.data.acrescimo_tipos}
                               tipoBv={opcoes.data.acrescimo_tipo_bv}
                               ajuda="O acréscimo em R$ entra uma vez, em qualquer duração; o BV é calculado sobre o valor com os acréscimos. O BV é um repasse (não aparece para o cliente)."
                             />

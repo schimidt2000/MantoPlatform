@@ -1819,6 +1819,9 @@ em `specs/350-base-autorizada/contracts/api.md`):
 `/api/catalogo/<slug>` · **`GET /api/catalogo/elenco-busca`** (autenticado —
 `COMERCIAL`/`FIGURINO`/`SUPERADMIN`; devolve Temas + Personagens com `photo_url` e
 `figurino_sheet_id`; alimenta a busca visual de elenco e o vínculo pelo lado da Ficha).
+Desde a 381, cada item de `GET /api/catalogo` traz **`personagens`**: nomes dos personagens ativos do
+tema, na ordem do elenco (`[]` em item sem elenco). Só na grade geral; `/categoria/<slug>` e os
+`related` do detalhe não trazem o campo.
 
 ### 3.10 Gerenciador de catálogo — `admin_catalogo_read.py` / `admin_catalogo_write.py`
 | Método | Rota |

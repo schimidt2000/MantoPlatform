@@ -120,6 +120,8 @@ export interface FotosPerdidas {
   perdidas: number;
   com_leitura: number;
   sem_leitura: number;
+  /** Fotos aprovadas na conferência que ainda não foram gravadas (365b). */
+  conferidas: number;
 }
 
 /** Personagens que apontam para foto que não existe mais no disco (feature 365). */
@@ -134,6 +136,7 @@ export function useFotosPerdidas() {
 export interface RecuperacaoDeFotos {
   recuperadas: number;
   sem_foto: number;
+  conferidas: number;
 }
 
 /**
@@ -144,7 +147,7 @@ export function useRecuperarFotos(aoAndar?: (parcial: RecuperacaoDeFotos) => voi
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      const total: RecuperacaoDeFotos = { recuperadas: 0, sem_foto: 0 };
+      const total: RecuperacaoDeFotos = { recuperadas: 0, sem_foto: 0, conferidas: 0 };
       // Teto de voltas: cada lote trata 40; 50 voltas cobrem 2.000 personagens.
       for (let volta = 0; volta < 50; volta += 1) {
         const lote = await apiFetch<RecuperacaoDeFotos & { restantes: number }>(
@@ -153,8 +156,10 @@ export function useRecuperarFotos(aoAndar?: (parcial: RecuperacaoDeFotos) => voi
         );
         total.recuperadas += lote.recuperadas;
         total.sem_foto += lote.sem_foto;
+        total.conferidas += lote.conferidas ?? 0;
         aoAndar?.({ ...total });
-        if (lote.restantes === 0 || lote.recuperadas + lote.sem_foto === 0) break;
+        const feitas = lote.recuperadas + lote.sem_foto + (lote.conferidas ?? 0);
+        if (lote.restantes === 0 || feitas === 0) break;
       }
       return total;
     },

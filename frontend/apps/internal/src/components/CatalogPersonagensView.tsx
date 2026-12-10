@@ -30,39 +30,55 @@ const PASSO = 80;
 
 /**
  * Aviso das fotos que se perderam no banimento do Railway (28/08/2026) e botão para refazê-las a
- * partir da galeria do tema (feature 365). Some quando não há mais foto perdida.
+ * partir da galeria do tema (feature 365). O mesmo botão grava as fotos aprovadas na conferência
+ * para quem nasceu sem foto (365b). Some quando não há mais nada a fazer.
  */
 function FotosPerdidas() {
   const resumo = useFotosPerdidas();
   const [andamento, setAndamento] = useState<RecuperacaoDeFotos | null>(null);
   const recuperar = useRecuperarFotos(setAndamento);
   const perdidas = resumo.data?.perdidas ?? 0;
+  const conferidas = resumo.data?.conferidas ?? 0;
+  const total = perdidas + conferidas;
 
   if (recuperar.isSuccess && recuperar.data) {
     return (
       <p className="rounded-md bg-green-soft px-3 py-2 text-sm text-green" role="status">
         Fotos recuperadas: {recuperar.data.recuperadas}.
+        {recuperar.data.conferidas > 0 &&
+          ` Fotos da conferência gravadas: ${recuperar.data.conferidas}.`}
         {recuperar.data.sem_foto > 0 &&
           ` ${recuperar.data.sem_foto} ficaram sem foto: use o filtro "sem foto" para ver quais.`}
       </p>
     );
   }
-  if (!recuperar.isPending && perdidas === 0) return null;
+  if (!recuperar.isPending && total === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border border-gold/40 bg-gold/10 px-3 py-2.5">
       <p className="min-w-0 flex-1 text-sm text-ink">
         {recuperar.isPending ? (
           <>
-            Recuperando… {(andamento?.recuperadas ?? 0) + (andamento?.sem_foto ?? 0)} de {perdidas}
+            Recuperando…{" "}
+            {(andamento?.recuperadas ?? 0) +
+              (andamento?.sem_foto ?? 0) +
+              (andamento?.conferidas ?? 0)}{" "}
+            de {total}
           </>
         ) : (
           <>
-            <strong>{perdidas} personagens estão com a foto perdida.</strong>{" "}
-            {resumo.data?.com_leitura ?? 0} podem ser refeitas a partir da galeria do tema
-            {(resumo.data?.sem_leitura ?? 0) > 0 &&
-              `; ${resumo.data?.sem_leitura} ficam sem foto, à espera de uma foto nova`}
-            .
+            {perdidas > 0 && (
+              <>
+                <strong>{perdidas} personagens estão com a foto perdida.</strong>{" "}
+                {resumo.data?.com_leitura ?? 0} podem ser refeitas a partir da galeria do tema
+                {(resumo.data?.sem_leitura ?? 0) > 0 &&
+                  `; ${resumo.data?.sem_leitura} ficam sem foto, à espera de uma foto nova`}
+                .{" "}
+              </>
+            )}
+            {conferidas > 0 && (
+              <strong>{conferidas} fotos aprovadas na conferência esperam para ser gravadas.</strong>
+            )}
           </>
         )}
       </p>
@@ -72,7 +88,7 @@ function FotosPerdidas() {
         onClick={() => {
           if (
             window.confirm(
-              `Recuperar as fotos de ${perdidas} personagens? Foto enviada à mão não é trocada.`,
+              `Gravar as fotos de ${total} personagens? Foto enviada à mão não é trocada.`,
             )
           ) {
             recuperar.mutate();
