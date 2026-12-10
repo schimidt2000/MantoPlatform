@@ -63,7 +63,9 @@ function BarraInferior({ itens, renderLink, escondida = false, className }: Barr
         {item.icon}
         {item.badge !== undefined && <Contador valor={item.badge} />}
       </span>
-      <span className="max-w-full truncate">{item.label}</span>
+      {/* `leading-tight`: com `truncate` (que corta o que passa da caixa) uma linha justa demais
+          comia a perna do "g" de "Agenda". */}
+      <span className="max-w-full truncate leading-tight">{item.label}</span>
     </>
   );
 

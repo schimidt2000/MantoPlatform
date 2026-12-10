@@ -1185,3 +1185,11 @@ branch; renumerar no merge se outra branch subir antes com os mesmos números).
 |---|---|---|---|---|
 | 287 | **P3** | 374, `hora_extra_ops.aplicar` × `orcamento_evento_ops` (reaplicar orçamento) e a troca de tipo do evento | depois de a hora extra estender o término, reaplicar o orçamento ou trocar o tipo recalcula venda, cachês e limites pela duração nova, por cima da hora extra já aplicada (cobra e paga em dobro, ou apaga o valor a mais) | a reaplicação ler as horas extras aplicadas do evento e descontar o tempo delas da duração, ou recusar com aviso enquanto houver hora extra aplicada |
 | 288 | **P4** | 374, `HoraExtraDialog` e o Google Agenda | a tela nunca foi usada num evento de verdade em andamento: o espelho local trava a escrita no Google (`CALENDAR_SUPPRESS_EVENT_WRITES`) e o verify dubla o `update_event` | depois do deploy, conferir na primeira hora extra real se o término chega ao Google e se a mensagem copiada serve à equipe |
+
+## Baixa da feature 385-barra-inferior-celular (2026-12-10)
+
+**Nada quitado.** **Criada** a 289 (número provisório: se outra feature publicar antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 289 | **P4** | 385, `BarraInferior`, `FolhaDeBaixo`, `useTecladoAberto` e o `viewport-fit=cover` | a conferência foi no Browser pane, que não simula a área segura do iPhone, o teclado virtual nem o arrastar com o dedo; o contador do portal não foi visto com um convite real (semear convite é proibido) | depois do deploy, abrir no iPhone como app instalado: barra acima do indicador de início, topo abaixo do relógio, barra sumindo com o teclado, folha fechando ao arrastar, contador em Convites |

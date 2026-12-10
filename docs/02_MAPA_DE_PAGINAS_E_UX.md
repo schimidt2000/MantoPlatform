@@ -275,6 +275,21 @@ Comercial 19 (eram 27).
   (`localStorage["manto.menu.recolhidos.<id>"]`); o grupo da página aberta fica aberto e com o rótulo sem clique.
 - As seções A.3 a A.8 abaixo seguem a ordem do menu antigo (dívida 260).
 
+**No celular, barra de ícones embaixo (feature 385).** Abaixo de `lg` o ☰ e a gaveta lateral saem; no pé da
+tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalho do papel**, **Buscar** e
+**Mais**, cada um com ícone e rótulo de uma palavra; o da tela atual fica aceso.
+- **Atalho do papel** (`ATALHO_POR_PAPEL` em `lib/navigation.tsx`, a ordem é a precedência): Superadmin e
+  Comercial → "Novo" (Novo evento); Financeiro → Pagamentos; Casting → Talentos; Figurino → Figurinos; Marketing
+  → Marketing (Painel); Artista 3D → Impressão (Fila); Revendedor → EducaManto (ele não tem Início). Ensaio fica
+  com 4 ícones. "Ver como" troca o atalho. Tela que só está no menu acende o **Mais**.
+- **Mais** abre de baixo, numa folha, o mesmo conteúdo da gaveta (busca, Agenda e "+", grupos, abas, troca de
+  papel, tema, Sair); fecha ao escolher, tocar fora, arrastar a alça ou com Esc. **Buscar** abre o "Ir para…"
+  em tela cheia, já com o cursor no campo; Enter abre o primeiro resultado.
+- A barra de cima fica mais baixa: título da tela (o item aceso do menu; "Manto" fora dele) e o sino.
+- A barra sai da frente com o teclado aberto. Rodapés fixos (Pagamentos, conferência, Preços do orçamento,
+  ações em massa do catálogo) ficam acima dela por `--barra-inferior`. Área segura do iPhone pelo
+  `viewport-fit=cover` do `index.html`.
+
 ### A.1 Acesso
 
 #### `/login` — Login
@@ -3130,7 +3145,8 @@ pendente cai na mesma trava.
 
 **Shell.** Header com foto/nome (atalho para o perfil) + botão Sair; navegação inferior fixa de
 4 abas com contador de pendências em Convites (convites a responder) e Histórico (eventos a
-avaliar). Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
+avaliar). Desde a 385 a barra é a mesma `BarraInferior` do app interno (mesmo visual e área
+segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
 (Princípio VIII).
 
 | Rota (React) | Objetivo | UX e vínculos |
