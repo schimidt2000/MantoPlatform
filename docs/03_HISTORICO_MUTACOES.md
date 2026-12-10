@@ -4,7 +4,19 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy de 09/12/2026 ~23h17**, a pedido do
+> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy em lote de 09/12/2026 ~23h26**, a
+> pedido do dono ("Pode fazer os pushs que precisa"), num push só (`lote-0912` → `main`, avanço direto, ponta
+> `cb2163ae`), na ordem dos merges: **384-bv-duplicado-acrescimos** (merge `9e18025c`; `verify_384` 5/5),
+> **381-busca-por-personagem** (merge `d207a8a0`; `verify_381` 8/8) e **365b-fotos-conferidas** (merge
+> `cb2163ae`; `verify_365b` 8/8). Backend + frontend, sem migration; head em produção segue **`f382a1b2c3d4`**.
+> Os três verifies rodaram no lote mesclado, no espelho `manto_365b_lote0912` (cópia do `manto_382`, já em
+> `f382a1b2c3d4`); typecheck das três SPAs limpo e `ruff check` limpo nos arquivos tocados. As telas não foram
+> reabertas no lote: os merges não tiveram conflito fora de `docs/`. Produção: backend fora de ~23h26m05 a
+> ~23h26m44 (502 da troca de container); depois, `/api/catalogo` em JSON 200 já com `personagens` em cada tema,
+> `/api/formularios/comum/schema` 200, `manto-avisos` 200 e bundle novo do frontend. Falta um Superadmin clicar
+> em "Recuperar fotos" para a 365b gravar as fotos conferidas. Fora do lote: **374** (outra sessão estava
+> mesclando a `main` nela na hora do push), **379** e **380** (em espera, a pedido do dono).
+> Antes, no mesmo dia: **deploy de 09/12/2026 ~23h17**, a pedido do
 > dono ("Pode subir pfv"): merge `0bf276d7` (`publica-382` → `main`), backend + frontend, head **`f382a1b2c3d4`**.
 > Sondas: `/api/cartao/cotacao` 401 em JSON (rota nova no ar), `/api/formularios/comum/schema` 200,
 > `manto-avisos` `/health/banco` 200. A chave `INFINITEPAY_API_KEY` foi cadastrada pelo dono antes do push
@@ -364,10 +376,16 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+<<<<<<< HEAD
 | **374-calculadora-hora-extra** | *(NA BRANCH, sem push)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-07 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
+=======
+| **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
+| **381-busca-por-personagem** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
+| **384-bv-duplicado-acrescimos** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
+>>>>>>> e144fce1 (docs(lote): registro da publicação de 09/12 ~23h26 (384, 381 e 365b em produção))
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
@@ -680,7 +698,8 @@ horas extras, desfaz-se a mais nova primeiro.
 
 ### 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"   (365b-fotos-conferidas · 2026-12-08 · sem migration)
 
-> **Na branch, sem push.** Hotfix da 365. A Gabi sentiu que as observações da conferência de personagens (360)
+> **EM PRODUÇÃO desde 09/12/2026 ~23h26** (merge `cb2163ae`, lote com 384 e 381); falta um Superadmin clicar em
+> "Recuperar fotos". Hotfix da 365. A Gabi sentiu que as observações da conferência de personagens (360)
 > não tinham sido levadas em conta. Causas achadas: os 170 personagens que ela acrescentou à mão nasceram sem
 > foto (a tela só pede o nome), 4 observações ficaram sem solução e as 191 fotos perdidas seguem quebradas porque
 > ninguém clicou em "Recuperar fotos". Nova leitura das fotos, conferida por ela ("Tudo certo, pode gravar.",
@@ -699,7 +718,8 @@ horas extras, desfaz-se a mais nova primeiro.
 
 ### 381 — A busca do catálogo acha o tema pelo personagem   (381-busca-por-personagem · 2026-12-08 · sem migration)
 
-> **PRONTA NA BRANCH, sem push** (`381-busca-por-personagem`, saída da `main` em `67122d01`). Nível 2. Toca
+> **EM PRODUÇÃO desde 09/12/2026 ~23h26** (merge `d207a8a0`, lote com 384 e 365b; branch saída da `main` em
+> `67122d01`). Nível 2. Toca
 > backend (`app/api/catalogo_read.py`) e a vitrine: quando subir, o backend reinicia (~1 min).
 > Detalhe: `specs/381-busca-por-personagem/spec.md`. Verificação: `verify_381` 8/8 (dois cenários que devem
 > falhar; mutação conferida) no espelho `manto_381` (dump de 08/12 02h, em `f376a1b2c3d4`); `ruff check` e
@@ -723,7 +743,8 @@ nesse cenário: é o campo novo, não regressão.
 
 ### 384 — "BV" uma vez só no tipo do acréscimo das calculadoras   (384-bv-duplicado-acrescimos · 2026-12-09 · sem migration)
 
-> **PRONTA NA BRANCH** (09/12/2026). Nível 2, só frontend. Detalhe: `specs/384-bv-duplicado-acrescimos/spec.md`.
+> **EM PRODUÇÃO desde 09/12/2026 ~23h26** (merge `9e18025c`, lote com 381 e 365b). Nível 2, só frontend.
+> Detalhe: `specs/384-bv-duplicado-acrescimos/spec.md`.
 > Verificação: `verify_384` 5/5 no espelho `manto_384` (dump de 09/12 02h); typecheck das três SPAs limpo; seletor
 > aberto nas duas calculadoras com o BV uma vez só.
 

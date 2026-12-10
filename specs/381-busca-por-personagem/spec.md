@@ -1,6 +1,6 @@
 # 381 — A busca do catálogo acha o tema pelo personagem
 
-**Branch**: `381-busca-por-personagem` (da `main`) · **Created**: 2026-12-08 · **Status**: Pronta na branch, sem push ·
+**Branch**: `381-busca-por-personagem` (da `main`) · **Created**: 2026-12-08 · **Status**: Em produção (09/12/2026 ~23h26) ·
 **Migration**: nenhuma · **Nível**: 2 (correção: ajuste pequeno num domínio, sem migration nem endpoint novo)
 
 ## O pedido

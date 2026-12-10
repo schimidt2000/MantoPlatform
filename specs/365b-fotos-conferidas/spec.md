@@ -1,6 +1,6 @@
 # 365b — Fotos aprovadas na conferência entram pelo "Recuperar fotos"
 
-**Branch**: `365b-fotos-conferidas` (da `main`) · **Created**: 2026-12-08 · **Status**: Pronta na branch, sem push ·
+**Branch**: `365b-fotos-conferidas` (da `main`) · **Created**: 2026-12-08 · **Status**: Em produção (09/12/2026 ~23h26) ·
 **Migration**: nenhuma · **Nível**: 2 (hotfix da 365: mesmo domínio, mesmo endpoint, sem migration)
 
 ## O pedido

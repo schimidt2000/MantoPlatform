@@ -1,7 +1,7 @@
 # Correção 384 — "BV" aparece duas vezes no tipo do acréscimo das calculadoras
 
-**Branch**: `384-bv-duplicado-acrescimos` (da `main`, `67122d01`) · **Created**: 2026-12-09 · **Status**: Pronta na
-branch · **Migration**: nenhuma · **Nível**: 2 (ajuste num domínio, só frontend) — constituição, Princípio VI
+**Branch**: `384-bv-duplicado-acrescimos` (da `main`, `67122d01`) · **Created**: 2026-12-09 · **Status**: Em produção
+(09/12/2026 ~23h26) · **Migration**: nenhuma · **Nível**: 2 (ajuste num domínio, só frontend) — constituição, Princípio VI
 
 ## O pedido
 
