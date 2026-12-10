@@ -70,8 +70,8 @@ mudança.
 
 ## `POST /api/financeiro/pagamentos/bulk-action` (alterado)
 
-Lista nova `diferenca_ids`. Na mudança de situação, as aguardando são puladas (contadas em
-`ignorados`); no "Excluir", ignoradas (a diferença não se exclui pela Planilha).
+Lista nova `diferenca_ids`. Na mudança de situação, as aguardando são puladas (listadas em
+`skipped`, como os outros tipos); no "Excluir", ignoradas (a diferença não se exclui pela Planilha).
 
 ## Portas de escrita do cachê (alteradas)
 

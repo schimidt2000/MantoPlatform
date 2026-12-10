@@ -1185,3 +1185,13 @@ branch; renumerar no merge se outra branch subir antes com os mesmos números).
 |---|---|---|---|---|
 | 287 | **P3** | 374, `hora_extra_ops.aplicar` × `orcamento_evento_ops` (reaplicar orçamento) e a troca de tipo do evento | depois de a hora extra estender o término, reaplicar o orçamento ou trocar o tipo recalcula venda, cachês e limites pela duração nova, por cima da hora extra já aplicada (cobra e paga em dobro, ou apaga o valor a mais) | a reaplicação ler as horas extras aplicadas do evento e descontar o tempo delas da duração, ou recusar com aviso enquanto houver hora extra aplicada |
 | 288 | **P4** | 374, `HoraExtraDialog` e o Google Agenda | a tela nunca foi usada num evento de verdade em andamento: o espelho local trava a escrita no Google (`CALENDAR_SUPPRESS_EVENT_WRITES`) e o verify dubla o `update_event` | depois do deploy, conferir na primeira hora extra real se o término chega ao Google e se a mensagem copiada serve à equipe |
+
+## Baixa da feature 383-diferenca-cache-pago (2026-12-10, branch)
+
+**Nada quitado.** **Criadas** a 290 e a 291 (a 289 está reservada pela branch da 385; se outra feature subir antes,
+renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 290 | **P4** | 383, `cancel_ops.cache_pago_do_evento` | a régua do "cachê já pago" no cancelamento soma o `cache_value` das vagas No banco/Pagas: com uma diferença aberta, conta como pago o que ainda não saiu (o cachê novo), e uma diferença paga de vaga Não paga não conta | ler `diferenca_cache_ops.recebido_da_vaga` por vaga, como o portal |
+| 291 | **P5** | 383, a Planilha Jinja (`app/financeiro/routes.py`, não servida em produção) | a página antiga mostra o item de cachê pelo valor lançado mas não traz as linhas de diferença nem o selo de aprovação | some com a remoção do Jinja (pausada); até lá, não usar aquela página |

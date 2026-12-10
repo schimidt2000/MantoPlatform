@@ -139,6 +139,27 @@ mês** e marca o item de cachê com o "era" da pendência mais antiga da vaga. A
 muda valor nem situação. Núcleo único: `app/financeiro/alteracao_cache_ops.py` (foto antes, `registrar`
 depois). Decisão: [2026-12-01](../decisoes/2026-12-01-alteracao-de-cache-depois-do-banco.md).
 
+**Só a diferença vai para a Planilha (feature 383).** Na primeira mudança de valor de uma vaga No banco ou Paga,
+a vaga guarda em `cache_lancado` o que já foi para a Planilha, e o item de cachê continua com esse valor
+(`coalesce(cache_lancado, cache_value)`). O que falta vira um item próprio, `diferenca_cache` (selo "Diferença"):
+- **Valor.** O item vale `cache_value` menos o que já saiu (`diferenca_cache_ops.ja_saiu`: o lançado mais as
+  diferenças pagas). Há no máximo uma diferença aberta por vaga (índice único parcial). Uma nova mudança refaz
+  a aberta. Se o cachê cair abaixo do que já saiu, nenhum item nasce: o cachê mostra "Pago a mais: R$ X" e o
+  aviso ao Superadmin diz o mesmo.
+- **Aprovação.** A diferença nasce `aguardando_aprovacao`. Nesse estado não soma nos totais (o cartão próprio
+  "Aguardando aprovação" mostra o valor), não entra no lote do Cora e não pode ser marcada (409
+  `aguardando_aprovacao`). Só o **Superadmin** aprova (`POST /api/financeiro/diferencas-de-cache/<id>/aprovar`,
+  com o valor que viu; 409 `valor_mudou`). Aprovar também confere as alterações 368 pendentes da vaga. Se quem
+  altera é Superadmin, a diferença já nasce aprovada.
+- **Troca, tirada e exclusão.** Trocar ou tirar a pessoa, ou excluir a vaga ou o evento, apaga a diferença
+  aberta e limpa `cache_lancado`. O "era" da alteração 368 passa a ser o que já saiu.
+- **Custo.** A diferença é caixa, não custo: DRE, custo do evento e teto continuam no `cache_value`.
+- **Portal.** O artista vê "Pago em parte" com "R$ X recebidos · R$ Y a receber"
+  (`diferenca_cache_ops.recebido_da_vaga`).
+
+Núcleo: `app/financeiro/diferenca_cache_ops.py`, chamado pelo `registrar` da 368. Decisão:
+[2026-12-10](../decisoes/2026-12-10-diferenca-de-cache-linha-propria.md).
+
 **O mês de cada item e o que ficou para trás (correção 331).** Cada item pertence a um mês da
 planilha: cachê e BV pelo mês do evento, salário e conta recorrente pelo `month_ref`, gasto pela
 `expense_date`, comissão pelo mês do **repasse** (o ciclo de outubro é o item de 05/11). Na API, o
