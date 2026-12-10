@@ -6,10 +6,10 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 2** (NA BRANCH, sem push): na
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 2** (EM PRODUÇÃO 09/12 ~23h17): na
 > aba Comercial do evento, bloco "Comprovantes de pagamento", o botão "Gerar link de cartão", a lista "Links de
 > cartão" e o lançamento "Cartão pelo link" (`components/EventDetail/LinksCartao.tsx`).
-> Antes, no mesmo dia: **Entrega 1** (NA BRANCH, sem push): o
+> No mesmo deploy: **Entrega 1**: o
 > diálogo "Quanto fica no cartão" (`CotacaoCartaoDialog`) em `/orcamento/:id` ("Ver no cartão" em cada duração) e
 > na aba Comercial do evento (bloco "Comprovantes de pagamento"), e a seção "Cartão de crédito" em
 > `/orcamento/configuracoes`.

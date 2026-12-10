@@ -4,7 +4,13 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entrega 2** (link de cartão gerado na
+> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy de 09/12/2026 ~23h17**, a pedido do
+> dono ("Pode subir pfv"): merge `0bf276d7` (`publica-382` → `main`), backend + frontend, head **`f382a1b2c3d4`**.
+> Sondas: `/api/cartao/cotacao` 401 em JSON (rota nova no ar), `/api/formularios/comum/schema` 200,
+> `manto-avisos` `/health/banco` 200. A chave `INFINITEPAY_API_KEY` foi cadastrada pelo dono antes do push
+> ("Save only") e entrou com este deploy; **o primeiro link real ainda não foi feito** (dívida 282) e a equipe
+> não foi avisada.
+> Na branch, no mesmo dia: **382-cotacao-e-link-de-cartao, Entrega 2** (link de cartão gerado na
 > venda, com o pagamento lançado sozinho; migration `f382a1b2c3d4`) **PRONTA NA BRANCH, sem push**:
 > `verify_382_link` 16/16 no espelho `manto_382`, com a InfinitePay dublada; `verify_382` 11/11, `verify_340`
 > 64/64, `verify_310` 652/652 e `verify_318` 37/37; typecheck das três SPAs limpo; tela aberta a 375 px e a
@@ -358,8 +364,8 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **382-cotacao-e-link-de-cartao** | *(NA BRANCH, sem push — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
-| **382-cotacao-e-link-de-cartao** | *(NA BRANCH, sem push — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
+| **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
+| **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
 | **377-renomear-personagem** | *(EM PRODUÇÃO 07/12 ~11h41)* Lápis ao lado do nome de cada personagem no painel do tema: troca o nome sem excluir e refazer (antes perdia foto, ficha e página própria). Só tela; o slug não muda | 2026-12-07 | — | (aqui) | ver Registro |
 | **376-ponto-justificativa-lembretes** | *(EM PRODUÇÃO 07/12 ~05h46, lote)* Entrada ou saída na sede longe do previsto (acima do limite do RH, 15 min por padrão) só é registrada com o motivo escrito; o RH lê nas pendências e marca como vista. O celular lembra a entrada, o almoço, a volta e a saída. O almoço descontado sem batida aparece no dia | 2026-12-07 | `f376a1b2c3d4` | (aqui) | ver Registro |
@@ -622,7 +628,7 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 382 — O link de cartão nasce na venda e o pagamento entra sozinho (Entrega 2)   (382-cotacao-e-link-de-cartao · 2026-12-09 · migration `f382a1b2c3d4`)
 
-> **PRONTA NA BRANCH, sem push** (`C:\tmp\mp382`, sobre a Entrega 1, entrada logo abaixo). Nível 1, backend e
+> **EM PRODUÇÃO 09/12 ~23h17** (merge `0bf276d7`; nasceu em `C:\tmp\mp382`, sobre a Entrega 1, entrada logo abaixo). Nível 1, backend e
 > frontend, com migration escrita à mão sobre `f376a1b2c3d4` (aplicada no espelho: ida, volta e ida). Detalhe:
 > `specs/382-cotacao-e-link-de-cartao/` (`plan-entrega2.md`, `tasks-entrega2.md`, `research.md` R9 a R19,
 > contrato e `quickstart.md`). Verificação: `verify_382_link` 16/16 no espelho `manto_382`, escrito antes do
@@ -683,7 +689,7 @@ Quita a dívida 157; cria a 282 a 286 ([docs/05](05_DIVIDA_TECNICA.md)).
 
 ### 382 — "Quanto fica no cartão": a cotação sai na hora, sem link (Entrega 1)   (382-cotacao-e-link-de-cartao · 2026-12-09 · sem migration)
 
-> **PRONTA NA BRANCH, sem push** (`C:\tmp\mp382`, da `main` em `67122d01`). Nível 1, backend e frontend, sem
+> **EM PRODUÇÃO 09/12 ~23h17** (merge `0bf276d7`; nasceu em `C:\tmp\mp382`, da `main` em `67122d01`). Nível 1, backend e frontend, sem
 > migration. Detalhe: `specs/382-cotacao-e-link-de-cartao/` (spec com as duas entregas; plano, pesquisa, contrato
 > e tasks só da Entrega 1). Verificação: `verify_382` 11/11 no espelho `manto_382` (dump de produção de 08/12
 > 02h; o `manto_local` estava numa migration antiga), com quatro cenários que devem falhar (valor inválido, taxa

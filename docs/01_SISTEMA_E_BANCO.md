@@ -7,7 +7,7 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entregas 1 e 2** (NA BRANCH, sem push).
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entregas 1 e 2** (EM PRODUÇÃO 09/12 ~23h17; head **`f382a1b2c3d4`**).
 > Entrega 2: migration **`f382a1b2c3d4`** sobre `f376a1b2c3d4` (tabela `links_cartao`, CHECK
 > `ck_event_payments_arquivo_ou_aviso`, §2); `POST /api/events/<id>/links-cartao`,
 > `POST /api/links-cartao/<id>/cancelar` e o bloco `links_cartao` no detalhe do evento (§3.13, "Feature 382,
