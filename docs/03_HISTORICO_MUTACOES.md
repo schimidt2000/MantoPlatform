@@ -4,7 +4,14 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy em lote de 09/12/2026 ~23h26**, a
+> Última atualização: **2026-12-09** · Estado do repositório: pós-**deploy de 09/12/2026 ~23h27**, a pedido do
+> dono ("Pode publicar"): merge `424a2333` (`publica-374` → `main`), backend + frontend, head **`f374a1b2c3d4`**
+> (a migration da 374 foi reencadeada sobre `f382a1b2c3d4`). **374-calculadora-hora-extra em produção**: hora
+> extra no dia do evento. Sondas: `POST /api/orcamento/hora-extra/previa` 401 em JSON (rota nova no ar),
+> `/api/formularios/comum/schema` 200, `manto-avisos` `/health/banco` 200. A equipe ainda não foi avisada, e
+> nenhuma hora extra real foi feita (dívida 288). O merge levou junto o que já estava na `main`: 382 (~23h17) e
+> o lote 365b + 381 + 384 (~23h26, de outra sessão; registro logo abaixo).
+> Antes, no mesmo dia: pós-**deploy em lote de 09/12/2026 ~23h26**, a
 > pedido do dono ("Pode fazer os pushs que precisa"), num push só (`lote-0912` → `main`, avanço direto, ponta
 > `cb2163ae`), na ordem dos merges: **384-bv-duplicado-acrescimos** (merge `9e18025c`; `verify_384` 5/5),
 > **381-busca-por-personagem** (merge `d207a8a0`; `verify_381` 8/8) e **365b-fotos-conferidas** (merge
@@ -377,7 +384,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **374-calculadora-hora-extra** | *(NA BRANCH, sem push)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-07 | `f374a1b2c3d4` | (aqui) | ver Registro |
+| **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
@@ -643,10 +650,10 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
-### 374 — Hora extra no dia do evento: quanto cada pessoa ganha e quanto cobrar da cliente   (374-calculadora-hora-extra · na branch, 2026-12-07 · `f374a1b2c3d4`)
+### 374 — Hora extra no dia do evento: quanto cada pessoa ganha e quanto cobrar da cliente   (374-calculadora-hora-extra · 2026-12-09 · migration `f374a1b2c3d4`)
 
-> **NA BRANCH, sem push** (`374-calculadora-hora-extra`, worktree `C:\tmp\mp374`; commits `b98f5d06` backend e
-> `d90c432b` frontend). Nível 1. Migration **`f374a1b2c3d4`**, aditiva, reencadeada sobre `f382a1b2c3d4`
+> **EM PRODUÇÃO 09/12 ~23h27** (merge `424a2333`, a pedido do dono: "Pode publicar"; nasceu em `C:\tmp\mp374`,
+> commits `b98f5d06` backend e `d90c432b` frontend). Nível 1. Migration **`f374a1b2c3d4`**, aditiva, reencadeada sobre `f382a1b2c3d4`
 > no merge de 09/12 (nasceu sobre `f376a1b2c3d4`; a 382 subiu antes). Verificação: `verify_374` **27/27** no espelho `manto_374` (dump de produção de 07/12
 > + `flask db upgrade`), com Google dublado e e-mail travado; mutação em memória do corte do Casting e do gate de
 > aplicar derruba os cenários 10 e 9a. `ruff check` limpo nos arquivos novos e tocados; typecheck das três SPAs

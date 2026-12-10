@@ -7,12 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> **Na branch `374-calculadora-hora-extra` (07/12/2026, sem push):** hora extra no dia do evento. Migration
-> **`f374a1b2c3d4`** (aditiva, sobre `f376a1b2c3d4`): tabelas `horas_extras_do_evento` e `horas_extras_linhas`
-> (§2.2, "Feature 374"); seis endpoints (§3.3, "Feature 374"); bloco `hora_extra` na configuração de preços
-> (§3.13, "Feature 374"); gates no §4.3. Quando subir, o head passa a `f374a1b2c3d4`.
->
-> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entregas 1 e 2** (EM PRODUÇÃO 09/12 ~23h17; head **`f382a1b2c3d4`**).
+> Última atualização: **2026-12-09** · **374-calculadora-hora-extra** (EM PRODUÇÃO 09/12 ~23h27; head
+> **`f374a1b2c3d4`**): hora extra no dia do evento. Migration **`f374a1b2c3d4`** (aditiva, sobre `f382a1b2c3d4`):
+> tabelas `horas_extras_do_evento` e `horas_extras_linhas` (§2.2, "Feature 374"); seis endpoints (§3.3,
+> "Feature 374"); bloco `hora_extra` na configuração de preços (§3.13, "Feature 374"); gates no §4.3.
+> Antes, no mesmo dia: **382-cotacao-e-link-de-cartao, Entregas 1 e 2** (EM PRODUÇÃO 09/12 ~23h17; head **`f382a1b2c3d4`**).
 > Entrega 2: migration **`f382a1b2c3d4`** sobre `f376a1b2c3d4` (tabela `links_cartao`, CHECK
 > `ck_event_payments_arquivo_ou_aviso`, §2); `POST /api/events/<id>/links-cartao`,
 > `POST /api/links-cartao/<id>/cancelar` e o bloco `links_cartao` no detalhe do evento (§3.13, "Feature 382,
@@ -1409,7 +1408,7 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > - **Escala**: no cancelado, tirar o artista da vaga não manda o e-mail de remoção
 >   (`casting_ops._manda_email_de_remocao`) — o ato já avisou o elenco. Vale para a API e o Jinja.
 
-> **Feature 374 — hora extra no dia do evento** (na branch, sem push; contrato completo em
+> **Feature 374 — hora extra no dia do evento** (em produção desde 09/12/2026; contrato completo em
 > `specs/374-calculadora-hora-extra/contracts/api.md`; núcleo em `app/calendar/hora_extra_ops.py`; views em
 > `app/api/hora_extra_read.py` e `hora_extra_write.py`).
 >
@@ -2020,7 +2019,7 @@ antes. A memória ganha "Desconto (N%)" e "BV a repassar a quem indicou" só com
 **Evento**: a tela manda `sale_value_gross` = cheio e `sale_value` = final; o BV gravado (305) e `deduzir_duracao`
 usam o **cheio** da duração como denominador (cheio primeiro, depois o final); o vínculo 273
 (`aplicar_valores_do_orcamento`) grava o mesmo par. O EducaManto tira `desconto_*` do payload em `_totais_contratacao`.
-**Feature 374 (na branch) — hora extra na configuração de preços.** `pricing_config["hora_extra"] =
+**Feature 374 — hora extra na configuração de preços.** `pricing_config["hora_extra"] =
 {"ajuste": 1.0, "markup": 1.5}` (`HORA_EXTRA_PADRAO`, `app/orcamento/settings.py`; `_migrate` completa a
 configuração antiga). `POST /api/orcamento/settings` aceita o bloco e valida por campo (`hora_extra.ajuste` de 0,5
 a 3,0; `hora_extra.markup` de 1,0 a 3,0): fora da faixa, 400 e nada é salvo. `POST /api/orcamento/hora-extra/previa`
