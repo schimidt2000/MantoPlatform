@@ -243,7 +243,9 @@ def _pagamentos(eventos: list[int]) -> list[dict[str, Any]]:
         # O PIX tem a hora real do dinheiro (São Paulo); o comprovante, a hora em que foi anexado (UTC).
         quando = _sp(pix[pagamento.id]) if pagamento.id in pix else _utc(pagamento.created_at)
         valor = format_brl(pagamento.amount, prefix=True) if pagamento.amount is not None else None
-        detalhe = _juntar(valor, "PIX" if pagamento.origem == "pix_email" else None)
+        # Feature 382: o pagamento que entrou pelo link de cartão do sistema diz de onde veio.
+        meio = {"pix_email": "PIX", "link_cartao": "Cartão pelo link"}.get(pagamento.origem)
+        detalhe = _juntar(valor, meio)
         marcos.append(_marco("pagamento", quando, K.TITULO_DO_MARCO["pagamento"], detalhe))
     return marcos
 

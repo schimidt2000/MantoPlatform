@@ -57,9 +57,10 @@ confirmar.
   recusado quando alguma vaga já foi ao banco.
 - A ida do novo término ao Google respeita `CALENDAR_SUPPRESS_EVENT_WRITES` e falha do Google vira aviso, não
   erro: o dinheiro já está certo no sistema.
-- Armadilha conhecida (dívida 279): depois do término estendido, reaplicar o orçamento ou trocar o tipo do
+- Armadilha conhecida (dívida 287): depois do término estendido, reaplicar o orçamento ou trocar o tipo do
   evento recalcula pela duração nova, por cima da hora extra.
-- Premissas minhas, a confirmar com o dono (estão na spec): markup editável; Maquiador e apoio sem tabela fora
+- Premissas minhas (estão na spec), aceitas pelo dono em 09/12/2026 ("acredito que as premissas estejam
+  corretas"): markup editável; Maquiador e apoio sem tabela fora
   da conta; sem orçamento, personagem pela linha de ator; faixa de Natal entra, noturno e fora de SP não.
 
 ## Fontes

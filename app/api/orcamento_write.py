@@ -35,6 +35,7 @@ from app.api.orcamento_read import (
 from app.api_utils import api_login_required, json_error
 from app.constants import RoleName
 from app.money import parse_brl
+from app.orcamento import cartao as _cartao
 from app.orcamento import coral as _coral
 from app.orcamento import quote_ops
 from app.orcamento import settings as _cfg
@@ -304,6 +305,13 @@ def api_orcamento_settings_save() -> Any:
         try:
             s["coral"] = _coral.validar(body["coral"])
         except _coral.CoralConfigInvalida as exc:
+            return json_error(exc.message, 400, fields=exc.fields)
+
+    # Feature 382: taxas do cartão — regra no núcleo (`cartao.validar`); chave ausente mantém o salvo.
+    if "cartao" in body:
+        try:
+            s["cartao"] = _cartao.validar(body["cartao"])
+        except _cartao.CartaoConfigInvalida as exc:
             return json_error(exc.message, 400, fields=exc.fields)
 
     # Feature 374: hora extra no dia do evento — regra no núcleo (`settings.validar_hora_extra`); chave

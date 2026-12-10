@@ -12,6 +12,7 @@ import {
 } from "@manto/ui";
 import { formatBRL } from "@manto/money";
 import { ApiRequestError } from "@manto/api-client";
+import { CotacaoCartaoDialog } from "../components/CotacaoCartaoDialog";
 import { MemoriaDeCalculo } from "../components/MemoriaDeCalculo";
 import { EnviarNaConversaDialog, type OrcamentoParaEnvio } from "../components/conversas/EnvioDoOrcamento";
 import { IconeDoCanal } from "../components/conversas/IconeDoCanal";
@@ -223,6 +224,10 @@ export function OrcamentoResultadoPage() {
   const pdf = useOrcamentoPdf();
   const usuario = useCurrentUser();
   const [naConversaAberto, setNaConversaAberto] = useState(false);
+  // Feature 382: a duração cuja cotação do cartão está aberta (o diálogo é um só para as quatro colunas).
+  // A duração fica guardada depois de fechar para o diálogo não trocar de texto enquanto some.
+  const [cartaoDe, setCartaoDe] = useState<{ label: string; total: number } | null>(null);
+  const [cartaoAberto, setCartaoAberto] = useState(false);
 
   if (detalhe.isLoading) {
     return (
@@ -317,6 +322,21 @@ export function OrcamentoResultadoPage() {
                       {linha}
                     </p>
                   ))}
+                  {/* Feature 382: a cotação do cartão é sobre o valor final da duração (com o desconto
+                      negociado, sem o do PIX) e fica fora da mensagem e do PDF. */}
+                  {total > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-2 w-full"
+                      onClick={() => {
+                        setCartaoDe({ label, total });
+                        setCartaoAberto(true);
+                      }}
+                    >
+                      Ver no cartão
+                    </Button>
+                  )}
                 </div>
               );
             })}
@@ -414,6 +434,12 @@ export function OrcamentoResultadoPage() {
         orcamento={paraEnvio(entryId, quote, detalhe.data.cliente ?? null)}
         open={naConversaAberto}
         onOpenChange={setNaConversaAberto}
+      />
+      <CotacaoCartaoDialog
+        open={cartaoAberto}
+        onOpenChange={setCartaoAberto}
+        valorInicial={cartaoDe?.total}
+        origem={cartaoDe?.label}
       />
     </div>
   );

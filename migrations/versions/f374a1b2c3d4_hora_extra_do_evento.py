@@ -10,7 +10,7 @@ garante no máximo uma conta ``aguardando`` por evento.
 O ``downgrade`` derruba as duas; nada existente perde dado.
 
 Revision ID: f374a1b2c3d4
-Revises: f376a1b2c3d4
+Revises: f382a1b2c3d4
 Create Date: 2026-12-07
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "f374a1b2c3d4"
-down_revision = "f376a1b2c3d4"
+down_revision = "f382a1b2c3d4"
 branch_labels = None
 depends_on = None
 

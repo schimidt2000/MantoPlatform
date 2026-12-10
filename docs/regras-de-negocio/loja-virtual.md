@@ -160,6 +160,14 @@ Desfecho final (`efetivado`, `devolucao_aberta`, `conflito`, `duplicado`, `diver
 a linha vira `decidido` com o desfecho não final e aparece em "Pagamentos a conferir". `divergente`
 e `orfao` também aparecem lá e tocam o sino.
 
+**A caixa não é só da loja (feature 382).** O link de cartão de venda de evento manda o aviso para o
+mesmo endereço, com o mesmo segredo. `processar_aviso` decide de quem é pelo `order_nsu`: pedido da
+loja; senão link de venda (prefixo `venda-`, tabela `links_cartao`); senão `orfao`. O aviso do link
+segue a mesma máquina de estados (com `order_id` nulo), mas o efeito é outro — o pagamento entra na
+venda do evento — e o que pede conferência toca o sino do link, não o da loja. Regra do link:
+[agenda e eventos](agenda-e-eventos.md), invariante 12d; decisão:
+[o aviso do link pela caixa da loja](../decisoes/2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md).
+
 ### Invariantes do pagamento (feature 310 — o `verify_310` confere)
 
 1. **Uma só função decide** se pagamento vira venda: `decidir_pagamento`. Aviso, retorno e varredura

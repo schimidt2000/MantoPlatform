@@ -1,0 +1,38 @@
+[2026-12-09 13:07:00,834] INFO in __init__: [links externos] portal=https://portal.mantoproducoes.com.br plataforma=https://app.mantoproducoes.com.br
+[2026-12-09 13:07:00,835] INFO in __init__: [infinitepay] travada=True api_key=ausente (link sem validade)
+[2026-12-09 13:07:00,835] WARNING in __init__: [proxy] MANTO_PROXY_SECRET ausente: X-Manto-Client-Ip aceito sem prova — quem chamar o backend direto escapa dos limites de taxa. Configure o mesmo valor no frontend.
+[2026-12-09 13:07:00,835] INFO in __init__: [whatsapp] ligado=False travado=True versao=v26.0
+[2026-12-09 13:07:00,835] WARNING in __init__: [whatsapp] Conversas desligado: faltam WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN, WHATSAPP_PHONE_NUMBER_ID (painel do Render).
+[2026-12-09 13:07:00,835] INFO in __init__: [instagram] ligado=False travado=True
+[2026-12-09 13:07:00,835] WARNING in __init__: [instagram] Direct desligado: faltam INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_PAGE_ID, INSTAGRAM_ACCOUNT_ID, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN (painel do Render).
+[2026-12-09 13:07:00,836] INFO in __init__: [anuncios] consulta da campanha ligada=False (token do WhatsApp)
+C:\Users\schim\Desktop\Manto_Platform\.venv\Lib\site-packages\requests\__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.4.3)/charset_normalizer (3.4.4) doesn't match a supported version!
+  warnings.warn(
+[2026-12-09 13:07:00,968] INFO in __init__: [push] ligado=False travado=True
+[2026-12-09 13:07:00,968] WARNING in __init__: [push] Avisos no celular desligados: faltam WEB_PUSH_VAPID_PUBLICA e WEB_PUSH_VAPID_PRIVADA.
+C:\Users\schim\Desktop\Manto_Platform\.venv\Lib\site-packages\flask_limiter\extension.py:333: UserWarning: Using the in-memory storage for tracking rate limits as no storage was explicitly specified. This is not recommended for production use. See: https://flask-limiter.readthedocs.io#configuring-a-storage-backend for documentation about configuring the storage backend.
+  warnings.warn(
+[2026-12-09 13:07:03,303] INFO in __init__: MANTO_SEM_THREADS=1 — threads de fundo desligadas neste processo
+[2026-12-09 13:07:04,395] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:04,534] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:04,677] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:04,806] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:04,936] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:05,086] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:05,260] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:05,440] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-09 13:07:05,574] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+Feature 382 (Entrega 1) — cotação do cartão
+  OK     1. R$ 2.000,00: doze linhas, 1x 2.087,69, 12x 12 × 199,99
+  OK     2. total × (1 − taxa) devolve o valor (a cliente paga a taxa)
+  OK     3. centavos, só Decimal, tabela ausente = padrão
+  OK     4. Comercial cota pela API (linhas e mensagem)
+  OK     5. Financeiro e Superadmin cotam
+  OK     6. valor ausente, zero, negativo, texto, acima do teto (DEVE falhar: 400)
+  OK     7. Superadmin troca a taxa de 3x; a cotação segue; sem a chave mantém
+  OK     8. taxa 0, 50, texto, onze linhas (DEVE falhar: 400, nada gravado)
+  OK     9. Casting e sem sessão (DEVE falhar: 403 e 401)
+  OK     10. Comercial grava a tabela (DEVE falhar: 403)
+  OK     11. limpeza
+
+11/11 OK

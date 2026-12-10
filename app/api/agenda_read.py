@@ -1405,6 +1405,15 @@ def serialize_event_detail(
         # Comercial). As ações destrutivas continuam restritas: editar valor e excluir são
         # superadmin, checado no endpoint e escondido pelo React via `flags.is_superadmin`.
         pix_por_pagamento = _pix_dos_pagamentos([p.id for p in payments])
+        # Feature 382: o link de cartão que originou o lançamento (parcelas e recibo) e o bloco dos
+        # links da venda. Quem vê os pagamentos vê os links; gerar e cancelar seguem o gate de
+        # inserir comprovante.
+        from app.financeiro import link_cartao_ops
+
+        link_por_pagamento = link_cartao_ops.dos_pagamentos([p.id for p in payments])
+        data["links_cartao"] = link_cartao_ops.serializar_do_evento(
+            event, venda_do_evento, pode_lancar=bool(flags.get("can_edit_pagamentos"))
+        )
         data["pagamentos"] = {
             "items": [
                 {
@@ -1417,6 +1426,7 @@ def serialize_event_detail(
                     "conta_id": p.conta_id,
                     "conta": p.conta.apelido if p.conta is not None else None,
                     "pix": pix_por_pagamento.get(p.id),
+                    "link_cartao": link_por_pagamento.get(p.id),
                 }
                 for p in payments
             ],

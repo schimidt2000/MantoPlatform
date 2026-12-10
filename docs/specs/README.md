@@ -18,6 +18,7 @@
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`382-cotacao-e-link-de-cartao`](../../specs/382-cotacao-e-link-de-cartao/spec.md) | Cartão pelo sistema: a cotação sai na hora e o link nasce na venda | 2026-12-08 |
 | [`378-csv-pix-cora`](../../specs/378-csv-pix-cora/spec.md) | Correção 378 — CSV de Pix em lote do Cora na Planilha de Pagamentos | 2026-12-07 |
 | [`377-renomear-personagem`](../../specs/377-renomear-personagem/spec.md) | Alterar o nome de um personagem | 2026-12-07 |
 | [`376-ponto-justificativa-lembretes`](../../specs/376-ponto-justificativa-lembretes/spec.md) | Ponto: batida fora do horário pede o motivo, e o celular lembra a hora de bater | 2026-12-07 |

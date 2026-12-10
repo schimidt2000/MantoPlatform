@@ -29,6 +29,9 @@ import {
 import { ContratoClickSign } from "./ContratoClickSign";
 import { Empty, INPUT_CLASS, Panel, brl, formatDateTime, formatDay } from "./parts";
 import { LinkDeArquivo } from "../ArquivoViewer";
+import { CotacaoCartaoDialog } from "../CotacaoCartaoDialog";
+import { rotuloDaForma } from "../../lib/linkCartao";
+import { GerarLinkCartao, LinksCartao } from "./LinksCartao";
 
 const MONEY_INPUT_CLASS = "h-11 w-32 rounded-md border border-line bg-panel px-2 text-sm text-ink";
 
@@ -227,10 +230,21 @@ function PagamentoItem({
   }
 
   const pix = item.pix;
+  // Feature 382: o lançamento veio do link de cartão; a prova é o recibo da operadora, não um arquivo.
+  const doLink = item.origem === "link_cartao";
+  const link = item.link_cartao;
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
       <span className="min-w-0 text-muted">
-        {pix ? (
+        {doLink ? (
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="text-ink">
+              {rotuloDaForma(link?.forma ?? null, link?.parcelas ?? null)}
+              {item.conta && ` · ${item.conta}`} · {formatDateTime(link?.pago_em ?? item.created_at)}
+            </span>
+            <Badge tone="green">automático</Badge>
+          </span>
+        ) : pix ? (
           // Feature 318: o pagamento veio do aviso de PIX do banco (ligado sozinho ou confirmado).
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="text-ink">
@@ -256,6 +270,12 @@ function PagamentoItem({
           >
             Ver comprovante
           </LinkDeArquivo>
+        ) : doLink ? (
+          link?.recibo_url && (
+            <a href={link.recibo_url} target="_blank" rel="noopener noreferrer" className="text-blue underline">
+              Ver recibo
+            </a>
+          )
         ) : (
           podeAnexar && <AnexarAoPix eventId={eventId} item={item} />
         )}
@@ -395,6 +415,22 @@ function ResumoDoRecebido({ data, pagamentos }: { data: EventoDetalhe; pagamento
   );
 }
 
+/**
+ * O valor que a cotação do cartão sugere (feature 382): o que falta da venda, pela conta da cobrança (a do
+ * grupo). Zero quando nada falta ou não há venda — quitado, cortesia ou permuta, sem valor, cancelado —, e a
+ * pessoa digita o valor que quer cotar.
+ */
+function faltaDaVenda(data: EventoDetalhe): number {
+  const cobranca = data.cobranca;
+  if (!cobranca || cobranca.escopo === undefined) {
+    // Servidor antigo (janela de deploy): a conta de antes, só com o próprio evento.
+    return Math.max((data.venda?.sale_value ?? 0) - (data.pagamentos?.received_total ?? 0), 0);
+  }
+  const acabou = Boolean(data.event.cancelled_at) && data.event.cancelamento?.regime !== "dia";
+  if (cobranca.quitado || cobranca.cortesia || cobranca.sem_valor || acabou) return 0;
+  return Math.max(cobranca.outstanding ?? 0, 0);
+}
+
 /** Comprovantes de pagamento + status do faturamento. */
 function PagamentosPanel({ data }: { data: EventoDetalhe }) {
   const eventId = data.event.id;
@@ -404,6 +440,7 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
   const [contaId, setContaId] = useState<number | null>(null);
   // Feature 318: o 409 `possivel_duplicata` — o comprovante pode ser do PIX que já entrou.
   const [duplicata, setDuplicata] = useState<PossivelDuplicata | null>(null);
+  const [cartaoAberto, setCartaoAberto] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const pagamentos = data.pagamentos;
   if (!pagamentos) return null;
@@ -445,9 +482,27 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
       title="Comprovantes de pagamento"
       actions={quitado ? <Badge tone="green">Quitado ✓</Badge> : null}
     >
-      <div className="mb-2 rounded-md border border-line bg-green-soft/30 px-3 py-2 text-sm">
-        <ResumoDoRecebido data={data} pagamentos={pagamentos} />
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-green-soft/30 px-3 py-2 text-sm">
+        <div className="min-w-0 flex-1 basis-56">
+          <ResumoDoRecebido data={data} pagamentos={pagamentos} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Feature 382: a cotação do cartão sobre o que falta da venda; só leitura, vale também no cancelado. */}
+          <Button variant="outline" size="sm" onClick={() => setCartaoAberto(true)}>
+            Quanto fica no cartão
+          </Button>
+          {/* Feature 382: o link de cartão da venda; só com a chave da InfinitePay configurada. */}
+          <GerarLinkCartao data={data} />
+        </div>
       </div>
+      <LinksCartao data={data} />
+      <CotacaoCartaoDialog
+        open={cartaoAberto}
+        onOpenChange={setCartaoAberto}
+        valorInicial={faltaDaVenda(data)}
+        origem="o que falta desta venda"
+        editavel
+      />
       {pagamentos.items.length === 0 ? (
         <Empty>Nenhum pagamento registrado.</Empty>
       ) : (

@@ -11,6 +11,7 @@ import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from . import cartao as _cartao
 from . import coral as _coral
 
 logger = logging.getLogger(__name__)
@@ -218,6 +219,8 @@ DEFAULTS: dict = {
     "coral": copy.deepcopy(_coral.CORAL_PADRAO),
     # Feature 374: hora extra no dia do evento (ajuste do cachê e markup do cliente).
     "hora_extra": dict(HORA_EXTRA_PADRAO),
+    # Feature 382: taxas do cartão (1x a 12x) usadas na cotação; a cliente paga a taxa inteira.
+    "cartao": _cartao.padrao(),
 }
 
 # Especiais que têm checkbox de show (técnico de som é adicionado se marcado)
@@ -360,6 +363,8 @@ def _migrate(data: dict) -> dict:
     data["coral"] = _coral.normalizar(data.get("coral"))
     # Feature 374: config salva antes da hora extra recebe o padrão; número fora da faixa também.
     data["hora_extra"] = _normalizar_hora_extra(data.get("hora_extra"))
+    # Feature 382: config salva antes da cotação do cartão recebe a tabela padrão; bloco com defeito também.
+    data["cartao"] = _cartao.normalizar(data.get("cartao"))
 
     return data
 

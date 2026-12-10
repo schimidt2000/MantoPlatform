@@ -12,7 +12,13 @@
 > (§2.2, "Feature 374"); seis endpoints (§3.3, "Feature 374"); bloco `hora_extra` na configuração de preços
 > (§3.13, "Feature 374"); gates no §4.3. Quando subir, o head passa a `f374a1b2c3d4`.
 >
-> Última atualização: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
+> Última atualização: **2026-12-09** · **382-cotacao-e-link-de-cartao, Entregas 1 e 2** (EM PRODUÇÃO 09/12 ~23h17; head **`f382a1b2c3d4`**).
+> Entrega 2: migration **`f382a1b2c3d4`** sobre `f376a1b2c3d4` (tabela `links_cartao`, CHECK
+> `ck_event_payments_arquivo_ou_aviso`, §2); `POST /api/events/<id>/links-cartao`,
+> `POST /api/links-cartao/<id>/cancelar` e o bloco `links_cartao` no detalhe do evento (§3.13, "Feature 382,
+> Entrega 2"); gate `_can_edit_event` (§4.3). Entrega 1, sem migration: bloco `cartao` no `pricing_config`,
+> §2.10; `GET /api/cartao/cotacao` e o bloco `cartao` em `/orcamento/settings`, §3.13; gate `_pode_cotar`, §4.3.
+> Antes: **2026-12-07** · **lote de 07/12 (~05h46) em produção**; head **`f376a1b2c3d4`**, pela fila
 > f363 → f368 → f369 → f376 (as três migrations nasceram sobre `f363a1b2c3d4` e foram reencadeadas no lote).
 > **376-ponto-justificativa-lembretes** (migration **`f376a1b2c3d4`**, aditiva: `ponto_marcacoes.justificativa`,
 > duas colunas em `site_settings`, `users.ponto_lembretes` e a tabela `ponto_lembretes`, §2.10.3; rotas novas e
@@ -306,7 +312,7 @@ cada feature. Confira com `grep -c __tablename__ app/models.py`.*
 | `event_roles` | `EventRole` | `character_name`, `role_type` (`character`\|`extra`), `cache_value`, `cache_cap`, **`cache_cap_note`** (Text, nullable — feature 239: a conta do teto EM VALORES, ex. "Ator cara-limpa: base 2h R$ 300 + noturno R$ 50 = R$ 350"; só sai pela API para superadmin), `travel_cache`, **`does_transport`** (Boolean, nullable — feature 239: marcador puro "leva o carrinho de transporte fora de SP", mesma semântica `True`\|`NULL` de `needs_makeup`/`is_singer`; não guarda valor), `payment_status`, `invite_status` (`pending`\|`accepted`\|`rejected`), `figurino_done_at`, `event_changed_at`, `needs_makeup`, `is_singer`, `dismissed_at`, **`perfil_vendido`** (String 200, nullable — feature 322: o tipo que o orçamento vendeu e o "show", ex. "Cantor · show" — "cantor" e "com maquiagem" NÃO são gravados, vêm das flags na leitura; gravado na criação do orçamento (pareado pelo nome) e no vínculo 273 só onde está vazio; NULL = vaga sem orçamento), **`criada_pelo_sistema`** e **`escalado_pelo_comercial`** (Boolean, nullable — feature 322: marcadores puros `True`\|`NULL`; o primeiro diz que a vaga nasceu de regra do sistema, o segundo que o talento ATUAL entrou pelo formulário do evento e sai quando o casting troca ou tira pelo card), **`teto_autorizado`** (Numeric 10,2), **`teto_autorizado_por`** e **`teto_autorizado_em`** (feature 339: o teto que o Superadmin autorizou acima do orçamento PARA A VAGA — gravado em `assign_role` só pelo Superadmin, com artista e cachê > 0; não muda quando a pessoa sai; recálculo de tipo e vínculo não o tocam; `teto_efetivo = max(cache_cap + parcela do carrinho, teto_autorizado, cache_value atual)` em `app/calendar/teto_ops.py`; autor NULL com valor = preenchimento da migration), **`sobrando_desde`** (feature 339: o título passou a pedir o personagem menos vezes e as vagas dele estavam ocupadas — limpa quando título e vagas batem, `titulo_ops.resolver_sobra`) | `event_id`→`calendar_events`, `talent_id`→`talents`, `figurino_sheet_id`→`figurino_sheets`, `dismissed_by`→`users`, `teto_autorizado_por`→`users` (SET NULL) |
 | `event_observations` | `EventObservation` | observações de evento (texto/foto) | `event_id` |
 | `event_contracts` | `EventContract` | arquivo + flag assinado | `event_id` |
-| `event_payments` | `EventPayment` | comprovantes de pagamento com valor. Feature 318: `origem` (`comprovante` \| `pix_email`), `conta_id` (conta que recebeu, opcional) e `file_path` **NULL só na origem PIX** (CHECK `ck_event_payments_arquivo_ou_pix`): o pagamento criado pelo aviso do banco nasce sem arquivo | `event_id`, `conta_id` |
+| `event_payments` | `EventPayment` | comprovantes de pagamento com valor. Feature 318: `origem` (`comprovante` \| `pix_email`; desde a **382**, também `link_cartao`), `conta_id` (conta que recebeu, opcional) e `file_path` **NULL só nas origens `pix_email` e `link_cartao`** (CHECK `ck_event_payments_arquivo_ou_aviso`, que na 382 substituiu o `ck_event_payments_arquivo_ou_pix`): o pagamento criado pelo aviso do banco ou pelo link de cartão nasce sem arquivo | `event_id`, `conta_id` |
 | `event_installments` | `EventInstallment` | parcelas (`due_date`) | `event_id` |
 | `event_invoices` | `EventInvoice` | notas fiscais (`issue_date`). Feature 323: `pedida_por_id` (FK `users`, `SET NULL`), `pedida_em` e `aviso_enviado_em` (os dois em `now_sp()`); o aviso é reivindicado por UPDATE condicional (`aviso_enviado_em IS NULL`) — uma nota, um e-mail; nota sem `pedida_por_id` (legado) nunca avisa. Os dados da nota moram na venda: `calendar_events.nota_tomador_doc` (só dígitos, 11/14; vazio = o do cliente contratante), `nota_iss_retido`, `nota_municipio`, `nota_referencia`, `nota_observacoes` | `event_id`, `pedida_por_id` |
 | `event_acrescimos` | `EventAcrescimo` | acréscimos tipados (`BV`, `Taxa de urgência`, `Outro`…) | `event_id` |
@@ -596,6 +602,7 @@ que saiu. Estas três tabelas são o que existe no meio — o trabalho de produz
 | `recurring_expense_entries` | `RecurringExpenseEntry` | parcelas geradas da conta recorrente | `recurring_id`, `filled_by_id` |
 | `contas_recebimento` | `ContaRecebimento` | feature 318: as contas da empresa que recebem de cliente (Inter MEI, Inter Prime, InfinitePay Prime, Cora Monta), semeadas **sem número**; `numero_conta` (UNIQUE) é o "na conta …" do aviso do Inter, preenchido pelo Superadmin em `/pix` — número de conta não vai para o repositório | — |
 | `pix_recebidos` | `PixRecebido` | feature 318: um aviso "Pix recebido" lido da caixa por linha (`message_id` UNIQUE = idempotência; o corpo do e-mail **não** é guardado). `estado`: `novo` · `ligado_auto` · `ligado_confirmado` · `para_conferir` · `sem_venda` · `conta_propria` · `ignorado` · `nao_entendido`; `tipo_sugestao` `venda`\|`repasse_infinitepay`; `candidatos`/`descartados`/`pagamentos_extra` em JSON; `autenticado` = DKIM do Inter aprovado pelo `mx.google.com`; `recebido_em` em horário de parede de SP | `conta_id`, `event_payment_id` (UNIQUE, SET NULL), `decidido_por_id` |
+| `links_cartao` | `LinkCartao` | feature 382 (migration `f382a1b2c3d4`): um link de cartão da InfinitePay por linha, ligado ao **principal** da venda. `order_nsu` (`venda-<id do evento>-<hex>`, UNIQUE: é o que volta no aviso), `chave` (UNIQUE, a do toque: dois toques, um link), `valor` (o que a Manto recebe; CHECK > 0), `situacao` (`aguardando` · `pago` · `cancelado`; "vencido" é calculado na leitura por `valido_ate`), `payment_url`, `valido_ate`, `criado_em`, `cancelado_em`; do pagamento: `pago_em`, `valor_pago` (com a taxa da cliente), `parcelas`, `forma`, `transaction_nsu` (UNIQUE: o mesmo pagamento não entra duas vezes), `invoice_slug`, `receipt_url`; `pendencia` (`pago_apos_cancelar` · `pago_apos_vencer` · `evento_cancelado` · `acima_do_que_falta`); datas em horário de parede de SP | `event_id` (CASCADE), `criado_por_id`, `cancelado_por_id` (SET NULL), `pagamento_id` (UNIQUE, SET NULL → `event_payments`), `repasse_pix_id` (SET NULL → `pix_recebidos`: o repasse que este link já explicou) |
 
 ### 2.7 Clientes, Formulários, Feedback e Orçamento
 
@@ -883,7 +890,7 @@ especial|ator|coordenador|maquiador, cache: null|R$, needs_makeup}], inclui_notu
 "visita padrão, até 1h" por "visita de até 30 minutos" e dá o texto da arte a Visita salva sem a chave) (preço FIXO
 por visita, fora do markup; `cache: null` = pela tabela vigente na data do evento; labels de
 coordenador/maquiador forçados a "Coordenador"/"Maquiador") e `produtos_estimativa {fator_cache,
-markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); desde a **362** tem o bloco `coral` `{ativo, cache_por_cantor, fixo_producao, min_cantores, max_cantores, markup, microfone, pedestal, retorno, retornos_qtd}` (coral terceirizado: preço = (cantores × cachê + fixo + [técnica nossa] cantores × (microfone + pedestal) + retornos × retorno) × markup, UM valor por apresentação; padrão 600/3.500/8–14/2,5/100/40/180×3; `_migrate` normaliza campo a campo); os dois
+markup}` (produto sem preço numa faixa: Σ cachês × fator × markup, marcado "estimativa"); desde a **362** tem o bloco `coral` `{ativo, cache_por_cantor, fixo_producao, min_cantores, max_cantores, markup, microfone, pedestal, retorno, retornos_qtd}` (coral terceirizado: preço = (cantores × cachê + fixo + [técnica nossa] cantores × (microfone + pedestal) + retornos × retorno) × markup, UM valor por apresentação; padrão 600/3.500/8–14/2,5/100/40/180×3; `_migrate` normaliza campo a campo); desde a **382** tem o bloco `cartao` `{taxas: [12 números]}` (taxa da operadora, em %, de 1x a 12x, usada só na cotação "Quanto fica no cartão"; padrão = tabela "Em 1 dia útil" do link de pagamento da InfinitePay, 4,20 … 16,66, em `app/orcamento/cartao.py`; `_migrate` troca um bloco defeituoso pela tabela padrão inteira); os dois
 produtos padrão "Visita Mágica — Papai Noel" (2.500; natal 5.000; vagas Papai Noel com make,
 Coordenador, Maquiador) e "… + Ajudante" (3.600; natal 6.500; + Ajudante do Noel) entram pelo
 `setdefault` só quando a chave está AUSENTE; `_migrar_309` normaliza o bloco na defensiva e DESFAZ a
@@ -2034,6 +2041,40 @@ sobe ou desce o `cache_cap` das vagas casadas com o orçamento quando o início 
 `cache_value` nem `teto_autorizado`, não age em cancelado nem em evento de orçamento sem a marca. Regra:
 [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), invariante 11b; decisão:
 [o noturno do limite segue o horário real](decisoes/2026-12-06-noturno-do-limite-pelo-horario-real.md).
+**Feature 382, Entrega 1 (sem migration) — cotação do cartão.** `GET /api/cartao/cotacao?valor=<reais>`
+(`app/api/cartao_read.py`; gate `_pode_cotar`: `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` pelo papel real) devolve
+`{valor, linhas: [{parcelas, taxa_pct, parcela, total}] × 12, mensagem}`. A conta mora só em
+`app/orcamento/cartao.py` (puro, `Decimal`): total = valor ÷ (1 − taxa), parcela = total ÷ n ao centavo
+para cima (`ROUND_CEILING`, como o app da InfinitePay), `total` devolvido = parcela × n; `mensagem` é o texto pronto para o WhatsApp. `valor` aceita
+`2000`, `2000.00` e `2.000,00`; ausente, zero, negativo, texto ou acima de R$ 1.000.000 → 400 com
+`fields.valor`. Nada é gravado e a InfinitePay não é chamada. `GET /orcamento/settings` devolve o bloco `cartao`
+já normalizado; `POST /orcamento/settings` valida o bloco quando ele vem (`cartao.validar`: doze taxas de 0,01 a
+49,99; erro em `fields` `cartao.taxas.<n>` ou `cartao.taxas`; inválido não grava nada) e mantém o salvo quando a
+chave não vem. Contrato: `specs/382-cotacao-e-link-de-cartao/contracts/api-382.md`; decisão:
+[a conta do cartão existe só no servidor](decisoes/2026-12-08-cotacao-do-cartao-so-no-servidor.md).
+**Feature 382, Entrega 2 (migration `f382a1b2c3d4`) — link de cartão da venda.** Núcleo em
+`app/financeiro/link_cartao_ops.py`; rotas em `app/api/link_cartao_write.py`, gate `_can_edit_event` (o de
+inserir comprovante), papel real. `POST /api/events/<id>/links-cartao` com `{valor, chave, confirmar_outro}`
+cria o link na InfinitePay (`options`: `assured_installments: 0`, `single_payment: true`, `valid_until`; sem
+`customer` e sem `redirect_url`) e responde **201** com o detalhe do evento; a mesma `chave` de novo → **200**
+sem criar outro. Recusas: 400 `fields.valor` (zero, abaixo de R$ 1,00, acima do que falta); 409 `cancelado`,
+`link_aberto` (com `error.link`; `confirmar_outro: true` cancela o anterior e cria o novo na mesma transação),
+`link_indisponivel` (sem `INFINITEPAY_API_KEY`, InfiniteTag ou segredo do aviso), `grupo_mudou`; 502
+`operadora_recusou`; 503 `operadora_indisponivel` e `travado` (fora da produção nenhuma chamada sai). A chamada
+à operadora acontece **antes** da trava do grupo; depois dela a validação se repete.
+`POST /api/links-cartao/<id>/cancelar` → 200 com o detalhe; 409 `estado_mudou` se não está mais aguardando (a
+operadora não cancela link: é só no sistema). `GET /api/events/<id>` ganhou, com `show_comercial`, o bloco
+`links_cartao` `{disponivel, pode_gerar, falta, valido_ate_sugerido, items[]}` e, em `pagamentos.items[]`, a
+chave `link_cartao` `{id, parcelas, forma, recibo_url, valor_pago, pago_em}` no lançamento de origem
+`link_cartao`. **Não há rota nova de aviso**: o link manda o aviso para `/api/webhooks/infinitepay/<token>` (o
+da loja, no `manto-avisos`) e `virtuais_ops.processar_aviso` roteia pelo `order_nsu` — pedido da loja, link de
+venda (`venda-…`) ou órfão; o ramo do link reconsulta (`payment_check`) e chama `link_cartao_ops.efetivar`, que
+lança o **valor do link** por `gravar_comprovante_no_grupo` (origem `link_cartao`, sem arquivo, conta
+InfinitePay) e emite os sinos `cartao.link_pago` (Comercial, Financeiro) e `cartao.link_a_conferir` (Financeiro,
+Superadmin). `pix_ops.vincular`: repasse "Prime Dreams" que corresponde a links pagos vira `conta_propria`
+(`candidatos = [{"links_cartao": [ids]}]`). Regra: [agenda e eventos](regras-de-negocio/agenda-e-eventos.md),
+invariante 12d; decisões: [aviso pela caixa da loja](decisoes/2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md)
+e [pagamento pela porta do comprovante](decisoes/2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md).
 **Feature 273 (sem migration)**: cada item de `GET /api/orcamento/historico` traz `event_id` /
 `event_title` do evento **não cancelado** que aponta para ele (uma consulta para a página inteira);
 `DELETE .../historico/<id>` responde **409 + `event_id`** enquanto houver evento vivo vinculado — a
@@ -2982,7 +3023,8 @@ Gates por módulo (todos em `app/api/`):
 
 | Gate | Onde | Papéis aceitos |
 |---|---|---|
-| `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
+| `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa`, desde a 382 com `cartao` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
+| `_pode_cotar()` (feature 382) | `cartao_read` (`GET /cartao/cotacao`) | `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` — papel real; não reusa o `_require_vendas` do orçamento porque o Financeiro também cota na página do evento |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
 | `_tem_papel(*_PODEM_CALCULAR)` (feature 374) | `hora_extra_read`: `POST /api/events/<id>/hora-extra/calcular` | `CASTING`, `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (papel real) → 403 nos demais. O que cada um recebe segue `_role_flags` e o "Ver como": sem `show_comercial` a resposta não tem valor de função nem o bloco `cliente` |
 | `_tem_papel(*_PODEM_CONFIRMAR_ELENCO)` (feature 374) | `hora_extra_write`: `POST /api/events/<id>/hora-extra/elenco-confirmado` | `CASTING`, `SUPERADMIN` (papel real) |
@@ -2993,7 +3035,7 @@ Gates por módulo (todos em `app/api/`):
 | `_require_ponto()` (feature 376) | `POST /api/ponto/marcacoes` (aceita `justificativa`; recusa `justificativa_obrigatoria`), `GET /api/ponto/meu` (`lembretes`, `justificativa`, `almoco_descontado_min`) e o novo `PUT /api/ponto/lembretes` | o gate de sempre: jornada vigente, sobre si. O motivo de uma batida só sai para a própria pessoa e para o RH |
 | `_require_rh()` (feature 376) | o novo `PUT /api/rh/regras-do-ponto`; `GET /api/rh/dashboard` (`regras`), `GET /api/rh/pendencias` e `GET /api/rh/pessoas/<id>/ponto` (pendência `fora_do_horario`, motivo e almoço descontado) | `SUPERADMIN` pelo papel real, como as demais rotas do RH; os demais → 403 |
 | `_require_vendas()` / `_require_financeiro()` / `_require_superadmin()` de `pix_read` (feature 318) | `pix_read`, `pix_write` | fila, saúde e respostas ao "É esta?": `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (repasse da InfinitePay: `ve_repasse()` = `FINANCEIRO`, `SUPERADMIN`); resumo por conta e Desfazer: `FINANCEIRO`, `SUPERADMIN`; config: `SUPERADMIN` — sempre pelo papel real |
-| `_can_create_event()` / `_can_edit_event()` | `agenda_write` (delegam para `_CAN_CREATE`/`_CAN_EDIT_EVENT` de `app/calendar/routes.py`) | `COMERCIAL`, `SUPERADMIN` (criar); `_CAN_EDIT_EVENT` (editar) |
+| `_can_create_event()` / `_can_edit_event()` | `agenda_write` (delegam para `_CAN_CREATE`/`_CAN_EDIT_EVENT` de `app/calendar/routes.py`); desde a **382**, `link_cartao_write` importa `_can_edit_event` para gerar e cancelar link de cartão | `COMERCIAL`, `SUPERADMIN` (criar); `_CAN_EDIT_EVENT` (editar) |
 | `_can_delete()` | `agenda_write` (delega para `_CAN_DELETE`): excluir, cancelar (e o `GET …/impacto-exclusao` com a prévia `?devolucao=`), recusar solicitação e — feature 303 — `POST /api/events/<id>/devolver-ao-google`, sempre depois do 404. Os dois endpoints da 306, `PATCH /api/events/<id>/devolucao` e `POST /api/events/<id>/multas`, usam a mesma régua por `cancel_ops.pode_editar_venda_do_cancelado` (linha abaixo) | `SUPERADMIN` (papel real; desde a 224 o Comercial só **solicita**) |
 | `cancel_ops.pode_editar_venda_do_cancelado(user)` — **a regra única do cancelado** (feature 306) | gate de `PATCH /api/events/<id>/devolucao` e `POST /api/events/<id>/multas`, depois do 404 (os demais → 403); nas portas de dinheiro do evento, a recusa **depois** do gate de hoje — quem passa nele e não passa na regra leva **409 `codigo: "cancelado"`** (`EventoCanceladoError`), em geral por `cancel_ops.recusar_se_cancelado`, que trava o evento e relê antes de decidir. Porta a porta em "RBAC do evento cancelado", abaixo | `SUPERADMIN` pelo **papel real** (`user.roles`; o "Ver como" não conta) — a régua de `_can_delete()` e `_is_superadmin()` |
 | `cancel_ops.pode_editar_motivo_do_cancelado(user)` (feature 306b) | gate de `PATCH /api/events/<id>/motivo-cancelamento`, depois do 404 (os demais → 403): só o **texto** do motivo; o dinheiro do cancelado segue com a regra acima. A flag `can_edit_motivo_cancelado` do detalhe segue o "Ver como" | `SUPERADMIN` ou `COMERCIAL` pelo **papel real** |

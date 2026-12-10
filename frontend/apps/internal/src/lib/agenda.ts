@@ -5,6 +5,7 @@ import type { DadosDaNotaDoEvento } from "./notaFiscal";
 import type { HoraExtraDoEvento } from "./horaExtra";
 import type { Event3DGift } from "./impressoes3d";
 import type { AvisoFalho } from "./virtuais";
+import type { LinkDoPagamento, LinksCartao } from "./linkCartao";
 
 /**
  * Situação única do evento (feature 303), com a precedência resolvida no servidor:
@@ -836,7 +837,9 @@ export interface EventoDetalhe {
       /** Feature 318: `null` no pagamento de PIX ainda sem arquivo (a prova é o aviso do banco). */
       file_path: string | null;
       created_at: string | null;
-      origem?: "comprovante" | "pix_email";
+      origem?: "comprovante" | "pix_email" | "link_cartao";
+      /** Feature 382: o link de cartão que originou o lançamento (parcelas e recibo). */
+      link_cartao?: LinkDoPagamento | null;
       conta_id?: number | null;
       conta?: string | null;
       pix?: {
@@ -863,6 +866,8 @@ export interface EventoDetalhe {
       quantidade: number;
     }[];
   };
+  /** Feature 382: os links de cartão da venda (do principal do grupo). Ausente no servidor antigo. */
+  links_cartao?: LinksCartao;
   reembolsos?: {
     items: {
       id: number;

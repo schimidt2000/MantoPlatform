@@ -2629,6 +2629,13 @@ def processar_aviso(registro_id: int) -> str | None:
         if registro.order_nsu else None
     )
     if order is None:
+        # Feature 382: a mesma caixa recebe o aviso do link de cartão da venda de evento. O
+        # identificador diz de quem é: pedido da loja, link de venda, ou ninguém (órfão).
+        from app.financeiro import link_cartao_ops
+
+        link = link_cartao_ops.por_order_nsu(registro.order_nsu)
+        if link is not None:
+            return _processar_aviso_de_link(registro_id, link.id, link.order_nsu, payload)
         return _fechar_aviso(registro, VIRTUAL_AVISO_ORFAO,
                              f"Nenhum pedido com order_nsu={registro.order_nsu!r}.")
     registro.order_id = order.id
@@ -2675,6 +2682,68 @@ def processar_aviso(registro_id: int) -> str | None:
                          final=desfecho in VIRTUAL_AVISO_FINAIS)
 
 
+def _processar_aviso_de_link(
+    registro_id: int, link_id: int, order_nsu: str, payload: dict
+) -> str:
+    """O aviso é de um link de cartão de venda de evento (feature 382): reconsulta e lança.
+
+    Os mesmos passos do pedido da loja — o aviso é gatilho, a reconsulta é a prova, "não sei" e
+    "não pago" voltam à fila — com outro efeito: o pagamento entra na venda do evento
+    (``link_cartao_ops.efetivar``). O sino "a conferir" é o do link, não o da loja.
+    """
+    from app.financeiro import link_cartao_ops
+    from app.integracoes import infinitepay_client as ipc
+
+    registro = db.session.get(VirtualPaymentNotification, registro_id)
+    ids = {
+        "transaction_nsu": payload.get("transaction_nsu"),
+        "invoice_slug": payload.get("invoice_slug"),
+        "receipt_url": payload.get("receipt_url"),
+    }
+    try:
+        consulta = _reconsultar(order_nsu, ids)
+    except ipc.InfinitePayIndisponivel as exc:
+        registro.recheck_result = "unavailable"
+        return _fechar_aviso(registro, VIRTUAL_AVISO_RETIDO, f"Operadora indisponível: {exc}",
+                             final=False)
+    except ipc.InfinitePayError as exc:
+        registro.recheck_result = "error"
+        return _fechar_aviso(registro, VIRTUAL_AVISO_RETIDO, f"Falha na reconsulta: {exc}",
+                             final=False)
+
+    registro.recheck_payload = json.dumps(consulta.get("raw", {}), ensure_ascii=False,
+                                          default=str)[:20000]
+    if consulta["resultado"] != "pago":
+        registro.recheck_result = "unpaid"
+        return _fechar_aviso(registro, VIRTUAL_AVISO_PENDENTE_PROVA,
+                             f"Operadora: {consulta['resultado']}.", final=False)
+
+    registro.recheck_result = "paid"
+    db.session.commit()
+    # A reconsulta de versões antigas do cliente não traz as parcelas; o aviso traz.
+    if consulta.get("installments") is None:
+        consulta["installments"] = payload.get("installments")
+    try:
+        desfecho = link_cartao_ops.efetivar(link_id, consulta, ids)
+    except Exception as exc:  # noqa: BLE001 — falha ao lançar volta para a fila, nunca meio lançamento
+        db.session.rollback()
+        logger.exception("[link-cartao] lançamento do aviso %s falhou", registro_id)
+        registro = db.session.get(VirtualPaymentNotification, registro_id)
+        return _fechar_aviso(registro, VIRTUAL_AVISO_RETIDO, f"Falha ao lançar: {exc}",
+                             final=False)
+    registro = db.session.get(VirtualPaymentNotification, registro_id)
+    if desfecho == VIRTUAL_AVISO_DIVERGENTE:
+        registro.recheck_result = "divergent"
+    return _fechar_aviso(registro, desfecho, _MENSAGEM_DESFECHO_LINK.get(desfecho, desfecho),
+                         final=desfecho in VIRTUAL_AVISO_FINAIS, avisar=False)
+
+
+_MENSAGEM_DESFECHO_LINK = {
+    VIRTUAL_AVISO_EFETIVADO: "Link de cartão pago — lançado na venda do evento.",
+    VIRTUAL_AVISO_DUPLICADO: "Pagamento do link já lançado.",
+    VIRTUAL_AVISO_DIVERGENTE: "Link de cartão: pagamento a conferir (valor ou segunda cobrança).",
+}
+
 _MENSAGEM_DESFECHO = {
     VIRTUAL_AVISO_EFETIVADO: "Venda efetivada.",
     VIRTUAL_AVISO_CONFLITO: "Horário já vendido a outra pessoa — devolução aberta.",
@@ -2685,16 +2754,25 @@ _MENSAGEM_DESFECHO = {
 
 
 def _fechar_aviso(
-    registro: VirtualPaymentNotification, outcome: str, mensagem: str, *, final: bool = True
+    registro: VirtualPaymentNotification,
+    outcome: str,
+    mensagem: str,
+    *,
+    final: bool = True,
+    avisar: bool = True,
 ) -> str:
-    """Grava o desfecho; não final volta para a fila do reprocessamento (R-06)."""
+    """Grava o desfecho; não final volta para a fila do reprocessamento (R-06).
+
+    ``avisar=False`` (feature 382): o aviso do link de cartão toca o próprio sino
+    (``cartao.link_a_conferir``), não o "Loja virtual: pagamento a conferir".
+    """
     registro.outcome = outcome
     registro.message = mensagem
     registro.state = VIRTUAL_AVISO_STATE_DECIDIDO if final else VIRTUAL_AVISO_STATE_PENDENTE
     db.session.commit()
     if outcome not in (VIRTUAL_AVISO_EFETIVADO, VIRTUAL_AVISO_DUPLICADO):
         logger.warning("[virtuais] aviso %s: %s (%s)", registro.id, outcome, mensagem)
-    if final and outcome in (VIRTUAL_AVISO_DIVERGENTE, VIRTUAL_AVISO_ORFAO):
+    if avisar and final and outcome in (VIRTUAL_AVISO_DIVERGENTE, VIRTUAL_AVISO_ORFAO):
         _avisar_a_conferir(
             f"virtual.conferir:aviso:{registro.id}",
             "Loja virtual: pagamento a conferir",

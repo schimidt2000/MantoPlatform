@@ -171,6 +171,16 @@ export interface PricingSettings {
    * `markup` é o que a cliente paga sobre a soma das funções vendidas. Opcional: backend velho.
    */
   hora_extra?: { ajuste: number; markup: number };
+  /** Feature 382: taxas do cartão. Opcional: backend velho na janela de deploy (sem ele, sem card). */
+  cartao?: CartaoTaxas;
+}
+
+/**
+ * Feature 382 — taxas do cartão de crédito, em %, uma por número de parcelas (índice 0 = 1x … 11 = 12x). A
+ * cotação soma a taxa inteira ao valor: quem paga é a cliente.
+ */
+export interface CartaoTaxas {
+  taxas: number[];
 }
 
 export interface OrcamentoOpcoes {
