@@ -14,8 +14,9 @@
 > reabertas no lote: os merges não tiveram conflito fora de `docs/`. Produção: backend fora de ~23h26m05 a
 > ~23h26m44 (502 da troca de container); depois, `/api/catalogo` em JSON 200 já com `personagens` em cada tema,
 > `/api/formularios/comum/schema` 200, `manto-avisos` 200 e bundle novo do frontend. Falta um Superadmin clicar
-> em "Recuperar fotos" para a 365b gravar as fotos conferidas. Fora do lote: **374** (outra sessão estava
-> mesclando a `main` nela na hora do push), **379** e **380** (em espera, a pedido do dono).
+> em "Recuperar fotos" para a 365b gravar as fotos conferidas. Fora do lote: **374**, que outra sessão publicou
+> em seguida, por cima deste lote (merge `424a2333`, 23h27; o registro dela vem à parte), e **379** e **380**
+> (em espera, a pedido do dono).
 > Antes, no mesmo dia: **deploy de 09/12/2026 ~23h17**, a pedido do
 > dono ("Pode subir pfv"): merge `0bf276d7` (`publica-382` → `main`), backend + frontend, head **`f382a1b2c3d4`**.
 > Sondas: `/api/cartao/cotacao` 401 em JSON (rota nova no ar), `/api/formularios/comum/schema` 200,
@@ -376,16 +377,10 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-<<<<<<< HEAD
 | **374-calculadora-hora-extra** | *(NA BRANCH, sem push)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-07 | `f374a1b2c3d4` | (aqui) | ver Registro |
-| **365b-fotos-conferidas** | *(NA BRANCH, sem push)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
-| **381-busca-por-personagem** | *(PRONTA NA BRANCH, sem push)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
-| **384-bv-duplicado-acrescimos** | *(PRONTA NA BRANCH 09/12)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
-=======
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
 | **381-busca-por-personagem** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* A busca da vitrine acha o tema pelo personagem que está dentro dele ("gambá" → Bosque Encantado, "elsa" → Frozen) e o card diz qual ("✦ Com Gambá"). `GET /api/catalogo` ganha `personagens` em cada item | 2026-12-08 | — | (aqui) | ver Registro |
 | **384-bv-duplicado-acrescimos** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O "BV" aparecia duas vezes no tipo do acréscimo das calculadoras de orçamento e EducaManto: a lista do servidor já traz o BV e a tela o somava de novo. Quita a dívida 140 | 2026-12-09 | — | (aqui) | — |
->>>>>>> e144fce1 (docs(lote): registro da publicação de 09/12 ~23h26 (384, 381 e 365b em produção))
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 2)* "Gerar link de cartão" na venda: o link nasce na InfinitePay pelo sistema, com a taxa por conta da cliente; quando ela paga, o valor entra sozinho na venda e o repasse ao banco não conta de novo. Quita a dívida 157. Falta a chave de API e o primeiro link real | 2026-12-09 | `f382a1b2c3d4` | (aqui) | — |
 | **382-cotacao-e-link-de-cartao** | *(EM PRODUÇÃO 09/12 ~23h17 — Entrega 1)* "Quanto fica no cartão": a cotação de 1x a 12x, com a taxa da operadora por conta da cliente, no resultado do orçamento e na página do evento, sem criar link; taxas editáveis em Config. Preços. O link gerado pelo sistema (Entrega 2) está só especificado | 2026-12-09 | — | (aqui) | — |
 | **378-csv-pix-cora** | *(EM PRODUÇÃO 07/12 ~11h41)* Botão "Exportar para o Cora" na Planilha de Pagamentos: CSV de Pix em lote (`nome,chave,valor,descricao`), um Pix por chave, só pendentes ou a seleção sem pagos, e a lista do que ficou de fora | 2026-12-07 | — | (aqui) | — |
