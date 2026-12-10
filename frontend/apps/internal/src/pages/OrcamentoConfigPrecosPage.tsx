@@ -876,7 +876,7 @@ export function OrcamentoConfigPrecosPage() {
       </Secao>
 
       {/* Barra fixa: com oito seções, o "Salvar" no pé da página ficava a várias telas de distância. */}
-      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:px-6">
+      <div className="sticky bottom-[var(--barra-inferior,0px)] z-10 -mx-4 border-t border-line bg-panel px-4 py-3 sm:-mx-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button loading={save.isPending} onClick={handleSave}>
             Salvar configurações

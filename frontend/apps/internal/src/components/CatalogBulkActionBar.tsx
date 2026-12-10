@@ -54,7 +54,7 @@ export function CatalogBulkActionBar({
             animate={{ opacity: 1, y: 0 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0, y: 20 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: "easeOut" }}
-            className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[95vw] flex-wrap items-center justify-center gap-2 rounded-2xl border border-line bg-panel px-4 py-2.5 shadow-xl"
+            className="fixed inset-x-0 bottom-[calc(var(--barra-inferior,0px)+1rem)] z-40 mx-auto flex w-fit max-w-[95vw] flex-wrap items-center justify-center gap-2 rounded-2xl border border-line bg-panel px-4 py-2.5 shadow-xl"
           >
             <span className="text-sm font-medium text-ink">
               {count} selecionado{count === 1 ? "" : "s"}
