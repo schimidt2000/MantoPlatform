@@ -434,8 +434,16 @@ export type PagamentoItemType =
   | "expense_parcela"
   | "bv"
   | "commission"
-  | "recurring";
+  | "recurring"
+  /** Feature 383: a diferença de um cachê que subiu depois de ir ao banco; o id é o da diferença. */
+  | "diferenca_cache";
 export type PaymentStatus = "nao_pago" | "pago" | "no_banco";
+/**
+ * Situação de um item na Planilha. `aguardando_aprovacao` (feature 383) só existe na diferença de
+ * cachê que nenhum Superadmin aprovou: não se marca, não se seleciona e não soma em nenhum total.
+ */
+export type ItemStatus = PaymentStatus | "aguardando_aprovacao";
+export const STATUS_AGUARDANDO = "aguardando_aprovacao" as const;
 
 export interface SalaryAdvanceItem {
   id: number;
@@ -457,7 +465,7 @@ export interface PagamentoItem {
   amount: number;
   pix_key: string;
   pix_key_type: string;
-  status: PaymentStatus;
+  status: ItemStatus;
   is_future: boolean;
   gross_amount?: number;
   advance_amount?: number;
@@ -479,6 +487,28 @@ export interface PagamentoItem {
    * `era_*` é da primeira alteração pendente — o que estava quando o dinheiro saiu.
    */
   alteracao?: AlteracaoDoItem;
+  /**
+   * Feature 383, item de cachê: presente quando o cachê mudou depois do banco. O `amount` passa a
+   * ser o que foi lançado; `cache_atual` é o cachê de hoje; `pago_a_mais` > 0 quando desceu abaixo do
+   * que já saiu.
+   */
+  cache_atual?: number;
+  pago_a_mais?: number | null;
+  /** Feature 383, item `diferenca_cache`. */
+  diferenca?: DiferencaDoItem;
+}
+
+/** Feature 383 — de onde veio a diferença de cachê e quem aprovou. */
+export interface DiferencaDoItem {
+  event_role_id: number | null;
+  /** Cachê da vaga hoje (null se a vaga não existe mais). */
+  cache_atual: number | null;
+  /** O que já saiu para a pessoa antes desta diferença. */
+  ja_saiu: number | null;
+  autor_nome: string;
+  criado_em: string | null;
+  aprovada_em: string | null;
+  aprovada_por_nome: string | null;
 }
 
 /** Feature 368 — a marca "era → agora" no item de cachê. */
@@ -513,6 +543,8 @@ export interface AlteracaoDeCache {
   criado_em: string | null;
   /** O antes → depois pronto em pt-BR ("R$ 390,00 → R$ 890,00"). */
   resumo: string;
+  /** Feature 383: o cachê da vaga ficou abaixo do que já saiu. */
+  pago_a_mais?: number | null;
 }
 
 /** Uma linha de `CommissionPayment` dentro do item de comissão da Planilha (feature 306). */
@@ -537,6 +569,8 @@ export interface PagamentoTotals {
   futuro: number;
   /** Soma dos itens de meses anteriores (correção 331); 0 fora do mês atual. */
   anteriores?: number;
+  /** Feature 383: diferenças de cachê aguardando aprovação — fora de todos os outros totais. */
+  aguardando?: number;
 }
 
 export interface PagamentosResponse {
@@ -551,6 +585,26 @@ export interface PagamentosResponse {
   /** Feature 368 — opcional: backend e bundle ficam em versões diferentes durante o deploy. */
   alteracoes_pendentes?: AlteracaoDeCache[];
   pode_conferir_alteracoes?: boolean;
+  /** Feature 383 — só o Superadmin aprova diferença de cachê. */
+  pode_aprovar_diferencas?: boolean;
+}
+
+/**
+ * Feature 383: o Superadmin aprova a diferença de cachê. Manda o valor que a tela mostrou: se o
+ * cachê mudou entretanto, o backend recusa com 409 `valor_mudou` e a Planilha recarrega.
+ */
+export function useAprovarDiferenca() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, valor }: { id: number; valor: number }) =>
+      apiFetch<{ id: number }>(`/api/financeiro/diferencas-de-cache/${id}/aprovar`, {
+        method: "POST",
+        body: JSON.stringify({ valor }),
+      }),
+    onSettled: () => {
+      invalidarFinanceiro(queryClient);
+    },
+  });
 }
 
 /** Feature 368: o Superadmin confere uma alteração de cachê depois do banco; a marca some. */
@@ -614,6 +668,8 @@ export interface BulkPaymentActionInput {
   expense_ids: number[];
   /** Feature 353: ids das parcelas de gasto (inteiros, como os outros arrays). */
   parcela_ids: number[];
+  /** Feature 383: diferenças de cachê (as aguardando aprovação o backend pula). */
+  diferenca_ids?: number[];
   commission_ids: string[];
   month: string;
 }

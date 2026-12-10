@@ -389,6 +389,7 @@ def limpar() -> None:
         for tabela in (
             "horas_extras_do_evento",
             "alteracoes_de_cache",
+            "diferencas_de_cache",  # feature 383: hora extra em vaga no banco gera diferença
             "commission_payments",
             "event_logs",
             "event_roles",

@@ -1,10 +1,11 @@
 import { formatBRL } from "@manto/money";
 import { formatShortDate } from "@manto/ui";
-import type {
-  BulkPaymentAction,
-  PagamentoItem,
-  PagamentoItemType,
-  PaymentStatus,
+import {
+  STATUS_AGUARDANDO,
+  type BulkPaymentAction,
+  type PagamentoItem,
+  type PagamentoItemType,
+  type PaymentStatus,
 } from "./financeiro";
 
 /**
@@ -25,6 +26,8 @@ export const TYPE_LABELS: Record<PagamentoItemType, string> = {
   bv: "BV",
   commission: "Comissão",
   recurring: "Recorrente",
+  // Feature 383: a falta de um cachê que subiu depois de ir ao banco; o personagem vem embaixo.
+  diferenca_cache: "Diferença",
 };
 
 export const TYPE_BADGE_CLASS: Record<PagamentoItemType, string> = {
@@ -35,13 +38,22 @@ export const TYPE_BADGE_CLASS: Record<PagamentoItemType, string> = {
   bv: "bg-accent-soft text-accent",
   commission: "bg-green-soft text-green",
   recurring: "bg-gold-soft text-gold-ink",
+  diferenca_cache: "bg-accent-soft text-accent",
 };
 
 /** Tipos elegíveis para seleção/ação em massa (mesmo escopo de `bulk_payment_action`). */
-export const SELECTABLE_TYPES: PagamentoItemType[] = ["cache", "salary", "expense", "expense_parcela", "commission"];
+export const SELECTABLE_TYPES: PagamentoItemType[] = [
+  "cache",
+  "salary",
+  "expense",
+  "expense_parcela",
+  "commission",
+  "diferenca_cache",
+];
 
+/** Feature 383: a diferença aguardando aprovação não entra na seleção (nem no lote do Cora). */
 export function isSelectable(item: PagamentoItem): boolean {
-  return SELECTABLE_TYPES.includes(item.type);
+  return SELECTABLE_TYPES.includes(item.type) && item.status !== STATUS_AGUARDANDO;
 }
 
 /**
@@ -56,6 +68,7 @@ export const STATUS_OPTIONS_BY_TYPE: Record<PagamentoItemType, PaymentStatus[]> 
   bv: ["nao_pago", "no_banco", "pago"],
   commission: ["nao_pago", "no_banco", "pago"],
   recurring: ["nao_pago", "no_banco", "pago"],
+  diferenca_cache: ["nao_pago", "no_banco", "pago"],
 };
 
 /**
@@ -65,7 +78,7 @@ export const STATUS_OPTIONS_BY_TYPE: Record<PagamentoItemType, PaymentStatus[]> 
  * `is_future` que a API já manda — em vez de recomparar datas no cliente — garante que o filtro
  * do card sempre bata com o valor exibido nele.
  */
-export type PagamentoBucket = "pago" | "no_banco" | "pendente" | "futuro";
+export type PagamentoBucket = "pago" | "no_banco" | "pendente" | "futuro" | "aguardando";
 
 /**
  * Filtro ativo dos cards de KPI; `null` = "Total no período" (nenhum filtro). `"anteriores"`
@@ -124,6 +137,14 @@ export const BUCKET_TONE: Record<PagamentoBucket, BucketTone> = {
     text: "text-gold-ink",
     select: "border-gold bg-gold-soft text-gold-ink",
   },
+  // Feature 383: a diferença de cachê que espera o Superadmin. Não é dinheiro a pagar ainda, então
+  // fica fora das quatro faixas e dos totais delas.
+  aguardando: {
+    row: "bg-surface-2",
+    cardActive: "border-accent bg-accent-soft ring-2 ring-accent/20",
+    text: "text-accent",
+    select: "border-accent bg-accent-soft text-accent",
+  },
 };
 
 export const BUCKET_LABELS: Record<PagamentoBucket, string> = {
@@ -131,6 +152,7 @@ export const BUCKET_LABELS: Record<PagamentoBucket, string> = {
   no_banco: "No banco",
   pendente: "Pendentes",
   futuro: "Futuro",
+  aguardando: "Aguardando aprovação",
 };
 
 /** Ordem dos cards de filtro, depois do card neutro "Total no período". */
@@ -242,6 +264,7 @@ export function itemKey(item: PagamentoItem): string {
 
 /** Faixa a que o item pertence — fonte única do filtro, da cor da linha e do seletor. */
 export function bucketOf(item: PagamentoItem): PagamentoBucket {
+  if (item.status === STATUS_AGUARDANDO) return "aguardando";
   if (item.status === "pago") return "pago";
   if (item.status === "no_banco") return "no_banco";
   return item.is_future ? "futuro" : "pendente";

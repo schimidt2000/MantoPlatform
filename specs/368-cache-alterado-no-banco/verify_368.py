@@ -467,6 +467,8 @@ def limpar() -> None:
             {"i": eid},
         )
         db.session.execute(text("DELETE FROM alteracoes_de_cache WHERE event_id = :i"), {"i": eid})
+        # Feature 383: subir o cachê de vaga no banco gera diferença de cachê.
+        db.session.execute(text("DELETE FROM diferencas_de_cache WHERE event_id = :i"), {"i": eid})
         db.session.execute(
             text(
                 "DELETE FROM notifications WHERE entity_type = 'calendar_event' AND entity_id = :i"

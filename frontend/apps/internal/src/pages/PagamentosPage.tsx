@@ -15,6 +15,7 @@ import {
   cn,
 } from "@manto/ui";
 import {
+  STATUS_AGUARDANDO,
   usePagamentos,
   useBulkPaymentAction,
   useExportPagamentosCsv,
@@ -238,6 +239,7 @@ export function PagamentosPage() {
       no_banco: 0,
       pendente: 0,
       futuro: 0,
+      aguardando: 0,
       anteriores: 0,
     };
     items.forEach((item) => {
@@ -267,7 +269,11 @@ export function PagamentosPage() {
     [items, filter, terms, searchIndex],
   );
   const visibleSelectable = visibleItems.filter(isSelectable);
-  const visibleTotal = visibleItems.reduce((sum, item) => sum + item.amount, 0);
+  // 383: a diferença aguardando aprovação não soma, como nos cartões (FR-007).
+  const visibleTotal = visibleItems.reduce(
+    (sum, item) => (item.status === STATUS_AGUARDANDO ? sum : sum + item.amount),
+    0,
+  );
 
   const toggleSelect = (item: PagamentoItem) => {
     setSelected((prev) => {
@@ -344,6 +350,7 @@ export function PagamentosPage() {
         salary_ids: selectedItems.filter((i) => i.type === "salary").map((i) => Number(i.id)),
         expense_ids: selectedItems.filter((i) => i.type === "expense").map((i) => Number(i.id)),
         parcela_ids: selectedItems.filter((i) => i.type === "expense_parcela").map((i) => Number(i.id)),
+        diferenca_ids: selectedItems.filter((i) => i.type === "diferenca_cache").map((i) => Number(i.id)),
         commission_ids: selectedItems
           .filter((i) => i.type === "commission")
           .map((i) => String(i.id)),
@@ -486,7 +493,10 @@ export function PagamentosPage() {
           <div
             className={cn(
               "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3",
-              counts.anteriores > 0 ? "xl:grid-cols-6" : "xl:grid-cols-5",
+              // 383: o cartão "Aguardando aprovação" só existe quando há diferença esperando.
+              ["xl:grid-cols-5", "xl:grid-cols-6", "xl:grid-cols-7"][
+                Number(counts.anteriores > 0) + Number(counts.aguardando > 0)
+              ],
             )}
           >
             <CartaoFiltro
@@ -513,11 +523,24 @@ export function PagamentosPage() {
                 onClick={() => handleFilterClick("anteriores")}
               />
             )}
+            {counts.aguardando > 0 && (
+              <CartaoFiltro
+                label={BUCKET_LABELS.aguardando}
+                value={data.totals.aguardando ?? 0}
+                count={counts.aguardando}
+                tone={BUCKET_TONE.aguardando}
+                unidade={UNIDADE_ITEM}
+                active={filter === "aguardando"}
+                dimmed={filter !== null && filter !== "aguardando"}
+                className="col-span-2 sm:col-span-1"
+                onClick={() => handleFilterClick("aguardando")}
+              />
+            )}
             {BUCKET_ORDER.map((bucket) => (
               <CartaoFiltro
                 key={bucket}
                 label={BUCKET_LABELS[bucket]}
-                value={data.totals[bucket]}
+                value={data.totals[bucket] ?? 0}
                 count={counts[bucket]}
                 tone={BUCKET_TONE[bucket]}
                 unidade={UNIDADE_ITEM}

@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Button, CopyButton, cn } from "@manto/ui";
 import {
+  STATUS_AGUARDANDO,
   rotuloDoCiclo,
   rotuloDoTipoDaLinha,
+  useAprovarDiferenca,
   useSetPaymentStatus,
   type PagamentoItem,
   type PaymentStatus,
@@ -87,6 +89,47 @@ function AtrasoBadge({ item, className }: { item: PagamentoItem; className?: str
   );
 }
 
+/**
+ * Feature 383: a diferença de cachê que nenhum Superadmin aprovou. Não tem seletor (não se marca No
+ * banco nem Pago); o Superadmin vê "Aprovar", que manda o valor da tela — se o cachê mudou no meio, o
+ * backend recusa e a Planilha recarrega com o valor novo.
+ */
+function AguardandoAprovacao({ item, className }: { item: PagamentoItem; className?: string }) {
+  const aprovar = useAprovarDiferenca();
+  const currentUser = useCurrentUser();
+  const podeAprovar = Boolean(currentUser.data?.is_superadmin);
+  const tone = BUCKET_TONE.aguardando;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span
+        className={cn(
+          "inline-flex items-center rounded-md border font-bold",
+          tone.select,
+          className ?? "px-1.5 py-1 text-[11px]",
+        )}
+      >
+        Aguardando aprovação
+      </span>
+      {podeAprovar && (
+        <Button
+          type="button"
+          size="sm"
+          className={className ? "h-11 w-full" : "h-7 px-2 text-[11px]"}
+          disabled={aprovar.isPending}
+          onClick={() => aprovar.mutate({ id: Number(item.id), valor: item.amount })}
+        >
+          {aprovar.isPending ? "Aprovando…" : "Aprovar"}
+        </Button>
+      )}
+      {aprovar.isError && (
+        <span className="max-w-[16rem] whitespace-normal text-[10px] text-red">
+          {aprovar.error?.message || "Não foi possível aprovar. Tente novamente."}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** Seletor de situação — a mesma mutation e as mesmas cores na tabela e no cartão. */
 function StatusSelect({
   item,
@@ -105,6 +148,10 @@ function StatusSelect({
   // comum; só o Superadmin desfaz um pagamento marcado por engano, dizendo o motivo.
   const comissaoPaga = item.type === "commission" && String(item.id).endsWith(":pago");
   const podeDesfazer = Boolean(currentUser.data?.is_superadmin);
+
+  if (item.status === STATUS_AGUARDANDO) {
+    return <AguardandoAprovacao item={item} className={className} />;
+  }
 
   if (comissaoPaga && !podeDesfazer) {
     return (
@@ -267,9 +314,12 @@ function AlteracaoHint({ item }: { item: PagamentoItem }) {
   if (!alt) return null;
   const onde = alt.situacao === "pago" ? "depois de pago" : "depois do banco";
   const trocou = alt.era_pessoa != null && item.person_name != null && alt.era_pessoa !== item.person_name;
+  // Feature 383: com o cachê alterado depois do banco, o `amount` do item é o que foi lançado; o
+  // "agora" é o cachê de hoje.
+  const agora = item.cache_atual ?? item.amount;
   const texto = trocou
     ? `Pessoa trocada ${onde}: era ${alt.era_pessoa}, ${brl(alt.era_valor ?? 0)}`
-    : `Valor alterado ${onde}: era ${brl(alt.era_valor ?? 0)}, agora ${brl(item.amount)}`;
+    : `Valor alterado ${onde}: era ${brl(alt.era_valor ?? 0)}, agora ${brl(agora)}`;
   return (
     <div
       className="mt-1 w-fit rounded-md bg-gold-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-gold-ink"
@@ -279,6 +329,39 @@ function AlteracaoHint({ item }: { item: PagamentoItem }) {
       {alt.quantidade > 1 ? ` (${alt.quantidade} alterações)` : ""}
     </div>
   );
+}
+
+/**
+ * Feature 383: de onde veio a diferença (o cachê de hoje e o que já tinha saído) e, no item da vaga,
+ * o que foi pago a mais quando o cachê desceu.
+ */
+function DiferencaHint({ item }: { item: PagamentoItem }) {
+  const dif = item.diferenca;
+  if (item.type === "diferenca_cache" && dif) {
+    const origem =
+      dif.cache_atual != null && dif.ja_saiu != null
+        ? `Cachê agora ${brl(dif.cache_atual)}; já saiu ${brl(dif.ja_saiu)}`
+        : "Diferença de cachê";
+    const quem = dif.aprovada_por_nome
+      ? `Aprovada por ${dif.aprovada_por_nome}`
+      : `Alterado por ${dif.autor_nome}`;
+    return (
+      <div className="mt-1 w-fit rounded-md bg-accent-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-accent">
+        {origem} · {quem}
+      </div>
+    );
+  }
+  if (item.type === "cache" && (item.pago_a_mais ?? 0) > 0) {
+    return (
+      <div
+        className="mt-1 w-fit rounded-md bg-red-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-red"
+        role="note"
+      >
+        Pago a mais: {brl(item.pago_a_mais)}
+      </div>
+    );
+  }
+  return null;
 }
 
 /** Linha da tabela — desktop (`xl` e acima, onde os 1040px da tabela cabem). */
@@ -354,8 +437,9 @@ export function PagamentoRow({
         </div>
         <CommissionLines item={item} />
         <AdvanceHint item={item} />
-        <div className="flex justify-end">
+        <div className="flex flex-col items-end">
           <AlteracaoHint item={item} />
+          <DiferencaHint item={item} />
         </div>
         <AdvancesButton item={item} onOpenAdvances={onOpenAdvances} className="mt-1 h-7 px-2 text-[11px]" />
       </td>
@@ -475,6 +559,7 @@ export function PagamentoCard({
           <CommissionLines item={item} toque />
           <AdvanceHint item={item} />
           <AlteracaoHint item={item} />
+          <DiferencaHint item={item} />
         </div>
         <StatusSelect
           item={item}

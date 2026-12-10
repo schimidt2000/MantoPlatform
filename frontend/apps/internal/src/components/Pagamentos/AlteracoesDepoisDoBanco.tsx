@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
+import { formatBRL } from "@manto/money";
 import { Button, formatShortDate } from "@manto/ui";
 import { useConferirAlteracao, type AlteracaoDeCache } from "../../lib/financeiro";
 
@@ -59,6 +60,12 @@ export function AlteracoesDepoisDoBanco({ alteracoes, podeConferir }: Alteracoes
                 <p className="font-medium text-ink">
                   {a.tipo_label}: {a.resumo}
                 </p>
+                {/* Feature 383: o cachê ficou abaixo do que já saiu — o Superadmin decide e confere. */}
+                {(a.pago_a_mais ?? 0) > 0 && (
+                  <p className="mt-0.5 w-fit rounded-md bg-red-soft px-1.5 py-0.5 text-xs font-semibold text-red">
+                    Pago a mais: R$ {formatBRL(a.pago_a_mais ?? 0)}
+                  </p>
+                )}
                 <p className="mt-0.5 text-xs text-muted">
                   {a.personagem}
                   {a.talento_antes_nome && a.tipo === "valor_alterado" ? ` · ${a.talento_antes_nome}` : ""} ·{" "}

@@ -1,6 +1,6 @@
 import { Badge } from "@manto/ui";
 import { formatBRL } from "@manto/money";
-import type { PortalRole } from "../lib/portalAgenda";
+import { situacaoDoCache, type PortalRole } from "../lib/portalAgenda";
 
 /**
  * Exibição do cachê do artista — fonte única para Convites, Agenda e Histórico.
@@ -37,6 +37,7 @@ export function CacheLine({
   }
 
   const temDeslocamento = role.travel_cache > 0;
+  const situacao = situacaoDoCache(role);
 
   if (variant === "destaque") {
     return (
@@ -62,9 +63,14 @@ export function CacheLine({
         <strong className="font-semibold tabular-nums">R$ {formatBRL(role.cache_total)}</strong>
       </p>
       {payment && (
-        <Badge tone={role.payment_status === "pago" ? "green" : "neutral"}>
-          {role.payment_status === "pago" ? "PAGO" : "A RECEBER"}
+        <Badge tone={situacao.rotulo === "Pago" ? "green" : "neutral"}>
+          {situacao.rotulo.toUpperCase()}
         </Badge>
+      )}
+      {payment && situacao.rotulo === "Pago em parte" && (
+        <span className="w-full text-xs text-muted">
+          R$ {formatBRL(situacao.recebido)} recebidos · R$ {formatBRL(situacao.aReceber)} a receber
+        </span>
       )}
       {temDeslocamento && (
         <span className="w-full text-xs text-muted">

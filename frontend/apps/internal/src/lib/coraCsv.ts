@@ -29,6 +29,8 @@ const ROTULO_PIX: Record<PagamentoItemType, string> = {
   bv: "BV",
   commission: "Comissao",
   recurring: "Recorrente",
+  // Feature 383: para quem recebe, a diferença é cachê ("Cache 05/12"), somada na mesma chave Pix.
+  diferenca_cache: "Cache",
 };
 
 export const CORA_LIMITE_LOTE = 100;
