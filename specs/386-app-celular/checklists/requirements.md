@@ -40,5 +40,8 @@
   menor de idade; texto da política; cadastros das lojas (D-U-N-S, contas, Mac).
 - O `research.md` citado na spec é escrito no `/speckit-plan`; o material bruto do levantamento de
   12/12/2026 está em `pesquisa/`.
-- A conferência das afirmações sobre as regras das lojas (um conferente por pesquisa) terminou depois da
-  primeira redação; o que ela corrigir entra no `research.md` e, se mudar requisito, na spec.
+- A conferência das afirmações sobre as regras das lojas (um conferente por pesquisa, `pesquisa/conferir_*`)
+  terminou depois da primeira redação e corrigiu 18 das 143 afirmações que conferiu. Entraram na spec: login e cadastro
+  dentro do app (FR-006), "Fale com a Manto" (FR-050), nada de conteúdo digital (FR-051), casca antiga com
+  tela nova (FR-055), o Mac com processador da Apple, o teste só pelas faixas das lojas e a dívida do
+  "continuar logado ao trocar de celular". O resto vai para o `research.md`.

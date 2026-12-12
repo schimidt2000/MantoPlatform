@@ -39,7 +39,7 @@ O que o dono pediu:
 - **Android primeiro**, porque a máquina de desenvolvimento é Windows; o iPhone vem em seguida, no Mac.
 
 O que a pesquisa das regras das lojas mostrou (12/12/2026, `research.md`): o aplicativo é publicável, mas do
-jeito mais simples (um site dentro de uma casca) ele bate em sete motivos de reprovação. Eles viram
+jeito mais simples (um site dentro de uma casca) ele bate em nove motivos de reprovação. Eles viram
 requisito desta feature:
 
 | # | O que reprova | De quem é a regra | O que a feature faz |
@@ -51,6 +51,8 @@ requisito desta feature:
 | 5 | Política de privacidade que não cobre o aplicativo, ou sem link dentro dele | Apple 5.1.1(i); Google | Política nova cobrindo artista, equipe, localização do ponto e avisos, com link na primeira tela |
 | 6 | Pede permissão sem dizer para quê, ou obriga a aceitar | Apple 5.1.1(ii), 5.1.2(i), 4.5.4 | Cada permissão só é pedida na hora do uso, com o motivo; o app funciona com aviso e localização negados |
 | 7 | Página da loja com cara de app infantil ou com personagem licenciado | Google "Famílias"; Apple 2.3 e 5.2.1 | Declarado para maiores de 18 anos; ícone e capturas de ferramenta de trabalho, com dados fictícios |
+| 8 | Entrar, criar conta ou recuperar a senha joga a pessoa para o navegador de fora | Apple 4 (FAQ de exclusão de conta) | Login, primeiro acesso, recuperar senha e cadastro de artista abrem dentro do app |
+| 9 | Não há como falar com a empresa de dentro do app | Apple 1.5 | "Fale com a Manto" na tela de escolha e nos dois lados |
 
 ## Cenários e Verificação *(obrigatório)*
 
@@ -59,7 +61,7 @@ pedido (Android primeiro) e a do que depende de cadastro do dono (lojas por últ
 
 | Entrega | O que sai | Depende do dono |
 |---|---|---|
-| 1 — O app abre e entra | Histórias 1, 2 e 3, instalável no Android por arquivo | Instalar as ferramentas de Android (ou autorizar a instalação) |
+| 1 — O app abre e entra | Histórias 1, 2 e 3, instalado pelo cabo no celular Android de teste | Autorizar a instalação das ferramentas de Android e separar um celular de teste |
 | 2 — Avisos no celular | Histórias 4 e 5 | Criar o projeto de avisos (gratuito) |
 | 3 — O que as lojas exigem | Histórias 6, 7 e 8 | Aprovar a política, a regra de exclusão e o ambiente de demonstração |
 | 4 — iPhone e publicação | História 9 | D-U-N-S, contas de desenvolvedor, Mac |
@@ -391,8 +393,9 @@ aparelho).
   celular, desligar os avisos da conta naquele celular e voltar à tela de escolha.
 - **FR-005**: As telas de dentro DEVEM ser as do Sistema e do Portal que já existem, vindas do servidor da
   Manto, de modo que uma mudança de tela publicada chegue ao app sem nova versão na loja.
-- **FR-006**: O app NÃO PODE navegar para o site público (loja, catálogo), que tem rastreamento de anúncio;
-  link para ele abre fora do app.
+- **FR-006**: O app NÃO PODE navegar para a loja nem para o catálogo do site público, que têm rastreamento
+  de anúncio; link para eles abre fora do app. Entrar, primeiro acesso, recuperar a senha e o cadastro de
+  artista DEVEM abrir dentro do app, sem rastreamento de anúncio.
 
 **Entrada direta**
 
@@ -486,14 +489,20 @@ aparelho).
 - **FR-049**: As declarações de privacidade das duas lojas DEVEM bater com o que o app coleta de verdade:
   contato, localização precisa (ponto), fotos, áudio, arquivos, dados financeiros do artista,
   identificadores da conta e do aparelho; sem rastreamento.
+- **FR-050**: A tela de escolha, o menu do Sistema e o "Minha conta" do Portal DEVEM ter "Fale com a Manto",
+  com um meio de contato que funcione.
+- **FR-051**: Nenhuma tela aberta dentro do app PODE vender conteúdo digital; o que o app cobra é serviço
+  prestado fora dele (evento, cotação, link de pagamento).
 
 **Operação**
 
-- **FR-050**: O trabalho no aplicativo NÃO PODE derrubar a produção: mexer só nos arquivos do aplicativo
+- **FR-052**: O trabalho no aplicativo NÃO PODE derrubar a produção: mexer só nos arquivos do aplicativo
   nativo não reinicia o backend nem o frontend.
-- **FR-051**: Nenhuma chave de assinatura, de avisos ou de loja PODE entrar no repositório.
-- **FR-052**: O que precisar de chave nova (serviço de avisos) DEVE nascer desligado na produção até o dono
+- **FR-053**: Nenhuma chave de assinatura, de avisos ou de loja PODE entrar no repositório.
+- **FR-054**: O que precisar de chave nova (serviço de avisos) DEVE nascer desligado na produção até o dono
   preencher, e registrado como pendente.
+- **FR-055**: Uma tela publicada no servidor NÃO PODE quebrar num app já instalado com a casca antiga: a
+  tela confere o que a casca instalada sabe fazer antes de usar uma função do aparelho.
 
 ### Entidades *(se houver dados)*
 
@@ -608,6 +617,11 @@ aplicativo.
 - **Lojas alternativas, pagamento dentro do app, anúncio**: o app é gratuito e não vende nada.
 - **Aviso para os 27 tipos do sino do Sistema**: nesta feature vão ao celular só os que já vão ao navegador;
   ampliar a lista é decisão posterior, por papel.
+- **Continuar logado ao trocar de celular** (o Google Play passa a exigir em abril de 2027, para app com
+  login): pede trabalho próprio no aparelho e no servidor; fica como dívida com data, a entrar numa
+  atualização antes desse prazo.
+- **Ponto eletrônico como registro oficial** (Portaria 671): a obrigação já existe para o ponto de hoje no
+  navegador e não muda com o app; é assunto do dono com o contador, fora desta feature.
 
 ## Docs a atualizar
 
@@ -671,5 +685,9 @@ entrega indicada; nenhuma trava a Entrega 1.
   está cadastrado na Meta. **(dono: aprovar o texto, Entrega 3)**
 - **A conta de desenvolvedor das duas lojas é da empresa (CNPJ)**, não de pessoa física. **(dono: D-U-N-S
   e inscrições, em paralelo desde já, porque é o que mais demora)**
-- **Android primeiro**; a versão do iPhone usa a mesma casca e é montada no Mac do dono. **(dono: conferir
-  se o Mac roda o macOS exigido pela ferramenta da Apple)**
+- **Android primeiro**; a versão do iPhone usa a mesma casca e é montada no Mac do dono. A ferramenta da
+  Apple exigida a partir de abril de 2027 só roda em Mac com processador da Apple (M1 em diante); Mac com
+  Intel serve só até lá. **(dono: informar o modelo e o ano do Mac)**
+- **Teste pela equipe é pelas faixas de teste das lojas**, não por arquivo mandado no WhatsApp: desde
+  setembro de 2026 o Android no Brasil só instala aplicativo de desenvolvedor registrado. Antes das contas
+  das lojas, o app roda só no celular ligado por cabo à máquina de desenvolvimento.
