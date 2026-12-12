@@ -405,9 +405,10 @@ aparelho).
   entrar no último lado sem senha.
 - **FR-009**: A entrada direta DEVE valer só para a conta e o lado em que foi ligada, e só naquele celular.
 - **FR-010**: A entrada direta DEVE vencer depois de 90 dias sem uso e renovar o prazo a cada uso.
-- **FR-011**: A entrada direta de todos os celulares da pessoa DEVE ser cancelada quando: a senha é trocada
-  ou redefinida; o usuário da equipe é desativado ou perde o acesso; o artista tem a conta excluída ou o
-  acesso bloqueado.
+- **FR-011**: A entrada direta de todos os celulares da pessoa DEVE ser cancelada, e a sessão aberta neles
+  encerrada, quando: a senha é redefinida; o usuário da equipe é desativado ou perde o acesso; o artista
+  tem a conta excluída ou o acesso bloqueado. Quando a própria pessoa troca a senha de dentro do app, saem
+  todos os outros celulares e fica o que ela está usando.
 - **FR-012**: O servidor NÃO PODE guardar o segredo da entrada direta em forma que permita usá-lo se o
   banco vazar; no celular, o segredo fica no cofre do aparelho, protegido pela conferência do aparelho.
 - **FR-013**: A entrada direta recusada (segredo errado, vencido, cancelado ou do outro lado) DEVE responder
@@ -524,20 +525,37 @@ aparelho).
 Os caminhos são indicativos; os nomes finais saem no plano. Todos com gate em função no início da view
 (Princípio XIII) e linha na tabela de `docs/01` §4.3.
 
-- `POST /api/app/aparelhos` (liga a entrada direta e registra o celular) — qualquer pessoa com sessão
+- `POST /api/app/aparelhos` (registra o celular e prende a sessão a ele) — qualquer pessoa com sessão
   ativa: equipe (qualquer papel com acesso) ou artista. Sem sessão: 401.
+- `POST` e `DELETE /api/app/aparelhos/atual/entrada-direta` (liga e desliga a entrada direta) — o dono do
+  aparelho da sessão. Sem sessão: 401; sessão que não é do app: 409.
 - `POST /api/app/entrar` (troca o segredo do aparelho por sessão) — sem sessão, público, com limite de
   tentativas; resposta única para toda recusa.
 - `DELETE /api/app/aparelhos/atual` (sair deste celular) — o dono do aparelho, pela sessão.
-- `PUT /api/app/aparelhos/atual/avisos` (liga ou desliga os avisos deste celular) — o dono do aparelho;
-  aparelho de outra pessoa: 404.
+- `PUT /api/app/aparelhos/atual/avisos` (liga ou desliga os avisos deste celular) — o dono do aparelho da
+  sessão. Nenhum endpoint recebe id de aparelho: o de outra pessoa não é alcançável.
 - `POST /api/portal/conta/excluir` — o artista logado, com a senha.
 - `POST /api/conta/pedido-de-exclusao` — qualquer usuário da equipe logado, para a própria conta.
 - `POST /api/publico/pedido-de-exclusao` (página pública) — sem sessão, com limite de tentativas; nunca
   confirma existência.
-- `GET /api/admin/pedidos-de-exclusao` e `POST /api/admin/pedidos-de-exclusao/<id>/concluir` — só
-  SUPERADMIN (papel real; "Ver como" não conta).
+- `GET /api/admin/pedidos-de-exclusao` e `POST /api/admin/pedidos-de-exclusao/<id>/concluir` e
+  `/recusar` — só SUPERADMIN (papel real; "Ver como" não conta).
 - Endpoints de aviso da 332 (`/api/push/*`): seguem com o gate de hoje; o canal do app entra por dentro.
+
+## Esclarecimentos
+
+### Sessão de 2026-12-12 (no plano, sem perguntas ao dono)
+
+O que só o dono decide está em "Premissas", com o default adotado; nenhuma dessas decisões trava a
+Entrega 1. O plano fechou quatro pontos que a spec deixava em aberto:
+
+- A sessão aberta pelo app fica presa ao celular: cancelar o celular encerra a sessão dele na hora, não só
+  a entrada direta (FR-011).
+- Trocar a própria senha de dentro do app não desloga o celular em uso; redefinir (pelo Superadmin ou pelo
+  link do e-mail) desloga todos.
+- A conferência do rosto ou da digital se repete quando o app volta do segundo plano depois de 5 minutos.
+- Quem tem o app num celular deixa de receber o mesmo aviso pelo navegador de celular do mesmo sistema; o
+  computador continua recebendo.
 
 ## Verificação (`verify_386.py`) *(obrigatório — Princípio VIII)*
 

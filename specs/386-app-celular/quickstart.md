@@ -1,0 +1,142 @@
+# Roteiro — 386 (app de celular)
+
+Três partes: como rodar, o roteiro de aparelho (o portão do que é nativo) e o roteiro das lojas.
+
+## A. Como rodar
+
+### Servidor e verify
+
+```powershell
+$env:DATABASE_URL = (Get-Content .local-db-url -Raw).Trim() -replace '/manto_local', '/manto_386'
+$env:FLASK_ENV = 'development'; $env:MANTO_SEM_THREADS = '1'; $env:PYTHONUTF8 = '1'
+python -m flask db upgrade
+python specs/386-app-celular/verify_386.py
+```
+
+O espelho `manto_386` é restaurado do dump noturno (o `manto_local` costuma estar na migration de outra
+branch). O verify troca o remetente do FCM por um de mentira: nunca fala com serviço de fora.
+
+### Telas no navegador (sem aparelho)
+
+`@manto/nativo` tem um dublê só de desenvolvimento: no console do Browser pane,
+`localStorage.setItem("manto.dubla_app", "android")` e recarregar. As SPAs passam a se comportar como
+dentro do app (tela de destravar, oferta da entrada direta, sair volta para a escolha), com o cofre e as
+preferências guardados em `localStorage`. Nada disso existe no build de produção.
+
+### Casca e Android
+
+```powershell
+cd mobile
+npm ci
+npm run typecheck
+npm run build            # gera mobile/dist (a casca)
+npx cap sync android
+cd android
+$env:JAVA_HOME = '<pasta do JDK 21>'     # o JDK 25 não serve para o Gradle
+.\gradlew.bat assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+Em desenvolvimento, a casca aponta para o servidor local trocando `MANTO_HOST` no `.env.local` de
+`mobile/` (o host de produção é o padrão). Depurar o WebView: `chrome://inspect` no Chrome do PC. Nunca
+publicar com a depuração do WebView ligada.
+
+O `google-services.json` (Entrega 2) é copiado à mão para `mobile/android/app/`. Ele não entra no git.
+
+## B. Roteiro de aparelho
+
+Feito em celular de verdade, com o app instalado pelo cabo (ou pela faixa de teste). Cada passo tem um
+resultado esperado; o que falhar vira correção antes do envio, ou dívida no `docs/05` com o motivo. Anotar
+aparelho, versão do sistema e versão do app.
+
+### História 1 — escolha
+
+1. Instalar e abrir. Aparece a tela de escolha, com "Sistema", "Portal", "Privacidade" e "Fale com a
+   Manto". Nenhum pedido de permissão. Nenhuma barra de endereço.
+2. Tocar em "Sistema": login da equipe. Voltar para a escolha sem entrar. Tocar em "Portal": login do
+   artista.
+3. Entrar no Portal, fechar o app (tirar da lista de recentes) e abrir: vai direto para o Portal.
+4. "Sair": volta para a escolha. Entrar no Sistema.
+
+### História 2 — entrada direta
+
+5. Primeiro login com senha: o app oferece "Entrar com o rosto ou a digital nas próximas vezes". Recusar.
+   Fechar e abrir: continua logado (a sessão sobreviveu), sem pedir rosto.
+6. Sair, entrar de novo e aceitar a oferta. Fechar e abrir: o celular pede o rosto ou a digital e entra
+   sem senha, em até 5 segundos.
+7. Errar a biometria três vezes ou cancelar: aparece "Entrar com a senha", e ela funciona.
+8. Deixar o app em segundo plano por mais de 5 minutos e voltar: pede a conferência de novo.
+9. Com dois celulares na mesma conta: "Sair" em um não mexe no outro. No Sistema, o Superadmin redefine
+   a senha dessa pessoa: os dois pedem a senha na próxima abertura.
+
+### História 3 — comportamento de app
+
+10. Modo avião, abrir o app: "Sem conexão" e "Tentar novamente". Ligar a rede e tocar: entra.
+11. Com o app aberto, cortar a rede e navegar: aviso de sem conexão, sem voltar para o login.
+12. Tocar num WhatsApp, num endereço e num link do Drive: abrem fora; ao voltar, o app está na mesma tela.
+13. Abrir a ficha de figurino, os gastos recorrentes e o atalho do catálogo: abrem dentro do app, logados.
+14. Baixar o PDF de um orçamento: abre o compartilhar do aparelho. O "Baixar" do visualizador, idem.
+15. Inserir comprovante: o seletor oferece câmera, galeria e arquivos. A permissão da câmera aparece
+    nessa hora, com o motivo.
+16. Conversas: segurar para gravar. Pede o microfone na primeira vez, grava e envia.
+17. Meu Ponto: bater o ponto. Pede a localização na primeira vez. Negar: a tela explica o que fazer e o
+    resto do app funciona.
+18. Entalhe e barra de gestos: Início, evento, conversa aberta, visualizador de arquivo e um diálogo.
+    Nada tocável sob o relógio nem sob a barra de gestos. Repetir com navegação por três botões.
+19. Voltar do Android: volta uma tela; fecha diálogo e visualizador; na primeira tela, sai do app.
+20. Tocar em campos de texto: sem zoom; o teclado não cobre o campo (testar o campo de mensagem da
+    conversa).
+21. Copiar o link de pagamento e a mensagem de orçamento: colam certo no WhatsApp.
+22. Deixar o app parado 10 minutos e voltar: as listas se atualizam.
+
+### História 4 — avisos da equipe
+
+23. Depois do primeiro login: o app explica os avisos e só então pede a permissão. Negar: nada trava.
+    Permitir pelos ajustes: o app passa a receber.
+24. Com o app fechado, uma cliente manda mensagem: o aviso chega em até 30 segundos a quem atende, e não
+    chega a quem não atende.
+25. Tocar no aviso: destrava e abre a conversa certa.
+26. Sair e entrar com outra conta no mesmo celular: avisos da conta antiga não chegam.
+27. iPhone: o número no ícone acompanha os avisos sem ler e zera ao ler. Android: o ponto de notificação.
+    Samsung e Xiaomi: conferir a entrega com o app fora da economia de bateria.
+
+### História 5 — avisos do artista
+
+28. Convidar o artista de teste: o aviso chega em até 1 minuto; o toque abre os convites.
+29. Mudar o horário do evento e depois remover da escala: chega um aviso para cada.
+30. Na tela bloqueada, nenhum aviso mostra valor, CPF, cliente, nome do evento ou endereço.
+
+### História 7 — permissões e privacidade
+
+31. App recém-instalado: nenhuma permissão é pedida até a função ser usada.
+32. Com câmera, microfone, localização e avisos negados, percorrer as telas principais: só a função
+    negada fica indisponível, com a explicação.
+33. "Privacidade" abre sem login na escolha, no menu do Sistema e no "Minha conta" do Portal.
+34. "Fale com a Manto" abre um contato que funciona, nos três lugares.
+
+### Exclusão de conta (História 6)
+
+35. Portal > Minha conta > "Excluir minha conta": a tela diz o que se apaga e o que se guarda. Senha
+    errada: erro no campo. Senha certa: sai do app e não entra mais, nem pelo navegador.
+
+## C. Roteiro das lojas (Entrega 4)
+
+A lista completa, item a item e com evidência, fica em `checklists/lojas.md`. A ordem:
+
+1. **Antes de tudo**: D-U-N-S, contas de organização, política publicada, contas de demonstração criadas,
+   nome e identificador definitivos (`pendencias-do-dono.md`).
+2. **Android**: gerar a chave de envio (`keytool`), guardar com o dono, montar o pacote assinado
+   (`gradlew bundleRelease`), enviar para a faixa de **teste interno**, convidar a equipe, rodar o roteiro
+   B. Preencher "Conteúdo do app": política, anúncios (não), acesso ao app (as duas contas, instruções em
+   inglês), público-alvo (18+), classificação, segurança dos dados, exclusão de conta (link web). Promover
+   para produção, só Brasil.
+3. **iPhone** (no Mac): `npx cap add ios`, copiar o `GoogleService-Info.plist`, ligar "Push Notifications"
+   no Xcode, textos de permissão no `Info.plist`, `PrivacyInfo.xcprivacy`, montar, enviar ao TestFlight,
+   rodar o roteiro B. No App Store Connect: privacidade do app, classificação etária, capturas (com dados
+   inventados, sem personagem licenciado), URL de suporte e de privacidade, notas da revisão (quem usa o
+   app, funções nativas, as duas contas, pedido de distribuição não listada). Enviar para revisão como
+   público e pedir "não listado" pelo formulário da Apple. Nunca escolher distribuição privada.
+4. **Durante a revisão**: o backend não pode cair. Nenhum deploy de backend enquanto houver revisão
+   aberta, ou só depois das 19h com sondagem.
+5. **Depois de aprovado**: avisar a equipe e os artistas com o link (skill `manto-novidades`), com os três
+   cuidados de Android.
