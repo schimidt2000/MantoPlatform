@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from "@manto/ui";
 import { ApiRequestError } from "@manto/api-client";
+import { noApp, voltarParaAEscolha } from "@manto/nativo";
 import { rotaInicial, useLogin } from "../lib/useAuth";
 
 const loginSchema = z.object({
@@ -113,6 +114,18 @@ export function LoginPage() {
             </form>
           </CardContent>
         </Card>
+        {/* Só no aplicativo de celular (feature 386): quem escolheu o lado errado volta à escolha. */}
+        {noApp() && (
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={() => void voltarParaAEscolha()}
+              className="min-h-11 px-3 text-sm font-medium text-accent hover:underline"
+            >
+              Voltar para a escolha
+            </button>
+          </div>
+        )}
       </motion.div>
     </div>
   );

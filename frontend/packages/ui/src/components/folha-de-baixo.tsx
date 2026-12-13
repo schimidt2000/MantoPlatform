@@ -10,6 +10,11 @@ export interface FolhaDeBaixoProps {
   titulo: string;
   children: ReactNode;
   className?: string;
+  /**
+   * Cor da alça. O padrão é para fundo escuro (o menu); folha de fundo claro passa a sua
+   * (feature 386), senão a alça some.
+   */
+  alcaClassName?: string;
 }
 
 // Quanto arrastar (px) ou com que pressa (px/s) para a folha fechar sozinha.
@@ -21,7 +26,14 @@ const VELOCIDADE_FECHA = 500;
  * que já dá o foco preso, o Esc, o toque fora e o `aria-modal`. Fecha também arrastando a alça
  * para baixo. Só a alça arrasta: arrastar o corpo brigaria com a rolagem da lista.
  */
-function FolhaDeBaixo({ aberta, onFechar, titulo, children, className }: FolhaDeBaixoProps) {
+function FolhaDeBaixo({
+  aberta,
+  onFechar,
+  titulo,
+  children,
+  className,
+  alcaClassName = "bg-white/30",
+}: FolhaDeBaixoProps) {
   const reduceMotion = useReducedMotion();
   const arraste = useDragControls();
   const duracao = reduceMotion ? 0 : 0.25;
@@ -66,7 +78,7 @@ function FolhaDeBaixo({ aberta, onFechar, titulo, children, className }: FolhaDe
                   className="flex shrink-0 cursor-grab touch-none justify-center py-2.5"
                   onPointerDown={(event: ReactPointerEvent) => arraste.start(event)}
                 >
-                  <span className="h-1.5 w-10 rounded-full bg-white/30" />
+                  <span className={cn("h-1.5 w-10 rounded-full", alcaClassName)} />
                 </div>
                 {children}
               </motion.div>

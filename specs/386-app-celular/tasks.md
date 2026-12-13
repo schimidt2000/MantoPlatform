@@ -46,7 +46,7 @@ Histórias 4 e 5; Entrega 3 = Histórias 6 a 8; Entrega 4 = História 9.
       `.apk`/`.aab`/`.ipa` e pastas de build de `mobile/` (research D17)
 - [X] T004 [P] `render.yaml`: `mobile/**` em `buildFilter.ignoredPaths` do `manto-backend`; tirar o host
       `beta` da lista de origens do CORS. Não toca no `startCommand`
-- [ ] T005 Merge da branch `385-barra-inferior-celular` na `386-app-celular` (antes da T018, a primeira
+- [X] T005 Merge da branch `385-barra-inferior-celular` na `386-app-celular` (antes da T018, a primeira
       tarefa que mexe nas molduras `AppShell.tsx` e `PortalShell.tsx`). Se a 385 já estiver na `main`, vira
       merge da `main`. Conferir que não traz migration
 
@@ -97,21 +97,21 @@ do 22, em PASS; telas com o dublê em 390×844; no aparelho, passos 1 a 4 do `qu
       `GET /api/app/aparelhos/atual` e `POST /api/app/sair`; import em `app/api/__init__.py`
 - [X] T015 [US1] `verify_386.py`: cenários 23 e 28 e o "sair sem sessão" em PASS, conferidos por conexão
       separada
-- [ ] T016 [US1] Pacote `frontend/packages/nativo` (`@manto/nativo`): `package.json` (só fonte, com os
+- [X] T016 [US1] Pacote `frontend/packages/nativo` (`@manto/nativo`): `package.json` (só fonte, com os
       pacotes JS do Capacitor 9: `core`, `app`, `preferences`, `browser`, `network`, `filesystem`, `share`,
       `clipboard`, `push-notifications`, e `@capgo/capacitor-native-biometric`), `src/index.ts`,
       `src/ambiente.ts` (`noApp`, `versaoDaCasca`, `temPlugin`), `src/preferencias.ts` (as chaves de
       `contracts/api.md` §4), `src/casca.ts` (`voltarParaACasca`), `src/duble.ts` (dublê de navegador, só
       em desenvolvimento, ligado por `localStorage["manto.dubla_app"]`); dependência nas SPAs internal e
       portal. Conferir que `npm install` roda em Node 20 (nenhum pacote com `engines` acima)
-- [ ] T017 [US1] `frontend/packages/nativo/src/aparelho.ts`: `dadosDoAparelho`, `aposLogin(lado)` (lembra
+- [X] T017 [US1] `frontend/packages/nativo/src/aparelho.ts`: `dadosDoAparelho`, `aposLogin(lado)` (lembra
       o lado) e `sairDoApp` (`POST /api/app/sair`, limpa o cofre e as preferências, volta para a casca)
-- [ ] T018 [US1] SPA interna: `lib/useAuth.ts` (`useLogin` manda `aparelho` no app; `useLogout` usa
+- [X] T018 [US1] SPA interna: `lib/useAuth.ts` (`useLogin` manda `aparelho` no app; `useLogout` usa
       `sairDoApp` no app; `useCurrentUser` só trata 401 como deslogado), `pages/LoginPage.tsx` ("Voltar
       para a escolha" no app)
-- [ ] T019 [US1] SPA do Portal: `lib/portalAuth.ts`, `pages/PortalLoginPage.tsx` e
+- [X] T019 [US1] SPA do Portal: `lib/portalAuth.ts`, `pages/PortalLoginPage.tsx` e
       `components/PortalShell.tsx`, com o mesmo comportamento
-- [ ] T020 [US1] Telas conferidas no Browser pane em 390×844 com o dublê: login com `aparelho`, lado
+- [X] T020 [US1] Telas conferidas no Browser pane em 390×844 com o dublê: login com `aparelho`, lado
       lembrado, "Sair" volta para a escolha (no dublê, uma página de escolha de mentira)
 - [ ] T021 [US1] [MAC] Protótipo de risco (`mac.md`, Passo 1, provas 1 a 12) e devolução em
       `specs/386-app-celular/prototipo.md`
@@ -148,13 +148,16 @@ dublê; no aparelho, passos 5 a 9c (Mac).
       `start_first_access` revogam todos) e `app/api/portal_auth.py` (repassa `senha_atual`, erro no
       campo)
 - [X] T028 [US2] `verify_386.py`: cenários 1 a 8, 22 e 24 a 27 em PASS
-- [ ] T029 [US2] `frontend/packages/nativo/src/cofre.ts` (o par `{ a, n }` no cofre preso à biometria;
+- [X] T029 [US2] `frontend/packages/nativo/src/cofre.ts` (o par `{ a, n }` no cofre preso à biometria;
       dublê em `localStorage`) e `src/entrada.ts` (`prepararAbertura`, `destravar`, `ligarEntradaDireta`;
       429, 5xx e erro de rede = tentar de novo, só o 401 apaga o segredo)
-- [ ] T030 [US2] `frontend/packages/nativo/src/TelaDestravar.tsx` e `OfertaDaEntradaDireta.tsx`
+      **Como ficou**: não existe `cofre.ts`. O cofre guarda uma chave fixa e os segredos saem dela por
+      HMAC com dois sais (`manto.sais`), para o Android pedir o rosto ou a digital uma vez só por
+      abertura (research D5). Arquivos: `ponte.ts`, `ponte-real.ts`, `segredos.ts`, `entrada.ts`
+- [X] T030 [US2] `frontend/packages/nativo/src/TelaDestravar.tsx` e `OfertaDaEntradaDireta.tsx`
       (carregando, erro, "Tentar novamente", "Entrar com a senha"; `useReducedMotion`; texto neutro, que
       serve à equipe e ao artista)
-- [ ] T031 [US2] `frontend/apps/internal/src/main.tsx` e `frontend/apps/portal/src/main.tsx`:
+- [X] T031 [US2] `frontend/apps/internal/src/main.tsx` e `frontend/apps/portal/src/main.tsx`:
       `prepararAbertura()` antes de desenhar as rotas; oferta depois do login; nova conferência ao voltar
       do segundo plano depois de 5 minutos
 - [ ] T032 [US2] `frontend/apps/portal/src/pages/PortalChangePasswordPage.tsx`: campo "Senha atual" quando

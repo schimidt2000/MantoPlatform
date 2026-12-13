@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiRequestError, apiFetch } from "@manto/api-client";
+import { aposLogin, dadosDoAparelho, noApp, sairDoApp } from "@manto/nativo";
 
 /** Chave da consulta do talento logado. Exportada porque o `main.tsx` a limpa ao perder a sessão. */
 export const ME_KEY = ["portal", "auth", "me"] as const;
@@ -64,13 +65,19 @@ type LoginResult = PortalTalent;
 export function usePortalLogin() {
   const queryClient = useQueryClient();
   return useMutation<LoginResult, Error, LoginCredentials>({
-    mutationFn: (credentials) =>
-      apiFetch<LoginResult>("/api/portal/auth/login", {
+    mutationFn: async (credentials) => {
+      // No aplicativo de celular o login leva `aparelho`: é o que prende a sessão a este celular
+      // (feature 386). No navegador vem `null` e o corpo é o de sempre.
+      const aparelho = await dadosDoAparelho();
+      return apiFetch<LoginResult>("/api/portal/auth/login", {
         method: "POST",
-        body: JSON.stringify(credentials),
-      }),
+        body: JSON.stringify(aparelho ? { ...credentials, aparelho } : credentials),
+      });
+    },
     onSuccess: (talent) => {
       queryClient.setQueryData(ME_KEY, talent);
+      // Lembra o lado, para o aplicativo abrir direto no Portal da próxima vez.
+      void aposLogin("portal");
     },
   });
 }
@@ -79,7 +86,10 @@ export function usePortalLogin() {
 export function usePortalLogout() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, void>({
-    mutationFn: () => apiFetch<void>("/api/portal/auth/logout", { method: "POST" }),
+    // No aplicativo, "Sair" também cancela este celular no servidor, apaga a chave da entrada
+    // direta e volta para a escolha entre Sistema e Portal (feature 386).
+    mutationFn: () =>
+      noApp() ? sairDoApp() : apiFetch<void>("/api/portal/auth/logout", { method: "POST" }),
     onSuccess: () => {
       queryClient.setQueryData(ME_KEY, null);
     },

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from "@manto/ui";
+import { noApp, voltarParaAEscolha } from "@manto/nativo";
 import { AuthLink } from "../components/AuthCard";
 import { DESTINO_PARAM, destinoSeguro } from "../lib/destino";
 import { usePortalLogin } from "../lib/portalAuth";
@@ -112,6 +113,16 @@ export function PortalLoginPage() {
           <span>
             Primeiro acesso? <AuthLink to="/first-access">Criar minha senha</AuthLink>
           </span>
+          {/* Só no aplicativo de celular (feature 386): quem escolheu o lado errado volta à escolha. */}
+          {noApp() && (
+            <button
+              type="button"
+              onClick={() => void voltarParaAEscolha()}
+              className="mt-2 min-h-11 px-3 font-medium text-accent hover:underline"
+            >
+              Voltar para a escolha
+            </button>
+          )}
         </div>
       </motion.div>
     </div>

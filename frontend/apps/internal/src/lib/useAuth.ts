@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiFetch } from "@manto/api-client";
+import { ApiRequestError, apiFetch } from "@manto/api-client";
+import { aposLogin, dadosDoAparelho, noApp, sairDoApp } from "@manto/nativo";
 import { desativarAoSair } from "./avisos";
 import type { AuthUser } from "./types";
 
@@ -25,16 +26,22 @@ export function rotaInicial(user: AuthUser | null | undefined): string {
   return isRevendedorOnly(user) ? "/agenda" : "/";
 }
 
-/** Busca o usuário autenticado atual (/api/auth/me). `null` quando não há sessão. */
+/**
+ * Busca o usuário autenticado atual (/api/auth/me). `null` quando não há sessão.
+ *
+ * Só o **401** vira `null`. Erro de rede ou de servidor propaga (feature 386): antes o `catch`
+ * engolia tudo, e o celular sem sinal mandava a pessoa para o login, onde ela digitava a senha à
+ * toa. Agora o `RequireAuth` mostra "Tentar novamente", como o Portal faz desde a 294.
+ */
 export function useCurrentUser() {
   return useQuery<AuthUser | null>({
     queryKey: ME_KEY,
     queryFn: async () => {
       try {
         return await apiFetch<AuthUser>("/api/auth/me");
-      } catch {
-        // 401 (sem sessão) não é erro de tela — significa "deslogado".
-        return null;
+      } catch (erro) {
+        if (erro instanceof ApiRequestError && erro.status === 401) return null;
+        throw erro;
       }
     },
   });
@@ -44,13 +51,19 @@ export function useCurrentUser() {
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation<AuthUser, Error, LoginCredentials>({
-    mutationFn: (credentials) =>
-      apiFetch<AuthUser>("/api/auth/login", {
+    mutationFn: async (credentials) => {
+      // No aplicativo de celular o login leva `aparelho`: é o que prende a sessão a este celular
+      // (feature 386). No navegador vem `null` e o corpo é o de sempre.
+      const aparelho = await dadosDoAparelho();
+      return apiFetch<AuthUser>("/api/auth/login", {
         method: "POST",
-        body: JSON.stringify(credentials),
-      }),
+        body: JSON.stringify(aparelho ? { ...credentials, aparelho } : credentials),
+      });
+    },
     onSuccess: (user) => {
       queryClient.setQueryData(ME_KEY, user);
+      // Lembra o lado, para o aplicativo abrir direto no Sistema da próxima vez.
+      void aposLogin("sistema");
     },
   });
 }
@@ -62,6 +75,9 @@ export function useLogout() {
     mutationFn: async () => {
       // Antes do logout: o DELETE do aparelho precisa da sessão (feature 332).
       await desativarAoSair();
+      // No aplicativo, "Sair" também cancela este celular no servidor, apaga a chave da entrada
+      // direta e volta para a escolha entre Sistema e Portal (feature 386).
+      if (noApp()) return sairDoApp();
       return apiFetch<void>("/api/auth/logout", { method: "POST" });
     },
     onSuccess: () => {

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@manto/api-client";
+import { PortaoDoApp } from "@manto/nativo";
 import { App } from "./App";
 import { guardarRecusaDoCancelado } from "./lib/recusaDoCancelado";
 import { ME_KEY } from "./lib/useAuth";
@@ -34,7 +35,15 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      {/* Dentro do aplicativo de celular, com a entrada direta ligada, as rotas só aparecem depois
+          da conferência do rosto ou da digital (feature 386). No navegador o portão é transparente. */}
+      <PortaoDoApp
+        lado="sistema"
+        aoEntrar={(perfil) => queryClient.setQueryData(ME_KEY, perfil)}
+        aoPedirSenha={() => queryClient.setQueryData(ME_KEY, null)}
+      >
+        <App />
+      </PortaoDoApp>
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -13,6 +13,7 @@
     "@hookform/resolvers": "^3.10.0",
     "@manto/api-client": "*",
     "@manto/money": "*",
+    "@manto/nativo": "*",
     "@manto/ui": "*",
     "@tanstack/react-query": "^5.62.0",
     "framer-motion": "^11.15.0",

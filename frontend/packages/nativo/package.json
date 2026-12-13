@@ -1,0 +1,30 @@
+{
+  "name": "@manto/nativo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/clipboard": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/network": "^9.0.2",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-native-biometric": "^9.0.0",
+    "lucide-react": "^0.462.0"
+  },
+  "peerDependencies": {
+    "@manto/api-client": "*",
+    "@manto/ui": "*",
+    "framer-motion": "^11.0.0",
+    "react": "^18.0.0"
+  }
+}

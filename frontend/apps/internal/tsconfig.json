@@ -5,6 +5,7 @@
     "paths": {
       "@manto/ui": ["../../packages/ui/src/index.ts"],
       "@manto/money": ["../../packages/money/src/index.ts"],
+      "@manto/nativo": ["../../packages/nativo/src/index.ts"],
       "@manto/api-client": ["../../packages/api-client/src/index.ts"]
     }
   },

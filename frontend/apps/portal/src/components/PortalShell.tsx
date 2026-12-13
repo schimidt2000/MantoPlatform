@@ -2,6 +2,7 @@ import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
 import { CalendarDays, History, MailQuestion, User } from "lucide-react";
 import { assetUrl } from "@manto/api-client";
 import { BarraInferior, Button, Foto, ThemeSwitch, useTecladoAberto } from "@manto/ui";
+import { OfertaDaEntradaDireta } from "@manto/nativo";
 import { useCurrentTalent, usePortalLogout } from "../lib/portalAuth";
 import { useAgenda } from "../lib/portalAgenda";
 import { usePendingRatings } from "../lib/portalRatings";
@@ -67,6 +68,9 @@ export function PortalShell() {
       <main className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         <Outlet />
       </main>
+
+      {/* Só no aplicativo de celular, logo depois de um login com senha (feature 386). */}
+      <OfertaDaEntradaDireta />
 
       {/* Feature 385: a mesma barra do sistema interno (mesmo visual, mesma área segura). */}
       <BarraInferior

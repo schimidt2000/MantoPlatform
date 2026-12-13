@@ -1,0 +1,27 @@
+/**
+ * `@manto/nativo`: o que as SPAs precisam saber do aplicativo de celular (feature 386).
+ *
+ * Tudo aqui é seguro no navegador: fora do aplicativo as funções devolvem falso, `null` ou não
+ * fazem nada, e nenhum pacote do Capacitor é baixado. Contrato com a casca em
+ * `specs/386-app-celular/contracts/api.md` §4.
+ */
+export { noApp, plataforma, temPlugin, versaoDaCasca } from "./ambiente";
+export type { Lado, Plataforma } from "./ambiente";
+export { aposLogin, dadosDoAparelho, ladoLembrado, sairDoApp } from "./aparelho";
+export type { Aparelho } from "./aparelho";
+export { voltarParaACasca, voltarParaAEscolha } from "./casca";
+export {
+  desligarEntradaDireta,
+  destravar,
+  deveOferecerEntradaDireta,
+  ligarEntradaDireta,
+  prepararAbertura,
+  situacaoDaEntradaDireta,
+} from "./entrada";
+export type { ResultadoDaEntrada, ResultadoDeLigar, SituacaoDaEntradaDireta } from "./entrada";
+export { aoVoltarParaAFrente } from "./frente";
+export { OfertaDaEntradaDireta } from "./OfertaDaEntradaDireta";
+export { PortaoDoApp } from "./PortaoDoApp";
+export type { PortaoDoAppProps } from "./PortaoDoApp";
+export { TelaDestravar } from "./TelaDestravar";
+export type { TelaDestravarProps } from "./TelaDestravar";

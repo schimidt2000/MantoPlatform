@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => ({
       "@manto/money": fileURLToPath(
         new URL("../../packages/money/src/index.ts", import.meta.url),
       ),
+      "@manto/nativo": fileURLToPath(
+        new URL("../../packages/nativo/src/index.ts", import.meta.url),
+      ),
       "@manto/api-client": fileURLToPath(
         new URL("../../packages/api-client/src/index.ts", import.meta.url),
       ),
