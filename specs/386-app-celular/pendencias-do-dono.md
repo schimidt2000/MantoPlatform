@@ -69,23 +69,24 @@ antes de criar o projeto do Firebase (item 4).
 | e | Quem vê o app na loja | Apple: não listado (só instala quem tem o link). Google Play: público, para maiores de 18, só no Brasil | No Google, o nome, o e-mail e o telefone da empresa ficam públicos na página |
 | f | Quem responde à revisão das lojas | Você | A Apple e o Google escrevem e às vezes ligam |
 
-## 3. Para eu continuar o Android nesta máquina
+## 3. Ferramentas de Android (no Mac, não no Windows)
 
-### 3.1 Ferramentas de Android no Windows
+### 3.1 Android Studio no Mac
 
-O app Android se monta com o Android Studio, do Google. Ele não está instalado aqui.
+Com o Mac disponível, o aplicativo inteiro (Android e iPhone) é montado nele. O Windows fica com o
+servidor, o banco e as telas. Assim não é preciso instalar nada de Android no Windows.
 
-- **O que é**: instalador `android-studio-…-windows.exe`, de https://developer.android.com/studio, cerca de
+- **O que é**: Android Studio para Mac (arquivo `.dmg`), de https://developer.android.com/studio, cerca de
   1,3 GB; depois de instalado ele baixa mais uns 4 a 6 GB (kit do Android e o celular simulado).
 - **Custo**: grátis.
-- Você pode instalar (avançar, avançar, concluir) ou me autorizar a baixar e instalar.
+- A sessão do Claude no Mac pede o seu "pode" e guia a instalação (item 6).
 
 ### 3.2 Um celular Android de teste
 
 - Android 8 ou mais novo; de preferência 13 ou mais novo, para testar o pedido de permissão de aviso.
 - No aparelho: Configurações > Sobre o telefone > toque 7 vezes em "Número da versão"; depois
   Configurações > Opções do desenvolvedor > ligue "Depuração USB".
-- Ligue no PC por um cabo USB **de dados** e aceite o aviso que aparece na tela do celular.
+- Ligue no Mac por um cabo USB **de dados** e aceite o aviso que aparece na tela do celular.
 - Sem celular, dá para começar no simulador; biometria, aviso com o app fechado e câmera só se provam no
   aparelho.
 
@@ -141,24 +142,38 @@ O app Android se monta com o Android Studio, do Google. Ele não está instalado
 - Conta de organização não passa pelo teste obrigatório de 12 pessoas por 14 dias, que vale para conta de
   pessoa física. É mais um motivo para abrir como empresa.
 
-## 6. O Mac (Entrega 4, iPhone)
+## 6. O Mac (já pode começar)
 
-Só quando o Android estiver funcionando. Passo a passo:
+O Mac monta o aplicativo inteiro, Android e iPhone. O servidor, o banco e as telas continuam no Windows e
+no Render. Você faz quatro coisas; o resto a sessão do Claude no Mac conduz.
 
-1. Atualize o macOS até onde o Mac aceitar (Ajustes do Sistema > Geral > Atualização de Software).
-2. Instale o Xcode pela App Store do Mac. Abra uma vez, aceite a licença e deixe instalar os componentes de
-   iOS. De 1 a 3 horas, quase tudo download.
-3. Instale o Node 24 (https://nodejs.org, versão LTS) e, no Terminal, rode `xcode-select --install`.
-4. Instale o Claude Code no Mac e entre com a sua conta.
-5. Entre no GitHub e clone o repositório da Manto numa pasta.
-6. Abra uma sessão do Claude nessa pasta e diga: "continue a 386, parte do iPhone". Tudo o que ela precisa
-   está na pasta `specs/386-app-celular/` do repositório.
-7. Xcode > Settings > Accounts: entre com a Apple Account da conta de desenvolvedor.
-8. iPhone de teste (iOS 16 ou mais novo) ligado por cabo: toque em "Confiar" e ligue Ajustes > Privacidade e
-   Segurança > Modo de Desenvolvedor.
+1. **Sobre Este Mac** (menu da maçã). Se aparecer "Chip: Apple M…", siga. Se aparecer "Processador: Intel",
+   me avise antes de instalar qualquer coisa: o plano muda (item 2.1).
+2. **Atualize o macOS** (Ajustes do Sistema > Geral > Atualização de Software) e **instale o Xcode** pela
+   App Store do Mac. Abra o Xcode uma vez, aceite a licença e deixe instalar os componentes de iOS. De 1 a
+   3 horas, quase tudo download: comece por aqui.
+3. **Instale o aplicativo Claude** para Mac (o mesmo do Windows, em https://claude.com/download) e entre com
+   a sua conta.
+4. No Claude do Mac, aba Code: crie uma pasta vazia (por exemplo `Manto`, em Documentos), abra uma sessão
+   nela e cole esta mensagem:
+
+   > Você está no Mac do dono da Manto. Clone o repositório `schimidt2000/MantoPlatform` do GitHub nesta
+   > pasta, mude para a branch `386-app-celular`, leia `specs/386-app-celular/mac.md` e siga o roteiro a
+   > partir do Passo 0. Se faltar alguma ferramenta (git, acesso ao GitHub, Node, Android Studio), diga o
+   > que é, de onde vem e o tamanho, e me guie passo a passo.
+
+A sessão do Mac vai pedir, uma de cada vez: o login no GitHub (você confirma no navegador), o Node 24 e o
+Android Studio (item 3.1). Ela começa por um protótipo que prova, no simulador, as quatro suposições
+técnicas em que o plano se apoia, e me devolve o resultado pelo repositório.
+
+Mais adiante, quando a conta de desenvolvedor da Apple existir (item 5.1):
+
+- Xcode > Settings > Accounts: entre com a Apple Account da conta de desenvolvedor.
+- iPhone de teste (iOS 16 ou mais novo) ligado por cabo: toque em "Confiar" e ligue Ajustes > Privacidade e
+  Segurança > Modo de Desenvolvedor.
 
 **Não copie para o Mac** o `.env`, o `.local-db-url` nem os arquivos de token da raiz. A sessão do Mac só
-monta o aplicativo; o banco e o servidor continuam nesta máquina e no Render.
+monta o aplicativo.
 
 ## 7. Na reta final (Entregas 3 e 4)
 
