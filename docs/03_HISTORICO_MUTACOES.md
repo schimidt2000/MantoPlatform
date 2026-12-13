@@ -389,6 +389,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **385-barra-inferior-celular** | *(PRONTA NA BRANCH 10/12, sem push)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
@@ -655,6 +656,42 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
+
+> **PRONTA NA BRANCH 10/12, sem push** (`C:\tmp\mp385`). Nível 1, só front-end: sobe só o `manto-frontend`, sem
+> queda. Verificação: `verify_385` **verde** (8 cenários, 336 pessoas, sem banco, como o da 367; o controle
+> Casting→Pagamentos é pego); typecheck das três SPAs limpo; `ruff check` limpo no verify. Telas abertas no
+> Browser pane com backend e Vite da worktree, contra o espelho `manto_385` (dump de 10/12): Superadmin em
+> 390×844 (Início, Agenda, Mais abrindo, rolando e fechando com Esc, Buscar "pagam" + Enter → Pagamentos,
+> rodapé de Pagamentos acima da barra), "Ver como" Ensaio (4 ícones), Figurino e Casting, 844×390 sem rolagem
+> lateral, 1280×800 com a sidebar de sempre, portal em Convites. Não conferido: iPhone de verdade (dívida 289).
+
+**O pedido.** "A visualização do celular do aplicativo poderia ser melhorada se ele não tivesse uma barra
+lateral. […] É melhor que tenhamos ícones na parte de baixo, ícones autoexplicativos, […] como o Instagram."
+Decisões do dono em 10/12: ícones fixos mais um atalho do papel; o portal na mesma entrega.
+
+**O que mudou.** Por que foi assim na [decisão](decisoes/2026-12-10-barra-inferior-no-celular.md); telas no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (§A, "No celular, barra de ícones embaixo", e §C, Shell).
+
+- `@manto/ui`: `BarraInferior`, `FolhaDeBaixo` (Radix Dialog, arrastar a alça fecha) e `useTecladoAberto`; o
+  `AppLayout` ganhou `barraInferior` e `onMenuFechado` (sem a prop, nada muda).
+- `lib/navigation.tsx`: `atalhoDoPapel`, `barraDoCelular`, `tituloDaPagina`; o `AppShell` põe os ícones por
+  chave.
+- `viewport-fit=cover` nos `index.html` do interno e do portal; quatro rodapés fixos seguem `--barra-inferior`.
+
+**Premissas minhas, a confirmar com o dono** (estão na spec): a ordem de precedência do atalho; os atalhos de
+Marketing (Painel), Artista 3D (Fila), Revendedor (EducaManto) e Ensaio (nenhum).
+
+**Pegadinhas.**
+- Sem `viewport-fit=cover` o iOS devolve 0 em `env(safe-area-inset-bottom)`: o `pb-[env(...)]` que o portal e
+  Pagamentos já tinham nunca fez efeito.
+- O iOS só abre o teclado com foco dado dentro do próprio toque. Por isso a camada da busca fica montada (inerte
+  e transparente) e o `abrirBusca` foca o campo antes de mudar o estado.
+- `truncate` + `leading-none` cortava a perna do "g" de "Agenda" no rótulo; virou `leading-tight`.
+- O espelho `manto_local` estava atrás da `main` (sem `users.talent_id`): conferência num banco próprio
+  `manto_385`. O login do portal e o do interno no mesmo host dividem o cookie `session`.
+- Dívida criada: **289** (conferir no iPhone de verdade) — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha, com aprovação do Superadmin   (383-diferenca-cache-pago · 2026-12-10 · migration `f383a1b2c3d4`)
 

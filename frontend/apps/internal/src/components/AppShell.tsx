@@ -1,13 +1,28 @@
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Search } from "lucide-react";
-import { AppLayout, Skeleton, ThemeSwitch, cn } from "@manto/ui";
+import {
+  CalendarDays,
+  Drama,
+  GraduationCap,
+  Home,
+  LogOut,
+  Megaphone,
+  Menu,
+  Plus,
+  Printer,
+  Search,
+  Shirt,
+  WalletCards,
+} from "lucide-react";
+import { AppLayout, Skeleton, ThemeSwitch, cn, type ItemDaBarra } from "@manto/ui";
 import {
   abasDaPagina,
   acaoNovoEvento,
+  barraDoCelular,
   buildNavSections,
   buscarNoMenu,
   itemEmDestaque,
+  tituloDaPagina,
 } from "../lib/navigation";
 import {
   isRevendedorOnly,
@@ -135,6 +150,25 @@ function SidebarFooter({ user }: { user: AuthUser }) {
 }
 
 /**
+ * Ícones da barra do celular (feature 385), pela chave do item. Ficam aqui, e não em
+ * `navigation.tsx`, para as funções da barra seguirem puras (o verify as executa sem React). O
+ * atalho do papel usa o mesmo ícone do item no menu, para a pessoa reconhecer a tela.
+ */
+const ICONES_DA_BARRA: Record<string, ReactNode> = {
+  home: <Home />,
+  agenda: <CalendarDays />,
+  "novo-evento": <Plus />,
+  pagamentos: <WalletCards />,
+  talents: <Drama />,
+  figurinos: <Shirt />,
+  "marketing-painel": <Megaphone />,
+  "3d-fila": <Printer />,
+  educamanto: <GraduationCap />,
+  buscar: <Search />,
+  mais: <Menu />,
+};
+
+/**
  * Cola do shell com o app: injeta o `NavLink` do react-router no `AppLayout`,
  * monta a navegação RBAC a partir do usuário atual e renderiza as páginas via
  * `<Outlet/>` (layout route — feature 173).
@@ -146,6 +180,8 @@ export function AppShell() {
   // Texto do "Ir para…" (feature 367). Mora aqui, e não no campo, porque o `AppLayout` desenha o
   // topo do menu duas vezes (sidebar e gaveta) e as duas cópias têm de mostrar o mesmo.
   const [busca, setBusca] = useState("");
+  // Fechar a folha ou a busca do celular sem escolher nada volta o menu aos grupos.
+  const limparBusca = useCallback(() => setBusca(""), []);
 
   // Ctrl+K / ⌘K leva o foco ao campo que estiver na tela (o da gaveta fechada não existe).
   useEffect(() => {
@@ -182,6 +218,7 @@ export function AppShell() {
   const destaque = itemEmDestaque(user, pathname);
   const novoEvento = acaoNovoEvento(user, pathname);
   const abas = abasDaPagina(user, pathname);
+  const barra = barraDoCelular(user, pathname);
 
   const abrirPrimeiro = (fecharGaveta: () => void) => {
     const primeiro = resultados[0];
@@ -282,6 +319,20 @@ export function AppShell() {
         </>
       )}
       footer={<SidebarFooter user={user} />}
+      mobileTitle={tituloDaPagina(user, pathname)}
+      onMenuFechado={limparBusca}
+      barraInferior={({ abrirMais, abrirBusca }): ItemDaBarra[] =>
+        barra.map((item) => ({
+          key: item.key,
+          label: item.label,
+          icon: ICONES_DA_BARRA[item.key],
+          href: item.href,
+          active: item.active,
+          onSelect: item.acao === "mais" ? abrirMais : item.acao === "buscar" ? abrirBusca : undefined,
+          ariaLabel:
+            item.key === "novo-evento" ? "Novo evento" : item.acao === "mais" ? "Mais: menu completo" : undefined,
+        }))
+      }
       // Sino de notificações (feature 272). O revendedor EducaManto não recebe nenhum `kind` da
       // v1, então para ele o slot fica vazio.
       headerActions={isRevendedorOnly(user) ? undefined : <NotificacoesBell />}

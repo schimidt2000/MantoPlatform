@@ -1195,3 +1195,11 @@ renumerar no merge).
 |---|---|---|---|---|
 | 290 | **P4** | 383, `cancel_ops.cache_pago_do_evento` | a régua do "cachê já pago" no cancelamento soma o `cache_value` das vagas No banco/Pagas: com uma diferença aberta, conta como pago o que ainda não saiu (o cachê novo), e uma diferença paga de vaga Não paga não conta | ler `diferenca_cache_ops.recebido_da_vaga` por vaga, como o portal |
 | 291 | **P5** | 383, a Planilha Jinja (`app/financeiro/routes.py`, não servida em produção) | a página antiga mostra o item de cachê pelo valor lançado mas não traz as linhas de diferença nem o selo de aprovação | some com a remoção do Jinja (pausada); até lá, não usar aquela página |
+
+## Baixa da feature 385-barra-inferior-celular (2026-12-10)
+
+**Nada quitado.** **Criada** a 289 (número provisório: se outra feature publicar antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 289 | **P4** | 385, `BarraInferior`, `FolhaDeBaixo`, `useTecladoAberto` e o `viewport-fit=cover` | a conferência foi no Browser pane, que não simula a área segura do iPhone, o teclado virtual nem o arrastar com o dedo; o contador do portal não foi visto com um convite real (semear convite é proibido) | depois do deploy, abrir no iPhone como app instalado: barra acima do indicador de início, topo abaixo do relógio, barra sumindo com o teclado, folha fechando ao arrastar, contador em Convites |

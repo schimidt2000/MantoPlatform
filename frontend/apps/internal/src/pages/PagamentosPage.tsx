@@ -119,8 +119,9 @@ function PagamentoBulkBar({
             "flex flex-wrap items-center gap-2 border-accent px-3 py-2.5",
             // Rodapé fixo no celular. Fundo OPACO (`bg-panel`): `accent-soft` é translúcido de
             // propósito e deixaria os cartões passarem por baixo da barra.
-            "fixed inset-x-0 bottom-0 z-30 border-t-2 bg-panel shadow-lg",
-            "pb-[calc(0.625rem+env(safe-area-inset-bottom))]",
+            // Feature 385: abaixo de `lg` fica acima da barra de ícones, que já cobre a área segura.
+            "fixed inset-x-0 bottom-[var(--barra-inferior,0px)] z-30 border-t-2 bg-panel shadow-lg",
+            "pb-2.5 lg:pb-[calc(0.625rem+env(safe-area-inset-bottom))]",
             "xl:static xl:z-auto xl:border-b-2 xl:border-t-0 xl:bg-accent-soft xl:pb-2.5 xl:shadow-none",
           )}
         >
