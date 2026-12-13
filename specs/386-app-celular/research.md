@@ -94,17 +94,18 @@ do horário. `startCommand` não é tocado. A constituição ganha a emenda 3.4.
 
 **Decisão**: tabela nova `app_aparelhos` (uma linha por login com senha feito no app). O aparelho é
 registrado **no próprio pedido de login** (campo `aparelho` opcional nos dois logins). Se a pessoa aceitar
-a entrada direta, o app gera um segredo aleatório de 32 bytes, guarda no cofre do aparelho e manda ao
-servidor, que guarda só o SHA-256. Na abertura, o cofre só entrega o segredo depois do rosto ou da
-digital, e o app troca o segredo por uma sessão de cookie (`POST /api/app/entrar`).
+a entrada direta, o app sorteia uma chave de 32 bytes e a guarda no cofre do aparelho; o segredo que vai ao
+servidor sai dela (ver "Chave fixa no cofre", abaixo), e o servidor guarda só o SHA-256 do segredo. Na
+abertura, o cofre só entrega a chave depois do rosto ou da digital, e o app troca o segredo por uma sessão
+de cookie (`POST /api/app/entrar`).
 
 Regras (revistas na revisão de segurança de 12/12, ver "Revisão do plano" no fim):
 - **A sessão do app é presa ao aparelho**: o cookie leva o id da linha. A cada requisição, um
   `before_request` confere a linha; revogada, vencida ou de outro dono, a sessão é encerrada e a resposta
   é 401. É o que faz "trocar a senha tira os outros celulares" valer de verdade: hoje o cookie assinado
   sobrevive à troca de senha. Registrar no próprio login garante que não existe sessão do app sem linha.
-- **Rotação a cada uso, com o próximo segredo gerado pelo app**: o app gera o próximo segredo `N`, grava
-  no cofre como pendente e manda `{segredo: A, novo: N}`. O servidor troca num `UPDATE` só
+- **Rotação a cada uso, com o próximo segredo gerado pelo app**: o app já tem guardado o sal do próximo
+  segredo `N` e manda `{segredo: A, novo: N}`. O servidor troca num `UPDATE` só
   (`… WHERE segredo_hash = h(A)`). Repetir o mesmo par (resposta perdida, pedido duplicado) entra de novo
   sem girar. `A` já trocado apresentado com outro `N` é sinal de cópia: revoga o aparelho. Não há janela de
   tempo nem relógio, então perda repetida de resposta e pedidos simultâneos dão o mesmo resultado.
@@ -140,12 +141,28 @@ O `getCredentials` comum não enxerga o item. Consequências:
 - a conferência e a leitura são um ato só: não existe `verifyIdentity` seguido de leitura;
 - biometria recadastrada no aparelho invalida o item (erro 21): o app trata como recusa e pede a senha.
 
-**A provar no protótipo**: no Android, gravar no cofre protegido também pede a biometria. Como cada
-abertura lê e depois grava (o par novo), seriam dois pedidos seguidos. O plugin tem `authValidityDuration`
-(a chave fica aberta por alguns segundos depois de uma conferência); o protótipo prova que ler e gravar
-em seguida mostram um pedido só. **Plano B**, se não provar: a troca deixa de ser a cada abertura e passa
-a ser semanal (o `novo` vira opcional no `/api/app/entrar`), aceitando um segundo pedido por semana no
-Android. Com o cofre preso à biometria, a rotação é a segunda barreira, não a primeira.
+**Chave fixa no cofre, segredos derivados** (decidido na implementação, 12/12; substitui o "par no
+cofre" que este plano descrevia): o cofre guarda **uma chave** de 32 bytes, que não muda enquanto a entrada
+direta estiver ligada. Os segredos saem dela: `segredo = HMAC-SHA256(chave, sal)`. Os dois sais (o do
+segredo vigente e o do próximo, já sorteado) ficam em `Preferences["manto.sais"]`, fora do cofre: sem a
+chave não servem para nada. O servidor não mudou: continua recebendo dois segredos de 43 caracteres.
+- **Por quê**: no Android, gravar no cofre preso à biometria também pede o rosto ou a digital. Com o par
+  no cofre, cada abertura leria e depois gravaria: dois pedidos seguidos. Com a chave fixa, a abertura só
+  lê (um pedido) e a troca regrava só os sais. O cofre é gravado uma vez, ao ligar.
+- **A cópia continua aparecendo**: o sal do próximo segredo é sorteado, não calculado. Quem copiar a chave
+  e os sais faz uma troca igual à do dono (o servidor aceita o par repetido); na seguinte, cada um sorteia
+  um sal diferente, o segundo a chegar apresenta um segredo já trocado com outro `novo`, e o servidor
+  revoga o aparelho.
+- **O que piora**: a chave não gira. Quem a obtiver uma vez (teria de vencer o cofre do celular) e voltar
+  a ler as preferências refaz o segredo da vez, até o dono entrar com a senha (linha nova) ou religar a
+  entrada direta (chave nova). Antes, cada segredo era independente do anterior.
+- **Descartado**: `authValidityDuration` (a chave do Keystore fica aberta por alguns segundos depois de uma
+  conferência) para ler e gravar com um pedido só: dependia de prova em aparelho e de um tempo arbitrário.
+  Trocar o segredo só uma vez por semana (o antigo plano B): enfraquece a detecção de cópia.
+- **A provar no protótipo** (prova 7 do `mac.md`): a leitura mostra um pedido só; a gravação, ao ligar,
+  mostra no máximo um; o `getCredentials` comum não enxerga a chave.
+
+Com o cofre preso à biometria, a rotação é a segunda barreira, não a primeira.
 
 Dívida registrada: `Content-Security-Policy` no HTML das SPAs.
 
@@ -175,17 +192,18 @@ o lado e confere a rede.
 na entrada sai por deploy, sem loja. A mesma tela serve para a sessão que cai no meio do uso.
 
 **Como**: na abertura a frio, com a entrada direta ligada e sem a marca "destravado neste processo"
-(`sessionStorage`), a SPA mostra a tela de destravar, lê o par do cofre (é a leitura que pede o rosto ou a
-digital), troca e, com a resposta, grava o par seguinte. Ao voltar do segundo plano depois de 5 minutos,
-faz o mesmo de novo. "Entrar com a senha" encerra a sessão antes de mostrar o login, para o cookie vivo
-não furar a trava.
+(`sessionStorage`), a SPA mostra a tela de destravar, lê a chave do cofre (é a leitura que pede o rosto ou
+a digital), deriva o segredo vigente e o próximo, troca e, com a resposta, regrava os sais. Ao voltar do
+segundo plano depois de 5 minutos, a tela cobre o que estava aberto (sem desmontar) e faz o mesmo de novo.
+"Entrar com a senha" encerra a sessão antes de mostrar o login, para o cookie vivo não furar a trava.
 
-**O cofre guarda o par** `{ a: vigente, n: próximo }`: o próximo já nasce gravado, então não há gravação
-antes da troca. Se a gravação de depois falhar, o par antigo fica e a abertura seguinte repete a mesma
-troca, que o servidor aceita.
+**Os sais guardam o par** `{ a: vigente, n: próximo }` (`Preferences["manto.sais"]`; ver "Chave fixa no
+cofre", na D5): o próximo já nasce sorteado, então não há gravação antes da troca. Se a gravação de depois
+falhar, os sais antigos ficam e a abertura seguinte repete a mesma troca, que o servidor aceita.
 
-**Erro não é recusa**: 429, 5xx e falha de rede na troca mostram "Tentar novamente" e mantêm o segredo e o
-pendente como estão (repetir o mesmo par é seguro). Só o 401 apaga o segredo e leva à senha.
+**Erro não é recusa**: 429, 5xx e falha de rede na troca mostram "Tentar novamente" e mantêm a chave e os
+sais como estão (repetir o mesmo par é seguro). Só o 400 e o 401 apagam a chave e levam à senha; nesse
+caso a oferta volta no login seguinte (quem desligou pelo menu não a recebe de novo).
 
 ## D7 — Cookie da sessão do app tem validade
 

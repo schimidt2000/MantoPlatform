@@ -16,12 +16,32 @@ python specs/386-app-celular/verify_386.py
 O espelho `manto_386` é restaurado do dump noturno (o `manto_local` costuma estar na migration de outra
 branch). O verify troca o remetente do FCM por um de mentira: nunca fala com serviço de fora.
 
+**Restaurar sem perder tabela** (dívida 292 do `docs/05`): o dump da produção traz linhas
+`ALTER TABLE … ALTER COLUMN … SET (pg_attver=N);` que o Postgres local (18.4) não conhece. Com o
+`pg_restore` direto, a tabela inteira falha e some (em 12/12 sumiram `event_roles`, `links_cartao`,
+`horas_extras_do_evento`, `horas_extras_linhas` e `diferencas_de_cache`), e quem descarta o stderr não vê.
+O caminho que funciona:
+
+```powershell
+pg_restore --no-owner --no-privileges -f dump.sql <arquivo.dump>      # vira SQL, sem tocar em banco
+# tirar as linhas que contêm "SET (pg_attver=" (script à parte) e então:
+psql -v ON_ERROR_STOP=1 -d manto_386 -f dump-limpo.sql                # para no primeiro erro
+```
+
+Conferir depois: `SELECT count(*) FROM event_roles` (mais de 3 mil linhas) e o número de tabelas.
+
 ### Telas no navegador (sem aparelho)
 
 `@manto/nativo` tem um dublê só de desenvolvimento: no console do Browser pane,
 `localStorage.setItem("manto.dubla_app", "android")` e recarregar. As SPAs passam a se comportar como
 dentro do app (tela de destravar, oferta da entrada direta, sair volta para a escolha), com o cofre e as
 preferências guardados em `localStorage`. Nada disso existe no build de produção.
+
+Outras chaves do dublê: `manto.dubla_biometria` (`ok`, `cancela`, `bloqueada`, `perdida`, `sem`);
+`manto.dubla_sistema` e `manto.dubla_portal` (os endereços da escolha de mentira, quando cada SPA roda numa
+porta); `sessionStorage["manto.destravado"]` apagado simula fechar e abrir o aplicativo. Com as duas SPAs
+em portas diferentes do mesmo host, o cookie é um só e as instalações são duas: entrar num lado derruba a
+sessão do outro. No aplicativo de verdade a origem é uma só.
 
 ### Casca e Android (no Mac)
 

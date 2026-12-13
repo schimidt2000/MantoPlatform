@@ -176,7 +176,8 @@ dublê; no aparelho, passos 5 a 9c (Mac).
       **Não coberto pelo dublê**: troca de lado quando a conta é do outro lado e volta do segundo plano
       depois de 5 minutos (ficam para o aparelho real, protótipo do Mac).
 - [ ] T035 [US2] [MAC] Plugin de biometria em `mobile/`, `NSFaceIDUsageDescription` e `USE_BIOMETRIC`;
-      prova 7 fechada (um pedido só por abertura no Android, ou plano B do research D5)
+      prova 7 fechada (um pedido só por abertura, nas duas plataformas; o cofre só é gravado ao ligar,
+      research D5 "Chave fixa no cofre")
 
 **Checkpoint**: entrada direta completa no servidor e nas telas; o que depende do aparelho está no Mac.
 

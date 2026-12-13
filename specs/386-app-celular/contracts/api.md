@@ -219,14 +219,17 @@ nem endereço. Os links são conferidos contra as rotas reais do Portal na Entre
 | Entrada direta ligada | `Preferences["manto.entrada_direta"]` | `"1"` ou ausente |
 | Id da instalação | `Preferences["manto.instalacao_id"]` | UUID gerado pela casca |
 | Oferta já feita | `Preferences["manto.oferta_feita"]` | `"1"` depois de a pessoa aceitar ou recusar |
-| Segredo | cofre do plugin de biometria, servidor `mantoproducoes.app`, `accessControl` preso à biometria | JSON `{ "a": "<vigente>", "n": "<próximo>" }` |
+| Chave | cofre do plugin de biometria, servidor `mantoproducoes.app`, `accessControl` preso à biometria | 32 bytes de acaso em base64url (43 caracteres); não muda enquanto a entrada direta estiver ligada |
+| Sais | `Preferences["manto.sais"]` | JSON `{ "a": "<sal do vigente>", "n": "<sal do próximo>" }`, cada um com 43 caracteres |
 | Destravado neste processo | `sessionStorage["manto.destravado"]` | carimbo de hora |
 | Endereço da casca | constante | `https://localhost/` (Android), `capacitor://localhost/` (iPhone) |
 
-**O cofre guarda sempre o par**: o vigente e o próximo, já gerado. Cada abertura faz uma leitura (é ela que
-pede o rosto ou a digital) e, depois da resposta do servidor, uma gravação: `{ a: n, n: <novo próximo> }`.
-Se essa gravação falhar, o par antigo continua no cofre e a próxima abertura repete a mesma troca, o que o
-servidor aceita (passo 2 do `/api/app/entrar`).
+**O cofre guarda uma chave; os segredos saem dela**: `segredo = HMAC-SHA256(chave, sal)`, em base64url
+(research D5, "Chave fixa no cofre"). Cada abertura faz uma leitura do cofre (é ela que pede o rosto ou a
+digital), deriva o vigente e o próximo e, depois da resposta do servidor, regrava só os sais:
+`{ a: n, n: <sal novo, sorteado> }`. O cofre só é gravado ao ligar a entrada direta. Se a gravação dos sais
+falhar, os antigos continuam e a próxima abertura repete a mesma troca, o que o servidor aceita (passo 2 do
+`/api/app/entrar`).
 
 Regras da casca que as SPAs supõem:
 
@@ -244,13 +247,19 @@ navegador):
 noApp(): boolean
 versaoDaCasca(): string | null
 temPlugin(nome: string): boolean                      // Capacitor.isPluginAvailable
-prepararAbertura(): Promise<"segue" | "travado">     // usada no main.tsx antes de desenhar
+prepararAbertura(): Promise<"segue" | "travado">     // usada pelo PortaoDoApp antes de desenhar
 destravar(): Promise<ResultadoDaEntrada>              // leitura do cofre + POST /api/app/entrar
 dadosDoAparelho(): Promise<Aparelho | null>           // vai no corpo do login
-aposLogin(lado: "sistema" | "portal"): Promise<void>  // lembra o lado; oferece a entrada direta
-ligarEntradaDireta(): Promise<boolean>
+aposLogin(lado: "sistema" | "portal"): Promise<void>  // lembra o lado
+situacaoDaEntradaDireta(): Promise<{ disponivel: boolean; ligada: boolean }>
+deveOferecerEntradaDireta(): Promise<boolean>
+ligarEntradaDireta(): Promise<"ligada" | "cancelado" | "sem_senha_recente" | "indisponivel" | "falhou">
+desligarEntradaDireta(): Promise<void>                // a sessão continua
+aoMudarEntradaDireta(aoMudar: () => void): () => void // ligou ou desligou; o retorno desliga a escuta
+aoVoltarParaAFrente(aoVoltar: () => void): () => void
 sairDoApp(): Promise<void>                            // POST /api/app/sair, limpa o cofre, volta para a casca
 voltarParaACasca(): void
+voltarParaAEscolha(): Promise<void>                   // esquece o lado e volta para a casca
 abrirFora(url: string): Promise<void>
 baixarOuCompartilhar(blob: Blob, nome: string): Promise<void>
 ligarAvisos(): Promise<EstadoDosAvisos>
@@ -259,4 +268,8 @@ ligarVoltarDoAndroid(): () => void                    // history.back() ou minim
 ligarEscolhaDeCamera(): () => void                    // Android: "Tirar foto" ou "Escolher arquivo"
 ```
 
-A casca (`mobile/src`) usa as mesmas chaves de `Preferences`.
+Componentes do pacote (Entrega 1): `PortaoDoApp` (em volta das rotas, no `main.tsx`), `TelaDestravar`,
+`OfertaDaEntradaDireta` (folha que sobe depois do login) e `InterruptorDaEntradaDireta` (menu do Sistema e
+"Minha conta" do Portal). Fora do aplicativo o portão deixa passar e os outros não desenham nada.
+
+A casca (`mobile/src`) usa as mesmas chaves de `Preferences` e **não lê nem grava** `manto.sais`.

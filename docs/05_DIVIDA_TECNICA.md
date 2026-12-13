@@ -1203,3 +1203,14 @@ renumerar no merge).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 289 | **P4** | 385, `BarraInferior`, `FolhaDeBaixo`, `useTecladoAberto` e o `viewport-fit=cover` | a conferência foi no Browser pane, que não simula a área segura do iPhone, o teclado virtual nem o arrastar com o dedo; o contador do portal não foi visto com um convite real (semear convite é proibido) | depois do deploy, abrir no iPhone como app instalado: barra acima do indicador de início, topo abaixo do relógio, barra sumindo com o teclado, folha fechando ao arrastar, contador em Convites |
+
+## Baixa antecipada da feature 386-app-celular (2026-12-12)
+
+Não é dívida do aplicativo: apareceu ao montar o espelho da feature, e não pode esperar o fechamento. As
+dívidas próprias da 386 entram na baixa da Entrega 1.
+
+**Nada quitado.** **Criada** a 292 (número provisório: se outra feature publicar antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 292 | **P1** | backup da produção × restauração fora do Render (`scripts/db/refresh-local-db.ps1`, espelho por feature, ensaio de migration do `DEVELOPMENT.md`, contingência) | o dump noturno (servidor 18.7 do Render) traz `ALTER TABLE … ALTER COLUMN … SET (pg_attver=N);` em cinco tabelas (`event_roles`, `links_cartao`, `horas_extras_do_evento`, `horas_extras_linhas`, `diferencas_de_cache`; 81 linhas no dump de 12/12). O Postgres 18.4 local não conhece a opção: o `pg_restore` falha nessas tabelas e segue, a tabela **some** junto com as chaves estrangeiras que apontam para ela, e o script que descarta o stderr dá a restauração por boa. O backup está íntegro, mas não volta inteiro num Postgres comum sem tratamento | (1) nenhum script de restauração descarta o stderr nem ignora o código de saída do `pg_restore`, e todos conferem depois a contagem de tabelas e de `event_roles`; (2) restaurar pelo SQL sem as linhas `pg_attver` (receita em `specs/386-app-celular/quickstart.md`); (3) descobrir de onde vem a opção e ensaiar a contingência num Postgres de fora do Render |
