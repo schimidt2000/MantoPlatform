@@ -59,9 +59,20 @@ export function esquecerConsentimento(): void {
 
 let pixelCarregado: string | null = null;
 
+/**
+ * A página está dentro do aplicativo de celular da Manto (feature 386)? A casca se identifica pelo
+ * user agent. A vitrine não é aberta lá (o aplicativo manda os links dela para o navegador), mas se
+ * um dia for, script de terceiros não pode rodar: dentro do aplicativo a página alcança as funções
+ * do aparelho. Esta é a segunda trava; a primeira é o `ligarLinksDoApp` do `@manto/nativo`.
+ */
+function dentroDoAplicativo(): boolean {
+  return /MantoApp\//.test(navigator.userAgent);
+}
+
 /** Injeta o snippet oficial da Meta e inicia o pixel. Idempotente. */
 export function carregarPixel(id: string): void {
   if (pixelCarregado === id || typeof window === "undefined") return;
+  if (dentroDoAplicativo()) return;
   if (!window.fbq) {
     const fbq: Fbq = function (...args: unknown[]) {
       if (fbq.callMethod) fbq.callMethod(...args);

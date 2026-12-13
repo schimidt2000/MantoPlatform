@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { copyToClipboard } from "../lib/clipboard";
 import { useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { CalendarPlus, Lock, LockOpen, Trash2 } from "lucide-react";
@@ -745,12 +746,8 @@ function diaCurto(iso: string): string {
 function BotaoCopiar({ valor, rotulo }: { valor: string; rotulo: string }) {
   const [copiado, setCopiado] = useState(false);
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(valor);
-    } catch {
-      // Clipboard bloqueado: o link continua visível ao lado para selecionar à mão.
-      return;
-    }
+    // Clipboard bloqueado: o link continua visível ao lado para selecionar à mão.
+    if (!(await copyToClipboard(valor))) return;
     setCopiado(true);
     setTimeout(() => setCopiado(false), 1800);
   };

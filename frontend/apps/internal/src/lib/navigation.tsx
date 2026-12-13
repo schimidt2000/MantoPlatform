@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { noApp } from "@manto/nativo";
 import {
   BarChart3,
   BookOpen,
@@ -356,7 +357,7 @@ const SECTIONS: NavSectionConfig[] = [
         href: "/catalogo/",
         icon: <BookOpen />,
         external: true,
-        hint: "Abre o catálogo público em outra aba",
+        hint: noApp() ? "Abre o catálogo público fora do aplicativo" : "Abre o catálogo público em outra aba",
         isActive: () => false,
         isVisible: everyone,
       },

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { copyToClipboard } from "../lib/clipboard";
 import { Link, useParams } from "react-router-dom";
 import {
   Button,
@@ -70,11 +71,10 @@ function MensagemWhatsApp({ texto }: { texto: string }) {
   const [copiado, setCopiado] = useState(false);
 
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(texto);
+    if (await copyToClipboard(texto)) {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
-    } catch {
+    } else {
       // Clipboard bloqueado (contexto inseguro / permissão negada): o <pre> é selecionável,
       // então o caminho manual continua disponível — não vale travar a tela por isso.
       setCopiado(false);

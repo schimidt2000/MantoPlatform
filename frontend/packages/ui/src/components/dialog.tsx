@@ -60,7 +60,9 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function Di
             `onPointerDownOutside` do `Content`, não o overlay.
           */}
           <div className="fixed inset-0 z-50 overflow-y-auto">
-            <div className="flex min-h-full items-center justify-center p-4">
+            {/* A margem de 1rem cresce até a área segura (entalhe, barra de gestos) no celular como
+                app (feature 386); no navegador `env()` vale zero e nada muda. */}
+            <div className="flex min-h-full items-center justify-center pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))]">
               <DialogPrimitive.Content asChild forceMount {...props}>
                 <motion.div
                   ref={ref}

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { noApp } from "@manto/nativo";
 import { API_BASE, ApiRequestError, apiFetch, type ApiErrorBody } from "@manto/api-client";
 
 /**
@@ -28,7 +29,7 @@ export function validateRevisaoFiles(files: File[]): string[] {
     const ext = f.name.includes(".") ? `.${f.name.split(".").pop()!.toLowerCase()}` : "";
     if (!allExts.includes(ext)) {
       problems.push(
-        `${f.name}: formato não aceito. Vídeo: MP4, MOV, WEBM, M4V ou OGV (os que o navegador reproduz).`,
+        `${f.name}: formato não aceito. Vídeo: MP4, MOV, WEBM, M4V ou OGV (os que ${noApp() ? "o aplicativo" : "o navegador"} reproduz).`,
       );
       continue;
     }

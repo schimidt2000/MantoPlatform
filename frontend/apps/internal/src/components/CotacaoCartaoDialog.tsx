@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { copyToClipboard } from "../lib/clipboard";
 import {
   Button,
   Dialog,
@@ -70,11 +71,10 @@ export function CotacaoCartaoDialog({
 
   const copiar = async () => {
     if (!dados) return;
-    try {
-      await navigator.clipboard.writeText(dados.mensagem);
+    if (await copyToClipboard(dados.mensagem)) {
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
-    } catch {
+    } else {
       // Clipboard bloqueado (permissão negada): a tabela continua na tela para ler ou selecionar.
       setCopiado(false);
     }

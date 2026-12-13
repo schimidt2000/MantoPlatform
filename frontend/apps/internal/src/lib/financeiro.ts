@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, apiFetchBlob } from "@manto/api-client";
+import { baixarOuCompartilhar } from "@manto/nativo";
 
 export type PeriodFilter = "este_mes" | "30d" | "mes_anterior" | "custom";
 
@@ -416,14 +417,7 @@ export function exportComissoesCsv(rows: CommissionMonthSummaryRow[], month: str
   );
   const csv = [header.join(";"), ...lines].join("\r\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `comissoes_${month}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  void baixarOuCompartilhar(blob, `comissoes_${month}.csv`);
 }
 
 /** `expense_parcela` (feature 353): uma parcela de gasto extra parcelado; o id é o da parcela. */
@@ -740,14 +734,7 @@ export function useExportPagamentosCsv() {
   return useMutation({
     mutationFn: async (month: string) => {
       const blob = await apiFetchBlob(`/api/financeiro/pagamentos/export?month=${month}`);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `pagamentos_${month}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      await baixarOuCompartilhar(blob, `pagamentos_${month}.csv`);
     },
   });
 }

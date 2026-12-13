@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@manto/api-client";
-import { PortaoDoApp } from "@manto/nativo";
+import { ligarApp, PortaoDoApp } from "@manto/nativo";
 import { App } from "./App";
 import { ME_KEY } from "./lib/portalAuth";
 import "./index.css";
@@ -14,6 +14,10 @@ import "./index.css";
 const queryClient = createQueryClient({
   aoPerderSessao: () => queryClient.setQueryData(ME_KEY, null),
 });
+
+// Dentro do aplicativo de celular (feature 386): links que abririam outra aba, download, copiar,
+// o voltar do Android e a atualização da tela ao voltar para a frente. No navegador não faz nada.
+ligarApp({ aoVoltarDepoisDeUmTempo: () => void queryClient.invalidateQueries() });
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

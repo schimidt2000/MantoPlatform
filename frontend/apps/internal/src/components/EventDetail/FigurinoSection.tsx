@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { AvatarThumb, Badge, Button } from "@manto/ui";
 import { API_BASE, assetUrl } from "@manto/api-client";
+import { noApp } from "@manto/nativo";
 import type { EventoDetalhe, RoleItem } from "../../lib/agenda";
 import { useLinkFigurinoSheet, useToggleFigurinoDone } from "../../lib/eventDetail";
 import { Empty, formatDay, Panel } from "./parts";
@@ -149,6 +150,10 @@ export function FigurinoSection({ data }: FigurinoSectionProps) {
   const consulta = Boolean(data.flags.somente_consulta);
   const canEdit = Boolean(data.flags.show_figurino) && !consulta;
   const semFicha = personagens.filter((r) => !r.figurino_sheet_id).length;
+  // A ficha impressa é uma página do Flask feita para a impressora: no aplicativo de celular ela
+  // abriria sem ter como voltar (feature 386). O botão some e fica a dica.
+  const podeImprimir = personagens.length > 0 && !consulta;
+  const noCelular = noApp();
 
   return (
     <Panel
@@ -156,7 +161,7 @@ export function FigurinoSection({ data }: FigurinoSectionProps) {
       actions={
         <>
           {semFicha > 0 && <Badge tone="red">{semFicha} sem ficha</Badge>}
-          {personagens.length > 0 && !consulta && (
+          {podeImprimir && !noCelular && (
             <Button
               variant="outline"
               size="sm"
@@ -178,6 +183,9 @@ export function FigurinoSection({ data }: FigurinoSectionProps) {
         </>
       }
     >
+      {podeImprimir && noCelular && (
+        <p className="mb-2 text-xs text-muted">Para imprimir as fichas, use o computador.</p>
+      )}
       {personagens.length === 0 ? (
         <Empty>Nenhum personagem cadastrado neste evento.</Empty>
       ) : (

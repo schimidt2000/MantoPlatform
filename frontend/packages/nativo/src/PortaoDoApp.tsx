@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { noApp, type Lado } from "./ambiente";
 import { prepararAbertura, situacaoDaEntradaDireta, travar } from "./entrada";
+import { EscolhaDeCamera } from "./EscolhaDeCamera";
 import { aoVoltarParaAFrente } from "./frente";
 import { TelaDestravar } from "./TelaDestravar";
 
@@ -63,6 +64,8 @@ export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDo
         // `contents` para o invólucro não virar uma caixa a mais no layout das SPAs.
         <div style={{ display: travado ? "none" : "contents" }}>{children}</div>
       )}
+      {/* Só age no aplicativo Android: "Tirar foto" ou "Escolher arquivo" nos campos de arquivo. */}
+      <EscolhaDeCamera />
       {travado && (
         <TelaDestravar
           lado={lado}

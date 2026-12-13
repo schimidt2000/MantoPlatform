@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { copyToClipboard } from "../../lib/clipboard";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Badge,
@@ -44,11 +45,10 @@ function novaChave(): string {
 function useCopiar() {
   const [copiado, setCopiado] = useState<string | null>(null);
   const copiar = async (marca: string, texto: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
+    if (await copyToClipboard(texto)) {
       setCopiado(marca);
       setTimeout(() => setCopiado((atual) => (atual === marca ? null : atual)), 2000);
-    } catch {
+    } else {
       // Área de transferência bloqueada: o endereço continua na tela para selecionar.
       setCopiado(null);
     }

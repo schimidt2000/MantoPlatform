@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { noApp } from "@manto/nativo";
 import { motion, useReducedMotion } from "framer-motion";
 import { Mic, Send, X } from "lucide-react";
 import { Button } from "@manto/ui";
@@ -12,9 +13,13 @@ import { Button } from "@manto/ui";
  * Sem permissão ou sem microfone, a caixa diz como liberar e nada é gravado.
  */
 
-export const TEXTO_MICROFONE_NEGADO =
-  "Não foi possível usar o microfone. Libere o acesso nas configurações do navegador.";
-const TEXTO_GRAVADOR_INDISPONIVEL = "Não foi possível gravar áudio neste navegador. Envie o arquivo pelo clipe.";
+// No aplicativo de celular quem libera o microfone são os ajustes do aparelho (feature 386).
+export const TEXTO_MICROFONE_NEGADO = noApp()
+  ? "Não foi possível usar o microfone. Libere o microfone para o aplicativo nos ajustes do celular."
+  : "Não foi possível usar o microfone. Libere o acesso nas configurações do navegador.";
+const TEXTO_GRAVADOR_INDISPONIVEL = noApp()
+  ? "Não foi possível gravar áudio neste celular. Envie o arquivo pelo clipe."
+  : "Não foi possível gravar áudio neste navegador. Envie o arquivo pelo clipe.";
 const LIMITE_SEGUNDOS = 5 * 60;
 const FORMATOS = ["audio/ogg;codecs=opus", "audio/webm;codecs=opus", "audio/mp4"];
 const EXTENSAO: Record<string, string> = { "audio/ogg": "ogg", "audio/webm": "webm", "audio/mp4": "m4a" };

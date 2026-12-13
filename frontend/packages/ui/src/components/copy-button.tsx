@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { copiarTexto } from "../lib/aparelho";
 
 export interface CopyButtonProps {
   value: string;
@@ -14,12 +15,8 @@ function CopyButton({ value, label }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // Clipboard bloqueado (contexto não seguro): o texto continua visível para seleção manual.
-      return;
-    }
+    // Cópia recusada (contexto não seguro): o texto continua visível para seleção manual.
+    if (!(await copiarTexto(value))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };

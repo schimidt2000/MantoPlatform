@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "rea
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Download, FileQuestion, TriangleAlert } from "lucide-react";
+import { funcoesDoAparelho } from "../lib/aparelho";
 import { Button } from "./button";
 import { Skeleton } from "./skeleton";
 
@@ -82,7 +83,8 @@ export function VisualizadorDeArquivo({ arquivo, onFechar }: VisualizadorDeArqui
               }}
             >
               <motion.div
-                className="fixed inset-0 z-[60] flex flex-col bg-bg focus:outline-none"
+                // Tela cheia: respeita a barra de gestos e as laterais; o topo fica com o cabeçalho.
+                className="fixed inset-0 z-[60] flex flex-col bg-bg pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] focus:outline-none"
                 initial={reduceMotion ? undefined : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduceMotion ? undefined : { opacity: 0, y: 12 }}
@@ -112,7 +114,7 @@ function Conteudo({ arquivo, onFechar }: { arquivo: ArquivoParaVisualizar; onFec
 
   return (
     <>
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-2 py-2 sm:px-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel px-2 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:px-4">
         <Button variant="ghost" onClick={onFechar} className="px-3">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           Voltar
@@ -180,7 +182,11 @@ function Aviso({ icone, texto, children }: { icone: ReactNode; texto: string; ch
 
 /** Tela de toque com folha de compartilhar de arquivo (iPhone, Android)? */
 function podeCompartilharArquivo(): boolean {
-  if (typeof window === "undefined" || typeof navigator.canShare !== "function") return false;
+  if (typeof window === "undefined") return false;
+  // No aplicativo de celular a folha é a do aparelho (feature 386): o WebView do Android não tem
+  // `navigator.share`, e um `<a download>` ali não faz nada.
+  if (funcoesDoAparelho().entregarArquivo) return true;
+  if (typeof navigator.canShare !== "function") return false;
   return window.matchMedia?.("(pointer: coarse)").matches ?? false;
 }
 
@@ -219,7 +225,12 @@ function BotaoBaixar({ arquivo, nome }: { arquivo: ArquivoParaVisualizar; nome: 
   }, [arquivo.url, nome, compartilhar]);
 
   function baixar() {
-    if (pronto && navigator.canShare({ files: [pronto] })) {
+    const peloAparelho = funcoesDoAparelho().entregarArquivo;
+    if (pronto && peloAparelho) {
+      void peloAparelho(pronto, nome).catch(() => undefined);
+      return;
+    }
+    if (pronto && typeof navigator.canShare === "function" && navigator.canShare({ files: [pronto] })) {
       // Cancelar a folha não é erro; e nenhum erro aqui pode cair no `<a download>`, que no app
       // da Tela de Início prenderia a pessoa.
       navigator.share({ files: [pronto] }).catch(() => undefined);

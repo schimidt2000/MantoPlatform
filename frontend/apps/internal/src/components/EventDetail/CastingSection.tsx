@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { copyToClipboard } from "../../lib/clipboard";
 import { Link } from "react-router-dom";
 import { AvatarThumb, Badge, Button } from "@manto/ui";
 import { assetUrl } from "@manto/api-client";
@@ -149,13 +150,10 @@ function CopyInviteButton({ role, data }: { role: RoleItem; data: EventoDetalhe 
       },
       role.cache_value ? `R$ ${formatBRL(role.cache_value)}` : "",
     );
-    try {
-      await navigator.clipboard.writeText(texto);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard bloqueado (contexto não seguro) — nada a fazer além de não travar a tela.
-    }
+    // Clipboard bloqueado (contexto não seguro): nada a fazer além de não travar a tela.
+    if (!(await copyToClipboard(texto))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (

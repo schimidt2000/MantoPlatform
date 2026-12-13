@@ -158,13 +158,10 @@ function ExportElencoDialog({ data, open, onOpenChange }: ExportElencoDialogProp
     setFields((prev) => (prev.includes(key) ? prev.filter((f) => f !== key) : [...prev, key]));
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard bloqueado: o texto segue visível no textarea para seleção manual.
-    }
+    // Clipboard bloqueado: o texto segue visível no textarea para seleção manual.
+    if (!(await copyToClipboard(text))) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
   };
 
   return (

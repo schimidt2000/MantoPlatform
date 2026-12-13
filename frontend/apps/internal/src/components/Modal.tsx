@@ -33,7 +33,8 @@ export function Modal({ open, onClose, title, children, maxWidth = "max-w-lg" }:
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        // A margem de 1rem cresce até a área segura do celular como app (feature 386).
+        <div className="fixed inset-0 z-50 flex items-center justify-center pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))]">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

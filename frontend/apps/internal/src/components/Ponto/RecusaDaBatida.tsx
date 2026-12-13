@@ -1,5 +1,9 @@
 import { Button } from "@manto/ui";
-import { ORIENTACAO_DA_FALHA, type FalhaDaPosicao } from "../../lib/geolocalizacao";
+import {
+  COMO_LIBERAR_A_LOCALIZACAO,
+  ORIENTACAO_DA_FALHA,
+  type FalhaDaPosicao,
+} from "../../lib/geolocalizacao";
 import { codigoDoErro, detalheDoErro, mensagemDoErro } from "../../lib/ponto";
 import { metros } from "./formatos";
 
@@ -35,7 +39,7 @@ function detalhe(erro: unknown, falha: FalhaDaPosicao | null): string | null {
     return precisao !== null ? `Precisão lida: ${metros(precisao)}.` : null;
   }
   if (codigo === "sem_localizacao") {
-    return falha ? ORIENTACAO_DA_FALHA[falha] : "Libere a localização do navegador e tente novamente.";
+    return falha ? ORIENTACAO_DA_FALHA[falha] : COMO_LIBERAR_A_LOCALIZACAO;
   }
   return null;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { noApp } from "@manto/nativo";
 import { Smartphone } from "lucide-react";
 import {
   Button,
@@ -27,7 +28,7 @@ import {
 
 const TEXTO_DO_ESTADO: Record<EstadoDosAvisos, string> = {
   desligado: "Os avisos no celular ainda não foram configurados.",
-  sem_suporte: "Este navegador não recebe avisos.",
+  sem_suporte: noApp() ? "O aplicativo ainda não recebe avisos." : "Este navegador não recebe avisos.",
   iphone_fora_da_tela_de_inicio:
     "No iPhone, adicione a Plataforma à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para ativar.",
   negado: "O navegador bloqueou os avisos. Libere nas configurações do navegador e tente novamente.",

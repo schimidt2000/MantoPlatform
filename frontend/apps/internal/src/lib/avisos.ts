@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { noApp } from "@manto/nativo";
 import { ApiRequestError, apiFetch } from "@manto/api-client";
 
 /**
@@ -62,7 +63,11 @@ async function assinaturaAtual(): Promise<PushSubscription | null> {
  */
 export async function estadoDosAvisos(chavePublica: string | null): Promise<EstadoDosAvisos> {
   if (!chavePublica) return "desligado";
-  if (!temSuporte()) return eIphone() && !instalado() ? "iphone_fora_da_tela_de_inicio" : "sem_suporte";
+  if (!temSuporte()) {
+    // Dentro do aplicativo de celular não existe "Tela de Início" para orientar (feature 386): o
+    // aviso de lá é o do aparelho, que chega com a Entrega 2.
+    return eIphone() && !instalado() && !noApp() ? "iphone_fora_da_tela_de_inicio" : "sem_suporte";
+  }
   if (Notification.permission === "denied") return "negado";
   const assinatura = await assinaturaAtual();
   if (!assinatura || !mesmaChave(assinatura, chaveEmBytes(chavePublica))) return "inativo";

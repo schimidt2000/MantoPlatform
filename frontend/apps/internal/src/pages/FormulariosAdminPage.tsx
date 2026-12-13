@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { copyToClipboard } from "../lib/clipboard";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -151,12 +152,8 @@ function PublicFormLink({ nome, rotulo, url }: { nome: string; rotulo: string; u
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      // Clipboard bloqueado (contexto não seguro): o campo fica selecionado para Ctrl+C.
-      return;
-    }
+    // Clipboard bloqueado (contexto não seguro): o campo fica selecionado para Ctrl+C.
+    if (!(await copyToClipboard(url))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };

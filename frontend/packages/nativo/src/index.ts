@@ -9,6 +9,7 @@ export { noApp, plataforma, temPlugin, versaoDaCasca } from "./ambiente";
 export type { Lado, Plataforma } from "./ambiente";
 export { aposLogin, dadosDoAparelho, ladoLembrado, sairDoApp } from "./aparelho";
 export type { Aparelho } from "./aparelho";
+export { baixarOuCompartilhar } from "./arquivos";
 export { voltarParaACasca, voltarParaAEscolha } from "./casca";
 export {
   aoMudarEntradaDireta,
@@ -21,6 +22,11 @@ export {
 } from "./entrada";
 export type { ResultadoDaEntrada, ResultadoDeLigar, SituacaoDaEntradaDireta } from "./entrada";
 export { aoVoltarParaAFrente } from "./frente";
+export { ligarApp } from "./ligar";
+export type { OpcoesDoApp } from "./ligar";
+export { abrirFora, destinoDoLink, ligarLinksDoApp } from "./links";
+export type { DestinoDoLink } from "./links";
+export { ligarVoltarDoAndroid } from "./voltar";
 export { InterruptorDaEntradaDireta } from "./InterruptorDaEntradaDireta";
 export type { InterruptorDaEntradaDiretaProps } from "./InterruptorDaEntradaDireta";
 export { OfertaDaEntradaDireta } from "./OfertaDaEntradaDireta";

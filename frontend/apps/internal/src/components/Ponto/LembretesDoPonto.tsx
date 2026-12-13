@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { noApp } from "@manto/nativo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bell, BellOff, BellRing, CheckCircle2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,7 @@ const TEXTO = {
     "O navegador bloqueou as notificações. Libere nas configurações do navegador para receber os lembretes.",
   iphone:
     "No iPhone, os lembretes funcionam com a Plataforma na Tela de Início. Toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por lá.",
-  semSuporte: "Este navegador não recebe lembretes.",
+  semSuporte: noApp() ? "O aplicativo ainda não recebe lembretes." : "Este navegador não recebe lembretes.",
   erroAtivar: "Não foi possível ativar os lembretes. Tente novamente.",
   erroDesativar: "Não foi possível desativar os lembretes. Tente novamente.",
 } as const;

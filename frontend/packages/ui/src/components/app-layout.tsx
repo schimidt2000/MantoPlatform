@@ -339,6 +339,11 @@ function AppLayout({
             ? "[--barra-inferior:0px]"
             : "[--barra-inferior:calc(4rem+env(safe-area-inset-bottom))] lg:[--barra-inferior:0px]"),
         itensDaBarra && "pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pr-0",
+        // Altura da barra do topo do celular, para a página que ocupa a janela inteira (a conversa
+        // aberta) descontar as duas barras sem conhecer a moldura (feature 386). No `lg+` vale zero.
+        itensDaBarra
+          ? "[--barra-superior:calc(3rem+env(safe-area-inset-top))] lg:[--barra-superior:0px]"
+          : "[--barra-superior:3.5rem] lg:[--barra-superior:0px]",
       )}
     >
       {/* Sidebar fixa — desktop */}

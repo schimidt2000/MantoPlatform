@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, apiFetchBlob } from "@manto/api-client";
+import { baixarOuCompartilhar } from "@manto/nativo";
 
 // ══════════════════════════════════════════════════════════════════
 //  Calculadora (US2)
@@ -638,14 +639,10 @@ export function useOrcamentoPdf() {
   return useMutation({
     mutationFn: async ({ id, clientName }: { id: number; clientName: string }) => {
       const blob = await apiFetchBlob(`/api/orcamento/historico/${id}/pdf`);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Orcamento_Manto_${clientName.replace(/\s+/g, "_") || "orcamento"}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      await baixarOuCompartilhar(
+        blob,
+        `Orcamento_Manto_${clientName.replace(/\s+/g, "_") || "orcamento"}.pdf`,
+      );
     },
   });
 }

@@ -16,7 +16,7 @@ export { BarraInferior } from "./components/barra-inferior";
 export type { BarraInferiorProps, ItemDaBarra } from "./components/barra-inferior";
 export { FolhaDeBaixo } from "./components/folha-de-baixo";
 export type { FolhaDeBaixoProps } from "./components/folha-de-baixo";
-export { useTecladoAberto } from "./lib/use-teclado-aberto";
+export { useAlturaAcimaDoTeclado, useTecladoAberto } from "./lib/use-teclado-aberto";
 export { ThemeSwitch } from "./components/theme-switch";
 export type { ThemeSwitchProps } from "./components/theme-switch";
 export { useTheme, toggleTheme } from "./lib/theme";
@@ -24,6 +24,8 @@ export type { Theme, RevealOrigin } from "./lib/theme";
 export { useRestaurarRolagem } from "./lib/rolagem";
 export type { OpcoesRestaurarRolagem } from "./lib/rolagem";
 export { estaComoAppInstalado } from "./lib/app-instalado";
+export { copiarTexto, definirFuncoesDoAparelho, funcoesDoAparelho } from "./lib/aparelho";
+export type { FuncoesDoAparelho } from "./lib/aparelho";
 export { VisualizadorDeArquivo, tipoDeArquivo } from "./components/visualizador-de-arquivo";
 export type {
   ArquivoParaVisualizar,

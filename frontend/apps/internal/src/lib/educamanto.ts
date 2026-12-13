@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch, apiFetchBlob } from "@manto/api-client";
+import { baixarOuCompartilhar } from "@manto/nativo";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Feature 235: EducaManto por responsabilidades. Os pacotes por nível morreram —
@@ -303,15 +304,9 @@ export function useDeleteMusical() {
   });
 }
 
+/** Baixa no navegador; no aplicativo de celular abre a folha de compartilhar (feature 386). */
 function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  void baixarOuCompartilhar(blob, filename);
 }
 
 /** Corpo do `POST /api/educamanto/orcamento/gerar` — só ENTRADAS; o servidor recalcula tudo. */

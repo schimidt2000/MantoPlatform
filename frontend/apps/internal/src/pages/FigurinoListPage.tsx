@@ -12,6 +12,7 @@ import {
 } from "@manto/ui";
 import { assetSrcSet, assetUrl, API_BASE } from "@manto/api-client";
 import { ImageOff, Pencil, Printer } from "lucide-react";
+import { noApp } from "@manto/nativo";
 import {
   useFigurinoSheets,
   useDismissMissingCharacter,
@@ -128,14 +129,18 @@ function FigurinoCard({ sheet, canEdit, linkedCharacterName, onQuickLink }: Figu
           )}
         </div>
         <div className="flex gap-1.5">
-          <Button
-            size="sm"
-            className="flex-1"
-            onClick={() => window.open(`${API_BASE}/figurinos/${sheet.id}/print`, "_blank", "noopener")}
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Imprimir
-          </Button>
+          {/* No aplicativo de celular a ficha impressa (página do Flask) abriria sem ter como voltar:
+              o botão some, e a dica fica no alto da página (feature 386). */}
+          {!noApp() && (
+            <Button
+              size="sm"
+              className="flex-1"
+              onClick={() => window.open(`${API_BASE}/figurinos/${sheet.id}/print`, "_blank", "noopener")}
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              Imprimir
+            </Button>
+          )}
           {canEdit && (
             <Button asChild variant="outline" size="sm" aria-label={`Editar ficha de ${sheet.character_name}`}>
               <Link to={`/figurinos/${sheet.id}/edit`}>
@@ -331,6 +336,8 @@ export function FigurinoListPage() {
           </Button>
         )}
       </header>
+
+      {noApp() && <p className="text-sm text-muted">Para imprimir uma ficha, use o computador.</p>}
 
       {user?.is_superadmin && query.data && (
         <MissingSheetsPanel missing={query.data.chars_without_sheet} sheets={items} />

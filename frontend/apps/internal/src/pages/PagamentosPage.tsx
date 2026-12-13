@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Search, Trash2, X } from "lucide-react";
+import { baixarOuCompartilhar } from "@manto/nativo";
 import {
   Button,
   Card,
@@ -59,14 +60,7 @@ import {
 
 /** Baixa um texto gerado no navegador como arquivo (mesmo caminho do `useExportPagamentosCsv`). */
 function baixarTexto(conteudo: string, arquivo: string, tipo: string) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = arquivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  void baixarOuCompartilhar(new Blob([conteudo], { type: tipo }), arquivo);
 }
 
 /** Contagem dos cartões-filtro desta tela (o cartão é compartilhado com Gastos Extras). */

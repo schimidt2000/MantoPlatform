@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
-import { cn } from "@manto/ui";
+import { cn, useAlturaAcimaDoTeclado } from "@manto/ui";
 import { ConversaAberta } from "../components/conversas/ConversaAberta";
 import { ListaDeConversas } from "../components/conversas/ListaDeConversas";
 import {
@@ -55,6 +55,7 @@ function juntarPaginas(topo: ConversaResumo[] | undefined, antigas: ConversaResu
 
 export function ConversasPage() {
   const reduzir = useReducedMotion();
+  const acimaDoTeclado = useAlturaAcimaDoTeclado();
   const [params, setParams] = useSearchParams();
   const selecionada = Number(params.get("c")) || null;
   const [busca, setBusca] = useState(params.get("busca") ?? "");
@@ -168,8 +169,22 @@ export function ConversasPage() {
   }
 
   return (
-    // Altura da janela menos a barra do topo do celular (56 px); no computador não há barra.
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-[420px] flex-col md:h-[100dvh]">
+    // Altura da janela menos as barras do celular (a do topo e a de ícones), que a moldura informa
+    // por variável; no computador as duas valem zero. Com o teclado aberto no iPhone a janela não
+    // encolhe: a coluna passa a caber no que sobra visível, para o campo da mensagem não ficar
+    // atrás dele (feature 386, FR-023).
+    <div
+      className={cn(
+        "flex flex-col",
+        acimaDoTeclado === null &&
+          "h-[calc(100dvh-var(--barra-superior,0px)-var(--barra-inferior,0px))] min-h-[420px]",
+      )}
+      style={
+        acimaDoTeclado === null
+          ? undefined
+          : { height: `calc(${acimaDoTeclado}px - var(--barra-superior, 0px))` }
+      }
+    >
       {lista.data?.envio_travado ? (
         <p role="status" className="border-b border-gold bg-gold-50 px-4 py-2 text-xs text-gold-ink">
           {lista.data.canais_ligados?.includes("instagram")
