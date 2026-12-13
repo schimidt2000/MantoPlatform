@@ -43,6 +43,7 @@ services:
         - specs/**
         - frontend/**
         - servicos/**
+        - mobile/**            # casca do aplicativo de celular (386): vai para as lojas, não para cá
         - .claude/**
         - .specify/**
     disk:
@@ -69,7 +70,9 @@ services:
       - key: MAIL_SENDER_NAME
         value: Sistema Manto
       - key: CORS_ALLOWED_ORIGINS
-        value: https://beta.mantoproducoes.com.br,https://app.mantoproducoes.com.br
+        # O host `beta` saiu (386): está fora do ar desde a migração e era uma origem a mais com
+        # direito a mandar cookie. O aplicativo de celular carrega o próprio `app`, mesma origem.
+        value: https://app.mantoproducoes.com.br
       - key: SECRET_KEY
         sync: false
       - key: MAIL_PASSWORD

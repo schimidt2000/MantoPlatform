@@ -41,10 +41,10 @@ Histórias 4 e 5; Entrega 3 = Histórias 6 a 8; Entrega 4 = História 9.
       `SENHA_RECENTE_MIN`, `SESSAO_DESTRAVADA_HORAS`, `INTERVALO_DO_ULTIMO_USO_MIN`,
       `PRAZO_DA_EXCLUSAO_DIAS`), `PLATAFORMAS`, motivos de revogação, chaves de sessão e textos de erro
       (data-model, seção "Constantes"; textos pelo Princípio XV)
-- [ ] T003 [P] `.gitignore`, `scripts/hooks/checar_segredos.py` (`NOMES_PROIBIDOS`) e `.claude/settings.json`
+- [X] T003 [P] `.gitignore`, `scripts/hooks/checar_segredos.py` (`NOMES_PROIBIDOS`) e `.claude/settings.json`
       (`deny` de leitura): chaves, keystores, `.p8`, `google-services.json`, `GoogleService-Info.plist`,
       `.apk`/`.aab`/`.ipa` e pastas de build de `mobile/` (research D17)
-- [ ] T004 [P] `render.yaml`: `mobile/**` em `buildFilter.ignoredPaths` do `manto-backend`; tirar o host
+- [X] T004 [P] `render.yaml`: `mobile/**` em `buildFilter.ignoredPaths` do `manto-backend`; tirar o host
       `beta` da lista de origens do CORS. Não toca no `startCommand`
 - [ ] T005 Merge da branch `385-barra-inferior-celular` na `386-app-celular` (antes da T018, a primeira
       tarefa que mexe nas molduras `AppShell.tsx` e `PortalShell.tsx`). Se a 385 já estiver na `main`, vira

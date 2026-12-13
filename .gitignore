@@ -106,3 +106,32 @@ Manto_Sales/
 !/docs/.obsidian/core-plugins.json
 !/docs/.obsidian/templates.json
 /docs/.trash/
+
+# Aplicativo de celular (feature 386): chaves, perfis de assinatura, configuração do Firebase e o
+# que a compilação gera. A chave de envio do Android, o `.p8` da Apple e o JSON da conta de serviço
+# moram no gerenciador de senhas do dono; os arquivos do Firebase são copiados à mão em cada máquina.
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+keystore.properties
+local.properties
+google-services.json
+GoogleService-Info.plist
+*.apk
+*.aab
+*.ipa
+/mobile/node_modules/
+/mobile/dist/
+/mobile/android/.gradle/
+/mobile/android/build/
+/mobile/android/app/build/
+/mobile/android/app/release/
+/mobile/android/capacitor-cordova-android-plugins/
+/mobile/android/app/src/main/assets/public/
+/mobile/ios/App/Pods/
+/mobile/ios/App/build/
+/mobile/ios/App/App/public/
+/mobile/ios/DerivedData/
+/mobile/ios/App/*.xcworkspace/xcuserdata/
+/mobile/ios/App/*.xcodeproj/xcuserdata/

@@ -38,6 +38,19 @@ NOMES_PROIBIDOS: tuple[str, ...] = (
     "credentials.json",
     "client_secret*.json",
     "kommo_export_*.csv",
+    # Aplicativo de celular (feature 386): chave de envio do Android, chave da Apple, perfil de
+    # assinatura, configuração do Firebase (traz chave do Google) e o pacote compilado.
+    "*.jks",
+    "*.keystore",
+    "*.p8",
+    "*.mobileprovision",
+    "keystore.properties",
+    "local.properties",
+    "google-services.json",
+    "GoogleService-Info.plist",
+    "*.apk",
+    "*.aab",
+    "*.ipa",
 )
 NOMES_LIBERADOS: tuple[str, ...] = (".env.example",)
 

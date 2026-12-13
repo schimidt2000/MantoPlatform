@@ -69,7 +69,14 @@
       "Read(**/.env.production)",
       "Read(**/.audit-agent-token*)",
       "Read(**/.marketing-agent-token*)",
-      "Read(**/.railway-db-url*)"
+      "Read(**/.railway-db-url*)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/*.p8)",
+      "Read(**/*.mobileprovision)",
+      "Read(**/keystore.properties)",
+      "Read(**/google-services.json)",
+      "Read(**/GoogleService-Info.plist)"
     ]
   }
 }
