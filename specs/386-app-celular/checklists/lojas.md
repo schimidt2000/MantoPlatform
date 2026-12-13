@@ -74,6 +74,7 @@ Entrega 3 (o que é código) e na Entrega 4 (o que é formulário de loja). "(do
 - [ ] CHK052 Exclusão de conta: caminho dentro do app e **link web** (`/portal/excluir-conta`) informados no console
 - [ ] CHK053 Acesso ao app: as duas contas, instruções em inglês para passar pela escolha e dispensar a biometria; o servidor não bloqueia acesso de fora do Brasil
 - [ ] CHK054 Público-alvo 18+; "não é para crianças"; classificação de conteúdo respondida (usuários interagem: sim; compartilha localização: sim; compras digitais: não); sem anúncios
+- [ ] CHK067 Conteúdo gerado por usuário: "Denunciar um conteúdo ou uma pessoa" dentro do app (Spec §FR-056); termos aceitos no primeiro acesso do artista (já existem); nas notas da revisão da Apple, dizer que o chat é atendimento da empresa a clientes pela API oficial do WhatsApp, sem conversa entre usuários do app [pesquisar_google-play A29; pesquisar_apple A14]
 - [ ] CHK055 Ficha da loja: nome, descrições, ícone, gráfico de recursos, 4 a 8 capturas com dados inventados e sem personagem licenciado, destacando o que é nativo (dono aprova)
 - [ ] CHK056 Teste interno com a equipe feito antes da produção; relatório de pré-lançamento lido; nenhum APK distribuído por fora (verificação de desenvolvedor no Brasil desde 30/09/2026)
 - [ ] CHK057 Aviso: permissão pedida depois do login com explicação; canal "avisos" criado; ícone de notificação próprio

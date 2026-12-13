@@ -86,9 +86,17 @@ passou ou não, captura de tela):
 | 4 | O cookie com validade continua lá depois de encerrar o app à força e abrir de novo | É o que mantém a pessoa logada (D7) |
 | 5 | Com o servidor de teste desligado, a navegação cai em `offline.html`; ligado de novo, "Tentar novamente" entra. Anote o que acontece quando o servidor responde 502 em vez de estar fora | No iPhone o `errorPath` não dispara por status HTTP (D12) |
 | 6 | A página remota volta para a casca: `capacitor://localhost/` no iPhone, `https://localhost/` no Android. Se não funcionar, ache e documente o jeito que funciona | É o "Sair" que volta para a tela de escolha |
-| 7 | `@capgo/capacitor-native-biometric` 9.x instala e compila com o Capacitor 9.2; liste os nomes reais dos métodos e das opções (alternativa pelo código do aparelho, textos exigidos no `Info.plist`). No simulador: Features > Face ID > Enrolled | A entrada direta depende dele (D5, D6) |
+| 7 | `@capgo/capacitor-native-biometric` 9.x instala e compila com o Capacitor 9.2. Gravar com `setCredentials({ accessControl: BIOMETRY_ANY })` e ler com `getSecureCredentials()`: a leitura pede o rosto; `getCredentials()` comum **não** enxerga o item. Depois de uma leitura, gravar de novo em seguida: **quantos pedidos de biometria aparecem no Android?** Teste com e sem `authValidityDuration` de 15 s. No simulador: Features > Face ID > Enrolled. Anote também o que acontece sem biometria cadastrada e depois de cadastrar outra (erro 21) | A entrada direta depende dele, e cada abertura lê e regrava o cofre (D5, D6). Dois pedidos seguidos no Android acionam o plano B |
 | 8 | Um link para outro site, tocado na página remota, **não** abre dentro do app sem que a página peça | Regra do Google: a navegação fica presa ao host da Manto |
-| 9 | O voltar do Android (gesto e botão) na página remota volta uma tela; na primeira tela, o que acontece | Roteiro de aparelho, passo 19 |
+| 9 | O voltar do Android (gesto e botão) na página remota volta uma tela; na primeira tela, o que acontece. Com a casca navegando por `location.replace()`, o voltar na primeira tela do site **não** pode cair na casca. Com um listener `backButton` registrado pela página remota: `history.back()` e `App.minimizeApp()` funcionam | Roteiro de aparelho, passo 19 (D11) |
+| 10 | Na página remota, um `<input type="file" accept="image/*">` sem `capture` e outro com `capture`: o que cada um abre no Android e no iPhone. No Android, trocar o atributo por script e chamar `click()` dentro do mesmo toque abre a câmera | A folha "Tirar foto / Escolher arquivo" depende disso (D11) |
+| 11 | Sem o plugin de tela de abertura e sem `launchAutoHide: false`: da abertura até a página remota aparecer, há tela branca? Quanto tempo? | A casca não pode depender da página remota para sumir com a abertura (D11) |
+| 12 | `env(safe-area-inset-top)` e `-bottom` na página remota com `viewport-fit=cover` e `initialViewportFitValueHint: 'cover'`: valores no iPhone com entalhe e no Android com gesto e com três botões | Bordas (D11) |
+
+**Antes de começar, leia a seção "Revisão do plano (12/12/2026)" do `research.md`**: ela resume o que a
+leitura do código do Capacitor 9.2.0 já confirmou e o que só o aparelho resolve. Regras que saíram de lá e
+valem para a casca: `allowNavigation` com o host puro; a casca nunca lê o cofre nem escuta o toque no
+aviso; `offline.html` em HTML puro, sem plugin; nada de `server.url`; nenhuma função do aparelho em iframe.
 
 Se um item falhar, não contorne em silêncio: escreva o que falhou, o que tentou (no máximo duas tentativas
 pelo mesmo caminho) e a alternativa que você recomenda. É isso que a sessão do Windows precisa para

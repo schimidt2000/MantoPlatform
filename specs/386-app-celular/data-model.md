@@ -10,8 +10,9 @@ Horários em UTC ingênuo (`agora_utc()` de `app/conversas/relogio.py`), como `p
 
 ## 1. `app_aparelhos` (modelo `AppAparelho`)
 
-Uma instalação do aplicativo num celular, ligada a uma conta. Serve às três coisas: sessão presa ao
-aparelho, entrada direta e avisos.
+Um login com senha feito no aplicativo: a instalação, ligada a uma conta. Nasce dentro do próprio pedido
+de login (campo `aparelho`) e nunca é reaproveitada: outro login com senha na mesma instalação revoga a
+linha e cria outra. Serve às três coisas: sessão presa ao aparelho, entrada direta e avisos.
 
 | Coluna | Tipo | Regra |
 |---|---|---|
@@ -23,8 +24,8 @@ aparelho, entrada direta e avisos.
 | `nome` | String(120), nulo | modelo do aparelho, para a lista de pedidos de suporte |
 | `versao_casca` | String(20), nulo | versão do app instalado (D18) |
 | `segredo_hash` | String(64), nulo | SHA-256 em hexadecimal do segredo vigente; nulo = entrada direta desligada |
-| `segredo_anterior_hash` | String(64), nulo | o segredo que acabou de ser trocado |
-| `segredo_trocado_em` | DateTime, nulo | quando o vigente nasceu; o anterior vale 10 min a partir daqui |
+| `segredo_anterior_hash` | String(64), nulo | o segredo que acabou de ser trocado; serve para reconhecer a troca repetida e a cópia |
+| `segredo_trocado_em` | DateTime, nulo | quando o vigente nasceu (só registro; nenhuma regra depende de relógio) |
 | `aviso_token` | Text, nulo | identificador de aviso do aparelho; nulo = avisos desligados |
 | `aviso_tipo` | String(10), nulo | `fcm` (único valor hoje) |
 | `aviso_token_em` | DateTime, nulo | última vez que o app confirmou o identificador |
@@ -32,13 +33,15 @@ aparelho, entrada direta e avisos.
 | `criado_em` | DateTime, não nulo | |
 | `ultimo_uso_em` | DateTime, não nulo | atualizado no máximo uma vez por hora; a validade de 90 dias conta daqui |
 | `revogado_em` | DateTime, nulo | nulo = vale |
-| `revogado_motivo` | String(20), nulo | `saiu`, `senha`, `desativado`, `exclusao`, `reuso`, `troca_de_conta` |
+| `revogado_motivo` | String(20), nulo | `saiu`, `senha`, `exclusao`, `reuso`, `novo_login` |
 
 Restrições e índices:
 
 - `CHECK ((user_id IS NULL) <> (talent_id IS NULL))`: exatamente um dono.
-- `UNIQUE (instalacao_id) WHERE revogado_em IS NULL`: uma conta por instalação por vez.
-- `UNIQUE (segredo_hash)` e índice em `segredo_anterior_hash`: a troca acha a linha pelo hash.
+- `UNIQUE (instalacao_id) WHERE revogado_em IS NULL`: uma conta por instalação por vez. É também o que
+  decide dois logins simultâneos da mesma instalação.
+- `UNIQUE (segredo_hash) WHERE segredo_hash IS NOT NULL` e índice em `segredo_anterior_hash`: a troca acha
+  a linha pelo hash.
 - `UNIQUE (aviso_token) WHERE aviso_token IS NOT NULL`: o identificador é de um aparelho só; registrado
   por outra linha, sai da antiga.
 - Índices em `user_id` e em `talent_id`.
@@ -46,13 +49,29 @@ Restrições e índices:
 Estados:
 
 ```text
-registrado (sem segredo) ──liga a entrada direta──▶ com segredo ──troca a cada abertura──▶ com segredo
-        │                                                │
-        └────────────── sair / senha / desativado / exclusão / reuso / outra conta ──────▶ revogado
+login com senha ──▶ registrado (sem segredo) ──liga (senha recente)──▶ com segredo ──troca a cada abertura──▶ com segredo
+                            │                                              │
+                            └──────── sair / senha / exclusão / reuso / novo login ────────▶ revogado
 ```
 
+A troca, sem relógio (`A` = o segredo apresentado, `N` = o próximo, gerado pelo app):
+
+```sql
+UPDATE app_aparelhos
+   SET segredo_anterior_hash = segredo_hash, segredo_hash = :h_n, segredo_trocado_em = :agora
+ WHERE segredo_hash = :h_a AND revogado_em IS NULL AND ultimo_uso_em >= :limite_90_dias
+```
+
+| Resultado | Leitura | O que acontece |
+|---|---|---|
+| 1 linha | troca normal | entra |
+| 0 linhas; existe linha ativa com `anterior = h(A)` e `vigente = h(N)` | a mesma troca repetida (resposta perdida, pedido duplicado) | entra, sem gravar |
+| 0 linhas; existe linha ativa com `anterior = h(A)` e outro vigente | `A` já foi trocado por outro: cópia | revoga (`reuso`), 401 |
+| resto | segredo desconhecido, vencido ou revogado | 401 |
+
 Linha revogada nunca volta. Vencida (`ultimo_uso_em` há mais de 90 dias) é tratada como revogada na
-conferência, sem gravar nada. Limpeza de linhas revogadas há mais de 180 dias: dívida, não faz falta agora.
+conferência, sem gravar nada. Usuário desativado ou sem acesso não revoga nada: a conferência recusa
+enquanto ele estiver assim. Limpeza de linhas revogadas há mais de 180 dias: dívida, não faz falta agora.
 
 O lado (Sistema ou Portal) não é coluna: sai de qual dos dois donos está preenchido.
 
@@ -64,7 +83,7 @@ O lado (Sistema ou Portal) não é coluna: sai de qual dos dois donos está pree
 | `talent_id` | Integer FK `talents.id` `ON DELETE SET NULL`, nulo | quando o pedido é de um artista identificado |
 | `user_id` | Integer FK `users.id` `ON DELETE SET NULL`, nulo | quando é de alguém da equipe |
 | `nome` | String(160), nulo | nome na hora do pedido (sobrevive à limpeza da ficha) |
-| `identificacao` | String(160), nulo | o que foi digitado na página pública (CPF ou e-mail) |
+| `identificacao` | String(160), nulo | o que foi digitado na página pública, normalizado: CPF só com dígitos, e-mail em minúsculas |
 | `origem` | String(10), não nulo | `app` ou `pagina` |
 | `situacao` | String(12), não nulo | `aberto`, `concluido`, `recusado` |
 | `motivo_recusa` | String(300), nulo | obrigatório quando `recusado` |
@@ -75,14 +94,21 @@ O lado (Sistema ou Portal) não é coluna: sai de qual dos dois donos está pree
 
 - `UNIQUE (talent_id) WHERE situacao = 'aberto' AND talent_id IS NOT NULL` e o mesmo para `user_id`:
   pedido repetido não cria outra linha.
-- Pedido da página pública sem conta correspondente fica só com `identificacao`; o Superadmin recusa com
-  motivo ou liga à ficha certa.
+- `UNIQUE (identificacao) WHERE situacao = 'aberto' AND origem = 'pagina'`: a página pública não repete
+  pedido aberto com a mesma identificação.
+- Pedido da página pública **nunca** nasce ligado a uma ficha, exista a conta ou não: fica só com
+  `identificacao`. O Superadmin confere e liga à ficha certa, ou recusa com motivo. Só pedido com dono
+  pode ser concluído.
+- Recusar um pedido de artista limpa `talents.acesso_bloqueado_em`.
 
 ## 3. `talents.acesso_bloqueado_em`
 
-DateTime nulo. Preenchido quando o artista pede a exclusão da conta. `current_talent()`
-(`app/api/portal_auth.py`) e o login do Portal passam a recusar artista com a coluna preenchida, o que
-derruba também as sessões de navegador (hoje não há como derrubar a sessão de um artista).
+DateTime nulo. Preenchido quando o artista pede a exclusão da conta pelo app (nunca pela página pública).
+`current_talent()` (`app/api/portal_auth.py`) e o login do Portal passam a recusar artista com a coluna
+preenchida, o que derruba também as sessões de navegador (hoje não há como derrubar a sessão de um
+artista). `/portal/photo` (`app/talent_portal/routes.py`) lia o `talent_id` direto do cookie e passa a usar
+`current_talent()`. A coluna e a recusa entram na Entrega 1, porque a conferência por requisição depende
+delas; quem a preenche é a Entrega 3.
 
 O que a conclusão da exclusão apaga, torna anônimo e guarda na ficha do artista e nas tabelas ligadas a
 ela é definido na Entrega 3, depois da confirmação do dono (premissa da spec); entra aqui como seção 5.
@@ -92,11 +118,19 @@ ela é definido na Entrega 3, depois da confirmação do dono (premissa da spec)
 - `push_assinaturas` (Web Push, 332): fica como está. A entrega passa a ler as duas tabelas.
 - `notifications` (sino, 272): não é tocada.
 - `users`: nenhuma coluna nova. A conferência usa `is_active` e `has_access`, que já existem.
-- O cookie de sessão: mesmo nome e mesmos atributos. Ganha a chave `app_aparelho` (o id da linha) nas
-  sessões abertas pelo app, e `permanent = True` nelas.
+- O cookie de sessão: mesmo nome e mesmos atributos. Ganha três chaves:
+
+| Chave | Quem grava | Para quê |
+|---|---|---|
+| `senha_em` | os dois logins com senha (app e navegador) | hora do login com senha; ligar a entrada direta exige menos de 10 minutos |
+| `app_aparelho` | login com `aparelho` e `/api/app/entrar` | id da linha; é o que prende a sessão ao aparelho |
+| `app_em` | os mesmos | hora da última conferência; com a entrada direta ligada, vale 12 horas |
+
+  As sessões do app são `permanent = True`. Os horários vão como inteiro (segundos desde 1970).
 
 ## Constantes (`app/app_celular/constantes.py`)
 
-`ENTRADA_DIRETA_DIAS = 90`, `JANELA_DO_SEGREDO_ANTERIOR_MIN = 10`, `INTERVALO_DO_ULTIMO_USO_MIN = 60`,
-`PRAZO_DA_EXCLUSAO_DIAS = 30`, `PLATAFORMAS = ("android", "ios")`, os motivos de revogação, a chave de
-sessão `CHAVE_DA_SESSAO = "app_aparelho"` e os textos de erro (Princípio XV).
+`ENTRADA_DIRETA_DIAS = 90`, `SENHA_RECENTE_MIN = 10`, `SESSAO_DESTRAVADA_HORAS = 12`,
+`INTERVALO_DO_ULTIMO_USO_MIN = 60`, `PRAZO_DA_EXCLUSAO_DIAS = 30`, `PLATAFORMAS = ("android", "ios")`, os
+motivos de revogação, as chaves de sessão (`CHAVE_DO_APARELHO = "app_aparelho"`, `CHAVE_DA_CONFERENCIA =
+"app_em"`, `CHAVE_DA_SENHA = "senha_em"`) e os textos de erro (Princípio XV).

@@ -23,22 +23,24 @@ branch). O verify troca o remetente do FCM por um de mentira: nunca fala com ser
 dentro do app (tela de destravar, oferta da entrada direta, sair volta para a escolha), com o cofre e as
 preferências guardados em `localStorage`. Nada disso existe no build de produção.
 
-### Casca e Android
+### Casca e Android (no Mac)
 
-```powershell
+A casca é montada pela sessão do Mac (`mac.md`). Lá:
+
+```bash
 cd mobile
 npm ci
 npm run typecheck
 npm run build            # gera mobile/dist (a casca)
 npx cap sync android
 cd android
-$env:JAVA_HOME = '<pasta do JDK 21>'     # o JDK 25 não serve para o Gradle
-.\gradlew.bat assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
+export JAVA_HOME='<pasta do JDK 21>'     # o Capacitor 9 compila com Java 21
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Em desenvolvimento, a casca aponta para o servidor local trocando `MANTO_HOST` no `.env.local` de
-`mobile/` (o host de produção é o padrão). Depurar o WebView: `chrome://inspect` no Chrome do PC. Nunca
+`mobile/` (o host de produção é o padrão). Depurar o WebView: `chrome://inspect` no Chrome. Nunca
 publicar com a depuração do WebView ligada.
 
 O `google-services.json` (Entrega 2) é copiado à mão para `mobile/android/app/`. Ele não entra no git.
@@ -64,10 +66,16 @@ aparelho, versão do sistema e versão do app.
    Fechar e abrir: continua logado (a sessão sobreviveu), sem pedir rosto.
 6. Sair, entrar de novo e aceitar a oferta. Fechar e abrir: o celular pede o rosto ou a digital e entra
    sem senha, em até 5 segundos.
+   **Um pedido de rosto só** por abertura, também no Android (o cofre é lido e regravado em seguida).
 7. Errar a biometria três vezes ou cancelar: aparece "Entrar com a senha", e ela funciona.
 8. Deixar o app em segundo plano por mais de 5 minutos e voltar: pede a conferência de novo.
 9. Com dois celulares na mesma conta: "Sair" em um não mexe no outro. No Sistema, o Superadmin redefine
    a senha dessa pessoa: os dois pedem a senha na próxima abertura.
+9a. Abrir o app em modo avião com a entrada direta ligada, conferir o rosto, ver "Tentar novamente",
+    ligar a rede e tocar: entra. Repetir três vezes seguidas: a entrada direta continua valendo.
+9b. Num celular sem rosto nem digital cadastrados: o app não oferece a entrada direta e segue logado.
+9c. Cadastrar uma digital nova nos ajustes do celular e abrir o app: pede a senha, e oferece a entrada
+    direta de novo.
 
 ### História 3 — comportamento de app
 
@@ -76,14 +84,16 @@ aparelho, versão do sistema e versão do app.
 12. Tocar num WhatsApp, num endereço e num link do Drive: abrem fora; ao voltar, o app está na mesma tela.
 13. Abrir a ficha de figurino, os gastos recorrentes e o atalho do catálogo: abrem dentro do app, logados.
 14. Baixar o PDF de um orçamento: abre o compartilhar do aparelho. O "Baixar" do visualizador, idem.
-15. Inserir comprovante: o seletor oferece câmera, galeria e arquivos. A permissão da câmera aparece
-    nessa hora, com o motivo.
+15. Inserir comprovante: o app oferece tirar foto ou escolher arquivo (no Android, pela folha "Tirar foto"
+    / "Escolher arquivo"; no iPhone, pelo seletor do sistema). Um campo que só aceita PDF abre direto os
+    arquivos.
 16. Conversas: segurar para gravar. Pede o microfone na primeira vez, grava e envia.
 17. Meu Ponto: bater o ponto. Pede a localização na primeira vez. Negar: a tela explica o que fazer e o
     resto do app funciona.
 18. Entalhe e barra de gestos: Início, evento, conversa aberta, visualizador de arquivo e um diálogo.
     Nada tocável sob o relógio nem sob a barra de gestos. Repetir com navegação por três botões.
-19. Voltar do Android: volta uma tela; fecha diálogo e visualizador; na primeira tela, sai do app.
+19. Voltar do Android: volta uma tela; fecha diálogo e visualizador; na primeira tela, minimiza o app
+    (nunca cai na tela de escolha nem fica preso).
 20. Tocar em campos de texto: sem zoom; o teclado não cobre o campo (testar o campo de mensagem da
     conversa).
 21. Copiar o link de pagamento e a mensagem de orçamento: colam certo no WhatsApp.

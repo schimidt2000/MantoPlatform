@@ -61,7 +61,7 @@ pedido (Android primeiro) e a do que depende de cadastro do dono (lojas por últ
 
 | Entrega | O que sai | Depende do dono |
 |---|---|---|
-| 1 — O app abre e entra | Histórias 1, 2 e 3, instalado pelo cabo no celular Android de teste | Autorizar a instalação das ferramentas de Android e separar um celular de teste |
+| 1 — O app abre e entra | Histórias 1, 2 e 3, instalado pelo cabo no celular Android de teste | Abrir a sessão no Mac, autorizar lá a instalação das ferramentas e separar um celular de teste |
 | 2 — Avisos no celular | Histórias 4 e 5 | Criar o projeto de avisos (gratuito) |
 | 3 — O que as lojas exigem | Histórias 6, 7 e 8 | Aprovar a política, a regra de exclusão e o ambiente de demonstração |
 | 4 — iPhone e publicação | História 9 | D-U-N-S, contas de desenvolvedor, Mac |
@@ -115,9 +115,9 @@ no celular).
    digital e, conferido, ela entra no último lado sem digitar a senha.
 3. **Dado** a biometria recusada três vezes ou cancelada, **Quando** a pessoa desiste, **Então** o app
    oferece entrar com a senha. A biometria nunca é o único caminho.
-4. **Dado** um celular sem rosto nem digital cadastrados, mas com código de bloqueio, **Quando** a pessoa
-   aceita a entrada direta, **Então** o app usa o código do aparelho. Celular sem bloqueio nenhum não
-   recebe a oferta e pede a senha sempre.
+4. **Dado** um celular sem rosto nem digital cadastrados, **Quando** a pessoa entra com a senha, **Então**
+   o app não oferece a entrada direta: ela segue logada como em qualquer login, e a senha volta a ser
+   pedida quando a sessão vence. O segredo fica num cofre que só o rosto ou a digital abrem.
 5. **Dado** a entrada direta ligada, **Quando** a pessoa fica 90 dias sem abrir o app, **Então** o app pede
    a senha de novo. Cada uso renova o prazo.
 6. **Dado** a entrada direta ligada em dois celulares, **Quando** a pessoa toca em "Sair" em um, **Então**
@@ -399,8 +399,9 @@ aparelho).
 
 **Entrada direta**
 
-- **FR-007**: Depois de um login com senha no app, ele DEVE oferecer a entrada direta pelo rosto, pela
-  digital ou pelo código do aparelho; a pessoa pode recusar.
+- **FR-007**: Depois de um login com senha no app, num celular com rosto ou digital cadastrados, ele DEVE
+  oferecer a entrada direta; a pessoa pode recusar. Ligar a entrada direta só é possível logo depois de
+  entrar com a senha.
 - **FR-008**: Com a entrada direta ligada, abrir o app DEVE pedir a conferência do aparelho e, conferida,
   entrar no último lado sem senha.
 - **FR-009**: A entrada direta DEVE valer só para a conta e o lado em que foi ligada, e só naquele celular.
@@ -408,7 +409,8 @@ aparelho).
 - **FR-011**: A entrada direta de todos os celulares da pessoa DEVE ser cancelada, e a sessão aberta neles
   encerrada, quando: a senha é redefinida; o usuário da equipe é desativado ou perde o acesso; o artista
   tem a conta excluída ou o acesso bloqueado. Quando a própria pessoa troca a senha de dentro do app, saem
-  todos os outros celulares e fica o que ela está usando.
+  todos os outros celulares e fica o que ela está usando; essa troca exige a senha atual. Entrar de novo
+  com a senha num celular cancela a entrada direta que estava ligada nele.
 - **FR-012**: O servidor NÃO PODE guardar o segredo da entrada direta em forma que permita usá-lo se o
   banco vazar; no celular, o segredo fica no cofre do aparelho, protegido pela conferência do aparelho.
 - **FR-013**: A entrada direta recusada (segredo errado, vencido, cancelado ou do outro lado) DEVE responder
@@ -494,6 +496,9 @@ aparelho).
   com um meio de contato que funcione.
 - **FR-051**: Nenhuma tela aberta dentro do app PODE vender conteúdo digital; o que o app cobra é serviço
   prestado fora dele (evento, cotação, link de pagamento).
+- **FR-056**: "Fale com a Manto" DEVE oferecer também "Denunciar um conteúdo ou uma pessoa", que leva ao
+  mesmo contato com o assunto já preenchido. O Google exige um caminho de denúncia dentro do app mesmo
+  quando só gente cadastrada pela empresa usa; o app não tem bate-papo entre usuários nem conteúdo público.
 
 **Operação**
 
@@ -525,15 +530,21 @@ aparelho).
 Os caminhos são indicativos; os nomes finais saem no plano. Todos com gate em função no início da view
 (Princípio XIII) e linha na tabela de `docs/01` §4.3.
 
-- `POST /api/app/aparelhos` (registra o celular e prende a sessão a ele) — qualquer pessoa com sessão
-  ativa: equipe (qualquer papel com acesso) ou artista. Sem sessão: 401.
+- `POST /api/auth/login` e `POST /api/portal/auth/login` (alterados) — públicos, como hoje. Aceitam o campo
+  opcional `aparelho`: com ele, o login registra o celular e prende a sessão a ele. Sem ele, nada muda.
 - `POST` e `DELETE /api/app/aparelhos/atual/entrada-direta` (liga e desliga a entrada direta) — o dono do
-  aparelho da sessão. Sem sessão: 401; sessão que não é do app: 409.
+  aparelho da sessão. Sem sessão: 401; sessão que não é do app: 409; ligar sem login com senha nos últimos
+  10 minutos: 403.
 - `POST /api/app/entrar` (troca o segredo do aparelho por sessão) — sem sessão, público, com limite de
   tentativas; resposta única para toda recusa.
-- `DELETE /api/app/aparelhos/atual` (sair deste celular) — o dono do aparelho, pela sessão.
+- `POST /api/app/sair` (sair deste celular) — público: cancela o aparelho da sessão ou o do segredo
+  informado, e nunca falha (204).
+- `POST /api/auth/logout` e `POST /api/portal/auth/logout` (alterados) — como hoje; quando a sessão é do
+  app, cancelam também o aparelho.
 - `PUT /api/app/aparelhos/atual/avisos` (liga ou desliga os avisos deste celular) — o dono do aparelho da
   sessão. Nenhum endpoint recebe id de aparelho: o de outra pessoa não é alcançável.
+- `POST /api/portal/auth/change-password` (alterado) — o artista logado; passa a exigir a senha atual
+  quando a troca não é a do primeiro acesso.
 - `POST /api/portal/conta/excluir` — o artista logado, com a senha.
 - `POST /api/conta/pedido-de-exclusao` — qualquer usuário da equipe logado, para a própria conta.
 - `POST /api/publico/pedido-de-exclusao` (página pública) — sem sessão, com limite de tentativas; nunca
@@ -557,6 +568,22 @@ Entrega 1. O plano fechou quatro pontos que a spec deixava em aberto:
 - Quem tem o app num celular deixa de receber o mesmo aviso pelo navegador de celular do mesmo sistema; o
   computador continua recebendo.
 
+### Revisão do plano de 2026-12-12 (segurança, Capacitor e mapa do código)
+
+Três revisões independentes mudaram o desenho antes das tarefas; o detalhe está em `research.md`, seção
+"Revisão do plano":
+
+- A troca do segredo a cada abertura não usa mais janela de tempo: o app gera o próximo segredo e a mesma
+  troca pode ser repetida sem risco. Segredo já trocado que reaparece cancela o aparelho.
+- O celular é registrado no próprio login com senha, e ligar a entrada direta exige senha recente.
+- A entrada direta passa a exigir rosto ou digital: o segredo fica num cofre que o sistema do celular só
+  abre com a biometria. O código do aparelho deixa de ser alternativa (FR-007).
+- Com a entrada direta ligada, a sessão vale no máximo 12 horas sem nova conferência.
+- O Portal ganha a página "Minha conta" (hoje ele só tem o perfil e o "Sair").
+- Dois defeitos antigos são corrigidos porque o segredo os tornaria graves: trocar a senha do artista sem
+  a senha atual, e a foto do Portal que não respeitaria o bloqueio.
+- Requisito novo de loja: "Denunciar um conteúdo ou uma pessoa" (FR-056).
+
 ## Verificação (`verify_386.py`) *(obrigatório — Princípio VIII)*
 
 Arquivo: `specs/386-app-celular/verify_386.py`, contra o espelho da feature (`manto_386`, restaurado do dump
@@ -568,35 +595,38 @@ nunca fala com serviço de fora.
 
 | # | Cenário | O que prova | Deve falhar? |
 |---|---|---|---|
-| 1 | Equipe logada liga a entrada direta | O segredo volta uma vez só; o banco guarda só o resumo, nunca o segredo | não |
-| 2 | Entrar com o segredo (equipe) | Abre sessão de equipe; `GET /api/auth/me` responde 200 com a pessoa certa | não |
+| 1 | Login da equipe com `aparelho`, depois ligar a entrada direta | Nasce uma linha do aparelho; o banco guarda só o resumo do segredo, nunca o segredo | não |
+| 2 | Entrar com o segredo (equipe) | Abre sessão de equipe; `GET /api/auth/me` responde 200 com a pessoa certa; o segredo gira | não |
 | 3 | Ligar e entrar como artista | Abre sessão de artista; o perfil do Portal responde com o artista certo | não |
 | 4 | Segredo errado, vencido (91 dias) ou cancelado | Resposta igual nos três casos, sem sessão | **sim** |
-| 5 | Segredo de artista usado no lado da equipe (e o contrário) | Não abre sessão do outro lado | **sim** |
+| 5 | Segredo de artista não abre sessão de equipe (e o contrário) | A sessão aberta é sempre a do dono do aparelho; `GET /api/auth/me` segue 401 para o artista | **sim** |
 | 6 | Sair deste celular | O segredo antigo deixa de entrar; o outro celular da mesma pessoa continua entrando | não |
-| 7 | Senha redefinida, usuário desativado, artista bloqueado | Todos os segredos da pessoa deixam de entrar | não |
+| 7 | Senha redefinida pelo Superadmin, usuário desativado, artista bloqueado | Todos os segredos da pessoa deixam de entrar. Senha trocada pelo próprio artista: o celular em uso fica, os outros saem; sem a senha atual a troca é recusada | não |
 | 8 | Entrar sem senha repetidas vezes com segredo errado | Limite de tentativas responde 429 | **sim** |
 | 9 | Registrar o identificador de aviso (equipe e artista) | Uma linha por celular; o mesmo identificador com outra conta troca de dono, não duplica | não |
-| 10 | Aviso de conversa e aviso de ponto com aparelhos do app | Cada aviso chega só ao público dele; quem não atende não recebe conversa | não |
+| 10 | Aviso de conversa e aviso de ponto com aparelhos do app | Cada aviso chega só ao público dele; quem não atende não recebe conversa; quem tem o app não recebe em dobro pelo navegador de celular do mesmo sistema | não |
 | 11 | Envio com remetente de mentira | O texto e a tela de destino chegam ao remetente; "aparelho não existe mais" apaga o registro | não |
 | 12 | Trava fora da produção | Com o banco local, o remetente de verdade não é chamado | não |
 | 13 | Convite, alteração e remoção de um artista com aparelho | Nasce um aviso para os aparelhos do artista certo, e de mais ninguém | não |
 | 14 | Texto do aviso ao artista | Não contém valor de cachê, CPF nem nome de cliente | não |
 | 15 | Excluir conta com senha errada | Recusa com o campo apontado; nada muda | **sim** |
-| 16 | Excluir conta com senha certa | Acesso bloqueado, segredos e aparelhos apagados, pedido registrado com prazo; repetir não cria segundo pedido | não |
+| 16 | Excluir conta com senha certa | Acesso bloqueado (API e foto do Portal), aparelhos cancelados, pedido registrado com prazo; repetir não cria segundo pedido | não |
 | 17 | Pedido de exclusão da equipe | Pedido registrado; o acesso continua | não |
 | 18 | Lista e conclusão de pedidos por papel que não é Superadmin | 403 | **sim** |
-| 19 | Página pública de pedido | Mesma resposta para conta que existe e que não existe; limite de tentativas | não |
-| 20 | Endereço público da política e da página de exclusão | Respondem sem sessão e chegam ao destino certo pelo servidor de produção (não caem no fallback) | não |
+| 19 | Página pública de pedido | Mesma resposta para conta que existe e que não existe; não bloqueia ninguém; não repete pedido aberto; limite de tentativas | não |
+| 20 | Recusar um pedido | O bloqueio do artista é desfeito e ele volta a entrar | não |
 | 21 | Contas de demonstração | Entram; não alcançam registro de fora do conjunto de demonstração | não |
-| 22 | Endpoints de aparelho sem sessão | 401 | **sim** |
-| 23 | limpeza | Usuários, talentos, aparelhos e pedidos descartáveis apagados (`roles.clear()` antes do usuário) | — |
+| 22 | Ligar a entrada direta e ligar avisos sem sessão | 401; sair sem sessão responde 204 e não muda nada | **sim** |
+| 23 | Sessão presa ao aparelho | Depois de sair, ou de o aparelho ser cancelado, o cookie antigo responde 401 em `/api/auth/me` e em `/uploads` | **sim** |
+| 24 | Repetir a mesma troca (resposta perdida) | O mesmo par entra de novo, sem girar o segredo outra vez | não |
+| 25 | Segredo já trocado apresentado com outro próximo (cópia) | O aparelho é cancelado; a sessão dele cai; o segredo vigente também deixa de entrar | **sim** |
+| 26 | Ligar a entrada direta numa sessão aberta pelo segredo, ou mais de 10 minutos depois da senha | 403; nenhum segredo novo é gravado | **sim** |
+| 27 | Entrada direta ligada e mais de 12 horas sem conferir | O cookie sozinho responde 401; trocar o segredo reabre | não |
+| 28 | Novo login com senha na mesma instalação | A linha antiga é cancelada (de quem for) e a sessão presa a ela cai | não |
+| 29 | limpeza | Usuários, talentos, aparelhos e pedidos descartáveis apagados (`roles.clear()` antes do usuário) | — |
 
-Conferência de tela: tela de escolha, entrada direta, "Sem conexão", "Excluir minha conta", lista de pedidos
-e política, no Browser pane em 390×844. O que só existe no aparelho (biometria, aviso com o app fechado,
-câmera, microfone, localização, voltar do Android, entalhe) é conferido pelo roteiro de `quickstart.md` em
-Android de verdade na Entrega 1 e em iPhone na Entrega 4. `tsc` limpo e tela no navegador **não** provam o
-aplicativo.
+As páginas públicas (`/portal/privacidade`, `/portal/excluir-conta`) são rotas da SPA do Portal, servidas
+pelo servidor Node: o `verify` não as alcança, e elas são conferidas na tela, pelo servidor Node local.
 
 ## Critérios de sucesso *(obrigatório)*
 
@@ -677,7 +707,8 @@ entrega indicada; nenhuma trava a Entrega 1.
 - **Um lado por vez**, como o dono descreveu: entrar num lado encerra a sessão do outro (já é assim hoje no
   mesmo endereço), e trocar de lado é sair e escolher.
 - **A entrada direta vale 90 dias sem uso** e renova a cada uso.
-- **Celular sem rosto nem digital** usa o código de bloqueio do aparelho; sem bloqueio nenhum, pede a senha.
+- **Celular sem rosto nem digital** não tem entrada direta: a pessoa segue logada como em qualquer login e
+  digita a senha quando a sessão vence.
 - **A biometria fica no celular**: o app nunca recebe o rosto nem a digital, só o "conferido" do aparelho.
 - **O aviso à equipe usa o texto que o navegador já usa** (decidido nas features 332 e 376); o aviso ao
   artista é neutro, sem valor.

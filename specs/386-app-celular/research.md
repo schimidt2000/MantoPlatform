@@ -27,9 +27,19 @@ produção", e a Apple reprova "site embrulhado" (4.2). Resposta: a casca abre s
 nativa visível (escolha, biometria, aviso, câmera, compartilhar arquivo, tela sem conexão), mais
 distribuição não listada (D20).
 
-**A provar no primeiro protótipo Android**: os plugins respondem na página remota (só a partir da 9.2.0,
-issue #8661); o cookie persiste entre aberturas; a tela de erro aparece; a volta da página remota para a
-casca funciona.
+**Conferido no código da 9.2.0** (12/12): no Android, a ponte só passou a ser entregue às páginas de
+`allowNavigation` nesta versão (issue #8661, fechada em 11/12; antes o plugin respondia "não implementado").
+Nas duas plataformas, só o frame principal de origem `https` confiável fala com a ponte. A entrada de
+`allowNavigation` é o host puro, sem esquema nem curinga. Nenhuma função do aparelho roda em iframe.
+
+**A provar no protótipo** (roteiro em `mac.md`): os plugins respondem na página remota, Android e iPhone;
+o cookie persiste entre aberturas, inclusive matando o app segundos depois do login; a tela de erro
+aparece; a volta da página remota para a casca funciona.
+
+**Volta para a casca**: por `window.location` (nunca por redirecionamento do servidor: no iPhone, 30x para
+`capacitor://` falha). Não é caminho documentado. **Plano B escrito**: plugin local de um método que
+recarrega a URL inicial (`bridge.reload()` no Android; `webView.load` da URL do servidor local no iPhone),
+cerca de 30 linhas nativas.
 
 ## D2 — Linha 9.2.x do Capacitor
 
@@ -82,27 +92,36 @@ do horário. `startCommand` não é tocado. A constituição ganha a emenda 3.4.
 
 ## D5 — Entrada direta: segredo de aparelho trocado por sessão de cookie
 
-**Decisão**: tabela nova `app_aparelhos` (uma linha por instalação do app e conta). Depois do login com
-senha, o app registra o aparelho; se a pessoa aceitar a entrada direta, o servidor gera um segredo
-aleatório (`secrets.token_urlsafe(32)`), guarda só o SHA-256 e devolve o segredo uma vez. O app guarda no
-cofre do aparelho. Na abertura, depois da conferência do rosto, da digital ou do código, o app troca o
-segredo por uma sessão de cookie (`POST /api/app/entrar`).
+**Decisão**: tabela nova `app_aparelhos` (uma linha por login com senha feito no app). O aparelho é
+registrado **no próprio pedido de login** (campo `aparelho` opcional nos dois logins). Se a pessoa aceitar
+a entrada direta, o app gera um segredo aleatório de 32 bytes, guarda no cofre do aparelho e manda ao
+servidor, que guarda só o SHA-256. Na abertura, o cofre só entrega o segredo depois do rosto ou da
+digital, e o app troca o segredo por uma sessão de cookie (`POST /api/app/entrar`).
 
-Regras:
+Regras (revistas na revisão de segurança de 12/12, ver "Revisão do plano" no fim):
 - **A sessão do app é presa ao aparelho**: o cookie leva o id da linha. A cada requisição, um
-  `before_request` confere a linha; revogada, vencida ou de outro dono, a sessão é limpa e a resposta é
-  401. É o que faz "trocar a senha tira os outros celulares" valer de verdade: hoje o cookie assinado
-  sobrevive à troca de senha.
-- **Rotação a cada uso**: cada troca devolve um segredo novo. O anterior vale por 10 minutos (resposta
-  perdida por queda de rede). Segredo já rotacionado apresentado depois disso revoga o aparelho (sinal de
-  cópia).
+  `before_request` confere a linha; revogada, vencida ou de outro dono, a sessão é encerrada e a resposta
+  é 401. É o que faz "trocar a senha tira os outros celulares" valer de verdade: hoje o cookie assinado
+  sobrevive à troca de senha. Registrar no próprio login garante que não existe sessão do app sem linha.
+- **Rotação a cada uso, com o próximo segredo gerado pelo app**: o app gera o próximo segredo `N`, grava
+  no cofre como pendente e manda `{segredo: A, novo: N}`. O servidor troca num `UPDATE` só
+  (`… WHERE segredo_hash = h(A)`). Repetir o mesmo par (resposta perdida, pedido duplicado) entra de novo
+  sem girar. `A` já trocado apresentado com outro `N` é sinal de cópia: revoga o aparelho. Não há janela de
+  tempo nem relógio, então perda repetida de resposta e pedidos simultâneos dão o mesmo resultado.
+- **Login com senha sempre cria linha nova**: a linha ativa daquela instalação é revogada (`novo_login`),
+  de quem for. Assim, quem roubou um segredo perde a sessão quando o dono entra de novo com a senha.
+- **Ligar a entrada direta pede senha recente**: só nos 10 minutos seguintes a um login com senha
+  (`session["senha_em"]`). Uma sessão roubada, ou aberta pelo próprio segredo, não consegue cunhar um
+  segredo novo de 90 dias.
 - **Validade**: 90 dias sem uso (`ultimo_uso_em`), renovada a cada uso.
-- **Revogação**: "Sair" (só aquele aparelho); senha redefinida pelo Superadmin, usuário desativado ou sem
-  acesso, artista bloqueado ou excluído (todos); senha trocada pela própria pessoa (todos **menos** o
-  aparelho de onde ela trocou).
-- **Resposta única**: toda recusa responde 401 com o mesmo corpo; limite de 10 por minuto por IP.
-- **Um celular, uma conta por vez**: a casca gera um `instalacao_id`; registrar outra conta na mesma
-  instalação revoga a linha anterior.
+- **Revogação**: "Sair" (só aquele aparelho; os dois logouts que já existem também revogam o aparelho da
+  sessão); senha redefinida pelo Superadmin ou pelo link do e-mail, artista bloqueado ou excluído (todos);
+  senha trocada pela própria pessoa (todos **menos** o aparelho de onde ela trocou). Usuário desativado ou
+  sem acesso é recusado na conferência, sem gravar nada.
+- **Resposta única**: toda recusa responde 401 com o mesmo corpo. Limite de 60 por minuto por IP: com 256
+  bits o limite não protege contra adivinhação, só contra abuso, e rede de evento divide o mesmo IP.
+- **Um celular, uma conta por vez**: a casca gera um `instalacao_id`; índice único parcial garante uma
+  linha ativa por instalação.
 
 **Por quê não JWT / Bearer**: a decisão da 144 descartou, e o motivo continua: as imagens em `<img>` só
 autenticam por cookie. O segredo não substitui o cookie; ele o reabre.
@@ -111,11 +130,40 @@ autenticam por cookie. O segredo não substitui o cookie; ele o reabre.
 revogação por aparelho nem por troca de senha); guardar o segredo em texto puro (os outros tokens do banco
 estão assim, mas este vale 90 dias); passar o segredo pela URL (fica em histórico).
 
-**Limite conhecido**: o cofre do plugin de biometria não é preso à biometria pelo sistema operacional (o
-próprio README avisa que `verifyIdentity` não deve ser a única barreira). Um script malicioso rodando na
-página leria o segredo sem o rosto. Mitigações: rotação com detecção de reuso, revogação, React sem HTML
-injetado. Se o plugin escolhido oferecer guarda presa à biometria na versão 9, usar. Dívida registrada:
-`Content-Security-Policy` no HTML das SPAs.
+**Cofre preso à biometria pelo sistema do celular** (conferido no código do plugin, versão 9.0.0):
+`setCredentials({ accessControl: BIOMETRY_ANY })` grava e `getSecureCredentials()` lê. No iPhone é um item
+do Keychain com controle de acesso; no Android, uma chave do Keystore que só abre com o `BiometricPrompt`.
+O `getCredentials` comum não enxerga o item. Consequências:
+- um script rodando na página não lê o segredo sem a pessoa pôr o rosto ou o dedo;
+- **celular sem rosto nem digital não tem entrada direta** (o cofre protegido não aceita o código do
+  aparelho no iPhone). A spec dizia "ou o código do aparelho"; mudou (FR-007);
+- a conferência e a leitura são um ato só: não existe `verifyIdentity` seguido de leitura;
+- biometria recadastrada no aparelho invalida o item (erro 21): o app trata como recusa e pede a senha.
+
+**A provar no protótipo**: no Android, gravar no cofre protegido também pede a biometria. Como cada
+abertura lê e depois grava (o par novo), seriam dois pedidos seguidos. O plugin tem `authValidityDuration`
+(a chave fica aberta por alguns segundos depois de uma conferência); o protótipo prova que ler e gravar
+em seguida mostram um pedido só. **Plano B**, se não provar: a troca deixa de ser a cada abertura e passa
+a ser semanal (o `novo` vira opcional no `/api/app/entrar`), aceitando um segundo pedido por semana no
+Android. Com o cofre preso à biometria, a rotação é a segunda barreira, não a primeira.
+
+Dívida registrada: `Content-Security-Policy` no HTML das SPAs.
+
+**Script de terceiros nunca roda dentro do app**: a vitrine pública (`/catalogo`) é servida no mesmo host
+e carrega o pixel da Meta (`frontend/apps/public/src/lib/pixel.ts`). `allowNavigation` libera por host,
+não por caminho, então dentro do app esse script teria a ponte nativa e o cofre. Duas travas: todo link
+para a vitrine sai por `abrirFora()` (D11), e o carregador do pixel não faz nada quando o navegador se
+identifica como o app.
+
+**Dois defeitos antigos que o segredo de 90 dias tornaria graves**, corrigidos nesta feature:
+- o artista troca a própria senha sem informar a atual (`portal_account_ops.change_password`). Passa a
+  exigir a senha atual quando `must_change_password` é falso; o fluxo do primeiro acesso não muda;
+- `/portal/photo` lê `session["talent_id"]` sem passar por `current_talent()`, então o bloqueio do artista
+  não o alcançaria. Passa a usar `current_talent()`.
+
+Ficam como dívida no `docs/05`: trocar o e-mail de contato do artista sem pedir a senha (o link de
+redefinição vai para esse e-mail); sessão de navegador que sobrevive à troca de senha; `beta` na lista de
+origens do CORS (`render.yaml`), host desativado, que sai no mesmo commit do `render.yaml` desta feature.
 
 ## D6 — Onde roda a conferência do rosto
 
@@ -127,17 +175,28 @@ o lado e confere a rede.
 na entrada sai por deploy, sem loja. A mesma tela serve para a sessão que cai no meio do uso.
 
 **Como**: na abertura a frio, com a entrada direta ligada e sem a marca "destravado neste processo"
-(`sessionStorage`), a SPA mostra a tela de destravar, confere, troca, grava o segredo novo e segue. Ao
-voltar do segundo plano depois de 5 minutos, pede a conferência de novo (sem troca). "Entrar com a senha"
-encerra a sessão antes de mostrar o login, para o cookie vivo não furar a trava.
+(`sessionStorage`), a SPA mostra a tela de destravar, lê o par do cofre (é a leitura que pede o rosto ou a
+digital), troca e, com a resposta, grava o par seguinte. Ao voltar do segundo plano depois de 5 minutos,
+faz o mesmo de novo. "Entrar com a senha" encerra a sessão antes de mostrar o login, para o cookie vivo
+não furar a trava.
+
+**O cofre guarda o par** `{ a: vigente, n: próximo }`: o próximo já nasce gravado, então não há gravação
+antes da troca. Se a gravação de depois falhar, o par antigo fica e a abertura seguinte repete a mesma
+troca, que o servidor aceita.
+
+**Erro não é recusa**: 429, 5xx e falha de rede na troca mostram "Tentar novamente" e mantêm o segredo e o
+pendente como estão (repetir o mesmo par é seguro). Só o 401 apaga o segredo e leva à senha.
 
 ## D7 — Cookie da sessão do app tem validade
 
 **Decisão**: ao registrar o aparelho e ao entrar pelo segredo, `session.permanent = True` (31 dias
-deslizantes, como o artista já tem). O login pelo navegador não muda.
+deslizantes, como o artista já tem). O login pelo navegador não muda. Com a entrada direta **ligada**, a
+sessão vale no máximo 12 horas desde a última conferência (`session["app_em"]`, conferido no mesmo
+`before_request`): passado isso, o cookie sozinho não entra, e o app troca o segredo de novo.
 
 **Por quê**: cookie sem validade pode sumir quando o Android encerra o app (FR-015). Com validade,
-dispensa `CapacitorCookies: { disabled: true }`.
+dispensa `CapacitorCookies: { disabled: true }`. O teto de 12 horas existe para a biometria não ser só uma
+trava de tela: quem escolheu a entrada direta não deixa no aparelho um cookie que vale um mês.
 
 ## D8 — Aviso nativo pelo FCM, dentro de `app/push`
 
@@ -163,12 +222,33 @@ serviço e `requests` faz o `POST`; os dois já estão no `requirements.txt`. M�
 nova e um segundo caminho de envio); pendurar o aviso em `notificacoes_ops.emitir()` (roda dentro da
 transação de quem chama; os 27 tipos do sino ficam fora desta feature).
 
+**O que o iPhone exige a mais** (guia oficial do Capacitor, conferido em 12/12): o plugin entrega o token
+da Apple, não o do FCM. Para receber o do FCM é preciso o SDK do Firebase no projeto do Xcode e um trecho
+de Swift escrito à mão no `AppDelegate` (configurar o Firebase, entregar o token da Apple a ele e repassar
+o token do FCM ao Capacitor), mais `FirebaseAppDelegateProxyEnabled = false` no `Info.plist`; sem esta
+última linha o registro nunca acontece e não dá erro. É trabalho da sessão do Mac, na Entrega 2.
+
+**Toque no aviso com o app fechado**: o evento fica guardado e vai para o primeiro que escutar, mesmo
+depois das navegações da abertura. Por isso a casca nunca escuta: quem escuta é a SPA.
+
+**Número no ícone**: o plugin não tem como ajustar. O servidor manda o número no próprio aviso do iPhone,
+e abrir o app limpa os avisos entregues. Android: canal `avisos` criado pelo app e ícone próprio declarado
+no manifesto.
+
 ## D9 — Público `portal` e os avisos do artista
 
 **Decisão**: público novo `K.PUBLICO_PORTAL`. `despachar_para_artistas(talent_ids, aviso)` entrega aos
-aparelhos do app ligados a esses artistas. Três avisos: convite novo, alteração do evento, remoção da
-escala, disparados nos mesmos pontos em que o e-mail já sai, depois do commit. Texto neutro, sem valor,
-CPF nem cliente (FR-030, Apple 4.5.4). O e-mail não muda.
+aparelhos do app ligados a esses artistas. Três avisos: convite (novo e lembrete), alteração do evento,
+remoção da escala. Texto neutro, sem valor, CPF nem cliente (FR-030, Apple 4.5.4). O e-mail não muda.
+
+**Onde disparar**: num ponto só por tipo, dentro das funções de e-mail que já existem
+(`app/email_service.py`: `send_invite_email` :281, `send_invite_reminder_email` :343,
+`send_event_changed_email` :447, `send_removal_email` :413). Elas já são chamadas dos doze lugares certos
+(`casting_ops`, `event_ops.notify_accepted_roles`, `hora_extra_ops`, `cancel_ops`, `invite_reminders`), na
+thread do `send_async` ou depois do commit, e já carregam as regras de quando avisar (convite recusado,
+vaga de presença, evento cancelado). O aviso sai mesmo com o e-mail suprimido ou sem e-mail cadastrado.
+Três desses chamadores disparam antes do commit de quem chama (`notify_accepted_roles`, a remoção em
+`assign_role`, o lembrete): o aviso herda o comportamento do e-mail, que já é assim.
 
 A equipe continua com os dois públicos de hoje (`conversas`, `ponto`). O registro do aparelho do app é
 aberto a qualquer pessoa da equipe com acesso; o filtro de público na entrega é o que decide quem recebe.
@@ -192,15 +272,38 @@ Um ponto único por comportamento, em `@manto/nativo`, usado pelas duas SPAs:
 | `target="_blank"` / `window.open` para fora (WhatsApp, mapa, Drive) | `abrirFora(url)`: navegador ou aplicativo do aparelho |
 | `window.open` / `_blank` para outra tela do sistema (3 pontos + o atalho do Início) | navegação na mesma janela |
 | `<a download>` de blob (5 cópias da mesma lógica) | `baixarOuCompartilhar(blob, nome)`: grava no cache e abre o compartilhar |
-| `window.print()` da ficha de figurino | botão escondido no app, com a dica de imprimir pelo computador |
-| `navigator.clipboard` chamado direto em 7 telas | helper único, com o plugin se o WebView recusar |
+| Imprimir ficha de figurino (`window.open` de uma página do Flask, 2 pontos) | botão escondido no app, com a dica de imprimir pelo computador |
+| `navigator.clipboard` chamado direto em 7 telas (já existe `lib/clipboard.ts`) | todas passam pelo helper, com o plugin se o WebView recusar |
+| `navigator.share` do visualizador de arquivo, com `<a download>` de reserva | `baixarOuCompartilhar` |
+| Erro de rede em `/api/auth/me` vira "deslogado" na SPA interna (`useAuth.ts:33`) | só o 401 desloga; o resto mostra "Sem conexão" (o Portal já faz assim) |
+| O Portal não tem "Minha conta" (só `/perfil` e "Sair" no cabeçalho) | página nova `/conta`: Privacidade, Fale com a Manto, Excluir minha conta, Sair |
 | `estaComoAppInstalado()` | passa a responder verdadeiro também no app |
 | Textos "navegador", "aba", "Tela de Início" | texto do app (Princípio XV) |
 | Web Push (`PushManager`) | ramo nativo em `lib/avisos.ts` |
 
-Câmera: mantém `<input type="file">` e declara as permissões; plugin de câmera só se o seletor do Android
-não oferecer a câmera. Localização e microfone: mantêm a API do navegador, com as permissões nativas
-declaradas.
+**Câmera** (corrigido pela leitura do código do Capacitor): no Android, `<input type="file">` sem `capture`
+abre só o seletor de arquivos, e com `capture` abre direto a câmera, sem escolha. Nenhum dos muitos campos
+de arquivo do sistema tem `capture`. Em vez de mexer em cada tela, `@manto/nativo` liga um ponto único
+(`ligarEscolhaDeCamera`): no app Android, o toque num campo de arquivo que aceita imagem abre uma folha
+"Tirar foto" ou "Escolher arquivo"; "Tirar foto" reabre o mesmo campo com `capture`. No iPhone o seletor
+do sistema já oferece as duas coisas. Sem plugin de câmera e sem permissão `CAMERA` no manifesto.
+
+**Microfone e localização**: mantêm a API do navegador. Android: `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS`,
+`ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION` no manifesto. iPhone: `NSMicrophoneUsageDescription`,
+`NSLocationWhenInUseUsageDescription`, `NSFaceIDUsageDescription` e `NSCameraUsageDescription` (o seletor
+de arquivos oferece a câmera). No iPhone o pedido de localização pode aparecer duas vezes (do sistema e da
+página): a provar no aparelho.
+
+**Voltar do Android**: sem ninguém escutando, o Capacitor volta na história e, na primeira tela, não faz
+nada (o app não fecha). `@manto/nativo` registra o gesto: volta se houver para onde, senão minimiza o app.
+A casca navega com `location.replace()`, para a primeira tela do site não ter a casca atrás dela.
+
+**Bordas**: `viewport-fit=cover` nos dois `index.html` (a 385 já traz) e `env(safe-area-inset-*)`; na
+configuração do Capacitor, `initialViewportFitValueHint: 'cover'`. Sem o plugin de barra de status, que não
+vale mais no Android 15 em diante.
+
+**Tela de abertura**: fica o padrão (some sozinha em meio segundo). Com `launchAutoHide: false`, uma página
+remota que não carrega deixaria a tela de abertura presa para sempre.
 
 ## D12 — Sem conexão e servidor em deploy
 
@@ -209,8 +312,13 @@ declaradas.
 SPAs, erro de rede ou 502 em `/api/auth/me` deixa de ser tratado como "deslogado" na SPA interna (o portal
 já faz certo) e mostra "Sem conexão, tentar novamente".
 
-**Por quê**: no iPhone o `errorPath` não dispara por status HTTP, e nas duas plataformas ele só vale para
-o documento principal. O 502 da janela de deploy do backend tem de ser tratado dentro das SPAs.
+**Por quê**: no iPhone o `errorPath` não dispara por status HTTP (no Android dispara para qualquer 400 ou
+mais do documento principal), e nas duas plataformas ele só vale para o documento principal. O 502 da
+janela de deploy do backend tem de ser tratado dentro das SPAs.
+
+**A página de erro é HTML puro**: no Android ela não tem acesso aos plugins. "Tentar novamente" é um link
+para a casca, que confere a rede e navega de novo. No iPhone o código não filtra o tipo de erro: uma
+navegação cancelada pode cair nela (a provar no aparelho).
 
 ## D13 — Excluir conta
 
@@ -225,6 +333,14 @@ o documento principal. O 502 da janela de deploy do backend tem de ser tratado d
 
 `current_talent()` passa a devolver `None` para artista bloqueado, o que derruba também as sessões de
 navegador dele (hoje não há como).
+
+Cuidados que a revisão de segurança acrescentou:
+- o pedido da página pública **nunca** bloqueia acesso nem é ligado sozinho a uma ficha: qualquer um pode
+  digitar o CPF de outra pessoa. Ele fica sem dono até o Superadmin conferir; `concluir` só roda em pedido
+  com dono (o do app, ou o da página depois de ligado à ficha pelo Superadmin);
+- a página pública valida o formato, não repete pedido aberto com a mesma identificação e tem teto diário;
+- `recusar` desfaz o bloqueio do artista;
+- a confirmação por senha tem limite de tentativas próprio (5 por minuto por conta).
 
 **A lista exata do que se apaga e do que se guarda** sai no `data-model.md` da Entrega 3, depois da
 confirmação do dono (premissa da spec). A tabela do pedido e a coluna de bloqueio não dependem dela.
@@ -252,8 +368,9 @@ Desenho fechado só depois da resposta do dono; não trava as Entregas 1 e 2.
 
 ## D16 — Como se verifica
 
-- `verify_386.py` contra `manto_386`: tudo que é servidor (23 cenários da spec), com o remetente do FCM
-  trocado por um de mentira.
+- `verify_386.py` contra `manto_386`: tudo que é servidor (29 cenários da spec, 9 que devem falhar), com o
+  remetente do FCM trocado por um de mentira. O limite de tentativas fica desligado no verify e é ligado só
+  nos cenários que o provam.
 - Browser pane em 390×844: tela de destravar, oferta da entrada direta, "Sem conexão", exclusão, pedidos,
   política. O Browser pane não tem ponte nativa: as telas são abertas com um dublê de `@manto/nativo`
   ligado por `localStorage` (só em desenvolvimento).
@@ -261,6 +378,7 @@ Desenho fechado só depois da resposta do dono; não trava as Entregas 1 e 2.
   `tsc` limpo e tela no navegador não provam o app. Enquanto um item não for feito em aparelho, vira dívida
   no `docs/05`.
 - `cd mobile && npm run typecheck` e `npm run build` para a casca; `gradlew assembleDebug` para o Android.
+  Rodam no Mac (ver "Quem faz o quê" no `plan.md`); nesta máquina não há ferramentas de Android.
 
 ## D17 — Segredos e repositório
 
@@ -314,3 +432,39 @@ e ao artista). O ambiente passa a citar o Mac para a parte do iPhone.
 4. Publicar o app não é push na main (D17, D18, D21).
 5. O portão do que é nativo é o roteiro de aparelho (D16).
 6. Como a conta é excluída (D13) e o que o revisor vê (D15), na Entrega 3.
+
+## Revisão do plano (12/12/2026)
+
+Três leituras independentes antes das tarefas. O que cada uma mudou já está aplicado nas decisões acima;
+aqui fica o registro do que foi achado, para ninguém desfazer.
+
+**Segurança** (leitura do código de sessão, login e senha em `98efce6c`):
+
+| Achado | O que mudou |
+|---|---|
+| "O segredo anterior vale 10 minutos" falhava de três jeitos: dois pedidos simultâneos, duas respostas perdidas seguidas (cancelava o aparelho de quem só estava no elevador) e dez minutos de porta aberta para uma cópia | O app gera o próximo segredo; a troca é um `UPDATE` condicional; repetir o par é aceito; não há relógio (D5) |
+| Erro de banco na conferência por requisição deslogaria todo mundo de uma vez | Erro vira 503 sem tocar no cookie; só linha lida e reprovada encerra a sessão |
+| A conferência no `api_bp` não cobriria `/uploads` nem `/portal/photo` | É `before_request` do app, antes dos outros, e lê o dono direto do cookie |
+| Qualquer sessão cunhava um segredo de 90 dias (cookie roubado virava acesso permanente) | Ligar a entrada direta exige login com senha nos últimos 10 minutos |
+| Registrar o aparelho num pedido separado deixava uma janela com sessão do app sem linha | O aparelho nasce no próprio login |
+| Com a entrada direta ligada, o cookie de 31 dias furava a biometria | Teto de 12 horas sem nova conferência (D7) |
+| 10 por minuto por IP travava a equipe inteira numa rede de evento | 60 por minuto; 429 não apaga o segredo |
+| Artista trocava a senha sem a atual; a foto do Portal ignorava o bloqueio | Corrigidos nesta feature |
+| Página pública de exclusão bloquearia a conta de terceiros | Pedido da página nunca bloqueia nem se liga sozinho a uma ficha (D13) |
+| A vitrine pública roda script de terceiros no mesmo host | Sai do app por `abrirFora`; o pixel não carrega dentro do app |
+
+Conferido e mantido: SHA-256 sem sal (o segredo tem 256 bits de acaso); segredo só no corpo do pedido;
+`session.clear()` antes de abrir a sessão; resposta única para toda recusa.
+
+**Capacitor** (documentação da versão 9 e código da tag 9.2.0): cofre preso à biometria existe (D5);
+`<input type="file">` do Android não oferece a câmera (D11); o voltar do Android não fecha o app e cairia
+na casca (D11); a ponte em página remota só existe a partir da 9.2.0 (D1); o iPhone pede Swift escrito à
+mão para o FCM (D8); a tela de abertura não pode depender da página remota (D11); a página de erro não tem
+plugins no Android (D12).
+
+**Mapa do código**: doze pontos de e-mail ao artista, reduzidos a quatro funções (D9); o Portal não tem
+"Minha conta" (D11); a SPA interna trata erro de rede como "deslogado" (D11); imprimir ficha é página do
+Flask, não `window.print` (D11); a 385 toca os mesmos arquivos de moldura e entra antes do trabalho de tela.
+
+**Lojas**: faltava "Denunciar um conteúdo ou uma pessoa" dentro do app, exigido pelo Google para app com
+conteúdo de usuário mesmo sendo interno (FR-056, CHK067).
