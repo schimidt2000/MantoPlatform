@@ -33,7 +33,7 @@ linha e cria outra. Serve às três coisas: sessão presa ao aparelho, entrada d
 | `criado_em` | DateTime, não nulo | |
 | `ultimo_uso_em` | DateTime, não nulo | atualizado no máximo uma vez por hora; a validade de 90 dias conta daqui |
 | `revogado_em` | DateTime, nulo | nulo = vale |
-| `revogado_motivo` | String(20), nulo | `saiu`, `senha`, `exclusao`, `reuso`, `novo_login` |
+| `revogado_motivo` | String(20), nulo | `saiu`, `senha`, `desativado`, `exclusao`, `reuso`, `novo_login` |
 
 Restrições e índices:
 
@@ -70,8 +70,9 @@ UPDATE app_aparelhos
 | resto | segredo desconhecido, vencido ou revogado | 401 |
 
 Linha revogada nunca volta. Vencida (`ultimo_uso_em` há mais de 90 dias) é tratada como revogada na
-conferência, sem gravar nada. Usuário desativado ou sem acesso não revoga nada: a conferência recusa
-enquanto ele estiver assim. Limpeza de linhas revogadas há mais de 180 dias: dívida, não faz falta agora.
+conferência, sem gravar nada. Desativar um usuário pela tela de Usuários revoga os aparelhos dele
+(`desativado`); além disso, a conferência recusa todo usuário inativo ou sem acesso, por onde quer que ele
+tenha ficado assim. Limpeza de linhas revogadas há mais de 180 dias: dívida, não faz falta agora.
 
 O lado (Sistema ou Portal) não é coluna: sai de qual dos dois donos está preenchido.
 

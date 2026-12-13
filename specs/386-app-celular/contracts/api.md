@@ -105,7 +105,8 @@ o cookie traz `app_aparelho`; pula `OPTIONS` e os endpoints `static` e `health`.
 | Fato | Onde | O que revoga |
 |---|---|---|
 | Superadmin redefine a senha ou concede acesso | `app/admin/user_ops.py` (`reset_password`, `grant_access`) | todos os aparelhos do usuário (`senha`) |
-| Usuário desativado ou sem acesso | conferência por requisição e na troca | nada a gravar: a conferência recusa |
+| Usuário desativado | `app/admin/user_ops.py` (`update_user_identity`, quando `is_active` passa a falso) | todos (`desativado`); reativar não devolve a entrada direta (FR-011) |
+| Usuário desativado ou sem acesso, por qualquer outro caminho | conferência por requisição e na troca | nada a gravar: a conferência recusa enquanto ele estiver assim |
 | Usuário excluído | `ON DELETE CASCADE` | as linhas somem |
 | Equipe troca a própria senha (telas antigas `/auth/change-password` e `/auth/profile`) | `app/auth/routes.py` | todos **menos** o aparelho da sessão (`senha`) |
 | Artista troca a própria senha | `app/talent_portal/portal_account_ops.py` (`change_password`) | todos **menos** o aparelho da sessão (`senha`) |
