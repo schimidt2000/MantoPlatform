@@ -15,7 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn, type ItemDaBarra } from "@manto/ui";
-import { OfertaDaEntradaDireta } from "@manto/nativo";
+import { InterruptorDaEntradaDireta, OfertaDaEntradaDireta } from "@manto/nativo";
 import {
   abasDaPagina,
   acaoNovoEvento,
@@ -135,6 +135,9 @@ function SidebarFooter({ user }: { user: AuthUser }) {
           dois sem nenhuma duplicação de código. As instâncias compartilham estado via `useTheme`,
           que lê a classe do `<html>` em vez de guardar um `useState` por cópia. */}
       <ThemeSwitch />
+      {/* Só no aplicativo de celular, num aparelho com biometria (feature 386): liga e desliga a
+          entrada pelo rosto ou digital depois da oferta do login. No navegador não desenha nada. */}
+      <InterruptorDaEntradaDireta />
       <button
         type="button"
         onClick={() =>

@@ -65,10 +65,14 @@ export function useResetPassword() {
   });
 }
 
-/** Troca a senha do talento logado; ao suceder, limpa `must_change_password` no cache. */
+/**
+ * Troca a senha do talento logado; ao suceder, limpa `must_change_password` no cache.
+ *
+ * `senha_atual` só não vai no primeiro acesso; fora dele o servidor a exige (feature 386).
+ */
 export function useChangePassword() {
   const queryClient = useQueryClient();
-  return useMutation<PortalTalent, Error, NewPasswordBody>({
+  return useMutation<PortalTalent, Error, NewPasswordBody & { senha_atual?: string }>({
     mutationFn: (body) =>
       apiFetch<PortalTalent>("/api/portal/auth/change-password", {
         method: "POST",

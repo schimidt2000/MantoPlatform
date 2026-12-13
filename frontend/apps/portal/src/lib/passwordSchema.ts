@@ -15,21 +15,35 @@ export const PASSWORD_REQUIREMENTS: Array<{ test: (pw: string) => boolean; label
   { test: (pw) => /[^A-Za-z0-9]/.test(pw), label: "1 símbolo (ex.: @, #, !, %)" },
 ];
 
+const camposDaSenhaNova = {
+  new_password: z
+    .string()
+    .min(8, "A senha deve ter pelo menos 8 caracteres.")
+    .regex(/[A-Z]/, "A senha deve ter pelo menos 1 letra maiúscula.")
+    .regex(/[a-z]/, "A senha deve ter pelo menos 1 letra minúscula.")
+    .regex(/[0-9]/, "A senha deve ter pelo menos 1 número.")
+    .regex(/[^A-Za-z0-9]/, "A senha deve ter pelo menos 1 símbolo (ex.: @, #, !, %)."),
+  confirm_password: z.string().min(1, "Repita a senha."),
+};
+
+const senhasIguais = {
+  message: "As senhas não coincidem.",
+  path: ["confirm_password"],
+};
+
 /** Schema de "senha nova + confirmação", com as mensagens em pt-BR do backend. */
 export const newPasswordSchema = z
-  .object({
-    new_password: z
-      .string()
-      .min(8, "A senha deve ter pelo menos 8 caracteres.")
-      .regex(/[A-Z]/, "A senha deve ter pelo menos 1 letra maiúscula.")
-      .regex(/[a-z]/, "A senha deve ter pelo menos 1 letra minúscula.")
-      .regex(/[0-9]/, "A senha deve ter pelo menos 1 número.")
-      .regex(/[^A-Za-z0-9]/, "A senha deve ter pelo menos 1 símbolo (ex.: @, #, !, %)."),
-    confirm_password: z.string().min(1, "Repita a senha."),
-  })
-  .refine((values) => values.new_password === values.confirm_password, {
-    message: "As senhas não coincidem.",
-    path: ["confirm_password"],
-  });
+  .object(camposDaSenhaNova)
+  .refine((values) => values.new_password === values.confirm_password, senhasIguais);
 
 export type NewPasswordForm = z.infer<typeof newPasswordSchema>;
+
+/**
+ * Troca de senha por escolha própria (feature 386): além da senha nova, pede a atual. Sem ela,
+ * quem pegasse o celular destravado trocaria a senha e ficaria com a conta.
+ */
+export const changePasswordSchema = z
+  .object({ senha_atual: z.string().min(1, "Informe a sua senha atual."), ...camposDaSenhaNova })
+  .refine((values) => values.new_password === values.confirm_password, senhasIguais);
+
+export type ChangePasswordForm = z.infer<typeof changePasswordSchema>;

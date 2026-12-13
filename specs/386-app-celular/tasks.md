@@ -160,14 +160,21 @@ dublê; no aparelho, passos 5 a 9c (Mac).
 - [X] T031 [US2] `frontend/apps/internal/src/main.tsx` e `frontend/apps/portal/src/main.tsx`:
       `prepararAbertura()` antes de desenhar as rotas; oferta depois do login; nova conferência ao voltar
       do segundo plano depois de 5 minutos
-- [ ] T032 [US2] `frontend/apps/portal/src/pages/PortalChangePasswordPage.tsx`: campo "Senha atual" quando
+- [X] T032 [US2] `frontend/apps/portal/src/pages/PortalChangePasswordPage.tsx`: campo "Senha atual" quando
       a troca não é a do primeiro acesso, com o erro apontado no campo
-- [ ] T033 [US2] Ligar e desligar depois: item no menu do usuário em
+      **Como ficou**: a mesma página serve o primeiro acesso (sem a senha atual, pelo `OnboardingGate`) e
+      a troca por escolha própria (`voluntaria`, rota nova `/conta/senha`).
+- [X] T033 [US2] Ligar e desligar depois: item no menu do usuário em
       `frontend/apps/internal/src/components/AppShell.tsx` e página nova
       `frontend/apps/portal/src/pages/PortalContaPage.tsx` (`/conta`, com "Entrada pelo rosto ou digital" e
       "Sair"; cresce na Entrega 3)
-- [ ] T034 [US2] Telas conferidas no Browser pane em 390×844 com o dublê: oferta, destravar, erro de rede,
+      **Como ficou**: `InterruptorDaEntradaDireta` em `@manto/nativo` (não desenha nada fora do aplicativo
+      nem sem biometria); `aoMudarEntradaDireta` mantém as cópias em dia; `/conta` se alcança por
+      "Minha conta" no Perfil.
+- [X] T034 [US2] Telas conferidas no Browser pane em 390×844 com o dublê: oferta, destravar, erro de rede,
       recusa, troca de senha do artista
+      **Não coberto pelo dublê**: troca de lado quando a conta é do outro lado e volta do segundo plano
+      depois de 5 minutos (ficam para o aparelho real, protótipo do Mac).
 - [ ] T035 [US2] [MAC] Plugin de biometria em `mobile/`, `NSFaceIDUsageDescription` e `USE_BIOMETRIC`;
       prova 7 fechada (um pedido só por abertura no Android, ou plano B do research D5)
 

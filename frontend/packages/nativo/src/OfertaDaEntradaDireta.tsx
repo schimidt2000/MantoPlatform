@@ -8,15 +8,9 @@ import {
   ligarEntradaDireta,
   type ResultadoDeLigar,
 } from "./entrada";
+import { RECADO_DE_LIGAR } from "./recados";
 
 type Estado = "parada" | "ligando" | "ligada" | Exclude<ResultadoDeLigar, "ligada" | "cancelado">;
-
-/** Texto neutro: a mesma oferta serve à equipe e ao artista. */
-const RECADO: Record<Exclude<Estado, "parada" | "ligando" | "ligada">, string> = {
-  sem_senha_recente: "Para ligar, saia do aplicativo e entre com a sua senha.",
-  indisponivel: "Este celular não tem rosto nem digital cadastrados.",
-  falhou: "Não foi possível ligar a entrada pelo rosto ou digital. Tente novamente.",
-};
 
 /**
  * Oferta da entrada direta, uma vez por login com senha feito no aplicativo. Sobe sozinha quando
@@ -51,7 +45,8 @@ export function OfertaDaEntradaDireta() {
   };
 
   const ligada = estado === "ligada";
-  const recado = estado in RECADO ? RECADO[estado as keyof typeof RECADO] : null;
+  const recado =
+    estado in RECADO_DE_LIGAR ? RECADO_DE_LIGAR[estado as keyof typeof RECADO_DE_LIGAR] : null;
 
   return (
     <FolhaDeBaixo

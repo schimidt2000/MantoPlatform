@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { ApiRequestError, assetUrl } from "@manto/api-client";
 import { Button, Card, CardContent, CardHeader, CardTitle, FileUpload, Foto, Skeleton } from "@manto/ui";
-import { Camera, ChevronRight, ExternalLink, FileText, Trash2 } from "lucide-react";
+import { Camera, ChevronRight, ExternalLink, FileText, KeyRound, Trash2 } from "lucide-react";
 import { FormError, FormField, FormSuccess } from "../components/FormField";
 import {
   useAddPortfolioLink,
@@ -160,6 +160,13 @@ function ProfileNavCard() {
           icon={FileText}
           title="Termo de uso de imagem"
           hint="Reler o termo que você aceitou"
+        />
+        {/* Feature 386: o que é do acesso (senha, entrada pelo celular, sair) mora em /conta. */}
+        <ProfileNavRow
+          to="/conta"
+          icon={KeyRound}
+          title="Minha conta"
+          hint="Senha e acesso"
         />
       </nav>
     </Card>

@@ -7,6 +7,8 @@ import { PortalFirstAccessPage } from "./pages/PortalFirstAccessPage";
 import { PortalForgotPasswordPage } from "./pages/PortalForgotPasswordPage";
 import { PortalResetPasswordPage } from "./pages/PortalResetPasswordPage";
 import { PortalTermsPage } from "./pages/PortalTermsPage";
+import { PortalChangePasswordPage } from "./pages/PortalChangePasswordPage";
+import { PortalContaPage } from "./pages/PortalContaPage";
 import { PortalAgendaPage } from "./pages/PortalAgendaPage";
 import { PortalConvitesPage } from "./pages/PortalConvitesPage";
 import { PortalFigurinoPage } from "./pages/PortalFigurinoPage";
@@ -52,6 +54,8 @@ export function App() {
           <Route path="/eventos/:eventId/figurino" element={<PortalFigurinoPage />} />
           <Route path="/eventos/:eventId/avaliar" element={<PortalRatePage />} />
           <Route path="/termos" element={<PortalTermsPage viewOnly />} />
+          <Route path="/conta" element={<PortalContaPage />} />
+          <Route path="/conta/senha" element={<PortalChangePasswordPage voluntaria />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

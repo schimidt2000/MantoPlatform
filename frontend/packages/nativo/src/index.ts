@@ -11,6 +11,7 @@ export { aposLogin, dadosDoAparelho, ladoLembrado, sairDoApp } from "./aparelho"
 export type { Aparelho } from "./aparelho";
 export { voltarParaACasca, voltarParaAEscolha } from "./casca";
 export {
+  aoMudarEntradaDireta,
   desligarEntradaDireta,
   destravar,
   deveOferecerEntradaDireta,
@@ -20,6 +21,8 @@ export {
 } from "./entrada";
 export type { ResultadoDaEntrada, ResultadoDeLigar, SituacaoDaEntradaDireta } from "./entrada";
 export { aoVoltarParaAFrente } from "./frente";
+export { InterruptorDaEntradaDireta } from "./InterruptorDaEntradaDireta";
+export type { InterruptorDaEntradaDiretaProps } from "./InterruptorDaEntradaDireta";
 export { OfertaDaEntradaDireta } from "./OfertaDaEntradaDireta";
 export { PortaoDoApp } from "./PortaoDoApp";
 export type { PortaoDoAppProps } from "./PortaoDoApp";

@@ -85,11 +85,29 @@ async function entradaDiretaLigada(aparelho: Ponte): Promise<boolean> {
   return (await aparelho.preferencias.ler(CHAVES.entradaDireta)) === "1";
 }
 
+const ouvintes = new Set<() => void>();
+
+/**
+ * Avisa quando a entrada direta deste celular liga ou desliga. O retorno desliga a escuta.
+ *
+ * Existe porque a mesma informação aparece em mais de um lugar ao mesmo tempo: a oferta que sobe
+ * depois do login e o interruptor do menu, que o `AppLayout` desenha duas vezes.
+ */
+export function aoMudarEntradaDireta(aoMudar: () => void): () => void {
+  ouvintes.add(aoMudar);
+  return () => ouvintes.delete(aoMudar);
+}
+
+function avisarMudanca(): void {
+  for (const ouvinte of ouvintes) ouvinte();
+}
+
 /** Apaga do celular tudo o que é da entrada direta. O lado lembrado fica. */
 async function esquecer(aparelho: Ponte): Promise<void> {
   await aparelho.cofre.apagar();
   await aparelho.preferencias.apagar(CHAVES.entradaDireta);
   await aparelho.preferencias.apagar(CHAVES.sais);
+  avisarMudanca();
 }
 
 /**
@@ -259,6 +277,7 @@ export async function ligarEntradaDireta(): Promise<ResultadoDeLigar> {
   await aparelho.preferencias.gravar(CHAVES.entradaDireta, "1");
   await aparelho.preferencias.gravar(CHAVES.ofertaFeita, "1");
   marcarDestravado();
+  avisarMudanca();
   return "ligada";
 }
 
