@@ -1004,6 +1004,13 @@ def create_app():
     def _stamp_request_start():
         g._started_at = time.monotonic()
 
+    # Feature 386: a sessão aberta pelo aplicativo de celular é presa ao aparelho e conferida a cada
+    # requisição. Registrada ANTES do `_revendedor_guard`, que lê `current_user`: quem encerra a
+    # sessão tem de rodar primeiro, senão o usuário já carregado segue valendo até o fim da requisição.
+    from app.app_celular.sessao import conferir_requisicao
+
+    app.before_request(conferir_requisicao)
+
     @app.after_request
     def _log_slow_request(resp):
         started = getattr(g, "_started_at", None)

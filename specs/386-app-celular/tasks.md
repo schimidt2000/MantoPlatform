@@ -37,7 +37,7 @@ Histórias 4 e 5; Entrega 3 = Histórias 6 a 8; Entrega 4 = História 9.
 
 - [X] T001 Espelho `manto_386` restaurado de `backups/manto_2026-12-12_0200.dump` (`alembic_version =
       f383a1b2c3d4`) e `.local-db-url` da worktree apontando para ele
-- [ ] T002 `app/app_celular/__init__.py` e `app/app_celular/constantes.py`: prazos (`ENTRADA_DIRETA_DIAS`,
+- [X] T002 `app/app_celular/__init__.py` e `app/app_celular/constantes.py`: prazos (`ENTRADA_DIRETA_DIAS`,
       `SENHA_RECENTE_MIN`, `SESSAO_DESTRAVADA_HORAS`, `INTERVALO_DO_ULTIMO_USO_MIN`,
       `PRAZO_DA_EXCLUSAO_DIAS`), `PLATAFORMAS`, motivos de revogação, chaves de sessão e textos de erro
       (data-model, seção "Constantes"; textos pelo Princípio XV)
@@ -56,25 +56,25 @@ Histórias 4 e 5; Entrega 3 = Histórias 6 a 8; Entrega 4 = História 9.
 
 **⚠️ CRITICAL**: nenhuma história começa antes desta fase terminar.
 
-- [ ] T006 `app/models.py`: `AppAparelho`, `PedidoDeExclusao` e `Talent.acesso_bloqueado_em`, conforme
+- [X] T006 `app/models.py`: `AppAparelho`, `PedidoDeExclusao` e `Talent.acesso_bloqueado_em`, conforme
       `data-model.md` (docstring com o porquê; `CHECK` de dono único; índices parciais declarados)
-- [ ] T007 Migration manual `migrations/versions/f386a1b2c3d4_app_celular.py` (`down_revision =
+- [X] T007 Migration manual `migrations/versions/f386a1b2c3d4_app_celular.py` (`down_revision =
       "f383a1b2c3d4"`, conferido por `flask db heads`; `upgrade` e `downgrade` completos); aplicar no
       `manto_386` e conferir tabelas, índices parciais e `alembic_version` por conexão separada
-- [ ] T008 `specs/386-app-celular/verify_386.py`: esqueleto (molde do `verify_383.py`: `_no_banco`,
+- [X] T008 `specs/386-app-celular/verify_386.py`: esqueleto (molde do `verify_383.py`: `_no_banco`,
       `cenario`, usuário e artista descartáveis com prefixo `__v386_`, login só pela API, limpeza no
       `finally`) e os cenários da Entrega 1 (1 a 8 e 22 a 28 da spec), **falhando** pelo motivo certo. O
       limite de tentativas fica desligado e é ligado só no cenário 8
-- [ ] T009 `app/app_celular/aparelho_ops.py`, primitivas puras: `resumo_do_segredo`, `validar_aparelho`,
+- [X] T009 `app/app_celular/aparelho_ops.py`, primitivas puras: `resumo_do_segredo`, `validar_aparelho`,
       `registrar` (revoga a linha ativa da instalação e cria outra; trata `IntegrityError` de login
       simultâneo), `revogar`, `revogar_todos(dono, menos=None, motivo=...)`, `situacao`, exceção
       `AparelhoInvalido`
-- [ ] T010 `app/app_celular/sessao.py`: `prender`, `soltar`, `carimbar_senha`, `senha_recente`,
+- [X] T010 `app/app_celular/sessao.py`: `prender`, `soltar`, `carimbar_senha`, `senha_recente`,
       `aparelho_da_sessao` e `conferir_requisicao` (o `before_request`: lê o dono direto do cookie; uma
       consulta; reprovada = `logout_user()` + `session.clear()`; erro de banco = `rollback` e 503 sem
       tocar no cookie; `ultimo_uso_em` por `UPDATE` condicional em transação própria); registrar em
       `app/__init__.py` **antes** de `_revendedor_guard`
-- [ ] T011 Bloqueio do artista: `current_talent()` e o login em `app/api/portal_auth.py` recusam artista
+- [X] T011 Bloqueio do artista: `current_talent()` e o login em `app/api/portal_auth.py` recusam artista
       com `acesso_bloqueado_em`; `/portal/photo` em `app/talent_portal/routes.py` passa a usar
       `current_talent()`
 
@@ -90,12 +90,12 @@ No servidor: o celular nasce no login e a sessão fica presa a ele.
 **Verificação da história**: cenários 23 e 28 do `verify_386.py`, e a parte "sair sem sessão responde 204"
 do 22, em PASS; telas com o dublê em 390×844; no aparelho, passos 1 a 4 do `quickstart.md` (Mac).
 
-- [ ] T012 [US1] `app/api/auth.py`: o login aceita `aparelho` (opcional), carimba `senha_em`, prende a
+- [X] T012 [US1] `app/api/auth.py`: o login aceita `aparelho` (opcional), carimba `senha_em`, prende a
       sessão e devolve `app`; o logout revoga o aparelho da sessão e limpa a sessão inteira
-- [ ] T013 [US1] `app/api/portal_auth.py`: o mesmo no login e no logout do Portal
-- [ ] T014 [US1] `app/api/app_celular_write.py` (comentário `RBAC:` no topo; exige corpo JSON):
+- [X] T013 [US1] `app/api/portal_auth.py`: o mesmo no login e no logout do Portal
+- [X] T014 [US1] `app/api/app_celular_write.py` (comentário `RBAC:` no topo; exige corpo JSON):
       `GET /api/app/aparelhos/atual` e `POST /api/app/sair`; import em `app/api/__init__.py`
-- [ ] T015 [US1] `verify_386.py`: cenários 23 e 28 e o "sair sem sessão" em PASS, conferidos por conexão
+- [X] T015 [US1] `verify_386.py`: cenários 23 e 28 e o "sair sem sessão" em PASS, conferidos por conexão
       separada
 - [ ] T016 [US1] Pacote `frontend/packages/nativo` (`@manto/nativo`): `package.json` (só fonte, com os
       pacotes JS do Capacitor 9: `core`, `app`, `preferences`, `browser`, `network`, `filesystem`, `share`,
@@ -132,22 +132,22 @@ celular pede o rosto ou a digital e o app troca o segredo por sessão.
 **Verificação da história**: cenários 1 a 8, 22 e 24 a 27 em PASS; telas de destravar e de oferta com o
 dublê; no aparelho, passos 5 a 9c (Mac).
 
-- [ ] T024 [US2] `app/app_celular/aparelho_ops.py`: `ligar_entrada_direta`, `desligar_entrada_direta` e
+- [X] T024 [US2] `app/app_celular/aparelho_ops.py`: `ligar_entrada_direta`, `desligar_entrada_direta` e
       `trocar(segredo, novo)` (o `UPDATE` condicional, a troca repetida e a cópia, conforme a tabela do
       `data-model.md`; conferência do dono; sem relógio)
-- [ ] T025 [US2] `app/api/app_celular_write.py`: `POST` e `DELETE /api/app/aparelhos/atual/entrada-direta`
+- [X] T025 [US2] `app/api/app_celular_write.py`: `POST` e `DELETE /api/app/aparelhos/atual/entrada-direta`
       (senha recente, 403) e `POST /api/app/entrar` (`@limiter.limit("60 per minute")`, 401 único,
       `session.clear()` antes de abrir, `marca_para_recolher_cookie_orfao()`)
-- [ ] T026 [US2] `app/app_celular/sessao.py`: teto de 12 horas sem conferência quando a entrada direta
+- [X] T026 [US2] `app/app_celular/sessao.py`: teto de 12 horas sem conferência quando a entrada direta
       está ligada (`app_em`)
-- [ ] T027 [US2] Revogação por senha e por desativação: `app/admin/user_ops.py` (`reset_password`,
+- [X] T027 [US2] Revogação por senha e por desativação: `app/admin/user_ops.py` (`reset_password`,
       `grant_access`, e `update_user_identity` quando `is_active` passa a falso),
       `app/auth/routes.py` (troca da própria senha nas telas antigas: todos menos o da sessão),
       `app/talent_portal/portal_account_ops.py` (`change_password` exige `senha_atual` quando não é o
       primeiro acesso e revoga todos menos o da sessão; `reset_password_with_token` e
       `start_first_access` revogam todos) e `app/api/portal_auth.py` (repassa `senha_atual`, erro no
       campo)
-- [ ] T028 [US2] `verify_386.py`: cenários 1 a 8, 22 e 24 a 27 em PASS
+- [X] T028 [US2] `verify_386.py`: cenários 1 a 8, 22 e 24 a 27 em PASS
 - [ ] T029 [US2] `frontend/packages/nativo/src/cofre.ts` (o par `{ a, n }` no cofre preso à biometria;
       dublê em `localStorage`) e `src/entrada.ts` (`prepararAbertura`, `destravar`, `ligarEntradaDireta`;
       429, 5xx e erro de rede = tentar de novo, só o 401 apaga o segredo)

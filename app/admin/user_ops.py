@@ -189,6 +189,10 @@ def update_user_identity(
 
     user.name = clean_name
     user.email = clean_email or None
+    # Feature 386: desativar tira a entrada direta e a sessão do aplicativo de todos os celulares
+    # da pessoa. Reativar não devolve: ela entra de novo com a senha.
+    if user.is_active and not is_active:
+        revogar_aparelhos(user, "desativado")
     user.is_active = is_active
     user.receives_commission = receives_commission
     if user.has_access:
@@ -398,6 +402,7 @@ def grant_access(user: User, *, email: str, temp_password: str) -> User:
     user.set_password(temp_password)
     user.has_access = True
     user.must_change_password = True
+    revogar_aparelhos(user, "senha")
     audit("edit", "user", user.id, user.name, f"Acesso concedido: {user.email}")
     db.session.commit()
     return user
@@ -409,9 +414,26 @@ def reset_password(user: User, *, temp_password: str) -> User:
         raise UserValidationError("temp_password", "Informe a senha temporária.")
     user.set_password(temp_password)
     user.must_change_password = True
+    # Feature 386: senha redefinida tira a entrada direta e a sessão de todos os celulares.
+    revogar_aparelhos(user, "senha")
     audit("reset_password", "user", user.id, user.name, "Senha resetada pelo admin")
     db.session.commit()
     return user
+
+
+def revogar_aparelhos(user: User, motivo: str, menos: int | None = None) -> None:
+    """Cancela os aparelhos do aplicativo de celular da pessoa, na transação de quem chama.
+
+    Args:
+        user: Dono dos aparelhos.
+        motivo: Um dos motivos de `app.app_celular.constantes` (`senha`, `desativado`).
+        menos: Id do aparelho que fica (o celular de onde a própria pessoa trocou a senha).
+    """
+    from app.app_celular import aparelho_ops
+
+    aparelho_ops.revogar_todos(
+        aparelho_ops.Dono(user_id=user.id), motivo, menos=menos, salvar=False
+    )
 
 
 def delete_user(user: User, *, actor_id: int) -> None:

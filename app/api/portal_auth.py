@@ -16,6 +16,7 @@ from werkzeug.wrappers import Response
 from app import limiter
 from app.api import api_bp
 from app.api_utils import json_error
+from app.app_celular import aparelho_ops, sessao
 from app.email_service import send_async, send_password_reset_email, send_welcome_email
 from app.models import Talent
 from app.session_cookies import marca_para_recolher_cookie_orfao
@@ -25,11 +26,18 @@ from app.talent_portal.portal_account_ops import PortalAccountError
 
 
 def current_talent() -> Talent | None:
-    """Talento da sessão atual, ou `None` se não autenticado."""
+    """Talento da sessão atual, ou `None` se não autenticado.
+
+    Artista com o acesso bloqueado (pediu a exclusão da conta, feature 386) também é `None`: é o que
+    derruba as sessões que ele já tinha abertas, no aplicativo e no navegador.
+    """
     tid = session.get("talent_id")
     if not tid:
         return None
-    return Talent.query.get(tid)
+    talent = Talent.query.get(tid)
+    if talent is None or talent.acesso_bloqueado_em is not None:
+        return None
+    return talent
 
 
 def portal_api_login_required(view: Callable[..., Any]) -> Callable[..., Any]:
@@ -90,18 +98,38 @@ def api_portal_login() -> Any:
     password = data.get("password", "")
 
     talent = portal_ops.find_talent_by_login(login_value)
-    if not talent or not talent.check_password(password):
+    # Artista bloqueado responde igual à senha errada: a tela de login não confirma que a conta
+    # existe nem que há um pedido de exclusão em andamento.
+    if (
+        not talent
+        or not talent.check_password(password)
+        or talent.acesso_bloqueado_em is not None
+    ):
         return json_error("CPF/e-mail ou senha incorretos.", 401)
+
+    # Feature 386: o aplicativo manda `aparelho` no próprio login (ver `api_login`).
+    try:
+        aparelho = (
+            aparelho_ops.validar_aparelho(data["aparelho"])
+            if data.get("aparelho") is not None
+            else None
+        )
+    except aparelho_ops.AparelhoInvalido as exc:
+        return json_error(exc.mensagem, 400, fields={exc.campo: exc.mensagem})
 
     session.clear()
     session["talent_id"] = talent.id
     session.permanent = True
+    sessao.carimbar_senha()
     marca_para_recolher_cookie_orfao()
 
     # `must_redirect_to_classic` (fatia 176) foi removido: troca de senha e aceite de termos são
     # telas React desde a 191 (`pending_steps`), e o portal Jinja deixou de ser destino de login —
     # o talento vai sempre para `/portal/*` do bundle React.
-    return jsonify(_talent_to_dict(talent))
+    corpo = _talent_to_dict(talent)
+    if aparelho is not None:
+        corpo["app"] = sessao.abrir_no_aparelho(aparelho_ops.Dono(talent_id=talent.id), aparelho)
+    return jsonify(corpo)
 
 
 # ── Fluxos de conta (feature 191) ──────────────────────────────────────────────
@@ -169,7 +197,11 @@ def api_portal_change_password() -> Any:
     talent = current_talent()
     try:
         portal_account_ops.change_password(
-            talent, data.get("new_password", ""), data.get("confirm_password", "")
+            talent,
+            data.get("new_password", ""),
+            data.get("confirm_password", ""),
+            senha_atual=data.get("senha_atual"),
+            aparelho_em_uso=sessao.aparelho_da_sessao(),
         )
     except PortalAccountError as exc:
         return _account_error(exc)
@@ -186,7 +218,9 @@ def api_portal_accept_terms() -> Any:
 
 @api_bp.route("/portal/auth/logout", methods=["POST"])
 def api_portal_logout() -> tuple[Response, int]:
-    session.pop("talent_id", None)
+    # No aplicativo, sair cancela também o aparelho desta sessão (feature 386).
+    if not sessao.soltar():
+        session.pop("talent_id", None)
     return "", 204
 
 

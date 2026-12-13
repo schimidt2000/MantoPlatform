@@ -17,7 +17,7 @@ A sessão é a mesma dos dois lados: `app/api/portal_auth.py` grava `session["ta
 que esta rota confere.
 """
 
-from flask import Blueprint, abort, current_app, send_from_directory, session
+from flask import Blueprint, abort, current_app, send_from_directory
 
 from app.catalogo.og_ops import SUBPASTAS_COM_VARIANTE
 from app.storage import is_inline_safe
@@ -59,7 +59,11 @@ def portal_photo(filename: str):
     Args:
         filename: Caminho relativo à raiz de uploads, restrito a `PORTAL_PHOTO_SUBFOLDERS`.
     """
-    if not session.get("talent_id"):
+    # `current_talent()` e não a chave do cookie: o artista com o acesso bloqueado (feature 386)
+    # ainda tem a chave, e a foto abriria para ele.
+    from app.api.portal_auth import current_talent
+
+    if current_talent() is None:
         abort(403)
     # 404 (e não 403) para não confirmar a existência de um arquivo fora do escopo do portal.
     if not _is_portal_photo_path(filename):

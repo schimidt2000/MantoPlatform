@@ -13,6 +13,7 @@ from werkzeug.wrappers import Response
 from app import limiter
 from app.api import api_bp
 from app.api_utils import api_login_required, json_error
+from app.app_celular import aparelho_ops, sessao
 from app.constants import IMPERSONABLE_ROLES, RoleName
 from app.models import SiteSetting, User
 from app.session_cookies import marca_para_recolher_cookie_orfao
@@ -81,17 +82,34 @@ def api_login() -> Any:
     if not user or not user.has_access or not user.check_password(password):
         return json_error("E-mail ou senha inválidos", 401)
 
+    # Feature 386: o aplicativo de celular manda `aparelho` no próprio login, para não existir
+    # sessão do app sem a linha do aparelho. Conferido antes de abrir a sessão.
+    try:
+        aparelho = (
+            aparelho_ops.validar_aparelho(data["aparelho"])
+            if data.get("aparelho") is not None
+            else None
+        )
+    except aparelho_ops.AparelhoInvalido as exc:
+        return json_error(exc.mensagem, 400, fields={exc.campo: exc.mensagem})
+
     session.clear()
-    login_user(user)
+    entrou = login_user(user)
     marca_para_recolher_cookie_orfao()
-    return jsonify(serialize_user(user))
+    corpo = serialize_user(user)
+    if entrou:
+        sessao.carimbar_senha()
+        if aparelho is not None:
+            corpo["app"] = sessao.abrir_no_aparelho(aparelho_ops.Dono(user_id=user.id), aparelho)
+    return jsonify(corpo)
 
 
 @api_bp.route("/auth/logout", methods=["POST"])
 @api_login_required
 def api_logout() -> Response:
-    """Encerra a sessão atual."""
-    logout_user()
+    """Encerra a sessão atual. No aplicativo, cancela também o aparelho desta sessão."""
+    if not sessao.soltar():
+        logout_user()
     return Response(status=204)
 
 

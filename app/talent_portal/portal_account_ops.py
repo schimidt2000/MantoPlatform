@@ -146,6 +146,7 @@ def start_first_access(login_value: str, send_welcome: Callable[[Talent, str], N
     email_hint = mask_email(talent.email_contact)
     talent.set_password(temp_password)
     talent.must_change_password = True
+    _revogar_aparelhos(talent)
     db.session.commit()
 
     send_welcome(talent, temp_password)
@@ -332,29 +333,61 @@ def reset_password_with_token(token: str, new_password: str, confirm_password: s
     talent.must_change_password = False
     talent.password_reset_token = None
     talent.password_reset_expires = None
+    # Feature 386: senha redefinida tira a entrada direta e a sessão de todos os celulares.
+    _revogar_aparelhos(talent)
     db.session.commit()
     return talent
 
 
-def change_password(talent: Talent, new_password: str, confirm_password: str) -> Talent:
+def change_password(
+    talent: Talent,
+    new_password: str,
+    confirm_password: str,
+    senha_atual: str | None = None,
+    aparelho_em_uso: int | None = None,
+) -> Talent:
     """Troca a senha do talento logado e limpa a exigência de troca obrigatória.
+
+    Fora do primeiro acesso, pede a senha atual (feature 386): com o aplicativo guardando um segredo
+    de 90 dias no celular, quem pegasse uma sessão aberta trocaria a senha e ficaria com a conta. No
+    primeiro acesso (`must_change_password`) a pessoa acabou de digitar a senha temporária, e pedir
+    de novo só atrapalha.
 
     Args:
         talent: Talento autenticado.
         new_password: Senha nova em texto puro.
         confirm_password: Repetição da senha nova.
+        senha_atual: Senha de hoje; obrigatória quando a troca não é a do primeiro acesso.
+        aparelho_em_uso: Id do aparelho do aplicativo de onde a troca foi pedida; ele fica, os
+            outros celulares da pessoa saem.
 
     Returns:
         O talento atualizado.
 
     Raises:
-        PortalAccountError: Senha fraca ou confirmação divergente.
+        PortalAccountError: Senha atual errada, senha fraca ou confirmação divergente.
     """
+    if not talent.must_change_password and not talent.check_password(senha_atual or ""):
+        raise PortalAccountError(
+            "A senha atual não confere." if senha_atual else "Informe a sua senha atual.",
+            field="senha_atual",
+        )
     _require_valid_new_password(new_password, confirm_password)
     talent.set_password(new_password)
     talent.must_change_password = False
+    _revogar_aparelhos(talent, menos=aparelho_em_uso)
     db.session.commit()
     return talent
+
+
+def _revogar_aparelhos(talent: Talent, menos: int | None = None) -> None:
+    """Cancela os aparelhos do aplicativo do artista, dentro da transação de quem chama."""
+    from app.app_celular import aparelho_ops
+    from app.app_celular import constantes as app_k
+
+    aparelho_ops.revogar_todos(
+        aparelho_ops.Dono(talent_id=talent.id), app_k.MOTIVO_SENHA, menos=menos, salvar=False
+    )
 
 
 def accept_terms(talent: Talent) -> Talent:

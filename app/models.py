@@ -217,6 +217,9 @@ class Talent(db.Model):
     password_reset_token = db.Column(db.String(100), nullable=True, unique=True)
     password_reset_expires = db.Column(db.DateTime, nullable=True)
     terms_accepted_at = db.Column(db.DateTime, nullable=True)
+    # Feature 386: preenchido quando o artista pede a exclusão da conta pelo aplicativo. Com ele,
+    # o login e `current_talent()` recusam o artista, o que derruba também as sessões abertas.
+    acesso_bloqueado_em = db.Column(db.DateTime, nullable=True)
 
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -5859,3 +5862,116 @@ class EventoPosicao(db.Model):
     lat = db.Column(db.Numeric(9, 6), nullable=True)
     lng = db.Column(db.Numeric(9, 6), nullable=True)
     consultado_em = db.Column(db.DateTime, nullable=False, default=now_sp)
+
+
+class AppAparelho(db.Model):
+    """Um login com senha feito no aplicativo de celular (feature 386).
+
+    Nasce dentro do próprio pedido de login e nunca é reaproveitado: outro login com senha na mesma
+    instalação revoga a linha e cria outra. Serve a três coisas: prender a sessão ao celular (o
+    cookie leva o ``id``, conferido a cada requisição), a entrada direta (``segredo_hash`` é o
+    SHA-256 do segredo que mora no cofre do aparelho; o segredo nunca é guardado) e os avisos
+    (``aviso_token``). Exatamente um dono: ``user_id`` (equipe) ou ``talent_id`` (artista).
+
+    ``segredo_anterior_hash`` é o segredo que acabou de ser trocado: reconhece a troca repetida
+    (resposta perdida) e a cópia (segredo já trocado que reaparece com outro próximo). Linha
+    revogada nunca volta.
+    """
+
+    __tablename__ = "app_aparelhos"
+    __table_args__ = (
+        db.CheckConstraint(
+            "(user_id IS NULL) <> (talent_id IS NULL)", name="ck_app_aparelhos_um_dono"
+        ),
+        db.Index(
+            "uq_app_aparelhos_instalacao_ativa",
+            "instalacao_id",
+            unique=True,
+            postgresql_where=db.text("revogado_em IS NULL"),
+        ),
+        db.Index(
+            "uq_app_aparelhos_segredo",
+            "segredo_hash",
+            unique=True,
+            postgresql_where=db.text("segredo_hash IS NOT NULL"),
+        ),
+        db.Index(
+            "uq_app_aparelhos_aviso_token",
+            "aviso_token",
+            unique=True,
+            postgresql_where=db.text("aviso_token IS NOT NULL"),
+        ),
+        db.Index("ix_app_aparelhos_segredo_anterior", "segredo_anterior_hash"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    talent_id = db.Column(
+        db.Integer, db.ForeignKey("talents.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    instalacao_id = db.Column(db.String(64), nullable=False)
+    plataforma = db.Column(db.String(10), nullable=False)
+    nome = db.Column(db.String(120), nullable=True)
+    versao_casca = db.Column(db.String(20), nullable=True)
+    segredo_hash = db.Column(db.String(64), nullable=True)
+    segredo_anterior_hash = db.Column(db.String(64), nullable=True)
+    segredo_trocado_em = db.Column(db.DateTime, nullable=True)
+    aviso_token = db.Column(db.Text, nullable=True)
+    aviso_tipo = db.Column(db.String(10), nullable=True)
+    aviso_token_em = db.Column(db.DateTime, nullable=True)
+    ultimo_aviso_em = db.Column(db.DateTime, nullable=True)
+    criado_em = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    ultimo_uso_em = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    revogado_em = db.Column(db.DateTime, nullable=True)
+    revogado_motivo = db.Column(db.String(20), nullable=True)
+
+
+class PedidoDeExclusao(db.Model):
+    """Um pedido de exclusão de conta (feature 386, exigência das lojas de aplicativo).
+
+    ``origem = app``: feito pela pessoa logada, já nasce com dono. ``origem = pagina``: feito na
+    página pública, fica só com ``identificacao`` (CPF ou e-mail, normalizado) até o Superadmin
+    conferir e ligar à ficha certa, porque qualquer um pode digitar o CPF de outra pessoa. ``nome``
+    guarda quem pediu mesmo depois de a ficha ser limpa.
+    """
+
+    __tablename__ = "pedidos_de_exclusao"
+    __table_args__ = (
+        db.Index(
+            "uq_pedidos_de_exclusao_aberto_por_talento",
+            "talent_id",
+            unique=True,
+            postgresql_where=db.text("situacao = 'aberto' AND talent_id IS NOT NULL"),
+        ),
+        db.Index(
+            "uq_pedidos_de_exclusao_aberto_por_usuario",
+            "user_id",
+            unique=True,
+            postgresql_where=db.text("situacao = 'aberto' AND user_id IS NOT NULL"),
+        ),
+        db.Index(
+            "uq_pedidos_de_exclusao_aberto_da_pagina",
+            "identificacao",
+            unique=True,
+            postgresql_where=db.text("situacao = 'aberto' AND origem = 'pagina'"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    talent_id = db.Column(
+        db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True
+    )
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    nome = db.Column(db.String(160), nullable=True)
+    identificacao = db.Column(db.String(160), nullable=True)
+    origem = db.Column(db.String(10), nullable=False)
+    situacao = db.Column(db.String(12), nullable=False, default="aberto")
+    motivo_recusa = db.Column(db.String(300), nullable=True)
+    criado_em = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    prazo_em = db.Column(db.DateTime, nullable=False)
+    concluido_em = db.Column(db.DateTime, nullable=True)
+    concluido_por_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )

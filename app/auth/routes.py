@@ -28,6 +28,15 @@ def _tamanho(file_storage) -> int:
 
 auth_bp = Blueprint("auth", __name__)
 
+
+def _tirar_os_outros_celulares() -> None:
+    """Feature 386: quem troca a própria senha tira o aplicativo dos outros celulares; fica o da
+    sessão em uso, se a troca veio de dentro do aplicativo. O `commit` é de quem chama."""
+    from app.admin.user_ops import revogar_aparelhos
+    from app.app_celular import sessao
+
+    revogar_aparelhos(current_user, "senha", menos=sessao.aparelho_da_sessao())
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 @limiter.limit("10 per minute", methods=["POST"])
 def login():
@@ -67,7 +76,12 @@ def login():
 @auth_bp.route("/logout", methods=["POST"])
 @login_required
 def logout():
-    logout_user()
+    # Feature 386: dentro do aplicativo, sair por uma tela antiga também cancela o aparelho. Sem
+    # isso o segredo guardado no celular reabriria a sessão na próxima vez.
+    from app.app_celular import sessao
+
+    if not sessao.soltar():
+        logout_user()
     if not request.is_json:
         return redirect(url_for("auth.login"))
     return {"ok": True}
@@ -89,6 +103,7 @@ def change_password():
 
     current_user.set_password(p1)
     current_user.must_change_password = False
+    _tirar_os_outros_celulares()
     db.session.commit()
 
     return redirect(url_for("home"))
@@ -155,6 +170,7 @@ def profile():
                 else:
                     current_user.set_password(new_pw)
                     current_user.must_change_password = False
+                    _tirar_os_outros_celulares()
 
         if not errors:
             db.session.commit()
