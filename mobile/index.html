@@ -18,14 +18,15 @@
     <div
       id="abrindo"
       hidden
-      aria-busy="true"
       class="flex min-h-[100dvh] flex-col items-center justify-center gap-3 px-6 text-muted"
     >
       <svg class="h-6 w-6 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
         <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
       </svg>
-      <p role="status" class="text-base">Abrindo…</p>
+      <!-- Nasce vazio: o "Abrindo…" entra depois de a tela aparecer (escolha.ts), para o leitor de
+           tela anunciar a mudança; região viva que já aparece preenchida não é anunciada. -->
+      <p id="abrindo-texto" role="status" class="text-base"></p>
     </div>
 
     <main
@@ -33,15 +34,16 @@
       hidden
       class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]"
     >
-      <!-- Região viva sempre presente: o recado que aparece dentro dela é anunciado. -->
+      <!-- Região viva: anuncia o recado quando a escolha já está na tela. Quando a escolha aparece junto
+           com o recado (lado lembrado), quem garante a leitura é o foco no recado (escolha.ts). -->
       <div aria-live="polite">
-        <section id="recado" hidden class="rounded-lg border border-line bg-panel p-4 shadow-sm">
+        <section id="recado" hidden tabindex="-1" class="rounded-lg focus:outline-none border border-line bg-panel p-4 shadow-sm">
           <h2 id="recado-titulo" class="text-base font-semibold text-ink">Sem conexão</h2>
           <p id="recado-frase" class="mt-1 text-sm text-muted"></p>
           <button
             id="tentar"
             type="button"
-            class="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 text-base font-medium text-on-color transition-colors duration-150 hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:opacity-60 motion-reduce:transition-none"
+            class="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 text-base font-medium text-on-color transition-colors duration-150 hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:opacity-60 aria-busy:opacity-100 motion-reduce:transition-none"
           >
             <svg data-girando hidden class="h-5 w-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
@@ -124,7 +126,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="folha-titulo"
-      class="mx-auto mb-0 mt-auto max-h-[100dvh] w-full max-w-md overflow-y-auto bg-transparent p-0 text-ink backdrop:bg-black/50"
+      class="mx-auto mb-0 mt-auto max-h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md overflow-y-auto bg-transparent p-0 text-ink backdrop:bg-black/50"
     >
       <div
         id="folha-painel"
@@ -132,7 +134,7 @@
       >
         <h2 id="folha-titulo" class="text-lg font-semibold text-ink">Fale com a Manto</h2>
         <p class="mt-1 text-sm text-muted">
-          Escreva para <span id="folha-email" class="select-all break-all font-medium text-ink"></span>.
+          Escreva para <span id="folha-email" class="select-all font-medium [overflow-wrap:anywhere] text-ink"></span>.
         </p>
         <div class="mt-5 flex flex-col gap-2">
           <a

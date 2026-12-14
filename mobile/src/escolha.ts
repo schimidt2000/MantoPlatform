@@ -20,6 +20,7 @@ function el<T extends HTMLElement>(id: string): T {
 }
 
 const abrindo = el('abrindo');
+const abrindoTexto = el('abrindo-texto');
 const escolha = el('escolha');
 const recado = el('recado');
 const recadoTitulo = el('recado-titulo');
@@ -66,7 +67,13 @@ function travarBotoes(travados: boolean): void {
 /** Lado lembrado (C11): só "Abrindo…" enquanto confere. */
 export function mostrarAbrindo(): void {
   escolha.hidden = true;
+  abrindoTexto.textContent = '';
   abrindo.hidden = false;
+  // Um quadro depois de aparecer: o status já está na árvore de acessibilidade e o texto novo é
+  // anunciado (status que surge preenchido fica mudo).
+  requestAnimationFrame(() => {
+    abrindoTexto.textContent = TEXTO_ABRINDO;
+  });
 }
 
 /** Tela de escolha, sem recado. */
@@ -90,6 +97,10 @@ export function mostrarRecado(falha: Falha, lado: Lado): void {
   travarBotoes(false);
   recado.hidden = false;
   mostrarEscolha();
+  // Com o lado lembrado a escolha surge junto com o recado e a região viva não anuncia nada; numa
+  // falha repetida o texto é o mesmo. O foco no recado faz o leitor de tela ler título e frase em
+  // toda falha.
+  recado.focus();
 }
 
 /** Liga os toques da tela. `abrir` confere e navega; se falhar, chama `mostrarRecado`. */
