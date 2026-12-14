@@ -351,6 +351,10 @@ export function PagamentosPage() {
         expense_ids: selectedItems.filter((i) => i.type === "expense").map((i) => Number(i.id)),
         parcela_ids: selectedItems.filter((i) => i.type === "expense_parcela").map((i) => Number(i.id)),
         diferenca_ids: selectedItems.filter((i) => i.type === "diferenca_cache").map((i) => Number(i.id)),
+        recurring_ids: selectedItems.filter((i) => i.type === "recurring").map((i) => Number(i.id)),
+        bv_itens: selectedItems
+          .filter((i) => i.type === "bv")
+          .map((i) => ({ id: Number(i.id), valor_esperado: i.amount })),
         commission_ids: selectedItems
           .filter((i) => i.type === "commission")
           .map((i) => String(i.id)),

@@ -670,6 +670,10 @@ export interface BulkPaymentActionInput {
   parcela_ids: number[];
   /** Feature 383: diferenças de cachê (as aguardando aprovação o backend pula). */
   diferenca_ids?: number[];
+  /** 387: contas recorrentes do mês. */
+  recurring_ids?: number[];
+  /** 387: o BV leva o valor que a Planilha mostrou; mudou desde então, o backend pula (305). */
+  bv_itens?: { id: number; valor_esperado: number }[];
   commission_ids: string[];
   month: string;
 }
