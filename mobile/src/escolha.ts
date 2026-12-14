@@ -64,11 +64,20 @@ function travarBotoes(travados: boolean): void {
   for (const botao of [...botoesDeLado, tentar]) botao.disabled = travados;
 }
 
+/**
+ * Até aqui o fundo é o escuro da abertura nativa; `pronta` libera o fundo do tema (C6, index.html).
+ * Vai no mesmo passo em que a tela aparece, para o tema claro nunca surgir com a tela vazia.
+ */
+function marcarPronta(): void {
+  document.documentElement.classList.add('pronta');
+}
+
 /** Lado lembrado (C11): só "Abrindo…" enquanto confere. */
 export function mostrarAbrindo(): void {
   escolha.hidden = true;
   abrindoTexto.textContent = '';
   abrindo.hidden = false;
+  marcarPronta();
   // Um quadro depois de aparecer: o status já está na árvore de acessibilidade e o texto novo é
   // anunciado (status que surge preenchido fica mudo).
   requestAnimationFrame(() => {
@@ -80,6 +89,7 @@ export function mostrarAbrindo(): void {
 export function mostrarEscolha(): void {
   abrindo.hidden = true;
   escolha.hidden = false;
+  marcarPronta();
 }
 
 /**

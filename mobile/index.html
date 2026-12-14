@@ -4,10 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Manto</title>
-    <!-- Antes de qualquer folha (C6): o primeiro quadro já sai na cor do tema do aparelho, a mesma
-         do fundo nativo no escuro. Não vai no atributo `style`, que venceria a folha. -->
+    <!-- Antes de qualquer folha (C6): o fundo fica o escuro da abertura nativa (#121016) até a casca
+         decidir a tela; só então (classe `pronta`, posta no mesmo passo em que a tela aparece) o tema
+         claro troca a cor. Sem isso o Android claro mostrava ~0,4 s de tela clara vazia entre a
+         abertura e a escolha. O body fica transparente até lá (vence o `bg-bg` por especificidade).
+         Não vai no atributo `style`, que venceria a folha. -->
     <meta name="color-scheme" content="light dark" />
-    <style>html{background:#121016}@media (prefers-color-scheme: light){html{background:#f4f5f7}}</style>
+    <style>html{background:#121016}html:not(.pronta) body{background:transparent}@media (prefers-color-scheme: light){html.pronta{background:#f4f5f7}}</style>
     <link rel="stylesheet" href="/src/estilo.css" />
     <!-- Sem ícone de aba: evita o pedido de /favicon.ico (404 no navegador comum). -->
     <link rel="icon" href="data:," />

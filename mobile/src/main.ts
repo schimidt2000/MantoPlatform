@@ -30,13 +30,39 @@ if (Capacitor.getPlatform() === 'android') {
 // O id da instalação tem de existir antes de a SPA abrir: ela o manda no login.
 const instalacao = garantirInstalacao();
 
+/**
+ * Prazo do documento (C26). A conferência pode passar e o documento do site ficar pendurado: a
+ * WebView não tem prazo próprio (medido: mais de 7 min em "Abrindo…", no Android e no iPhone). Se a
+ * casca ainda estiver viva quando o prazo vencer, a navegação não confirmou: para tudo e mostra o
+ * mesmo "Sem conexão". Se confirmar, a casca morre e o relógio com ela.
+ */
+const PRAZO_DO_DOCUMENTO_MS = 15000;
+
+/** Relógio da navegação em curso; toda tentativa nova o desarma antes de começar. */
+let relogioDoDocumento: ReturnType<typeof setTimeout> | undefined;
+
+function desarmarRelogioDoDocumento(): void {
+  if (relogioDoDocumento !== undefined) clearTimeout(relogioDoDocumento);
+  relogioDoDocumento = undefined;
+}
+
 /** Confere o site e, se ele responder, troca a casca pelo lado (C10). */
 async function abrir(lado: Lado): Promise<void> {
+  // Um relógio antigo não pode vencer no meio desta tentativa e derrubar a tela dela.
+  desarmarRelogioDoDocumento();
   const [resultado] = await Promise.all([conferir(ENDERECO_DO_SITE), instalacao]);
+  // Ficha velha: outra tentativa começou depois desta e é ela quem cuida da tela e do relógio.
   if (resultado === null) return;
   if (resultado === 'segue') {
     // `replace`: o voltar do Android na primeira tela do site não pode cair na casca.
     window.location.replace(ENDERECO_DO_LADO[lado]);
+    relogioDoDocumento = setTimeout(() => {
+      relogioDoDocumento = undefined;
+      // Cancela a navegação pendurada: sem isso o site poderia surgir depois, por cima do recado.
+      window.stop();
+      // `mostrarRecado` destrava os botões e prepara o "Tentar novamente" para este lado.
+      mostrarRecado('sem_rede', lado);
+    }, PRAZO_DO_DOCUMENTO_MS);
     return;
   }
   mostrarRecado(resultado, lado);
