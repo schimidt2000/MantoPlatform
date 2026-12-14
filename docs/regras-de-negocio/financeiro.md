@@ -194,6 +194,16 @@ arquivo no navegador (`frontend/apps/internal/src/lib/coraCsv.ts`, fonte única 
 - **Nada do lote muda a situação.** O financeiro marca No banco depois de enviar no Cora.
 - O cabeçalho é lido pelo nome da coluna: não se traduz nem se acentua (constituição XV).
 
+**Toda linha da Planilha tem caixa de seleção (correção 387).** A seleção serve ao lote de situação
+(`POST /api/financeiro/pagamentos/bulk-action`) e ao lote do Cora. Só a diferença de cachê aguardando
+aprovação fica sem caixa (383). Invariantes:
+- **O lote usa a mesma função da linha.** O BV passa por `cancel_ops.marcar_status_do_bv`, com o valor que a
+  Planilha mostrou (`bv_itens: [{id, valor_esperado}]`); se o BV mudou desde então, ele fica de fora e o aviso
+  pede para recarregar. A conta recorrente passa por `_marcar_recorrente` (grava `a_pagar` no lugar de
+  `nao_pago`; o "Pago" carimba `paid_at`).
+- **Excluir em lote não apaga BV nem conta recorrente.** O BV se remove no evento; a conta recorrente, em
+  Gastos recorrentes. O lote pula os dois e diz por quê.
+
 ### Armadilhas
 
 - ✅ **Hotfix 267c — comissão paga não volta pelo lote.** `liquidar_periodo` mexe só nas linhas
