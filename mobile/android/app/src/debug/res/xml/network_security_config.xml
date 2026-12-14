@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Só no build de depuração (src/debug): confia, além das CAs do sistema, na CA do servidor de teste do
-     Mac (o .pem fica fora do git). O release não tem este arquivo nem o atributo que aponta para ele.
-     No fechamento da casca isto passa a confiar em system + user, sem arquivo fora do git. -->
+<!-- Só no build de depuração (src/debug): confia nas CAs do sistema e nas que a pessoa instalou no aparelho
+     como certificado de usuário. É assim que se testa contra um servidor local com certificado próprio:
+     instala-se a CA dele no aparelho (Configurações > Segurança > Certificado de CA), sem nenhum arquivo
+     fora do git, e um clone limpo compila. O release não tem este arquivo nem o atributo que aponta para
+     ele: lá vale só o sistema. -->
 <network-security-config>
     <debug-overrides>
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="@raw/manto_prototipo_ca" />
+            <certificates src="user" />
         </trust-anchors>
     </debug-overrides>
 </network-security-config>

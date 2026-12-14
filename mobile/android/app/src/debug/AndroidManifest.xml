@@ -2,10 +2,11 @@
 <!-- Acréscimos só do build de depuração, mesclados sobre src/main. O release fica sem os dois. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Do Android 17 (alvo 37) em diante, o app só alcança endereço da rede local (o servidor de teste em
-         10.0.2.2) com esta declaração. -->
+    <!-- Do Android 17 (alvo 37) em diante, o app só alcança endereço da rede local (um servidor de teste
+         no Mac, que o emulador vê como 10.0.2.2) com esta declaração e o `pm grant` dela. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
-    <!-- Confia na CA do servidor de teste (res/xml/network_security_config.xml deste mesmo src/debug). -->
+    <!-- Confia também nas CAs de usuário instaladas no aparelho, para testar contra um servidor local
+         (res/xml/network_security_config.xml deste mesmo src/debug). -->
     <application android:networkSecurityConfig="@xml/network_security_config" />
 </manifest>

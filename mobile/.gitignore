@@ -4,8 +4,6 @@
 # Dependências e builds
 node_modules/
 dist/
-prototipo/dist/
-prototipo/node_modules/
 
 # Android: builds e arquivos da máquina
 android/.gradle/
@@ -44,6 +42,3 @@ local.properties
 *.aab
 *.ipa
 .env*
-
-# Certificados do servidor de teste do protótipo (gerados em cada máquina)
-prototipo/certs/
