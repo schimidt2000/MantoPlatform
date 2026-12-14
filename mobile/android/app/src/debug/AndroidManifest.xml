@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acréscimos só do build de depuração, mesclados sobre src/main. O release fica sem os dois. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Do Android 17 (alvo 37) em diante, o app só alcança endereço da rede local (o servidor de teste em
+         10.0.2.2) com esta declaração. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <!-- Confia na CA do servidor de teste (res/xml/network_security_config.xml deste mesmo src/debug). -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

@@ -9,14 +9,21 @@
         <item name="colorAccent">@color/colorAccent</item>
     </style>
 
+    <!-- Tema da janela depois da abertura (o BridgeActivity troca para ele no onCreate). O pai continua
+         DayNight porque a casca segue o tema do aparelho; só o fundo da janela fica escuro, para não haver
+         quadro branco entre a abertura e a primeira pintura da casca. -->
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <item name="android:windowBackground">@color/fundo_abertura</item>
     </style>
 
-
+    <!-- Abertura sem plugin: a casca não esconde nem segura a tela. Do Android 12 em diante vale o
+         windowSplashScreenBackground (atributo do core-splashscreen, sem prefixo android:; o padrão dele é
+         o fundo claro do tema), com o ícone do app no meio. Abaixo do 12 vale o android:background. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/fundo_abertura</item>
+        <item name="android:background">@color/fundo_abertura</item>
     </style>
 </resources>

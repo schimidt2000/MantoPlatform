@@ -9,6 +9,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Tem de vir antes do super.onCreate: é ele que monta a ponte (BridgeActivity.load) com a lista de
+        // plugins daquele momento; registrado depois, o MantoCookies não chegaria à página.
+        registerPlugin(MantoCookiesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

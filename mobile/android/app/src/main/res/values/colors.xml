@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo nativo da casca, o mesmo backgroundColor do capacitor.config.ts e o fundo escuro do tema
+         da Manto: a abertura e a janela não piscam branco antes de a casca pintar (RW 7). -->
+    <color name="fundo_abertura">#121016</color>
+</resources>

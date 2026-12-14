@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Ícone provisório: fundo liso com a cor da borda da arte (icone-512.png do sistema), para a frente
+         reduzida à zona segura emendar sem moldura. A arte definitiva é pendência do dono. -->
+    <color name="ic_launcher_background">#322E71</color>
 </resources>
