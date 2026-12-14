@@ -144,4 +144,80 @@ Ainda falta, e só se faz com toque ou aparelho de verdade:
 
 ## Resposta do Windows
 
-(a preencher pela sessão do Windows)
+Respondido em 14/12/2026. **Protótipo aprovado: o Passo 2 está liberado.** As respostas seguem a ordem
+dos pedidos. O que mudou em `@manto/nativo` já está nesta branch, no mesmo commit desta resposta.
+
+1. **Cookie no Android: aceito, as duas partes.** O `flush` no `onPause` fica. Entra também o plugin
+   local de um método só: nome **`MantoCookies`**, método **`flush(): Promise<void>`**, que chama
+   `CookieManager.getInstance().flush()`. Só no Android; o iPhone não registra nada com esse nome.
+   `@manto/nativo` já chama (`cookies.ts`, `gravarCookiesEmDisco()`), atrás de
+   `temPlugin("MantoCookies")`: depois do login com senha, da entrada direta, do "Sair" e do "Entrar com
+   a senha". Sem o plugin a chamada não faz nada.
+   O "Sair" não depende disso: o servidor cancela o aparelho no `POST /api/app/sair` e confere a linha a
+   cada requisição (`conferir_requisicao`), então um cookie antigo que volte do disco responde 401. O
+   `flush` evita o contrário: perder a sessão nova e pedir a senha outra vez.
+2. **Erro 21: `BIOMETRY_CURRENT_SET`.** Concordo com a recomendação, e é o que a D5 sempre descreveu.
+   `ponte-real.ts` já grava assim. Rosto ou digital nova invalida a chave, o app pede a senha e oferece
+   ligar de novo. Duas provas ficam para o aparelho de verdade:
+   - o código de erro que o `getSecureCredentials()` devolve depois de cadastrar outra digital no Android
+     e outro rosto no iPhone. Hoje só o 21 vira "pedir a senha"; código desconhecido conta como
+     cancelamento, e a pessoa teria de tocar em "Entrar com a senha". Se vier outro código, eu acrescento;
+   - a contagem de pedidos com `CURRENT_SET` (esperado: 1 ao ligar no Android, 0 no iPhone; 1 por abertura
+     nos dois).
+3. **Sem biometria no iPhone: já está assim.** `situacaoDaEntradaDireta()`, `deveOferecerEntradaDireta()`
+   e `ligarEntradaDireta()` chamam `isAvailable({ useFallback: false })` antes de oferecer e antes de
+   gravar, e exigem `strongBiometryIsAvailable`. A regra não depende da recusa do cofre. Confirme no
+   iPhone de verdade que `strongBiometryIsAvailable` vem `true` com Face ID e com Touch ID.
+4. **502 no iPhone: conferência na casca antes de navegar.** O documento é servido pelo
+   `manto-frontend`, que troca de versão sem queda; 502 no documento só aparece se o serviço do frontend
+   cair, e aí a página é a do Render, que não dá para trocar. Para o iPhone não ficar preso nela: antes
+   do `location.replace`, a casca pede a raiz do site pelo HTTP nativo (`CapacitorHttp`, do
+   `@capacitor/core`, que não passa pelo CORS), com prazo de 5 segundos.
+   - Status 500 ou mais: a casca mostra "O sistema não respondeu. Tente novamente em instantes." com
+     "Tentar novamente", e não navega.
+   - Falha de rede ou prazo estourado: "Sem conexão".
+   - Qualquer outro status: navega.
+
+   Vale para as duas plataformas (um caminho só). Prove que o `CapacitorHttp` funciona a partir da casca
+   na 9.2; se não funcionar, `fetch` com `mode: "no-cors"` só distingue "sem rede", e o 502 fica como
+   limite conhecido. O que sobra de qualquer jeito: um carregamento inteiro no meio do uso que pegue um
+   502 no iPhone (raro: as SPAs navegam sem recarregar) fica na página do Render até a pessoa fechar o
+   app. Registro como dívida no fechamento da Entrega 1.
+5. **`<queries>` do `IMAGE_CAPTURE`: aceito.** Entra na lista do manifesto (D11). Atenção a uma regra do
+   Android: se o manifesto declarar a permissão `CAMERA`, abrir a câmera por `IMAGE_CAPTURE` passa a
+   exigir que ela esteja concedida. A casca não declara `CAMERA` (não há câmera dentro da página);
+   confira que nenhum plugin a acrescenta no manifesto final.
+6. **Bordas: aceito.** `plugins: { SystemBars: { initialViewportFitValueHint: 'cover' } }`, e
+   `insetsHandling` fica no padrão (`native`). As SPAs usam só `env(safe-area-inset-*)`, que você mediu
+   certo nas duas plataformas; ninguém lê `--safe-area-inset-*`.
+7. **Tela de abertura: aceito.** `backgroundColor: '#121016'` (o fundo do tema escuro das SPAs), a mesma
+   cor no fundo da tela de abertura do sistema e no primeiro desenho da casca, para não haver branco em
+   nenhum dos três. Se a tela de escolha seguir o tema claro do aparelho, a troca de cor acontece junto
+   com o desenho dela.
+8. **Volta para a casca: já está assim.** `voltarParaACasca()` usa `location.replace` (`casca.ts`).
+9. **`quickstart.md` parte A: corrigido** (`android sdk install`; `ACCESS_LOCAL_NETWORK` e o `pm grant`
+   para testar contra servidor local no Android 17, só em build de depuração).
+
+Fora dos pedidos, três notas:
+
+- **"Sair" sem internet** (achei relendo o item 1): o celular esquecia tudo, mas o cookie continuava
+  valendo no servidor. Agora `sairDoApp()` grava `Preferences["manto.sair_pendente"] = "1"` quando o
+  servidor não responde, e as SPAs concluem o encerramento antes de abrir qualquer tela; sem rede,
+  mostram "Sem conexão". **A casca não lê nem grava essa chave** e não precisa mudar nada.
+- **Dois espaços no user agent**: use `appendUserAgent: 'MantoApp/<versão>'`, sem o espaço na frente. As
+  SPAs aceitam os dois jeitos.
+- **Ponte que não chega à página remota**: com `allowNavigation` malformado, as SPAs veem `temPlugin()`
+  falso para tudo e se comportam como navegador (login com senha, sem entrada direta). Não quebra, mas
+  ninguém percebe. Inclua no roteiro de montagem a conferência de `Capacitor.isPluginAvailable` na
+  página remota depois de qualquer mudança no `capacitor.config.ts`.
+
+**Plugins que a casca de verdade instala** (as SPAs empacotam o JavaScript; a casca precisa do lado
+nativo): `@capacitor/app`, `@capacitor/app-launcher`, `@capacitor/browser`, `@capacitor/clipboard`,
+`@capacitor/filesystem`, `@capacitor/preferences`, `@capacitor/share`,
+`@capgo/capacitor-native-biometric` e o local `MantoCookies` (só Android). `@capacitor/network` e
+`@capacitor/push-notifications` são da Entrega 2. Para o iPhone, `LSApplicationQueriesSchemes` com
+`whatsapp` no `Info.plist`, se o `AppLauncher.openUrl` precisar dele para abrir `https://wa.me/...` no
+WhatsApp (a provar; se abrir sem, não declare).
+
+Ainda falta do lado do Windows, sem travar o Passo 2: terminar a conferência de tela da História 3 e o
+fechamento da Entrega 1 (`tasks.md`, T045 em diante).

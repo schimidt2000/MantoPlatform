@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Button } from "@manto/ui";
 import { noApp, type Lado } from "./ambiente";
 import { prepararAbertura, situacaoDaEntradaDireta, travar } from "./entrada";
 import { EscolhaDeCamera } from "./EscolhaDeCamera";
@@ -30,15 +31,22 @@ const FORA_ANTES_DE_TRAVAR_MS = 5 * 60_000;
 export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDoAppProps) {
   const [abriu, setAbriu] = useState(() => !noApp());
   const [travado, setTravado] = useState(false);
+  // Um "Sair" feito sem rede ainda não chegou ao servidor: nada abre até ele responder.
+  const [semRede, setSemRede] = useState(false);
+  const [tentando, setTentando] = useState(false);
+
+  const preparar = useCallback(async (estaVivo: () => boolean) => {
+    const resposta = await prepararAbertura();
+    if (!estaVivo()) return;
+    setSemRede(resposta === "sem_rede");
+    if (resposta === "travado") setTravado(true);
+    else if (resposta === "segue") setAbriu(true);
+  }, []);
 
   useEffect(() => {
     if (!noApp()) return;
     let vivo = true;
-    void prepararAbertura().then((resposta) => {
-      if (!vivo) return;
-      if (resposta === "travado") setTravado(true);
-      else setAbriu(true);
-    });
+    void preparar(() => vivo);
     const desligar = aoVoltarParaAFrente((foraPorMs) => {
       if (foraPorMs < FORA_ANTES_DE_TRAVAR_MS) return;
       void situacaoDaEntradaDireta().then((situacao) => {
@@ -51,7 +59,12 @@ export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDo
       vivo = false;
       desligar();
     };
-  }, []);
+  }, [preparar]);
+
+  const tentarNovamente = () => {
+    setTentando(true);
+    void preparar(() => true).finally(() => setTentando(false));
+  };
 
   const abrir = () => {
     setTravado(false);
@@ -79,7 +92,18 @@ export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDo
           }}
         />
       )}
-      {!abriu && !travado && <div className="min-h-screen bg-bg" aria-busy="true" />}
+      {semRede && (
+        <div className="flex min-h-screen items-center justify-center bg-bg p-6">
+          <div className="w-full max-w-sm space-y-4 text-center" role="alert">
+            <h1 className="text-lg font-semibold text-ink">Sem conexão</h1>
+            <p className="text-sm text-muted">Confira a internet e tente novamente.</p>
+            <Button onClick={tentarNovamente} loading={tentando} className="w-full">
+              Tentar novamente
+            </Button>
+          </div>
+        </div>
+      )}
+      {!abriu && !travado && !semRede && <div className="min-h-screen bg-bg" aria-busy="true" />}
     </>
   );
 }

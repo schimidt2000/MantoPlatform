@@ -8,6 +8,7 @@
  */
 import { ApiRequestError, apiFetch } from "@manto/api-client";
 import { noApp, type Lado } from "./ambiente";
+import { gravarCookiesEmDisco } from "./cookies";
 import { ErroDoCofre, ponte, type Ponte } from "./ponte";
 import { CHAVES, CHAVE_DESTRAVADO } from "./preferencias";
 import { acaso, derivar, lerSais, type Sais } from "./segredos";
@@ -128,6 +129,34 @@ async function encerrarEEsquecer(aparelho: Ponte): Promise<boolean> {
   // Quem perdeu a entrada direta sem ter pedido (o servidor recusou, a chave sumiu) volta a
   // receber a oferta no próximo login com senha. Quem desligou pelo menu, não.
   await aparelho.preferencias.apagar(CHAVES.ofertaFeita);
+  await gravarCookiesEmDisco();
+  return true;
+}
+
+/**
+ * Encerra a sessão no servidor e cancela este celular lá. Falso quando o servidor não chegou a
+ * decidir (sem rede, 429 ou 5xx): a sessão pode continuar valendo.
+ */
+export async function encerrarNoServidor(): Promise<boolean> {
+  try {
+    await apiFetch<void>("/api/app/sair", { method: "POST", body: "{}" });
+    return true;
+  } catch (erro) {
+    // Resposta de recusa (não havia sessão de aplicativo): não sobrou nada para encerrar.
+    return erro instanceof ApiRequestError && erro.status < 500 && erro.status !== 429;
+  }
+}
+
+/**
+ * Um "Sair" feito sem rede fica pela metade: o celular esquece tudo, mas o cookie da sessão
+ * segue valendo no servidor, e a página não consegue apagá-lo. Antes de abrir qualquer tela o
+ * encerramento é refeito. Falso enquanto o servidor não responder.
+ */
+async function concluirSaidaPendente(aparelho: Ponte): Promise<boolean> {
+  if ((await aparelho.preferencias.ler(CHAVES.sairPendente)) !== "1") return true;
+  if (!(await encerrarNoServidor())) return false;
+  await aparelho.preferencias.apagar(CHAVES.sairPendente);
+  await gravarCookiesEmDisco();
   return true;
 }
 
@@ -136,11 +165,15 @@ async function encerrarEEsquecer(aparelho: Ponte): Promise<boolean> {
  *
  * `travado` só com a entrada direta ligada e sem conferência neste processo. Recarregar a página
  * ou trocar de lado dentro do aplicativo não pede de novo; fechar e abrir o aplicativo pede.
+ * `sem_rede` quando há um "Sair" por concluir e o servidor não respondeu: nenhuma tela abre com
+ * a sessão que a pessoa mandou encerrar.
  */
-export async function prepararAbertura(): Promise<"segue" | "travado"> {
+export async function prepararAbertura(): Promise<"segue" | "travado" | "sem_rede"> {
   if (!noApp()) return "segue";
   const aparelho = await ponte();
-  if (!aparelho || !(await entradaDiretaLigada(aparelho))) return "segue";
+  if (!aparelho) return "segue";
+  if (!(await concluirSaidaPendente(aparelho))) return "sem_rede";
+  if (!(await entradaDiretaLigada(aparelho))) return "segue";
   return destravadoNesteProcesso() ? "segue" : "travado";
 }
 
@@ -203,6 +236,7 @@ async function entrar(): Promise<ResultadoDaEntrada> {
     // Repete na próxima abertura.
   }
   marcarDestravado();
+  await gravarCookiesEmDisco();
   return { tipo: "entrou", lado: resposta.lado, perfil: resposta.perfil };
 }
 

@@ -5,10 +5,10 @@
  * este celular (`contracts/api.md` §1). No navegador, `dadosDoAparelho()` devolve `null` e o login
  * segue como sempre foi.
  */
-import { apiFetch } from "@manto/api-client";
 import { plataforma, versaoDaCasca, type Lado, type Plataforma } from "./ambiente";
 import { voltarParaACasca } from "./casca";
-import { marcarDestravado, travar } from "./entrada";
+import { gravarCookiesEmDisco } from "./cookies";
+import { encerrarNoServidor, marcarDestravado, travar } from "./entrada";
 import { ponte } from "./ponte";
 import { CHAVES } from "./preferencias";
 
@@ -60,7 +60,10 @@ export async function aposLogin(lado: Lado): Promise<void> {
   const aparelho = await ponte();
   if (!aparelho) return;
   await aparelho.preferencias.gravar(CHAVES.lado, lado);
+  // Sessão nova: um "Sair" antigo que tivesse ficado por concluir não pode derrubá-la.
+  await aparelho.preferencias.apagar(CHAVES.sairPendente);
   marcarDestravado();
+  await gravarCookiesEmDisco();
 }
 
 /** O lado lembrado neste celular, ou `null`. */
@@ -74,22 +77,22 @@ export async function ladoLembrado(): Promise<Lado | null> {
  * "Sair" dentro do aplicativo: encerra a sessão, cancela este celular no servidor, apaga do
  * aparelho a chave da entrada direta e o lado lembrado, e volta para a escolha.
  *
- * Sem rede o celular esquece tudo do mesmo jeito: quem toca em "Sair" tem de sair. O que sobra no
- * servidor é um segredo que ninguém mais sabe refazer.
+ * Sem rede o celular esquece tudo do mesmo jeito: quem toca em "Sair" tem de sair. O segredo que
+ * sobra no servidor ninguém mais sabe refazer; o cookie da sessão, que a página não consegue
+ * apagar, fica marcado para ser encerrado antes de qualquer tela abrir de novo
+ * (`prepararAbertura`).
  */
 export async function sairDoApp(): Promise<void> {
-  try {
-    await apiFetch<void>("/api/app/sair", { method: "POST", body: "{}" });
-  } catch {
-    // Segue: o aparelho esquece mesmo sem a confirmação do servidor.
-  }
+  const encerrou = await encerrarNoServidor();
   const aparelho = await ponte();
   if (aparelho) {
     await aparelho.cofre.apagar();
     for (const chave of [CHAVES.entradaDireta, CHAVES.sais, CHAVES.ofertaFeita, CHAVES.lado]) {
       await aparelho.preferencias.apagar(chave);
     }
+    if (!encerrou) await aparelho.preferencias.gravar(CHAVES.sairPendente, "1");
   }
   travar();
+  await gravarCookiesEmDisco();
   voltarParaACasca();
 }

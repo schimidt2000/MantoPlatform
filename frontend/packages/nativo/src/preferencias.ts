@@ -13,6 +13,8 @@ export const CHAVES = {
   ofertaFeita: "manto.oferta_feita",
   /** Os dois sais de onde saem o segredo vigente e o próximo (ver `segredos.ts`). */
   sais: "manto.sais",
+  /** `"1"` quando um "Sair" foi feito sem rede e o servidor ainda não encerrou a sessão. */
+  sairPendente: "manto.sair_pendente",
 } as const;
 
 /** `sessionStorage`: carimbo de que este processo do aplicativo já passou pela conferência. */

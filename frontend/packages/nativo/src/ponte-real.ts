@@ -63,8 +63,10 @@ const cofre: Cofre = {
         server: SERVIDOR_DO_COFRE,
         username: USUARIO_DO_COFRE,
         password: chave,
-        // Sobrevive a uma digital nova cadastrada; cai se a biometria do aparelho for refeita.
-        accessControl: AccessControl.BIOMETRY_ANY,
+        // Rosto ou digital nova cadastrada no aparelho invalida a chave: quem cadastra o próprio
+        // dedo no celular de outra pessoa não herda a entrada direta. O aplicativo volta a pedir a
+        // senha e oferece ligar de novo (research D5; `BIOMETRY_ANY` sobreviveria ao cadastro).
+        accessControl: AccessControl.BIOMETRY_CURRENT_SET,
         title: "Confirme para ligar a entrada direta",
         negativeButtonText: "Cancelar",
       });

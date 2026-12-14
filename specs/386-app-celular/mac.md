@@ -108,7 +108,10 @@ saiu em 30/11/2026 e mudou rápido): não responda de memória.
 ## Passo 2 — a casca de verdade (depois do protótipo aprovado)
 
 Só comece quando o `prototipo.md` estiver enviado e a sessão do Windows tiver respondido nele (seção
-"Resposta do Windows"). Aí o trabalho é o item 5 da "Ordem de construção" do `plan.md`:
+"Resposta do Windows"). **Respondido em 14/12/2026: liberado.** As decisões que saíram do protótipo estão
+naquela resposta e valem sobre o que este roteiro dizia antes (`BIOMETRY_CURRENT_SET`, `MantoCookies`,
+conferência do 502 antes de navegar, `<queries>` da câmera, `SystemBars`, `backgroundColor`, lista de
+plugins). Aí o trabalho é o item 5 da "Ordem de construção" do `plan.md`:
 
 - tela de escolha (Sistema, Portal, Privacidade, Fale com a Manto), em 390 px, com o tema da Manto (preset
   do Tailwind copiado de `frontend/packages/ui/tailwind-preset.ts`: `mobile/` não importa pacotes do

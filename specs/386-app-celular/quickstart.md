@@ -63,6 +63,15 @@ Em desenvolvimento, a casca aponta para o servidor local trocando `MANTO_HOST` n
 `mobile/` (o host de produção é o padrão). Depurar o WebView: `chrome://inspect` no Chrome. Nunca
 publicar com a depuração do WebView ligada.
 
+Pacotes do kit do Android: no kit novo o `sdkmanager` está obsoleto; instala-se com `android sdk install`
+(Android CLI). No Android 17 (alvo 37) o app só alcança um servidor da rede local com a permissão
+`ACCESS_LOCAL_NETWORK`, que é pedida em tempo de uso: para testar contra o servidor local, declare-a
+**só no manifesto de depuração** e conceda com `adb shell pm grant <pacote>
+android.permission.ACCESS_LOCAL_NETWORK`. A casca que vai para a loja não declara essa permissão (a
+produção é host público). Depois de mexer no `capacitor.config.ts`, confira na página remota que
+`Capacitor.isPluginAvailable('App')` responde `true`: uma entrada malformada em `allowNavigation` tira a
+ponte da página sem erro visível.
+
 O `google-services.json` (Entrega 2) é copiado à mão para `mobile/android/app/`. Ele não entra no git.
 
 ## B. Roteiro de aparelho
@@ -102,7 +111,9 @@ aparelho, versão do sistema e versão do app.
 10. Modo avião, abrir o app: "Sem conexão" e "Tentar novamente". Ligar a rede e tocar: entra.
 11. Com o app aberto, cortar a rede e navegar: aviso de sem conexão, sem voltar para o login.
 12. Tocar num WhatsApp, num endereço e num link do Drive: abrem fora; ao voltar, o app está na mesma tela.
-13. Abrir a ficha de figurino, os gastos recorrentes e o atalho do catálogo: abrem dentro do app, logados.
+13. Abrir os gastos recorrentes pelo atalho do Início: abre dentro do app, logado. O atalho do catálogo
+    abre fora do app (navegador). "Imprimir" da ficha de figurino não aparece; no lugar, a dica de usar o
+    computador.
 14. Baixar o PDF de um orçamento: abre o compartilhar do aparelho. O "Baixar" do visualizador, idem.
 15. Inserir comprovante: o app oferece tirar foto ou escolher arquivo (no Android, pela folha "Tirar foto"
     / "Escolher arquivo"; no iPhone, pelo seletor do sistema). Um campo que só aceita PDF abre direto os

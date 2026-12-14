@@ -132,7 +132,7 @@ revogação por aparelho nem por troca de senha); guardar o segredo em texto pur
 estão assim, mas este vale 90 dias); passar o segredo pela URL (fica em histórico).
 
 **Cofre preso à biometria pelo sistema do celular** (conferido no código do plugin, versão 9.0.0):
-`setCredentials({ accessControl: BIOMETRY_ANY })` grava e `getSecureCredentials()` lê. No iPhone é um item
+`setCredentials({ accessControl: BIOMETRY_CURRENT_SET })` grava e `getSecureCredentials()` lê. No iPhone é um item
 do Keychain com controle de acesso; no Android, uma chave do Keystore que só abre com o `BiometricPrompt`.
 O `getCredentials` comum não enxerga o item. Consequências:
 - um script rodando na página não lê o segredo sem a pessoa pôr o rosto ou o dedo;
@@ -140,6 +140,12 @@ O `getCredentials` comum não enxerga o item. Consequências:
   aparelho no iPhone). A spec dizia "ou o código do aparelho"; mudou (FR-007);
 - a conferência e a leitura são um ato só: não existe `verifyIdentity` seguido de leitura;
 - biometria recadastrada no aparelho invalida o item (erro 21): o app trata como recusa e pede a senha.
+  Isso só vale com `BIOMETRY_CURRENT_SET`: o protótipo do Mac (14/12) mostrou que com `BIOMETRY_ANY`,
+  que este plano usava, rosto ou digital nova **não** invalida nada. Ficou `CURRENT_SET`: quem cadastra
+  o próprio dedo no celular de outra pessoa não herda a entrada direta. O código de erro exato em cada
+  plataforma depois do recadastro ainda se prova em aparelho;
+- o cofre do iPhone aceita gravar sem biometria cadastrada (visto no simulador): a regra acima não
+  depende da recusa do cofre, e sim de `isAvailable()` conferido antes de oferecer e antes de ligar.
 
 **Chave fixa no cofre, segredos derivados** (decidido na implementação, 12/12; substitui o "par no
 cofre" que este plano descrevia): o cofre guarda **uma chave** de 32 bytes, que não muda enquanto a entrada
@@ -215,6 +221,17 @@ sessão vale no máximo 12 horas desde a última conferência (`session["app_em"
 **Por quê**: cookie sem validade pode sumir quando o Android encerra o app (FR-015). Com validade,
 dispensa `CapacitorCookies: { disabled: true }`. O teto de 12 horas existe para a biometria não ser só uma
 trava de tela: quem escolheu a entrada direta não deixa no aparelho um cookie que vale um mês.
+
+**A WebView do Android grava os cookies em disco só de tempos em tempos** (perto de 30 segundos; protótipo
+do Mac, 14/12): app encerrado logo depois do login perdia a sessão nova, e depois de um "Sair" podia
+voltar o cookie anterior. Duas medidas na casca: `CookieManager.flush()` no `onPause`, e um plugin local
+de um método (`MantoCookies.flush()`), que `@manto/nativo` chama depois de entrar e de sair. O cookie
+antigo que volte não entra: o "Sair" cancela o aparelho no servidor, e a sessão do app é conferida contra
+essa linha a cada requisição (D5).
+
+**"Sair" sem rede**: a página não consegue apagar o cookie (é `HttpOnly`) e o servidor não ficou sabendo.
+`sairDoApp()` marca `Preferences["manto.sair_pendente"]`, e as SPAs concluem o encerramento antes de
+abrir qualquer tela (`prepararAbertura`); enquanto o servidor não responder, mostram "Sem conexão".
 
 ## D8 — Aviso nativo pelo FCM, dentro de `app/push`
 
@@ -317,11 +334,19 @@ nada (o app não fecha). `@manto/nativo` registra o gesto: volta se houver para 
 A casca navega com `location.replace()`, para a primeira tela do site não ter a casca atrás dela.
 
 **Bordas**: `viewport-fit=cover` nos dois `index.html` (a 385 já traz) e `env(safe-area-inset-*)`; na
-configuração do Capacitor, `initialViewportFitValueHint: 'cover'`. Sem o plugin de barra de status, que não
-vale mais no Android 15 em diante.
+configuração do Capacitor, `plugins: { SystemBars: { initialViewportFitValueHint: 'cover' } }` (na 9.2 a
+opção mora em `SystemBars`, não em `android`; corrigido pelo protótipo). `insetsHandling` fica no padrão:
+as SPAs não leem `--safe-area-inset-*`. Sem o plugin de barra de status, que não vale mais no Android 15
+em diante.
 
 **Tela de abertura**: fica o padrão (some sozinha em meio segundo). Com `launchAutoHide: false`, uma página
-remota que não carrega deixaria a tela de abertura presa para sempre.
+remota que não carrega deixaria a tela de abertura presa para sempre. Para não haver branco entre a
+abertura e a casca, `backgroundColor: '#121016'` na configuração do Capacitor, a mesma cor no fundo da
+abertura do sistema e no primeiro desenho da casca.
+
+**Câmera no Android**: o manifesto declara `<queries>` com `android.media.action.IMAGE_CAPTURE`; sem isso
+o campo com `capture` abre o seletor de fotos em vez da câmera (protótipo). A casca não declara a
+permissão `CAMERA`.
 
 ## D12 — Sem conexão e servidor em deploy
 
@@ -333,6 +358,11 @@ já faz certo) e mostra "Sem conexão, tentar novamente".
 **Por quê**: no iPhone o `errorPath` não dispara por status HTTP (no Android dispara para qualquer 400 ou
 mais do documento principal), e nas duas plataformas ele só vale para o documento principal. O 502 da
 janela de deploy do backend tem de ser tratado dentro das SPAs.
+
+**502 do documento no iPhone** (confirmado no protótipo: a pessoa fica na página de erro do servidor, sem
+volta): antes de navegar, a casca pede a raiz do site pelo HTTP nativo (`CapacitorHttp`), com prazo de 5
+segundos. Status 500 ou mais: mostra "O sistema não respondeu" com "Tentar novamente" e não navega. Sobra
+o carregamento inteiro no meio do uso que pegue um 502 (raro; vira dívida).
 
 **A página de erro é HTML puro**: no Android ela não tem acesso aos plugins. "Tentar novamente" é um link
 para a casca, que confere a rede e navega de novo. No iPhone o código não filtra o tipo de erro: uma

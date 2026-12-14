@@ -221,6 +221,8 @@ nem endereço. Os links são conferidos contra as rotas reais do Portal na Entre
 | Oferta já feita | `Preferences["manto.oferta_feita"]` | `"1"` depois de a pessoa aceitar ou recusar |
 | Chave | cofre do plugin de biometria, servidor `mantoproducoes.app`, `accessControl` preso à biometria | 32 bytes de acaso em base64url (43 caracteres); não muda enquanto a entrada direta estiver ligada |
 | Sais | `Preferences["manto.sais"]` | JSON `{ "a": "<sal do vigente>", "n": "<sal do próximo>" }`, cada um com 43 caracteres |
+| "Sair" por concluir | `Preferences["manto.sair_pendente"]` | `"1"` quando o "Sair" foi feito sem resposta do servidor; só as SPAs leem e gravam |
+| Gravar os cookies | plugin local `MantoCookies`, só Android | `flush(): Promise<void>` chama `CookieManager.getInstance().flush()`; as SPAs chamam depois de entrar e de sair |
 | Destravado neste processo | `sessionStorage["manto.destravado"]` | carimbo de hora |
 | Endereço da casca | constante | `https://localhost/` (Android), `capacitor://localhost/` (iPhone) |
 
@@ -238,7 +240,11 @@ Regras da casca que as SPAs supõem:
 - a casca nunca lê o segredo e nunca registra o listener do toque no aviso (o evento fica retido para o
   primeiro listener, que tem de ser o da SPA);
 - a página de erro (`offline.html`) é HTML puro, sem plugin: "Tentar novamente" é um link para a casca;
-- a casca não esconde nem segura a tela de abertura: fica o padrão (some sozinha).
+- a casca não esconde nem segura a tela de abertura: fica o padrão (some sozinha);
+- a casca do Android grava os cookies em disco no `onPause` e expõe `MantoCookies.flush()`; sem o plugin
+  (casca antiga) as SPAs seguem sem ele;
+- a chave do cofre é gravada com `accessControl: BIOMETRY_CURRENT_SET`: rosto ou digital nova invalida a
+  entrada direta.
 
 Funções públicas do pacote (todas seguras fora do app: devolvem falso ou caem no comportamento do
 navegador):
@@ -247,7 +253,7 @@ navegador):
 noApp(): boolean
 versaoDaCasca(): string | null
 temPlugin(nome: string): boolean                      // Capacitor.isPluginAvailable
-prepararAbertura(): Promise<"segue" | "travado">     // usada pelo PortaoDoApp antes de desenhar
+prepararAbertura(): Promise<"segue" | "travado" | "sem_rede">  // PortaoDoApp, antes de desenhar; "sem_rede" = "Sair" por concluir
 destravar(): Promise<ResultadoDaEntrada>              // leitura do cofre + POST /api/app/entrar
 dadosDoAparelho(): Promise<Aparelho | null>           // vai no corpo do login
 aposLogin(lado: "sistema" | "portal"): Promise<void>  // lembra o lado
