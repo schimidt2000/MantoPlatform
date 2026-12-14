@@ -21,7 +21,9 @@
 
     <!-- Abertura sem plugin: a casca não esconde nem segura a tela. Do Android 12 em diante vale o
          windowSplashScreenBackground (atributo do core-splashscreen, sem prefixo android:; o padrão dele é
-         o fundo claro do tema), com o ícone do app no meio. Abaixo do 12 vale o android:background. -->
+         o fundo claro do tema), com o ícone do app no meio. Abaixo do 12 quem pinta a abertura é o
+         android:windowBackground do Theme.SplashScreen, com a mesma cor do windowSplashScreenBackground e
+         sem ícone; o android:background abaixo não aparece na abertura. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/fundo_abertura</item>
         <item name="android:background">@color/fundo_abertura</item>

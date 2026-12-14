@@ -62,4 +62,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
+    <!-- Sem isto a Google Play deduz microfone e localização como obrigatórios a partir das permissões
+         acima e esconde o app dos aparelhos sem eles. Os dois são opcionais: o app funciona com a
+         permissão negada (só o áudio das Conversas e o ponto dependem deles). -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 </manifest>

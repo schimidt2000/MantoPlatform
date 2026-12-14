@@ -4,4 +4,7 @@
     <string name="title_activity_main">Manto</string>
     <string name="package_name">br.com.mantoproducoes.app</string>
     <string name="custom_url_scheme">br.com.mantoproducoes.app</string>
+    <!-- Sobrepõe o rótulo "AuthActivity" da tela intermediária da biometria (@capgo), que o leitor de
+         tela anunciaria em inglês. -->
+    <string name="title_activity_auth_activity">Manto</string>
 </resources>
