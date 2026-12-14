@@ -1,0 +1,46 @@
+# Dependências e builds
+node_modules/
+dist/
+prototipo/dist/
+prototipo/node_modules/
+
+# Android: builds e arquivos da máquina
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/.idea/
+android/*.iml
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+
+# iPhone: builds e arquivos da máquina
+ios/App/build/
+ios/App/DerivedData/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/App/*.xcodeproj/xcuserdata/
+ios/App/*.xcworkspace/xcuserdata/
+ios/App/Pods/
+ios/DerivedData/
+ios/capacitor-cordova-ios-plugins/
+
+# Segredos: nunca no git (research D17)
+google-services.json
+GoogleService-Info.plist
+*.p8
+*.jks
+*.keystore
+keystore.properties
+local.properties
+*.mobileprovision
+*.apk
+*.aab
+*.ipa
+.env*
+
+# Certificados do servidor de teste do protótipo (gerados em cada máquina)
+prototipo/certs/

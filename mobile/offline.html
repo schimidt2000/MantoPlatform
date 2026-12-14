@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sem conexão</title>
+    <!-- HTML puro, sem plugin: no Android a página de erro não tem acesso à ponte (research D12). -->
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f5f3ef;
+        color: #1c1917;
+        padding: calc(env(safe-area-inset-top) + 48px) 20px 24px;
+        text-align: center;
+      }
+      h1 { font-size: 22px; }
+      p { color: #57534e; }
+      a {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 14px 24px;
+        border-radius: 12px;
+        background: #1c1917;
+        color: #fff;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sem conexão</h1>
+    <p>Não foi possível abrir a Manto.</p>
+    <!-- Link relativo: volta para a casca na própria origem local (capacitor://localhost ou https://localhost). -->
+    <a href="/index.html">Tentar novamente</a>
+  </body>
+</html>

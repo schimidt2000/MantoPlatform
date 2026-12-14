@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Site de teste</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #fff; color: #111; }
+      #borda {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        background: #fde68a;
+      }
+      main { padding: 12px 16px; background: #fff; }
+      h1 { font-size: 18px; margin: 4px 0 8px; }
+      h2 { font-size: 13px; margin: 14px 0 4px; color: #555; text-transform: uppercase; }
+      button, a.botao, label.botao {
+        display: inline-block; margin: 3px 4px 3px 0; padding: 9px 11px; font-size: 14px;
+        border: 1px solid #999; border-radius: 8px; background: #f4f4f5; color: #111; text-decoration: none;
+      }
+      pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; background: #111; color: #a7f3d0; padding: 8px; border-radius: 6px; min-height: 120px; }
+    </style>
+  </head>
+  <body>
+    <div id="borda">
+      <main>
+        <h1>Site de teste (página remota)</h1>
+        <pre id="saida"></pre>
+        <button id="limpar">Limpar</button>
+
+        <h2>1 a 3 · ponte, preferências, identificação</h2>
+        <button id="info">App.getInfo</button>
+        <button id="prefs">Preferences: ler e gravar</button>
+        <button id="ua">User agent</button>
+
+        <h2>4 · cookie</h2>
+        <button id="cookieGravar">Gravar cookie</button>
+        <button id="cookieVer">Cookie chegou?</button>
+        <button id="cookieApagar">Apagar cookie</button>
+
+        <h2>6 · voltar para a casca</h2>
+        <button id="casca">location.href = casca</button>
+        <button id="cascaReplace">location.replace(casca)</button>
+
+        <h2>7 · cofre com biometria</h2>
+        <button id="bioDisp">isAvailable</button>
+        <button id="bioGravar">setCredentials (BIOMETRY_ANY)</button>
+        <button id="bioLerSeguro">getSecureCredentials</button>
+        <button id="bioLerComum">getCredentials comum</button>
+        <button id="bioSalvo">isCredentialsSaved</button>
+        <button id="bioApagar">deleteCredentials</button>
+
+        <h2>8 · link para fora</h2>
+        <a class="botao" href="https://example.org/">example.org (mesma janela)</a>
+        <a class="botao" href="https://example.org/" target="_blank">example.org (_blank)</a>
+
+        <h2>9 · voltar do Android</h2>
+        <a class="botao" href="/pagina2.html">Ir para a página 2</a>
+        <button id="push">pushState (#tela2)</button>
+        <button id="ouvirVoltar">Registrar backButton</button>
+        <button id="pararVoltar">Remover backButton</button>
+
+        <h2>10 · campo de arquivo</h2>
+        <label class="botao">Sem capture <input id="semCapture" type="file" accept="image/*" hidden /></label>
+        <label class="botao">Com capture <input id="comCapture" type="file" accept="image/*" capture="environment" hidden /></label>
+        <button id="trocaCapture">Sem capture → capture por script + click()</button>
+        <input id="porScript" type="file" accept="image/*" hidden />
+
+        <h2>12 · bordas</h2>
+        <button id="bordas">Ler safe-area</button>
+      </main>
+    </div>
+    <script type="module" src="/src/site.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Manto</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f5f3ef;
+        color: #1c1917;
+        padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
+      }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      p { margin: 0 0 20px; color: #57534e; font-size: 14px; }
+      button {
+        display: block;
+        width: 100%;
+        margin: 0 0 12px;
+        padding: 16px;
+        font-size: 17px;
+        border: 0;
+        border-radius: 12px;
+        background: #1c1917;
+        color: #fff;
+      }
+      button.secundario { background: #e7e5e4; color: #1c1917; }
+      pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fff; padding: 12px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Manto</h1>
+    <p>Protótipo da casca</p>
+    <button id="abrir">Abrir site de teste</button>
+    <button id="preferencias" class="secundario">Preferências</button>
+    <pre id="saida"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
