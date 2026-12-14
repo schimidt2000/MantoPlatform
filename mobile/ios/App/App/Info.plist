@@ -3,13 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>pt-BR</string>
 	<key>CFBundleDisplayName</key>
 	<string>Manto</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pt-BR</string>
+	</array>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -23,9 +27,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tirar fotos e enviar na Manto.</string>
+	<string>Para tirar a foto que você insere na Manto, como a de um comprovante.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Para entrar na Manto com o rosto.</string>
+	<string>Para entrar com o rosto, sem digitar a senha.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para registrar onde você está ao bater o ponto.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para gravar o áudio que você envia nas Conversas.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Para salvar nas suas fotos uma imagem que você baixar da Manto.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
