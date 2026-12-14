@@ -1,41 +1,55 @@
+/**
+ * Casca do aplicativo Manto (feature 386, Entrega 1). Abre direto o lado lembrado ou mostra a
+ * escolha; antes de trocar a página pelo site, confere se o servidor responde. Contrato com as SPAs:
+ * specs/386-app-celular/contracts/api.md §4.
+ */
+import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { Preferences } from '@capacitor/preferences';
+import { ENDERECO_DO_LADO, ENDERECO_DO_SITE, type Lado } from './destinos';
+import {
+  fecharFolha,
+  folhaAberta,
+  ligarTela,
+  mostrarAbrindo,
+  mostrarEscolha,
+  mostrarRecado,
+} from './escolha';
+import { garantirInstalacao, lerLado } from './preferencias';
+import { conferir } from './rede';
 
-// Endereço do servidor de teste visto de cada plataforma (ver capacitor.config.ts).
-const SITE = Capacitor.getPlatform() === 'android' ? 'https://10.0.2.2/' : 'https://127.0.0.1/';
-
-const saida = document.getElementById('saida') as HTMLPreElement;
-
-function escrever(linha: string): void {
-  saida.textContent = `${linha}\n${saida.textContent ?? ''}`;
-  // Cópia no servidor de teste (só no protótipo), para registrar a prova sem captura de tela.
-  void fetch(`${SITE}api/log`, { method: 'POST', body: `[casca ${Capacitor.getPlatform()}] ${linha}` }).catch(() => undefined);
+// Voltar do Android, antes de tudo (C15): com o plugin App instalado e sem listener, o voltar na
+// primeira tela não faz nada. Folha aberta fecha a folha; senão o aplicativo vai para o fundo. Ao
+// navegar para o site o listener morre sozinho (`bridge.reset()`) e quem manda passa a ser a SPA.
+if (Capacitor.getPlatform() === 'android') {
+  void App.addListener('backButton', () => {
+    if (folhaAberta()) fecharFolha();
+    else void App.minimizeApp();
+  });
 }
 
-// Só no protótipo: comandos enfileirados pelo Mac no servidor de teste ("abrir", "preferencias").
-setInterval(async () => {
-  try {
-    const r = await fetch(`${SITE}api/comando?alvo=casca`, { cache: 'no-store' });
-    const { id } = (await r.json()) as { id: string | null };
-    // "atraso:<id>" espera 5 s antes de tocar: dá tempo de derrubar o servidor de teste (prova 5).
-    if (id?.startsWith('atraso:')) setTimeout(() => document.getElementById(id.slice(7))?.click(), 5000);
-    else if (id) document.getElementById(id)?.click();
-  } catch {
-    // servidor fora: segue tentando
+// O id da instalação tem de existir antes de a SPA abrir: ela o manda no login.
+const instalacao = garantirInstalacao();
+
+/** Confere o site e, se ele responder, troca a casca pelo lado (C10). */
+async function abrir(lado: Lado): Promise<void> {
+  const [resultado] = await Promise.all([conferir(ENDERECO_DO_SITE), instalacao]);
+  if (resultado === null) return;
+  if (resultado === 'segue') {
+    // `replace`: o voltar do Android na primeira tela do site não pode cair na casca.
+    window.location.replace(ENDERECO_DO_LADO[lado]);
+    return;
   }
-}, 1000);
+  mostrarRecado(resultado, lado);
+}
 
-escrever(`casca carregada em ${Math.round(performance.now())} ms · ${location.href}`);
+ligarTela((lado) => void abrir(lado));
 
-document.getElementById('abrir')?.addEventListener('click', () => {
-  // replace: a primeira tela do site não pode ter a casca atrás dela na história (D11).
-  location.replace(SITE);
-});
-
-// Prova 2: a casca grava um valor e lê o que a página remota gravou.
-document.getElementById('preferencias')?.addEventListener('click', async () => {
-  const agora = new Date().toISOString();
-  await Preferences.set({ key: 'manto.teste.casca', value: agora });
-  const { value: doSite } = await Preferences.get({ key: 'manto.teste.site' });
-  escrever(`gravei manto.teste.casca=${agora}\nli manto.teste.site=${doSite ?? '(ausente)'}`);
+void lerLado().then((lado) => {
+  if (lado) {
+    // Lado lembrado (C11): entra direto. A casca nunca grava nem apaga o lado.
+    mostrarAbrindo();
+    void abrir(lado);
+  } else {
+    mostrarEscolha();
+  }
 });

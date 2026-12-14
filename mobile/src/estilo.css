@@ -1,0 +1,19 @@
+@import './tema/theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* `hidden` tem de vencer as classes de exibição (`flex`, `grid`) que o elemento já traz. */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Toque de aplicativo: sem o realce cinza do WebView e sem a espera do duplo toque. */
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+}

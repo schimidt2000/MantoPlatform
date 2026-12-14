@@ -1,0 +1,132 @@
+/*
+ * CÓPIA ADAPTADA de frontend/packages/ui/src/theme.css (tokens do design system Manto), para a
+ * casca do aplicativo (feature 386). `mobile/` não importa pacote do workspace. Mudou a origem?
+ * Reveja esta cópia. Os comentários de contraste (WCAG) de cada token estão na origem.
+ *
+ * Adaptações:
+ * - o bloco `:root.dark { … }` virou `@media (prefers-color-scheme: dark) { :root { … } }`: a casca
+ *   roda em outra origem, não enxerga a escolha de tema das SPAs e segue o tema do aparelho
+ *   (par do `darkMode: 'media'` em `./tailwind-preset.ts`);
+ * - o bloco da troca de tema (view-transition e `.tema-em-transicao`) ficou de fora: a casca não
+ *   tem botão de tema.
+ *
+ * Formato: canal RGB puro ("84 69 150"), que o modificador de opacidade do Tailwind exige.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Superfícies */
+  --c-bg: 244 245 247;
+  --c-panel: 255 255 255;
+  --c-surface: 244 245 247;
+  --c-surface-2: 238 236 245;
+
+  /* Texto */
+  --c-ink: 26 26 26;
+  --c-muted: 87 87 94;
+
+  /* Divisórias — `line` é decorativa; `line-strong` é a que carrega estrutura (WCAG 1.4.11) */
+  --c-line: 229 227 239;
+  --c-line-strong: 139 127 168;
+
+  /* Acento da marca */
+  --c-accent: 84 69 150;
+  --c-accent-dark: 60 49 107;
+  --c-accent-soft: 84 69 150;
+  --a-accent-soft: 0.1;
+  --c-ring: 84 69 150;
+
+  /* Tinta sobre preenchimento saturado: branco no claro, quase-preto no escuro. */
+  --c-on-color: 255 255 255;
+  --c-on-gold: 26 26 26;
+
+  /* Semânticas */
+  --c-green: 18 102 47;
+  --c-green-soft: 212 237 218;
+  --c-red: 192 57 43;
+  --c-red-soft: 253 232 232;
+  --c-blue: 29 78 216;
+  --c-blue-soft: 219 234 254;
+  --c-green-50: 240 253 244;
+  --c-red-50: 255 241 242;
+  --c-blue-50: 239 246 255;
+
+  --c-media: 31 26 48;
+
+  /* Dourado */
+  --c-gold: 177 121 58;
+  --c-gold-50: 251 246 240;
+  --c-gold-100: 242 228 210;
+  --c-gold-600: 150 99 45;
+  --c-gold-soft: 177 121 58;
+  --a-gold-soft: 0.12;
+  --c-gold-ink: 138 90 40;
+
+  /* Sidebar (Manto Dark Purple) */
+  --c-sidebar-bg: 31 26 48;
+  --c-sidebar-accent: 247 216 151;
+  --c-sidebar-line: 31 26 48;
+
+  /* Elevação */
+  --sombra-sm: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+  --sombra-md: 0 4px 14px rgb(0 0 0 / 0.07), 0 2px 6px rgb(0 0 0 / 0.04);
+  --sombra-lg: 0 12px 32px rgb(0 0 0 / 0.1), 0 4px 10px rgb(0 0 0 / 0.05);
+}
+
+/* TEMA ESCURO — "escuro com cores vivas" (na origem: `:root.dark`). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    /* #121016: o mesmo fundo nativo da abertura (C6). */
+    --c-bg: 18 16 22;
+    --c-panel: 27 24 35;
+    --c-surface: 18 16 22;
+    --c-surface-2: 36 32 47;
+
+    --c-ink: 240 238 245;
+    --c-muted: 169 163 184;
+
+    --c-line: 48 43 61;
+    --c-line-strong: 122 109 158;
+
+    --c-accent: 167 139 250;
+    --c-accent-dark: 196 181 253;
+    --c-accent-soft: 167 139 250;
+    --a-accent-soft: 0.13;
+    --c-ring: 167 139 250;
+
+    --c-on-color: 18 16 22;
+    --c-on-gold: 18 16 22;
+
+    --c-green: 61 220 132;
+    --c-green-soft: 16 51 31;
+    --c-red: 255 107 107;
+    --c-red-soft: 58 26 26;
+    --c-blue: 99 179 255;
+    --c-blue-soft: 18 38 63;
+
+    --c-green-50: 18 48 29;
+    --c-red-50: 63 32 34;
+    --c-blue-50: 21 44 74;
+
+    --c-gold: 245 166 35;
+    --c-gold-50: 46 34 16;
+    --c-gold-100: 58 42 18;
+    --c-gold-600: 255 190 87;
+    --c-gold-soft: 245 166 35;
+    --a-gold-soft: 0.16;
+    --c-gold-ink: 247 200 115;
+
+    --c-sidebar-bg: 42 36 56;
+    --c-sidebar-accent: 247 216 151;
+    --c-sidebar-line: 74 65 102;
+
+    --c-media: 36 31 52;
+
+    --sombra-sm: 0 1px 3px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.35);
+    --sombra-md: 0 4px 14px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.4);
+    --sombra-lg: 0 12px 32px rgb(0 0 0 / 0.65), 0 4px 10px rgb(0 0 0 / 0.45);
+  }
+}

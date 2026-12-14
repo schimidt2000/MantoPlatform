@@ -4,37 +4,166 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Manto</title>
-    <style>
-      body {
-        margin: 0;
-        font-family: system-ui, sans-serif;
-        background: #f5f3ef;
-        color: #1c1917;
-        padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px);
-      }
-      h1 { font-size: 22px; margin: 0 0 4px; }
-      p { margin: 0 0 20px; color: #57534e; font-size: 14px; }
-      button {
-        display: block;
-        width: 100%;
-        margin: 0 0 12px;
-        padding: 16px;
-        font-size: 17px;
-        border: 0;
-        border-radius: 12px;
-        background: #1c1917;
-        color: #fff;
-      }
-      button.secundario { background: #e7e5e4; color: #1c1917; }
-      pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; background: #fff; padding: 12px; border-radius: 8px; }
-    </style>
+    <!-- Antes de qualquer folha (C6): o primeiro quadro já sai na cor do tema do aparelho, a mesma
+         do fundo nativo no escuro. Não vai no atributo `style`, que venceria a folha. -->
+    <meta name="color-scheme" content="light dark" />
+    <style>html{background:#121016}@media (prefers-color-scheme: light){html{background:#f4f5f7}}</style>
+    <link rel="stylesheet" href="/src/estilo.css" />
+    <!-- Sem ícone de aba: evita o pedido de /favicon.ico (404 no navegador comum). -->
+    <link rel="icon" href="data:," />
   </head>
-  <body>
-    <h1>Manto</h1>
-    <p>Protótipo da casca</p>
-    <button id="abrir">Abrir site de teste</button>
-    <button id="preferencias" class="secundario">Preferências</button>
-    <pre id="saida"></pre>
+  <body class="min-h-[100dvh] bg-bg font-sans text-ink antialiased">
+    <!-- As duas telas nascem escondidas: o main.ts decide entre "Abrindo…" (lado lembrado) e a
+         escolha, sem a escolha piscar antes de entrar direto. -->
+    <div
+      id="abrindo"
+      hidden
+      aria-busy="true"
+      class="flex min-h-[100dvh] flex-col items-center justify-center gap-3 px-6 text-muted"
+    >
+      <svg class="h-6 w-6 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+      </svg>
+      <p role="status" class="text-base">Abrindo…</p>
+    </div>
+
+    <main
+      id="escolha"
+      hidden
+      class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))]"
+    >
+      <!-- Região viva sempre presente: o recado que aparece dentro dela é anunciado. -->
+      <div aria-live="polite">
+        <section id="recado" hidden class="rounded-lg border border-line bg-panel p-4 shadow-sm">
+          <h2 id="recado-titulo" class="text-base font-semibold text-ink">Sem conexão</h2>
+          <p id="recado-frase" class="mt-1 text-sm text-muted"></p>
+          <button
+            id="tentar"
+            type="button"
+            class="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-3 text-base font-medium text-on-color transition-colors duration-150 hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel disabled:opacity-60 motion-reduce:transition-none"
+          >
+            <svg data-girando hidden class="h-5 w-5 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <span>Tentar novamente</span>
+          </button>
+        </section>
+      </div>
+
+      <div class="flex flex-1 flex-col justify-center gap-8 py-8">
+        <header class="text-center">
+          <span aria-hidden="true" class="mx-auto mb-4 block h-1 w-10 rounded-full bg-accent"></span>
+          <h1 class="text-3xl font-semibold tracking-tight text-ink">Manto</h1>
+          <p class="mt-2 text-base text-muted">Onde você quer entrar?</p>
+        </header>
+
+        <div class="flex flex-col gap-3">
+          <button
+            type="button"
+            data-lado="sistema"
+            class="flex min-h-[4.5rem] w-full items-center gap-4 rounded-lg border border-line-strong bg-panel px-5 py-3 text-left shadow-sm transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-60 aria-busy:opacity-100 motion-reduce:transition-none"
+          >
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span data-rotulo class="text-base font-semibold text-ink">Sistema</span>
+              <span class="text-sm text-muted">Para a equipe da Manto</span>
+            </span>
+            <svg data-seta class="h-5 w-5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <svg data-girando hidden class="h-5 w-5 shrink-0 animate-spin text-accent motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            data-lado="portal"
+            class="flex min-h-[4.5rem] w-full items-center gap-4 rounded-lg border border-line-strong bg-panel px-5 py-3 text-left shadow-sm transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg disabled:opacity-60 aria-busy:opacity-100 motion-reduce:transition-none"
+          >
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span data-rotulo class="text-base font-semibold text-ink">Portal</span>
+              <span class="text-sm text-muted">Para artistas</span>
+            </span>
+            <svg data-seta class="h-5 w-5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <svg data-girando hidden class="h-5 w-5 shrink-0 animate-spin text-accent motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+              <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <footer class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <!-- Botão, não link: a página abre no navegador dentro do aplicativo (C13). -->
+        <button
+          id="privacidade"
+          type="button"
+          class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+        >
+          Privacidade
+        </button>
+        <button
+          id="fale"
+          type="button"
+          aria-haspopup="dialog"
+          class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-accent underline-offset-4 transition-colors duration-150 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+        >
+          Fale com a Manto
+        </button>
+      </footer>
+    </main>
+
+    <!-- Folha "Fale com a Manto" (C14). Tocar fora, "Fechar" e o voltar do Android fecham. -->
+    <dialog
+      id="folha"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="folha-titulo"
+      class="mx-auto mb-0 mt-auto max-h-[100dvh] w-full max-w-md overflow-y-auto bg-transparent p-0 text-ink backdrop:bg-black/50"
+    >
+      <div
+        id="folha-painel"
+        class="translate-y-4 rounded-t-xl border border-b-0 border-line bg-panel px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 opacity-0 shadow-lg transition duration-200 ease-out motion-reduce:transition-none"
+      >
+        <h2 id="folha-titulo" class="text-lg font-semibold text-ink">Fale com a Manto</h2>
+        <p class="mt-1 text-sm text-muted">
+          Escreva para <span id="folha-email" class="select-all break-all font-medium text-ink"></span>.
+        </p>
+        <div class="mt-5 flex flex-col gap-2">
+          <a
+            id="enviar"
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-accent px-5 py-3 text-center text-base font-medium text-on-color transition-colors duration-150 hover:bg-accent-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel motion-reduce:transition-none"
+            >Enviar e-mail</a
+          >
+          <a
+            id="denunciar"
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-line-strong bg-panel px-5 py-3 text-center text-base font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel motion-reduce:transition-none"
+            >Denunciar um conteúdo ou uma pessoa</a
+          >
+          <button
+            id="copiar"
+            type="button"
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-line-strong bg-panel px-5 py-3 text-center text-base font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel motion-reduce:transition-none"
+          >
+            Copiar e-mail
+          </button>
+          <p id="copiado" aria-live="polite" class="min-h-5 text-center text-sm text-muted"></p>
+          <button
+            id="fechar"
+            type="button"
+            class="inline-flex min-h-12 w-full items-center justify-center rounded-md px-5 py-3 text-center text-base font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel motion-reduce:transition-none"
+          >
+            Fechar
+          </button>
+        </div>
+      </div>
+    </dialog>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

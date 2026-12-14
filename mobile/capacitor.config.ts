@@ -1,20 +1,30 @@
 import type { CapacitorConfig } from '@capacitor/cli';
+// A CLI transpila este arquivo para CommonJS e o carrega com `require` (cli/dist/util/node.js):
+// por isso o host vem de um ajudante `.cjs` e a versão de um `import` do JSON, nunca de `import.meta`.
+import host from './host.cjs';
+import pkg from './package.json';
 
-// Protótipo de risco (specs/386-app-celular/mac.md, Passo 1). Os hosts de allowNavigation são os do
-// servidor de teste no próprio Mac: 127.0.0.1 no simulador do iPhone (divide a rede do Mac) e 10.0.2.2
-// no emulador do Android (o endereço do Mac visto de dentro dele). Host puro, sem esquema nem porta:
-// por isso o servidor de teste escuta na 443.
+// Host único (plano do Mac, C2): Sistema em https://<host>/ e Portal em https://<host>/portal/.
+// Produção por padrão; `MANTO_HOST` troca só em desenvolvimento, sempre por `npm run sincronizar`.
+const HOST = host.resolverHost();
+
 const config: CapacitorConfig = {
   appId: 'br.com.mantoproducoes.app',
   appName: 'Manto',
   webDir: 'dist',
-  appendUserAgent: ' MantoApp/0.0.1',
+  // Sem espaço na frente: o Capacitor já põe um antes do acréscimo (C4). As SPAs leem a versão
+  // daqui (`MantoApp/<versão>`), e a fonte única é a `version` do package.json.
+  appendUserAgent: `MantoApp/${pkg.version}`,
+  // Fundo nativo igual ao fundo escuro da casca (C6): nada de branco entre a abertura e a casca.
+  backgroundColor: '#121016',
   server: {
-    allowNavigation: ['127.0.0.1', '10.0.2.2'],
+    // Host puro, sem esquema nem porta: é assim que o Capacitor compara (C2).
+    allowNavigation: [HOST],
+    // HTML puro, sem plugin: no Android a página de erro não tem a ponte (C16).
     errorPath: 'offline.html',
   },
   plugins: {
-    // Na 9.2 a dica fica no SystemBars (embutido no núcleo), não em `android`; só vale no Android.
+    // Na 9.2 a dica fica no SystemBars do núcleo; só vale no Android (C5).
     SystemBars: {
       initialViewportFitValueHint: 'cover',
     },
