@@ -1,7 +1,7 @@
 {
   "name": "manto-mobile",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,13 +11,21 @@
   "dependencies": {
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.2",
+    "@capacitor/app-launcher": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/clipboard": "9.0.2",
     "@capacitor/core": "9.2.0",
+    "@capacitor/filesystem": "9.0.0",
     "@capacitor/ios": "9.2.0",
     "@capacitor/preferences": "9.0.2",
+    "@capacitor/share": "9.0.2",
     "@capgo/capacitor-native-biometric": "9.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.0",
+    "@types/node": "24.19.5",
+    "autoprefixer": "10.5.4",
+    "tailwindcss": "3.4.19",
     "typescript": "5.9.3",
     "vite": "8.4.3"
   }
