@@ -6,9 +6,13 @@
 // Cada pedido vira uma linha no log com hora, método, caminho e o User-Agent inteiro.
 //
 // Rotas de controle (o Mac chama com `curl --cacert certs/ca.pem https://127.0.0.1/...`):
-//   /controle/modo?valor=normal|502|pendurar  documentos HTML (/, /index.html, /portal/, /portal/*,
+//   /controle/modo?valor=normal|502|pendurar|pendurar_documento
+//                                             documentos HTML (/, /index.html, /portal/, /portal/*,
 //                                              /pagina2.html) respondem 200 | 502 | nunca (a conexão
-//                                              fica aberta, sem resposta). As rotas /api e /controle
+//                                              fica aberta, sem resposta) | 200 só para quem não tem
+//                                              `MantoApp/` no User-Agent (a conferência da casca, pelo
+//                                              HTTP nativo) e nunca para a WebView (o documento depois
+//                                              do "segue", prova 18). As rotas /api e /controle
 //                                              seguem respondendo em qualquer modo.
 //   /controle/comando?alvo=site&id=<ação>     põe <ação> na fila da página de teste (src/site.ts).
 //   /controle/estado                          modo atual e filas.
@@ -22,6 +26,7 @@
 //   ladoSistema | ladoPortal | apagarLado              grava ou apaga Preferences["manto.lado"]
 //   voltarCasca                                        location.replace da casca (sem apagar o lado)
 //   apagarLadoEVoltar                                  apaga o lado e faz o mesmo replace
+//   recarregar                                         location.reload() do documento (prova 16)
 //   MantoCookies.flush                                 registerPlugin('MantoCookies').flush()
 //   filesystemGravar | compartilhar                    Filesystem.writeFile em CACHE (+ Share.share)
 //   clipboard                                          Clipboard.write + read
@@ -41,8 +46,9 @@ const dist = join(raiz, 'dist');
 const porta = Number(process.env.PORTA ?? 443);
 
 // normal | 502 (como o Render na troca de container) | pendurar (servidor que aceita e não responde,
-// para o prazo de 5 s da conferência da casca).
-const MODOS = ['normal', '502', 'pendurar'];
+// para o prazo de 5 s da conferência da casca) | pendurar_documento (a conferência passa e o documento
+// que a WebView pede depois do "segue" fica sem resposta: quanto tempo a casca fica em "Abrindo…").
+const MODOS = ['normal', '502', 'pendurar', 'pendurar_documento'];
 let modo = 'normal';
 const filas = {};
 // Respostas penduradas: ao sair do modo pendurar, a conexão é derrubada para não ficar aberta à toa.
@@ -111,7 +117,7 @@ const servidor = createServer(
       const valor = url.searchParams.get('valor') ?? '';
       if (!MODOS.includes(valor)) return json(res, 400, { erro: `modo deve ser ${MODOS.join(' | ')}`, modo });
       modo = valor;
-      if (modo !== 'pendurar') {
+      if (modo !== 'pendurar' && modo !== 'pendurar_documento') {
         for (const r of penduradas) r.destroy();
         penduradas.clear();
       }
@@ -151,7 +157,8 @@ const servidor = createServer(
         res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end('<!doctype html><title>502</title><h1>502 Bad Gateway (servidor de teste)</h1>');
       }
-      if (modo === 'pendurar') {
+      const daWebView = (req.headers['user-agent'] ?? '').includes('MantoApp/');
+      if (modo === 'pendurar' || (modo === 'pendurar_documento' && daWebView)) {
         // Aceitou a conexão e leu o pedido; nunca responde. Quem desiste é o cliente (prazo de 5 s).
         penduradas.add(res.socket);
         res.socket?.once('close', () => penduradas.delete(res.socket));

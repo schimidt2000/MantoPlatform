@@ -103,6 +103,12 @@ const acoes: Record<string, () => void> = {
     escrever('voltarCasca', casca);
     location.replace(casca);
   },
+  // Recarga do documento (prova 16): com o servidor em 502 ou fora, o errorPath troca a página pela
+  // offline.html.
+  recarregar: () => {
+    escrever('recarregar', location.href);
+    location.reload();
+  },
   apagarLadoEVoltar: () =>
     void (async () => {
       await tentar('lado apagado', () => Preferences.remove({ key: CHAVE_DO_LADO }));
