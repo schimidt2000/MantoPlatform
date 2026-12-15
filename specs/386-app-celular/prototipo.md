@@ -236,7 +236,8 @@ Em quatro linhas:
 - No Android (emulador) quase tudo foi provado com toque real. Falta "Privacidade" e o que só se prova em
   aparelho de verdade.
 - No iPhone a casca compila e foi provada só no que não precisa de toque. Nenhum toque foi feito.
-- Há um achado novo no Android que pede ajuda de `@manto/nativo` (pedido 8).
+- O achado da ponte no Android (a primeira chamada nativa de uma página às vezes não respondia) foi
+  corrigido na própria casca. O pedido 8 fica como defesa a mais, sem urgência.
 
 | Commit | O que entrou |
 |---|---|
@@ -250,12 +251,15 @@ Em quatro linhas:
 | `b00f408e` | Prazo de 15 s do documento, abertura sem tela clara vazia, realce de toque que não fica preso |
 | `9a1131ff` | Capturas da segunda rodada no Android. **Último commit em que a bancada existe** |
 | `983316de` | Bancada apagada; o build de depuração do Android passa a confiar em CA de usuário |
-| o commit deste texto | Esta seção e a captura do APK final |
+| `4b6a58a6`, `6e6054b1` | Primeira versão desta seção e o acerto depois da auditoria |
+| `188c6db0` | Android: aquecimento da ponte antes da primeira chamada de cada página (ver "Ponte do Android") |
+| `cf9dc3de` | Casca: prazo de 3 s na leitura do lado lembrado; foco no recado quando a falha chega com a folha aberta |
+| o commit deste texto | Esta seção atualizada e a captura do APK final, refeita sobre o `cf9dc3de` |
 
 ### O que a casca faz
 
 **Identidade e versão.** `appId` `br.com.mantoproducoes.app` e nome "Manto" (provisórios). Versão `0.1.0`
-em três lugares que batem: `mobile/package.json`, `versionName` (`mobile/android/app/build.gradle:17`, com
+em três lugares que batem: `mobile/package.json`, `versionName` (`mobile/android/app/build.gradle:17-18`, com
 `versionCode 1`) e `MARKETING_VERSION` (`mobile/ios/App/App.xcodeproj/project.pbxproj:302` e `:324`). O
 user agent termina em ` MantoApp/0.1.0`, com um espaço só (`mobile/capacitor.config.ts:17`).
 
@@ -274,6 +278,9 @@ host, sempre por `npm run sincronizar`. A função lê a variável de ambiente o
   voltar para a casca.
 - Gera `manto.instalacao_id` (UUID) se faltar, antes de navegar (`mobile/src/preferencias.ts:39-46`). Não
   toca em nenhuma outra chave nem no cofre, e não importa o plugin de biometria.
+- Rede de segurança: a leitura do lado corre contra um prazo de 3 s (`mobile/src/main.ts:73-96`). A tela
+  fica no escuro da abertura até a casca decidir o que mostrar; se a leitura nunca respondesse, ficaria
+  escura para sempre. Vencido o prazo, aparece a escolha, e a resposta que chegar depois é ignorada.
 
 **Conferência antes de navegar** (a resposta ao item 4 da Resposta do Windows). Antes de trocar a página
 pelo site, a casca pede a raiz do site pelo HTTP nativo (`CapacitorHttp`), com prazo de 5 s cortado no
@@ -287,8 +294,10 @@ JavaScript (`mobile/src/rede.ts:14` e `:52-62`).
   primeira tela do site tem `history.length` 1.
 - Com o lado lembrado e a conferência falhando, aparece a escolha inteira com o recado no alto. O lado
   continua gravado.
-- Em toda falha o foco vai para o recado, para o leitor de tela ler (`mobile/src/escolha.ts:113`). Exceção:
-  com a folha "Fale com a Manto" aberta na hora da falha (ver "Limites conhecidos").
+- Em toda falha o foco vai para o recado, para o leitor de tela ler (`mobile/src/escolha.ts:120-121`). Se
+  a falha chega com a folha "Fale com a Manto" aberta, a folha continua aberta (a pessoa pode estar
+  copiando o e-mail) e o foco vai para o recado quando ela fechar, em vez de voltar para "Fale com a
+  Manto" (`mobile/src/escolha.ts:53-58` e `:185-193`).
 - O botão tocado mostra "Abrindo…" com indicador e trava os outros; numa falha, todos voltam a aceitar
   toque.
 
@@ -320,7 +329,7 @@ mostra a escolha).
   (`mobile/src/main.ts:23-28`).
 - No site, quem manda é a SPA: o listener da casca morre ao navegar.
 - O Android limpa o histórico toda vez que a casca termina de carregar
-  (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:51-66`). Assim, depois de
+  (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:80-107`). Assim, depois de
   "Tentar novamente" na `offline.html`, o site fica sozinho no histórico e o voltar na primeira tela
   minimiza.
 - Na `offline.html` o histórico não é limpo: o voltar reabre a página que falhou. Ver "Limites conhecidos".
@@ -341,7 +350,7 @@ do Android fecham; o foco volta para "Fale com a Manto". O endereço é **provis
 
 **Privacidade.** Botão que abre `https://app.mantoproducoes.com.br/portal/privacidade` no navegador dentro
 do app (`@capacitor/browser`), nunca na WebView (`mobile/src/destinos.ts:24`,
-`mobile/src/escolha.ts:135-138`). A página ainda não existe (pedido 1).
+`mobile/src/escolha.ts:143-146`). A página ainda não existe (pedido 1).
 
 **Permissões.**
 
@@ -371,9 +380,32 @@ sem plugin de teclado, barra de status, câmera ou tela de abertura.
 `CookieManager.getInstance().flush()`
 (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MantoCookiesPlugin.java:13-20`), registrado
 antes do `super.onCreate`
-(`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:17`). O `flush` no
-`onPause` continua (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:31-37`). O
+(`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:21`). O `flush` no
+`onPause` continua (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:71-78`). O
 iPhone não registra nada com esse nome: lá a página vê `isPluginAvailable('MantoCookies')` falso.
+
+**Ponte do Android: aquecimento antes da primeira chamada.** O Capacitor 9.2.0 do Android tem uma corrida
+na ponte entre a página e o nativo
+(`mobile/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java:30-33`):
+ao receber uma mensagem da página, ele a entrega aos plugins **antes** de guardar o canal de resposta
+daquela página. Na primeira mensagem de uma página nova, um plugin que responde na hora (como o
+`Preferences.get`) pode responder pelo canal da página anterior, já descarregada. A resposta se perde sem
+erro nenhum e a promessa da página nunca resolve. Vale para a primeira mensagem depois de **qualquer** troca
+de página: casca → site, recarga do site, site → casca.
+
+- A correção fica só na casca do Android, sem mexer no Capacitor
+  (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:26-29` e `:32-66`). No
+  início de cada página das origens da ponte (a casca e o `allowNavigation`, nunca "qualquer origem"), um
+  script mínimo manda uma mensagem de um tipo que o Capacitor ignora (`manto.aquecer`), só no quadro
+  principal. Ela não tem efeito nem deixa linha no log, mas faz o Capacitor guardar o canal da página nova
+  antes da primeira chamada de verdade.
+- Só age quando a WebView tem os dois recursos que o Capacitor e o script usam (`WEB_MESSAGE_LISTENER` e
+  `DOCUMENT_START_SCRIPT`) e sem `useLegacyBridge`. Precisa da biblioteca `androidx.webkit` declarada no app
+  (`mobile/android/app/build.gradle:40-41`), na mesma versão que o Capacitor já usa (1.17.1).
+- Nas medidas, a casca em si nunca falhou: a primeira mensagem dela é o `App.addListener('backButton')`
+  (`mobile/src/main.ts:23-28`), cuja resposta a casca não espera, e que acaba servindo de aquecimento.
+  Quem falhava era a página do site.
+- Números e limites: tabela de provas (linha "Ponte") e "Limites conhecidos".
 
 **Backup desligado no Android.** `allowBackup="false"` e regras que excluem tudo, na nuvem e na troca de
 aparelho (`mobile/android/app/src/main/AndroidManifest.xml:9-11`,
@@ -403,14 +435,25 @@ Como conferir no Android:
 3. Instalar, abrir e tocar em "Sistema". Na página de login, **sem digitar nada**, abrir a página pelo
    `chrome://inspect` (o build de depuração permite) e avaliar
    `['App','AppLauncher','Browser','Clipboard','Filesystem','Preferences','Share','NativeBiometric','MantoCookies'].map(n => [n, Capacitor.isPluginAvailable(n)])`,
-   `navigator.userAgent`, `location.host` e `history.length`.
+   `navigator.userAgent`, `location.host` e `history.length`. Depois, uma chamada nativa de leitura:
+   `await Capacitor.Plugins.Preferences.get({ key: 'manto.instalacao_id' })`. Anotar só se respondeu e se
+   o valor tem formato de UUID; o valor em si não se copia.
 4. Esperado: os 9 verdadeiros no Android (no iPhone, `MantoCookies` falso); user agent terminando em
-   ` MantoApp/0.1.0`, com um espaço só; `location.host` igual ao `allowNavigation`; `history.length` 1.
+   ` MantoApp/0.1.0`, com um espaço só; `location.host` igual ao `allowNavigation`; `history.length` 1; a
+   leitura respondendo com um UUID.
+5. No log do Android (`adb logcat`), a mensagem de aquecimento não aparece: ela é silenciosa de propósito.
+   O que se confere é a ausência de `Plugin execution is allowed in Main Frame only`, `Post message error`,
+   `sendResponseMessage: error` e `aquecimento da ponte não registrado`.
 
-Última conferência: 14/12/2026, no APK final (host de produção), no emulador. Os 9 nomes verdadeiros;
-`location.host` `app.mantoproducoes.com.br`, caminho `/login`; `history.length` 1; user agent
+Última conferência: 14/12/2026, no APK final (host de produção, código do `cf9dc3de`), no emulador. Os 9
+nomes verdadeiros; `location.host` `app.mantoproducoes.com.br`, caminho `/login`; `history.length` 1; user
+agent
 `Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/145.0.0.0 Mobile Safari/537.36 MantoApp/0.1.0`.
-Captura: `prototipo/casca-android-apk-final-login-producao-claro.png` (campos vazios).
+O `Preferences.get` de `manto.instalacao_id` respondeu em 3 ms com um UUID. Foi a primeira chamada nativa
+daquela página (o log não mostra nenhuma chamada do login da produção antes dela), mas feita cerca de 20 s
+depois de a página carregar: ela confirma a ponte em produção, não a corrida (a corrida foi medida contra o
+servidor de teste, na tabela de provas). Nenhuma das linhas de erro acima no log. Nada foi digitado. Captura:
+`prototipo/casca-android-apk-final-login-producao-claro.png` (campos vazios).
 
 No iPhone, o mesmo se faz pelo Safari (menu Desenvolver) com build de depuração. Nesta entrega isso **não**
 foi feito: a ponte do iPhone foi lida pela página de teste da bancada (prova 7), antes do prazo de 15 s.
@@ -425,7 +468,16 @@ Rodadas:
 - Android, rodada 1: código do `1d074c16`. Capturas no `6b187947`.
 - Android, rodada 2: código do `b00f408e` (prazo de 15 s e abertura). Refez os itens 1, 5, 6, 7, 8, 10, 12,
   14, 16, 17 e 18, com cada medida registrada no Mac (fora do repositório). Capturas no `9a1131ff`.
-- Android, APK final: código do `983316de`, host de produção (itens 2, 7 e 9).
+- Android, rodada 3: correções do `188c6db0` e do `cf9dc3de` (aquecimento da ponte, prazo de 3 s na
+  leitura do lado, foco no recado com a folha aberta). A bancada foi reconstruída fora do repositório a
+  partir do `9a1131ff` (como em "Testar contra servidor local"), com certificados novos e descartáveis; a
+  CA entrou só no APK de teste, por uma mudança temporária que não foi commitada. Mediu a ponte e refez os
+  itens 1, 2, 3, 4, 5, 6, 7, 8, 10, 16 e 18, com cada medida registrada no Mac. Sem capturas novas no
+  repositório. O APK de teste desta rodada tinha a mesma correção da ponte; depois da medida só mudaram o
+  comentário e a ordem das três condições que ligam o aquecimento, o que não muda o efeito quando as três
+  valem (o caso do emulador).
+- Android, APK final: código do `cf9dc3de`, host de produção (itens 2, 7 e 9). Substitui o APK final
+  anterior, do `983316de`.
 - iPhone: código do `1d074c16`, **antes** do prazo de 15 s. Sem nenhum toque: o app foi instalado e aberto
   por `simctl`, o lado foi gravado direto nas preferências e a tela foi lida por captura. Depois disso, no
   iPhone, só se compilou. Capturas no `4362d295`.
@@ -435,30 +487,33 @@ dono não liberou o painel do simulador.
 
 | # | O que se prova | Android | iPhone | Capturas em `prototipo/` |
 |---|---|---|---|---|
-| 1 | Primeira abertura: escolha com os 4 itens, nenhum pedido de permissão, nenhum quadro branco ou claro vazio (10 quadros/s, tema claro e escuro); `manto.instalacao_id` é UUID e não muda ao reabrir | Passou (rodada 2). Claro: abertura escura, 0,9 s de fundo escuro vazio, depois a escolha clara já desenhada. Escuro: o mesmo, com 0,6 s | Passou sem toque. Do escuro direto para a escolha desenhada, no mesmo quadro | `casca-android-abertura-quadros-claro.png`, `casca-android-abertura-quadros-escuro.png`, `casca-android-escolha-claro.png`, `casca-android-escolha-escuro.png`, `casca-ios-abertura-quadros-claro.png`, `casca-ios-abertura-quadros-escuro.png`, `casca-ios-escolha-claro.png`, `casca-ios-escolha-escuro.png` |
-| 2 | "Sistema" e "Portal": a conferência vai pelo HTTP nativo antes do documento; o site abre em `/` e `/portal/` com `history.length` 1 | Passou (rodada 1): o servidor viu o pedido com user agent `Dalvik` antes do pedido da WebView. No APK final, "Sistema" abriu o login da produção com `history.length` 1 | Pendente (sem painel). Indireto: na entrada direta, o pedido com user agent `CFNetwork` chega sempre antes do documento | `casca-android-apk-final-login-producao-claro.png` |
-| 3 | Lado lembrado: "Abrindo…" e entra direto em `sistema` e em `portal` | Passou (rodada 1) | Passou sem toque | `casca-android-abrindo-escuro.png`, `casca-ios-abrindo-escuro.png`, `casca-ios-site-portal-lado-lembrado.png` |
-| 4 | Volta do site para a casca: apagando o lado, mostra a escolha; sem apagar, confere e entra de novo, numa navegação só, sem laço | Passou (rodada 1) | Passou sem toque | — |
-| 5 | Servidor fora: "Sem conexão" sem navegar; com lado lembrado, a escolha inteira com o recado; "Tentar novamente" entra quando o servidor volta | Passou (rodada 2). Recado 0,9 s depois do início da página | Com lado lembrado: passou sem toque. Toque em "Sistema" e "Tentar novamente": pendente (sem painel) | `casca-android-recado-sem-conexao-claro.png`, `casca-android-recado-lado-lembrado-escuro.png`, `casca-ios-recado-sem-conexao-lado-lembrado-escuro.png` |
-| 6 | Servidor em 502: "O sistema não respondeu…". Servidor que aceita e não responde: "Sem conexão" em cerca de 5 s | Passou (rodada 2). Medido: 5,0 s do toque ao recado | Passou sem toque. Medido: 4,5 a 5,1 s | `casca-android-recado-servidor-502-escuro.png`, `casca-ios-recado-servidor-502-escuro.png`, `casca-ios-recado-prazo-pendurar-escuro.png` |
-| 7 | Ponte na página remota: os 8 plugins verdadeiros; `MantoCookies` verdadeiro no Android (e `flush()` responde) e falso no iPhone; user agent; chamadas reais dos plugins novos | Passou (rodada 2, servidor de teste; e APK final, produção). `MantoCookies.flush`, `Filesystem.writeFile`, `Clipboard` (gravar e ler), `AppLauncher.canOpenUrl`, `App.getInfo` (0.1.0) e `Share.share` (abre e volta cancelado) | Passou sem toque, antes do prazo de 15 s. `MantoCookies` falso; `flush` recusado com "not implemented on ios". O `Share.share` abriu a folha; a resposta depois de fechar não foi provada (precisa de toque) | `casca-android-apk-final-login-producao-claro.png` |
-| 8 | Folha "Fale com a Manto": foco, endereço, "Copiar e-mail", `mailto:`, voltar fecha, tocar fora fecha | Passou: foco no primeiro botão, cópia confirmada e lida de volta, voltar fecha a folha (rodada 2, registrado). `mailto:` abre o app de e-mail (rodada 1). Tocar fora: visto na rodada 1 sem registro guardado e, na rodada 2, a medida não pegou a folha aberta antes do toque: **pendente de nova medida** | Pendente (sem painel) | `casca-android-folha-escuro.png` |
+| 1 | Primeira abertura: escolha com os 4 itens, nenhum pedido de permissão, nenhum quadro branco ou claro vazio (10 quadros/s, tema claro e escuro); `manto.instalacao_id` é UUID e não muda ao reabrir | Passou (rodada 2). Claro: abertura escura, 0,9 s de fundo escuro vazio, depois a escolha clara já desenhada. Escuro: o mesmo, com 0,6 s. Rodada 3: de novo nenhum quadro claro vazio, nos dois temas | Passou sem toque. Do escuro direto para a escolha desenhada, no mesmo quadro | `casca-android-abertura-quadros-claro.png`, `casca-android-abertura-quadros-escuro.png`, `casca-android-escolha-claro.png`, `casca-android-escolha-escuro.png`, `casca-ios-abertura-quadros-claro.png`, `casca-ios-abertura-quadros-escuro.png`, `casca-ios-escolha-claro.png`, `casca-ios-escolha-escuro.png` |
+| 2 | "Sistema" e "Portal": a conferência vai pelo HTTP nativo antes do documento; o site abre em `/` e `/portal/` com `history.length` 1 | Passou (rodadas 1 e 3): o servidor viu o pedido com user agent `Dalvik` antes do pedido da WebView. No APK final, "Sistema" abriu o login da produção com `history.length` 1 | Pendente (sem painel). Indireto: na entrada direta, o pedido com user agent `CFNetwork` chega sempre antes do documento | `casca-android-apk-final-login-producao-claro.png` |
+| 3 | Lado lembrado: "Abrindo…" e entra direto em `sistema` e em `portal` | Passou (rodadas 1 e 3) | Passou sem toque | `casca-android-abrindo-escuro.png`, `casca-ios-abrindo-escuro.png`, `casca-ios-site-portal-lado-lembrado.png` |
+| 4 | Volta do site para a casca: apagando o lado, mostra a escolha; sem apagar, confere e entra de novo, numa navegação só, sem laço | Passou (rodadas 1 e 3) | Passou sem toque | — |
+| 5 | Servidor fora: "Sem conexão" sem navegar; com lado lembrado, a escolha inteira com o recado; "Tentar novamente" entra quando o servidor volta | Passou (rodadas 2 e 3). Recado 0,9 s depois do início da página. Rodada 3: "Tentar novamente" entrou no site com `history.length` 1 quando o servidor voltou | Com lado lembrado: passou sem toque. Toque em "Sistema" e "Tentar novamente": pendente (sem painel) | `casca-android-recado-sem-conexao-claro.png`, `casca-android-recado-lado-lembrado-escuro.png`, `casca-ios-recado-sem-conexao-lado-lembrado-escuro.png` |
+| 6 | Servidor em 502: "O sistema não respondeu…". Servidor que aceita e não responde: "Sem conexão" em cerca de 5 s | Passou (rodadas 2 e 3). Medido: 5,0 s do toque ao recado, nas duas | Passou sem toque. Medido: 4,5 a 5,1 s | `casca-android-recado-servidor-502-escuro.png`, `casca-ios-recado-servidor-502-escuro.png`, `casca-ios-recado-prazo-pendurar-escuro.png` |
+| 7 | Ponte na página remota: os 8 plugins verdadeiros; `MantoCookies` verdadeiro no Android (e `flush()` responde) e falso no iPhone; user agent; chamadas reais dos plugins novos | Passou (rodadas 2 e 3, servidor de teste; e APK final, produção, com uma leitura do `Preferences` respondendo). `MantoCookies.flush`, `Filesystem.writeFile`, `Clipboard` (gravar e ler), `AppLauncher.canOpenUrl`, `App.getInfo` (0.1.0) e `Share.share` (abre e volta cancelado; o `Share` não foi refeito na rodada 3) | Passou sem toque, antes do prazo de 15 s. `MantoCookies` falso; `flush` recusado com "not implemented on ios". O `Share.share` abriu a folha; a resposta depois de fechar não foi provada (precisa de toque) | `casca-android-apk-final-login-producao-claro.png` |
+| 8 | Folha "Fale com a Manto": foco, endereço, "Copiar e-mail", `mailto:`, voltar fecha, tocar fora fecha | Passou: foco no primeiro botão, cópia confirmada e lida de volta, voltar fecha a folha (rodadas 2 e 3, registrado). `mailto:` abre o app de e-mail (rodada 1). Tocar fora: visto na rodada 1 sem registro guardado; nas rodadas 2 e 3 a medida não registrou a folha aberta logo antes do toque: **pendente de nova medida** | Pendente (sem painel) | `casca-android-folha-escuro.png` |
 | 8 e 9 | "Privacidade" abre o navegador dentro do app e o fechar volta para a escolha | Pendente: o Chrome do emulador pede o aceite dos Termos de Serviço na primeira execução, e o Mac não aceita termos | Pendente (sem painel) | — |
-| 9 | Build de produção: "Sistema" abre o login da produção com a ponte, sem digitar nada | Passou (APK final, 14/12/2026) | Pendente (sem painel) | `casca-android-apk-final-login-producao-claro.png` (APK final); `casca-android-login-producao-sem-dados-claro.png` (rodada 1) |
-| 10 | Voltar na escolha minimiza; voltar na primeira tela do site não cai na casca; cookie sobrevive a segundo plano seguido de encerramento | Passou. Cookie: encerrado 0,45 s depois de gravado (rodada 2, registrado) e continuou lá. Rodada 1: cerca de 1,4 s depois de ir para o segundo plano, sem registro | Não se aplica | — |
+| 9 | Build de produção: "Sistema" abre o login da produção com a ponte, sem digitar nada | Passou (APK final do `cf9dc3de`, 14/12/2026; antes, também no do `983316de`) | Pendente (sem painel) | `casca-android-apk-final-login-producao-claro.png` (APK final); `casca-android-login-producao-sem-dados-claro.png` (rodada 1) |
+| 10 | Voltar na escolha minimiza; voltar na primeira tela do site não cai na casca; cookie sobrevive a segundo plano seguido de encerramento | Passou. Cookie: encerrado 0,45 s depois de gravado (rodada 2, registrado) e 0,44 s (rodada 3, registrado), e continuou lá. Rodada 1: cerca de 1,4 s depois de ir para o segundo plano, sem registro | Não se aplica | — |
 | 11 | Nada sob o entalhe nem sob a barra de gestos ou de três botões | Passou (rodada 1): três botões (48 px embaixo, com captura); gestos (24 px) medido sem registro guardado | Passou sem toque (62 px em cima, 34 px embaixo) | `casca-android-bordas-tres-botoes-escuro.png`, `casca-android-folha-tres-botoes-escuro.png` |
 | 12 | Fonte do sistema em 1,3 e 2,0 na escolha, na folha e na `offline.html`: sem corte e sem rolagem lateral | Passou (rodadas 1 e 2) | Não se aplica | `casca-android-escolha-fonte13-escuro.png`, `casca-android-escolha-fonte2-escuro.png`, `casca-android-offline-fonte13-escuro.png`, `casca-android-offline-fonte2-escuro.png`, `casca-android-folha-fonte13-escuro.png`, `casca-android-folha-fonte2-escuro.png`, `casca-android-folha-paisagem-escuro.png`, `casca-android-folha-paisagem-fonte2-escuro.png` |
 | 13 | Teclado: o campo do site fica acima do teclado, sem zoom | Passou (rodada 1). O teclado foi descontado uma vez só | Pendente (sem painel) | — |
 | 14 | Biometria com `BIOMETRY_CURRENT_SET`: 1 pedido ao gravar, 1 por leitura | Passou (rodadas 1 e 2) | Só em iPhone de verdade (o simulador não aplica a trava do cofre; ver Passo 1) | — |
 | 15 | "Salvar imagem" na folha de compartilhar; "Tentar novamente" da `offline.html`; link `_blank` com toque; campo de foto | Não se aplica (os equivalentes do Android estão no Passo 1 e nos itens 16 e 17) | Pendente (sem painel) | — |
-| 16 | Depois da `offline.html`, "Tentar novamente" leva ao site com `history.length` 1, e o voltar lá minimiza | Passou (rodada 2), com o servidor em 502 e com o servidor desligado | Não se aplica | `casca-android-offline-escuro.png` |
+| 16 | Depois da `offline.html`, "Tentar novamente" leva ao site com `history.length` 1, e o voltar lá minimiza | Passou (rodadas 2 e 3), com o servidor em 502 e com o servidor desligado | Não se aplica | `casca-android-offline-escuro.png` |
 | 17 | Voltar do Android **na** `offline.html` | Registrado: com o servidor de volta, reabre o site (rodada 1); com o servidor em 502, recarrega a própria `offline.html` e não minimiza (rodada 2, log do Android). Com o servidor desligado não foi medido; o esperado é o mesmo do 502. Ver "Limites conhecidos" | Não se aplica | — |
-| 18 | A conferência passa e o documento fica sem resposta | Passou (rodada 2). "Sem conexão" 15,0 s depois da conferência, com o lado lembrado e com toque em "Sistema". Com o recado na tela, o servidor voltou e a casca não navegou sozinha em 20 s. "Tentar novamente" entrou no site com `history.length` 1. Ao voltar, o servidor derrubou a conexão pendurada em vez de completar a resposta (ver "Prazo do documento") | **Pendente.** Medido antes do prazo: cerca de 7 min (419 s) em "Abrindo…". O prazo de 15 s foi só compilado | `casca-android-recado-prazo-documento-claro.png`, `casca-android-recado-prazo-documento-escuro.png`; antes do prazo: `casca-android-abrindo-documento-pendurado-7min-claro.png`, `casca-ios-abrindo-documento-pendurado-7min-escuro.png` |
+| 18 | A conferência passa e o documento fica sem resposta | Passou (rodadas 2 e 3). "Sem conexão" 15,0 s depois da conferência, com o lado lembrado e com toque em "Sistema", nas duas. Com o recado na tela, o servidor voltou e a casca não navegou sozinha em 20 s. "Tentar novamente" entrou no site com `history.length` 1. Ao voltar, o servidor derrubou a conexão pendurada em vez de completar a resposta (ver "Prazo do documento") | **Pendente.** Medido antes do prazo: cerca de 7 min (419 s) em "Abrindo…". O prazo de 15 s foi só compilado | `casca-android-recado-prazo-documento-claro.png`, `casca-android-recado-prazo-documento-escuro.png`; antes do prazo: `casca-android-abrindo-documento-pendurado-7min-claro.png`, `casca-ios-abrindo-documento-pendurado-7min-escuro.png` |
 | — | Leitor de tela: "Abrindo…" anunciado, recado com foco, botão ocupado | No emulador: o status nasce vazio e o "Abrindo…" entra depois de a tela aparecer; foco no recado em toda falha; "Tentar novamente" ocupado não esmaece. A leitura de verdade pelo TalkBack está pendente (aparelho) | Pendente (aparelho) | `casca-android-tentar-ocupado-claro.png` |
 | — | Realce de toque não fica preso depois de uma falha | Passou (rodada 2) | Não medido | `casca-android-hover-solto-depois-da-falha-claro.png` |
-| — | Primeira chamada nativa da página na entrada direta | **Achado aberto**: às vezes não responde (pedido 8) | Não medido | — |
+| Ponte | Primeira chamada nativa de uma página nova responde (a corrida de "Ponte do Android") | **Passou com o aquecimento** (rodada 3). Critério: a página de teste faz um `Preferences.get` ao abrir e grava "carregou" quando ele responde; falha = sem resposta em 12 s. Sem a correção: 3 de 20 aberturas a frio com o lado lembrado (código do `6e6054b1`), e 4 de 20 com um build de diagnóstico: 7 de 40. Antes, 4 de 12 e 1 de 10 em rodadas anteriores. Com a correção: 0 de 40 aberturas a frio, 0 de 20 recargas do site e 0 de 10 voltas para a casca que entra de novo, sem nenhuma linha de erro nova no log. Causa confirmada pelo build de diagnóstico (fora do repositório), que registrava por qual canal cada resposta saía: nas 24 falhas medidas com ele, a resposta saiu pelo canal da página anterior; nas 27 falhas sem a correção, a chamada seguinte da mesma página respondeu. Com a janela entre receber e guardar o canal alargada de propósito (20 ms), falharam 20 de 20 sem a correção e 0 de 40 com ela | Não se aplica: a ponte do iPhone é outra; não medido | — |
+| — | Rede de segurança de 3 s na leitura do lado | Passou (rodada 3), no próprio APK de teste, com a resposta do `Preferences.get` do lado segurada por um script de depuração: sem resposta, a escolha apareceu aos 3,0 s e nenhuma página foi pedida; com a resposta atrasada para 5 s, a escolha apareceu aos 3,0 s e a resposta atrasada foi ignorada (a casca continuou na escolha) | Só compilado | — |
+| — | Foco no recado quando a falha chega com a folha "Fale com a Manto" aberta | Passou (rodada 3). Servidor que aceita e não responde; toque em "Sistema"; folha aberta durante a conferência; o recado chegou com a folha aberta, que continuou aberta. Ao fechar por "Fechar" e, noutra vez, pelo voltar do Android, o foco foi para o recado. Sem falha pendente, fechar devolve o foco a "Fale com a Manto" | Só compilado | — |
 
-Conferências sem aparelho, refeitas neste fechamento (14/12/2026, sobre o `983316de`):
+Conferências sem aparelho, refeitas depois das correções (14/12/2026, sobre o `cf9dc3de`; o clone limpo é
+do `983316de` e não foi refeito):
 
 - `npm run typecheck && npm run build`: saída 0.
 - `npm run sincronizar` sem `MANTO_HOST` e sem `mobile/.env.local`: saída 0. Nenhum `10.0.2.2` nem
@@ -470,7 +525,7 @@ Conferências sem aparelho, refeitas neste fechamento (14/12/2026, sobre o `9833
 - Manifesto final de release: as 6 permissões, os dois `<queries>`, nenhuma permissão proibida e nenhum
   `networkSecurityConfig`.
 - `./gradlew :app:assembleDebug :app:assembleRelease` e `xcodebuild … -destination 'generic/platform=iOS Simulator' build`:
-  verdes.
+  verdes. O Gradle rodou sem rede (`--offline`): a `androidx.webkit` nova no app já vinha com o Capacitor.
 - **Clone limpo** da branch no `983316de`: `npm ci`, `npm run build`, `npx cap sync`,
   `./gradlew assembleDebug assembleRelease` e o `xcodebuild` para o simulador, todos com saída 0, sem
   nenhum arquivo copiado à mão.
@@ -508,28 +563,36 @@ para `res/raw`.
   sair vazio).
 
 Limite: o caminho da CA de usuário foi conferido dentro do APK (a configuração tem `system` e `user`), mas
-nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que saiu.
+nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que saiu (na rodada 3, por uma
+mudança temporária no build de depuração, desfeita antes do commit). A rodada 3 reconstruiu a bancada pela
+receita acima, com certificados novos.
 
 ### APK de teste
 
 - Arquivo: `manto-teste-0.1.0-debug.apk`, no Mac do dono, na pasta `Desktop/App MantoPlatform/entregas/`
   (fora do repositório).
-- Tamanho: 9.234.946 bytes. SHA-256:
-  `ed8d6eb693c5c82ac50a590fc84dbf04b6bb1d5ed3375099bc7c49c20a970bf5`.
-- Feito do `983316de`, com o host de produção, versão 0.1.0 (código 1). Conferido dentro do APK (assets,
-  recursos, `resources.arsc` e manifesto): `allowNavigation` só `app.mantoproducoes.com.br`, nenhum
-  `10.0.2.2` ou `127.0.0.1`, nenhuma CA de teste. O código de bibliotecas (`classes.dex`) ficou fora dessa
-  varredura: nele há um `127.0.0.1`, que vem da biblioteca `androidx.constraintlayout`
-  (`androidx.constraintlayout.core.motion.utils.Utils.socketSend`), e não da casca nem da configuração.
+- Tamanho: 8.117.567 bytes. SHA-256:
+  `f2c42ba59a76c059ef4f5e6ff0cff31925c25ee2dd52e1da72de9d96c442c090`. Substitui o arquivo anterior de
+  mesmo nome (do `983316de`).
+- Feito do `cf9dc3de` (com a árvore limpa), com o host de produção, versão 0.1.0 (código 1). Conferido
+  dentro do APK (assets, recursos, `resources.arsc` e manifesto): `allowNavigation` só
+  `app.mantoproducoes.com.br`, nenhum `10.0.2.2` ou `127.0.0.1`, nenhuma CA de teste (nenhum recurso
+  `raw`, nenhum `.pem`; a configuração de rede de depuração só tem `system` e `user`). Nos `classes*.dex`
+  há um único `127.0.0.1`, da biblioteca `androidx.constraintlayout`
+  (`androidx.constraintlayout.core.motion.utils.Utils.socketSend`), e não da casca nem da configuração. O
+  código novo está lá: o script de aquecimento (`manto.aquecer`) nos `dex` e o prazo de 3 s no pacote da
+  casca.
 - É **build de depuração**: a WebView pode ser inspecionada pelo `chrome://inspect`, aceita CA de usuário,
   declara `ACCESS_LOCAL_NETWORK` e é assinado com a chave de depuração do Mac.
 - Uso: instalar **só por `adb`**, no celular do dono (`adb install -r manto-teste-0.1.0-debug.apk`). **Não
   repassar** o arquivo. O teste da equipe é pelo Play Console (Entrega 4).
 - Provado no emulador: abre, mostra a escolha e "Sistema" leva ao login da produção com a ponte inteira
-  (ver "Conferência da ponte"). Nada foi digitado. O registro da instalação no emulador não guardou o
-  caminho nem o hash do arquivo instalado; a ligação entre o arquivo entregue e o testado vem do SHA-256,
-  igual ao do `app-debug.apk` do build, e de a página ter aberto `app.mantoproducoes.com.br` dentro do app
-  com `history.length` 1, o que o build de teste (host `10.0.2.2`) não faria.
+  (ver "Conferência da ponte"). Nada foi digitado.
+- Ligação entre o arquivo entregue e o testado: o APK foi gerado antes de ligar o emulador e copiado para
+  um arquivo de trabalho; o registro da instalação (no Mac, fora do repositório) guarda o caminho e o
+  SHA-256 desse arquivo antes do `adb install`. O app foi desinstalado antes, e o `sha256sum` do
+  `base.apk` instalado, lido dentro do emulador, deu o mesmo hash. O arquivo em `entregas/` é cópia desse mesmo arquivo: mesmo SHA-256 e
+  `cmp` sem diferença.
 
 ### Limites conhecidos
 
@@ -547,6 +610,7 @@ nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que
 - iPhone: nenhuma prova de toque. Tudo que precisa tocar na tela está pendente.
 - iPhone: o prazo de 15 s do documento não foi provado; o `window.stop()` do WebKit pode se comportar
   diferente do Android.
+- iPhone: o prazo de 3 s na leitura do lado e o foco no recado com a folha aberta só foram compilados.
 - iPhone: um 502 do documento no meio do uso fica na página do Render (dívida do item 4 da Resposta do
   Windows).
 - Capturas `casca-ios-*.png` (commit `4362d295`): feitas por `simctl` (instalar, abrir, capturar) sem o
@@ -556,16 +620,20 @@ nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que
   Entrega 3. O contato é provisório.
 - Login da produção no tema claro do Android: a barra de status e a de navegação ficam com fundo escuro e
   ícones escuros (produção sem `viewport-fit=cover`; pedido 5).
-- Primeira chamada nativa na entrada direta, no Android (pedido 8).
-- Folha aberta quando uma tentativa falha: enquanto a casca confere (até 5 s) ou espera o documento (até
-  15 s) depois do toque em "Sistema" ou "Portal", só os botões de lado e o "Tentar novamente" ficam
-  travados (`mobile/src/escolha.ts:63-65`); "Fale com a Manto" e "Privacidade" continuam tocáveis. Se a
-  folha estiver aberta quando a falha chegar, o recado aparece e os botões destravam, mas o foco não vai
-  para o recado (ele fica fora da folha modal, `mobile/src/escolha.ts:113`) e, ao fechar a folha, vai
-  para "Fale com a Manto" (`:176-179`). Nesse caso raro o leitor de tela não lê o recado sozinho. Não
-  medido em aparelho; correção em aberto (fechar a folha antes do recado esbarra no evento `close`, que
-  chega depois e devolve o foco a "Fale com a Manto"; travar "Fale com a Manto" pede também o estilo de
-  desabilitado, para não virar botão morto).
+- Ponte do Android: o aquecimento estreita a corrida, mas não a elimina por construção.
+  - Uma mensagem da página anterior que chegasse ao nativo entre o aquecimento e a primeira chamada da
+    página nova ainda desviaria a resposta. Hoje a casca não manda nada depois do `location.replace`.
+  - Em WebView sem o recurso de script de início de página (`DOCUMENT_START_SCRIPT`), não há aquecimento e
+    a corrida continua possível.
+  - A correção depende de como o `@capacitor/android` 9.2.0 trata as mensagens. Ao atualizar o Capacitor,
+    conferir de novo `MessageHandler.java` e repetir a medida (pedido 8).
+  - A medida do canal de resposta no build de diagnóstico é aproximada: ele lê o canal um instante antes
+    de o Capacitor usá-lo. Por isso a causa está confirmada pelos dois lados (o registro por canal e a
+    janela alargada de propósito), não só pelo registro.
+- Abertura: a casca espera a gravação de `manto.instalacao_id` antes de navegar, sem prazo próprio
+  (`mobile/src/main.ts:53`). Se o `Preferences` da casca nunca respondesse, o "Abrindo…" ou o botão tocado
+  ficariam parados. Não foi visto nas medidas: a primeira mensagem da casca é o `App.addListener`, e a
+  casca nunca falhou.
 
 ### Pendências
 
@@ -584,7 +652,8 @@ nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que
 
 **Com o painel do simulador liberado (ou no iPhone de verdade)**
 
-- 2, 5 (toque e "Tentar novamente"), 8, 9, 13, 15, a resposta do `Share.share` e o prazo de 15 s.
+- 2, 5 (toque e "Tentar novamente"), 8, 9, 13, 15, a resposta do `Share.share`, o prazo de 15 s, o prazo
+  de 3 s na leitura do lado e o foco no recado com a folha aberta.
 
 **Do dono**
 
@@ -618,7 +687,7 @@ nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que
 
 1. **Página de privacidade.** Criar `/portal/privacidade` (T073) e confirmar que "Privacidade" da casca abre
    no navegador dentro do app, não na WebView. Por quê: o botão já aponta para lá; até a página existir,
-   cai no login do Portal. Evidência: `mobile/src/destinos.ts:24`, `mobile/src/escolha.ts:135-138`. No
+   cai no login do Portal. Evidência: `mobile/src/destinos.ts:24`, `mobile/src/escolha.ts:143-146`. No
    Android a abertura ainda não foi vista (termos do Chrome).
 2. **Biometria 9.0.1 no `frontend/`.** Subir o lock do `frontend/` para `@capgo/capacitor-native-biometric`
    9.0.1, ou confirmar que o JavaScript 9.0.0 com o nativo 9.0.1 está aceito. Por quê: a casca usa a 9.0.1,
@@ -655,29 +724,26 @@ nenhuma prova rodou com ele. As provas acima usaram a CA copiada para o app, que
    `pendencias-do-dono.md` (hoje é provisório). E considerar "A Manto não respondeu. Tente novamente em
    instantes." no lugar de "O sistema não respondeu…", porque a escolha tem um botão chamado "Sistema" e a
    falha pode ser do Portal. Evidência: `mobile/src/destinos.ts:26-30`, `mobile/src/escolha.ts:38-39`.
-8. **Primeira chamada nativa na entrada direta (Android).** Pedido: em `@manto/nativo`, pôr prazo (por
-   exemplo, 2 a 3 s) na primeira chamada de plugin feita na partida da SPA e repetir uma vez se não vier
-   resposta; a tela nunca pode ficar parada esperando. Por quê: no emulador, na entrada direta pelo lado
-   lembrado, a primeira chamada de plugin da página remota às vezes nunca responde. Foram 4 de 12 aberturas
-   com o build atual e 1 de 10 com o build anterior ao prazo de 15 s; ou seja, não vem desse prazo. O site
-   carrega (`history.length` 1), a chamada chega ao nativo (o log mostra
-   `To native … Preferences get manto.lado`), mas a resposta não volta. Chamadas feitas depois, na mesma
-   página, respondem. Hipótese **não provada**: uma corrida no Capacitor 9.2 do Android
-   (`@capacitor/android` 9.2.0, `MessageHandler.java:30-33`), que manda a chamada ao nativo antes de guardar
-   o canal de resposta da página nova; a resposta rápida sairia pelo canal da casca, que já foi
-   descarregada. Alternativa do lado do Mac: `android.useLegacyBridge: true` no `capacitor.config.ts` (outro
-   canal da ponte). Não foi testada; mudaria uma decisão de desenho e exigiria refazer a conferência da ponte
-   e a prova do prazo. Digam qual caminho preferem. Evidência: a medida usou a página de teste da bancada,
-   que grava "carregou" depois do primeiro `Preferences.get`
-   (`git show 9a1131ff:mobile/prototipo/src/site.ts`). Não há captura: a tela é igual nos dois casos.
-   Risco do mesmo lado na casca (observação, não defeito provado): a corrida valeria também quando a casca
-   volta a carregar depois do site ("voltar para a casca", "Tentar novamente" da `offline.html`). Hoje, no
-   Android, a primeira chamada da casca é `App.addListener('backButton')` (`mobile/src/main.ts:23-28`),
-   cuja resposta perdida não importa; isso protege `garantirInstalacao` (`:31`) e `lerLado` (`:73`). A
-   proteção depende dessa ordem: `lerLado` não tem prazo (`mobile/src/preferencias.ts:15-23`) e, se virar
-   a primeira chamada, a casca pode ficar no fundo escuro vazio para sempre. As provas 16 (offline →
-   casca → site) passaram. Se quiserem blindar do lado do Mac: prazo curto no `lerLado` (cair na
-   escolha), ou o `useLegacyBridge` acima.
+8. **Primeira chamada nativa de cada página (Android): a casca agora aquece a ponte.** O que era hipótese
+   no fechamento anterior está confirmado e corrigido do lado do Mac. A causa é uma corrida do
+   `@capacitor/android` 9.2.0 (`MessageHandler.java:30-33`): ele entrega a mensagem da página aos plugins
+   antes de guardar o canal de resposta dela, e a primeira resposta rápida de uma página nova pode sair
+   pelo canal da página anterior e se perder (ver "Ponte do Android" em "O que a casca faz"). A casca do
+   Android manda uma mensagem sem efeito no início de cada página, e o canal certo fica guardado antes da
+   primeira chamada de verdade
+   (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:32-66`). No emulador,
+   a primeira chamada sem resposta caiu de 7 em 40 aberturas para 0 em 70 (40 aberturas, 20 recargas e
+   10 voltas para a casca); com a janela da corrida alargada de propósito, de 20 em 20 para 0 em 40. O
+   `android.useLegacyBridge` não foi adotado nem testado. Pedidos, sem urgência:
+   (a) em `@manto/nativo`, pôr prazo (por exemplo, 2 a 3 s) na primeira chamada de plugin feita na partida
+   da SPA, repetindo uma vez se não vier resposta. Continua sendo boa defesa (WebView sem o recurso de
+   script de início de página fica sem aquecimento; ver "Limites conhecidos"), mas deixou de ser urgente;
+   (b) ao subir o Capacitor, conferir se a corrida continua em `MessageHandler.java` e repetir a medida: a
+   correção é feita sob medida para o 9.2.0. Evidência: a medida usou a página de teste da bancada, que
+   grava "carregou" depois do primeiro `Preferences.get`
+   (`git show 9a1131ff:mobile/prototipo/src/site.ts`); os números estão na tabela de provas (linha
+   "Ponte"). Do lado da casca, a leitura do lado ganhou prazo de 3 s (`mobile/src/main.ts:73-96`), então
+   ela não fica mais no escuro se a primeira leitura não responder.
 9. **Contato e denúncia fora da escolha.** Com o lado lembrado, a pessoa não volta a ver "Fale com a Manto"
    nem a denúncia. Confirmar que a Entrega 3 põe os dois no menu do Sistema e no "Minha conta" do Portal
    (FR-050). Por quê: a Google Play pede caminho de denúncia dentro do app. Evidência: os dois só existem
