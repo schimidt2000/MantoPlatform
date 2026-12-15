@@ -857,7 +857,11 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
     completa" abaixo do `FormResponsePicker`.
   - **Aba Comercial**: *Clientes* (**editável inline**) · *Pré-contrato* (**editável inline**) ·
     *Comercial — dados da venda* (**editável inline**: bruto/desconto/final, transporte, comissão,
-    forma de pagamento, parcelas, datas, vendedor, nota fiscal, cortesia/permuta; feature 323: com
+    forma de pagamento, parcelas, datas, vendedor, nota fiscal, cortesia/permuta; correção 388: com "Parcelado
+    (datas)" somem "Parcelas" e "Vencimento do pagamento" e abre o bloco "Parcelas (vencimento e valor)" — uma
+    linha data + valor por parcela, "Adicionar parcela", ✕ (a partir de duas) e "Soma das parcelas · valor de
+    venda final", em vermelho com "Confira os valores." quando difere mais de R$ 1,00; linha incompleta trava
+    o salvar com "Preencha a data e o valor de todas as parcelas."; feature 323: com
     "Cliente solicitou nota fiscal" abrem os **Dados da nota** — "CNPJ ou CPF do tomador" (em branco, vale o do
     cadastro, mostrado na ajuda), "Referência do cliente", "ISS retido pelo tomador" → "Município da prestação *",
     "Observações para a nota"; a leitura mostra Tomador, ISS, Referência e Observações; o mesmo bloco abre sob o

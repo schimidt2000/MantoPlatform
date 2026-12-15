@@ -4,7 +4,15 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-10** · Estado do repositório: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
+> Última atualização: **2026-12-15** · Estado do repositório: pós-**deploy em lote de 15/12/2026 ~10h20**, fora da
+> janela, a pedido do dono ("a gente pode fazer o push agora sim"; ele avisou a equipe da queda de ~1 min): `lote-1512`
+> → `main` (avanço direto, ponta `f5752372`), merges **387-checkbox-bv-recorrente** (`de916c53`) e
+> **388-datas-das-parcelas** (`f5752372`; conflito só no `docs/03`, as duas entradas mantidas). Backend + frontend,
+> sem migration; head segue **`f383a1b2c3d4`**. No lote mesclado: `verify_387` 7/7 e `verify_388` 7/7 no espelho
+> `manto_387`, typecheck das três SPAs e `ruff check` limpos. Sondas: `/api/formularios/comum/schema` HTML às
+> 10h21m53 (troca de container) e JSON às 10h22m14; `manto-avisos` `/health/banco` 200. A 385 (barra de baixo no
+> celular) ficou fora: premissas do atalho por papel ainda sem o OK do dono.
+> Antes: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
 > ("Bora publicar ja agora rapidinho"): merge `f43c1444` (`publica-383` → `main`), backend + frontend, head
 > **`f383a1b2c3d4`**. **383-diferenca-cache-pago em produção.** Sondas: `POST /api/financeiro/diferencas-de-cache/1/aprovar`
 > 401 em JSON (antes 404: rota nova no ar), `/api/formularios/comum/schema` 200, `manto-avisos` `/health/banco` 200;
@@ -389,6 +397,8 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
+| **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
 | **385-barra-inferior-celular** | *(PRONTA NA BRANCH 10/12, sem push)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
@@ -656,6 +666,55 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 388 — "Parcelado (datas)" não deixava pôr as datas das parcelas   (388-datas-das-parcelas · 2026-12-14 · sem migration)
+
+> **PRONTA NA BRANCH 14/12** (`C:\tmp\mp388`, da `main` `d3e9125a`), sem push. Nível 2, só frontend.
+> Verificação: `verify_388` **7/7** no espelho `manto_387` (o `manto_local` está atrás do esquema da `main`: falta
+> `users.talent_id`); typecheck das três SPAs limpo; `ruff check` limpo. Tela aberta com backend e Vite da worktree,
+> como Superadmin, no evento 1603: linha vazia travou o salvar; duas parcelas de R$ 2.850 (08 e 15/01/2027)
+> gravaram `parcelado_datas`, 2 parcelas, vencimento vazio e o cronograma no banco; reabrir mostrou as linhas; a
+> 375 px, sem rolagem lateral. Evento restaurado no espelho.
+
+**O pedido.** A Gabi quis lançar a condição de pagamento da Florenci ("toda sexta, R$ 2.500 em janeiro") num
+evento existente e não achou onde pôr as datas. O dono pediu para ver se o erro era dele; não era: o formulário
+React só tinha "Parcelas" (número) e um "Vencimento" único. As linhas data + valor (065) existiam só na página
+Jinja, não servida, e o `PUT /api/events/<id>/parcelas` (253) e o `useSetParcelas` não tinham tela que os chamasse.
+
+**O que mudou.** `ComercialSection.tsx` (`VendaForm`): com "Parcelado (datas)", o bloco de linhas (tela no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md)); "Salvar venda" grava a venda com `payment_installments` = número de linhas e
+`payment_due_date` vazio, e depois o cronograma, só se ele mudou. Spec em `specs/388-datas-das-parcelas/`.
+
+**Pegadinhas.**
+- O form novo gravava `payment_method = "parcelado"`; o Jinja e o banco usam `parcelado_datas`. O `parcelado` que já
+  foi gravado abre como `parcelado_datas` e lê como "Parcelado (datas)". Nenhuma regra do servidor olha esse valor.
+- A data combinada vence o cronograma no vencimento do saldo (invariante 12 de
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md)): por isso o form a apaga com "Parcelado (datas)".
+- O `PUT /parcelas` apaga e recria as linhas (perde o `received`, que hoje nenhum código marca): o form só o chama
+  quando a lista mudou. Se a venda grava e o cronograma não, o form fica aberto e diz isso.
+- Trocar para outra forma não apaga o cronograma (como no Jinja). Dívida criada: **293** — [docs/05](05_DIVIDA_TECNICA.md).
+
+### 387 — BV e conta recorrente ganham caixa de seleção na Planilha de Pagamentos   (387-checkbox-bv-recorrente · 2026-12-14 · sem migration)
+
+> **PRONTA NA BRANCH 14/12, sem push** (`C:\tmp\mp387`, espelho `manto_387`). Spec:
+> [specs/387-checkbox-bv-recorrente/spec.md](../specs/387-checkbox-bv-recorrente/spec.md).
+
+**Motivação.** "Tudo precisa ter a checkbox" (dono, 14/12, com o print da equipe: "bvs nao tem check"). BV e conta
+recorrente nunca tiveram caixa desde a 160: `SELECTABLE_TYPES` e o lote do servidor não os conheciam.
+
+**O que mudou.** Backend: `api_bulk_payment_action` aceita `recurring_ids` e `bv_itens` (`[{id, valor_esperado}]`);
+o BV passa por `cancel_ops.marcar_status_do_bv` (a mesma função da linha, com a conferência de valor da 305), a
+recorrente por `_marcar_recorrente`, extraída do `set-status`. Excluir em lote pula os dois e avisa. Frontend:
+`bv` e `recurring` em `SELECTABLE_TYPES`; `PagamentosPage` manda os dois no lote. Regra na
+[nota do financeiro](regras-de-negocio/financeiro.md).
+
+**Pegadinhas.** BV que mudou desde que a Planilha abriu fica fora do lote (não é 409 do lote inteiro): o aviso
+diz quantos. O dump de 14/12 traz `SET (pg_attver=…)` que o Postgres 18 local recusa em 5 tabelas
+(`event_roles`, `diferencas_de_cache`, `horas_extras_*`, `links_cartao`): restaure pelo SQL do
+`pg_restore -f`, sem essas linhas.
+
+**Verificação.** `verify_387` 7/7 no `manto_387` (2/7 com o backend da `main`); typecheck e ruff limpos; tela
+aberta: 455 linhas de novembro, todas com caixa; lote "Não pago" num BV pela barra.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 
