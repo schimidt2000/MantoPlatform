@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (309 pastas, da mais nova para a mais antiga)
+## Specs numeradas (310 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`389-fotos-da-luminaria`](../../specs/389-fotos-da-luminaria/spec.md) | Fotos da festa na luminária: a galeria abre na página, as fotos moram no Drive | 2026-12-14 |
 | [`384-bv-duplicado-acrescimos`](../../specs/384-bv-duplicado-acrescimos/spec.md) | Correção 384 — "BV" aparece duas vezes no tipo do acréscimo das calculadoras | 2026-12-09 |
 | [`383-diferenca-cache-pago`](../../specs/383-diferenca-cache-pago/spec.md) | Cachê que sobe depois de pago manda só a diferença para a Planilha | 2026-12-09 |
 | [`382-cotacao-e-link-de-cartao`](../../specs/382-cotacao-e-link-de-cartao/spec.md) | Cartão pelo sistema: a cotação sai na hora e o link nasce na venda | 2026-12-08 |
