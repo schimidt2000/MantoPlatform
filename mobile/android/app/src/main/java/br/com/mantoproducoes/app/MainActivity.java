@@ -5,8 +5,12 @@ import android.os.Bundle;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Logger;
 import com.getcapacitor.WebViewListener;
+import java.util.HashSet;
 
 public class MainActivity extends BridgeActivity {
 
@@ -21,6 +25,43 @@ public class MainActivity extends BridgeActivity {
         // Sem WebView no aparelho o BridgeActivity mostra a tela de queda e não cria a ponte.
         if (bridge != null) {
             bridge.addWebViewListener(new LimparHistoricoNaCasca());
+            aquecerPonte();
+        }
+    }
+
+    /**
+     * Aquecimento da ponte (C27). No Capacitor 9.2.0 o listener do `androidBridge`
+     * (node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java:30-33)
+     * entrega a mensagem à thread dos plugins ANTES de guardar o replyProxy do documento que a mandou. Na
+     * primeira mensagem de um documento novo (casca -> site), um plugin que responde na hora (o
+     * Preferences.get) pode responder pelo proxy do documento anterior, já descarregado: a promessa da
+     * página nunca resolve. Este script manda, no início de cada documento das origens da ponte, uma
+     * mensagem de um tipo sem interceptor (o MessageHandler a ignora, sem efeito nem log), só para o
+     * listener guardar o proxy novo antes da primeira chamada de verdade. Conferir de novo ao atualizar
+     * o Capacitor.
+     */
+    private static final String AQUECER_PONTE =
+        "(function(){try{if(window===window.top&&window.androidBridge&&" +
+        "typeof window.androidBridge.postMessage==='function'){" +
+        "window.androidBridge.postMessage('{\"type\":\"manto.aquecer\"}');}}catch(e){}})();";
+
+    private void aquecerPonte() {
+        // Sem o listener de mensagens (ou com useLegacyBridge) o Capacitor usa o addJavascriptInterface,
+        // que responde por evaluateJavascript: a corrida não existe. Sem o script de início de documento
+        // (WebView antiga) não há como aquecer e a corrida continua possível.
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
+        if (bridge.getConfig().isUsingLegacyBridge()) return;
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
+        try {
+            // As mesmas origens em que o Capacitor expõe a ponte (a casca e o allowNavigation), nunca "*".
+            WebViewCompat.addDocumentStartJavaScript(
+                bridge.getWebView(),
+                AQUECER_PONTE,
+                new HashSet<>(bridge.getAllowedOriginRules())
+            );
+        } catch (IllegalArgumentException e) {
+            // Regras recusadas: o listener do Capacitor também caiu para o addJavascriptInterface.
+            Logger.warn("MantoPonte", "aquecimento da ponte não registrado: " + e.getMessage());
         }
     }
 
