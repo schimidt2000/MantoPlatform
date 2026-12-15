@@ -1195,3 +1195,12 @@ renumerar no merge).
 |---|---|---|---|---|
 | 290 | **P4** | 383, `cancel_ops.cache_pago_do_evento` | a régua do "cachê já pago" no cancelamento soma o `cache_value` das vagas No banco/Pagas: com uma diferença aberta, conta como pago o que ainda não saiu (o cachê novo), e uma diferença paga de vaga Não paga não conta | ler `diferenca_cache_ops.recebido_da_vaga` por vaga, como o portal |
 | 291 | **P5** | 383, a Planilha Jinja (`app/financeiro/routes.py`, não servida em produção) | a página antiga mostra o item de cachê pelo valor lançado mas não traz as linhas de diferença nem o selo de aprovação | some com a remoção do Jinja (pausada); até lá, não usar aquela página |
+
+## Baixa da correção 388-datas-das-parcelas (2026-12-14, branch)
+
+**Nada quitado.** **Criada** a 293 (a 292 está reservada pela branch da 386; se outra feature subir antes,
+renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 293 | **P4** | 388, `PagamentoBlock.tsx` (criação e "Editar tudo") e a troca de forma no `VendaForm` | o "Editar tudo" não oferece "Parcelado (datas)" nem "Pagamento futuro": não foi conferido se salvar por lá apaga a forma desses eventos; e trocar de "Parcelado (datas)" para outra forma deixa o cronograma, que segue mandando no vencimento do saldo | conferir o "Editar tudo" com um evento `parcelado_datas`; perguntar ao dono se trocar de forma apaga o cronograma |
