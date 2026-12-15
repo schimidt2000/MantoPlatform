@@ -1223,3 +1223,19 @@ renumerar no merge).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 293 | **P4** | 388, `PagamentoBlock.tsx` (criação e "Editar tudo") e a troca de forma no `VendaForm` | o "Editar tudo" não oferece "Parcelado (datas)" nem "Pagamento futuro": não foi conferido se salvar por lá apaga a forma desses eventos; e trocar de "Parcelado (datas)" para outra forma deixa o cronograma, que segue mandando no vencimento do saldo | conferir o "Editar tudo" com um evento `parcelado_datas`; perguntar ao dono se trocar de forma apaga o cronograma |
+
+## Baixa da Entrega 1 da feature 386-app-celular (2026-12-15, branch)
+
+**Quitado**: a origem `beta` no CORS do `render.yaml` (host desativado) e dois defeitos antigos do Portal (troca de
+senha sem a senha atual; `/portal/photo` fora do bloqueio do artista). **Criadas** as 294 a 300 (números provisórios:
+se outra feature publicar antes, renumerar no merge). A 292, do espelho, está na baixa antecipada acima.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 294 | **P3** | Portal, troca do e-mail de contato do artista (`app/talent_portal/`) | o artista troca o e-mail sem informar a senha, e o link de redefinição de senha vai para esse e-mail: quem pega uma sessão aberta fica com a conta | pedir a senha atual na troca do e-mail, como a 386 fez na troca de senha |
+| 295 | **P3** | sessão de navegador × troca de senha (`app/auth/routes.py`, `app/api/auth.py`) | trocar a senha revoga os aparelhos do app, mas o cookie de sessão de um navegador já logado continua valendo até vencer | carimbo de senha na sessão, conferido por requisição (o `before_request` da 386 já existe) |
+| 296 | **P4** | `frontend/server.js`, HTML das três SPAs | não há `Content-Security-Policy`. Dentro do app a página tem a ponte nativa: script injetado alcançaria o cofre | CSP no `server.js`, começando em modo de relato |
+| 297 | **P5** | `app_aparelhos` | linha revogada nunca é apagada | rotina que apaga as revogadas há mais de 180 dias |
+| 298 | **P2**, com data | Google Play, abril de 2027 | "continuar logado ao trocar de celular" (Restore Credentials) passa a ser exigido; pede código nativo e validação no servidor | feature própria antes de abril de 2027 (`specs/386-app-celular/research.md`, D19) |
+| 299 | **P2** | 386, tudo que é do aparelho | nada foi provado em celular de verdade, nem com o app apontando para um servidor com a 386: o APK de teste abre a produção. iPhone só compilado e aberto, sem toque. Sem conferência em tela: Conversas com o teclado aberto, lembretes do Ponto, ícones das barras do sistema, "Privacidade" no navegador do app, a ponte num build de release | depois de publicar, a sessão do Mac faz o roteiro (`quickstart.md`, parte B, passos 1 a 22) e registra em `specs/386-app-celular/aparelho.md` |
+| 300 | **P3** | 386, limites conhecidos da casca | (a) iPhone: 502 no meio do uso mostra a página de erro do servidor, a casca não intercepta; (b) iPhone: o backup do iCloud leva `manto.instalacao_id` para outro aparelho, e o login de um derruba a sessão do outro; (c) Android: a `offline.html` reabre o início do lado, não a tela em que a pessoa estava | decidir antes do envio à Apple (Entrega 4); (b) tem saída desenhada em `prototipo.md`, "Resposta do Windows (Passo 2)", item 4 |

@@ -1034,6 +1034,22 @@ Calculado, nunca gravado: a diferença para o previsto (`ponto_calculo.fora_do_h
 rever" por `fora_do_horario` (`justificativa IS NOT NULL AND revista_em IS NULL`), o almoço descontado
 (`Resultado.almoco_descontado_min`) e os lembretes devidos (`lembrete_ops.devidos`).
 
+### 2.10.4 Aplicativo de celular — aparelhos e pedidos de exclusão (feature 386, na branch)
+
+Migration `f386a1b2c3d4`, aditiva, sobre `f383a1b2c3d4`. **Ainda não está em produção**: o head de produção segue
+no cabeçalho deste documento. Datas em UTC. Regras e fluxos: [app de celular](regras-de-negocio/app-celular.md).
+
+| Tabela | Model | O que guarda | Chaves e restrições |
+|---|---|---|---|
+| `app_aparelhos` | `AppAparelho` | uma instalação do aplicativo com alguém logado: `instalacao_id` (sorteado pelo app), `plataforma` (`android`·`ios`), `nome`, `versao_casca`. Entrada direta: `segredo_hash` e `segredo_anterior_hash` (SHA-256; o segredo nunca é guardado), `segredo_trocado_em`. Avisos (Entrega 2, colunas ainda sem uso): `aviso_token`, `aviso_tipo`, `aviso_token_em`, `ultimo_aviso_em`. `criado_em`, `ultimo_uso_em`, `revogado_em`, `revogado_motivo` (`saiu`·`senha`·`desativado`·`exclusao`·`reuso`·`novo_login`) | o dono é `user_id` **ou** `talent_id`, nunca os dois (CHECK `ck_app_aparelhos_um_dono`; os dois com `ON DELETE CASCADE`). Índices únicos parciais: `instalacao_id` entre as linhas ativas (`revogado_em IS NULL`), `segredo_hash` e `aviso_token` quando preenchidos. Linha revogada não é apagada (dívida 297) |
+| `pedidos_de_exclusao` | `PedidoDeExclusao` | pedido de exclusão de conta do artista (Entrega 3). A tabela nasce nesta migration e nenhuma rota escreve nela ainda | `specs/386-app-celular/data-model.md` |
+
+Coluna nova: `talents.acesso_bloqueado_em` (nula = liberado). Preenchida, `current_talent()` devolve `None` e o login do
+Portal responde como senha errada: corta o navegador e o app do artista de uma vez. Nada a preenche na Entrega 1.
+
+Limites e prazos em `app/app_celular/constantes.py`: segredo de 43 a 128 caracteres, validade de 90 dias, senha recente de
+10 minutos para ligar, sessão destravada por 12 horas, `ultimo_uso_em` regravado no máximo a cada 60 minutos.
+
 ### 2.11 Migrations
 
 - Alembic via Flask-Migrate, **sempre escritas à mão** (`migrations/versions/`).
@@ -2729,6 +2745,28 @@ contrato em `specs/332-crm-avisos-no-celular/contracts/api.md`.
   possível preparar o áudio. Envie o arquivo pelo clipe.". Áudio ogg com Opus (`OpusHead` na primeira página) sai com `voice: true` (nota de voz); o ogg/vorbis do clipe vai como
   áudio comum.
 
+### 3.13.8 Aplicativo de celular — `app_celular_write.py` (feature 386, na branch)
+
+Núcleo em `app/app_celular/aparelho_ops.py` (linhas e segredos) e `app/app_celular/sessao.py` (a sessão presa ao
+aparelho). O dono da sessão é a equipe (`current_user`) **ou** o artista (`session["talent_id"]`): as rotas servem aos
+dois lados e nenhuma olha papel. Regras: [app de celular](regras-de-negocio/app-celular.md).
+
+- `POST /api/auth/login` e `POST /api/portal/auth/login` aceitam `aparelho` (`{instalacao_id, plataforma, nome,
+  versao_casca}`) no corpo. Com ele, o login cria a linha de `app_aparelhos` e devolve `app: {registrado,
+  entrada_direta, avisos, pode_ligar}` junto do usuário. `aparelho` malformado → 400 com `fields`.
+- `GET /api/app/aparelhos/atual` → `{registrado, entrada_direta, avisos, pode_ligar}` do aparelho desta sessão. Sessão
+  sem aparelho (navegador) → `registrado: false`. Sem sessão → 401.
+- `POST /api/app/aparelhos/atual/entrada-direta` `{segredo}` → 204, liga. Exige senha digitada nos últimos 10
+  minutos (403 `Entre com a sua senha para ligar a entrada direta.`); sessão sem aparelho → 409.
+- `DELETE /api/app/aparelhos/atual/entrada-direta` → 204, desliga. A sessão continua.
+- `POST /api/app/entrar` `{segredo, novo}` — **sem sessão**, `60 per minute` por IP. Troca o segredo por uma sessão de
+  cookie e grava `novo` como o próximo. Toda recusa responde o mesmo 401 (`Entre com a sua senha.`): errado, vencido,
+  revogado, dono desativado ou artista bloqueado. Segredo já trocado → revoga o aparelho (`reuso`). 429 não muda nada.
+- `POST /api/app/sair` → 204. Revoga o aparelho da sessão e limpa a sessão; sem sessão também responde 204.
+- `POST /api/auth/logout`, `POST /api/portal/auth/logout` e o `/logout` do Jinja: dentro do app, revogam também o
+  aparelho (`sessao.soltar()`), senão o segredo guardado reabriria a sessão.
+- `POST /api/portal/auth/change-password` aceita `senha_atual`, obrigatória quando `must_change_password` é falso.
+
 ### 3.14 Superfícies públicas (sem login)
 **Catálogo — item avulso × tema (fase 1, migration `c8f4d92e17ab`).** `catalog_items.figurino_sheet_id`
 guarda a ficha do item quando ele se contrata SOZINHO. INVARIANTE: item com elenco (um tema) tem
@@ -3259,6 +3297,15 @@ menor privilégio.
 existente mantém o valor e a nova nasce sem maquiagem, sem erro (`event_ops._reconcile_characters`; a
 tela trava a caixa). Criação e vínculo de orçamento continuam marcando — o vínculo é o orçamento
 falando, qualquer que seja o papel de quem liga.
+
+**Feature 386 — sessão presa ao aparelho (na branch).** `app.before_request(conferir_requisicao)`
+(`app/__init__.py`, registrado **antes** do `_revendedor_guard`) roda em toda rota do Flask, inclusive `/uploads` e
+`/portal/photo` (só `static` e `health` ficam de fora). Sessão sem `app_aparelho` (navegador) passa sem leitura
+nenhuma. Sessão com aparelho lê a linha: revogada, de outro dono, dono que não pode mais entrar, ou entrada direta
+ligada e mais de 12 horas sem conferência → a sessão é encerrada e a requisição segue sem ninguém logado, para os gates
+de cada rota responderem 401; erro de banco → 503 **sem** tocar no cookie. Ligar a entrada direta pede senha recente
+(`senha_em` na sessão, 10 minutos). `GET /portal/photo/<path>` passou a usar `current_talent()` e respeita
+`acesso_bloqueado_em`. Origem `beta.mantoproducoes.com.br` saiu do CORS (`render.yaml`).
 
 ### 4.4 Escopo de dados no servidor (não confiar no cliente)
 

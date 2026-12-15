@@ -291,6 +291,47 @@ ensaios.
 
 ---
 
+## Publicar o app (feature 386)
+
+Publicar o app **não é** push na `main` (constituição, Operação e Deploy, item 8;
+`docs/decisoes/2026-12-12-publicar-o-app-nao-e-push-na-main.md`).
+
+- **Tela e servidor**: o push de sempre (seção acima). O aplicativo instalado carrega o site e recebe
+  a tela nova na abertura seguinte. Nada a fazer nas lojas.
+- **Casca** (`mobile/`): só quando ela própria muda (plugin, permissão, ícone, versão do Capacitor).
+  É trabalho do Mac, a pedido do dono. `mobile/**` está fora do `buildFilter` do `render.yaml`.
+
+Antes de mexer na casca ou em `@manto/nativo`:
+
+1. Toda chamada a função do aparelho passa por `temPlugin()`. Quem não atualizou o app carrega as
+   SPAs de hoje: função que a casca instalada não tem some da tela ou cai no comportamento do navegador.
+2. Plugin novo entra nos dois lados com a **mesma versão**: `frontend/packages/nativo/package.json`
+   (o JavaScript, que vai no bundle do site) e `mobile/package.json` (a parte nativa).
+3. Depois de mexer no `mobile/capacitor.config.ts`, na lista de plugins ou na versão do Capacitor,
+   refaça a "Conferência da ponte" de `specs/386-app-celular/prototipo.md` (Passo 2), inclusive num
+   build de release.
+
+Gerar para teste (no Mac; detalhe em `specs/386-app-celular/quickstart.md`, parte A):
+
+```bash
+cd mobile
+npm ci && npm run typecheck
+npm run sincronizar -- android      # ou ios; sem MANTO_HOST aponta para a produção
+```
+
+- Para testar contra outro servidor: `MANTO_HOST=<host> npm run sincronizar -- android`. Para voltar,
+  **apague o `mobile/.env.local`**: esquecido, o próximo build sai apontando para o servidor de teste.
+- O APK de depuração instala-se por `adb` e não se repassa.
+- Chave de envio do Android, `.p8` da Apple, `google-services.json` e `GoogleService-Info.plist` ficam
+  no gerenciador de senhas do dono e na máquina que gera o pacote. Nunca no git (o `.gitignore` e o
+  gancho `scripts/hooks/checar_segredos.py` conhecem os nomes) e nunca no Windows.
+
+O que é do aparelho se prova pelo roteiro de aparelho (`quickstart.md`, parte B), registrado em
+`specs/386-app-celular/aparelho.md`. O envio às lojas (assinatura, formulários, revisão) é a Entrega 4
+da 386 e ganha o passo a passo aqui quando as contas de desenvolvedor existirem.
+
+---
+
 ## Operar a produção (Render)
 
 - **SSH**: `ssh -i ~/.ssh/render_manto_ed25519 <srv-id>@ssh.oregon.render.com` — ids e o mapa do

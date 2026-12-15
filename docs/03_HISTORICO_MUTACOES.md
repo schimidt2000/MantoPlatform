@@ -397,6 +397,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **386-app-celular** | *(ENTREGA 1 PRONTA NA BRANCH 15/12, sem push)* A Manto vira aplicativo de celular: uma casca Capacitor (`mobile/`) carrega o Sistema ou o Portal, lembra o lado e entra pelo rosto ou digital; sessão do app presa ao aparelho (`app_aparelhos`), pacote `@manto/nativo`. Traz a 385 por merge | 2026-12-15 | `f386a1b2c3d4` | (aqui) | — |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
 | **385-barra-inferior-celular** | *(PRONTA NA BRANCH 10/12, sem push)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
@@ -666,6 +667,58 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 386 — A Manto vira aplicativo de celular: Sistema e Portal num app só (Entrega 1 de 4)   (386-app-celular · 2026-12-15 · migration `f386a1b2c3d4`)
+
+> **ENTREGA 1 PRONTA NA BRANCH 15/12, sem push** (`C:\tmp\mp386`, branch no GitHub para a sessão do Mac; a `main`
+> não foi tocada). Nível 1: backend (com migration aditiva, sobre `f383a1b2c3d4`) e frontend; a casca `mobile/` não
+> vai ao Render. **Traz a 385 por merge**: publicar a 386 publica a barra de ícones. Verificação: `verify_386`
+> **16/16** no espelho `manto_386`, repetido sobre o merge da `main` de 15/12; typecheck das três SPAs e `ruff check`
+> limpos. Telas abertas no Browser pane em 390×844 com backend e Vite da worktree, com o dublê de aparelho e sem
+> ele. Casca: compila nas duas plataformas; Android provado em emulador (API 37), iPhone só compilado e aberto.
+> **Não provado**: nada em celular de verdade, e nada com o app apontando para um servidor que tenha a 386
+> (dívida 299).
+
+**O pedido.** O dono, em 12/12: publicar o sistema na App Store e no Google Play, "um app só" que abre o Sistema ou
+o Portal, "salva o seu último login" e entra direto "após ler o Face ID"; "basicamente um clone do que já funciona no
+sistema hoje, mas modelado para o celular".
+
+**O que entrou.**
+
+- **Casca** (`mobile/`, sessão do Mac): Capacitor 9.2, tela de escolha, lado lembrado, `location.replace` para
+  `app.mantoproducoes.com.br`, recados de rede, folha "Fale com a Manto", plugin local `MantoCookies` e
+  aquecimento da ponte no Android. APK de depuração 0.1.0 no Mac, fora do git.
+- **Servidor** (`app/app_celular/`, `app/api/app_celular_write.py`): tabela `app_aparelhos`; o login cria o
+  aparelho; `POST /api/app/entrar` troca o segredo por sessão e gira o segredo; `conferir_requisicao` prende a
+  sessão ao aparelho em toda requisição; teto de 12 horas; revogação por senha, desativação, saída e reuso.
+- **SPAs** (`frontend/packages/nativo`, quarto pacote): `PortaoDoApp`, `TelaDestravar`, oferta e interruptor da
+  entrada direta, `ligarApp()` (links, arquivos, copiar, voltar do Android, barras do sistema), dublê de
+  desenvolvimento. Textos e botões que não fazem sentido no app ganham versão própria (imprimir ficha, avisos,
+  localização, microfone).
+- **De passagem**, porque o segredo de 90 dias os tornaria graves: o artista informa a senha atual para trocar a
+  senha; `/portal/photo` respeita o bloqueio do artista; `beta` saiu das origens do CORS.
+
+**Decisões.** [Casca que carrega o site](decisoes/2026-12-12-app-de-celular-casca-que-carrega-o-site.md) ·
+[entrada direta por segredo do aparelho](decisoes/2026-12-12-entrada-direta-segredo-do-aparelho.md) ·
+[publicar o app não é push na main](decisoes/2026-12-12-publicar-o-app-nao-e-push-na-main.md) ·
+[o roteiro de aparelho é portão](decisoes/2026-12-12-roteiro-de-aparelho-e-portao.md). Regras do domínio:
+[app de celular](regras-de-negocio/app-celular.md). Constituição 3.4.0.
+
+**Pegadinhas.**
+
+- Capacitor 9.2.0, Android: a primeira chamada nativa de uma página pode ficar sem resposta, sem erro (7 em 40
+  aberturas a frio). A casca aquece a ponte; `@manto/nativo` dá prazo e repete a leitura.
+- Entrada malformada em `allowNavigation` tira a ponte da página remota em silêncio.
+- "Sair" sem internet não derruba o cookie `HttpOnly`: o app marca `manto.sair_pendente` e não abre nada até o
+  servidor confirmar.
+- O dump noturno do Postgres 18.7 do Render traz `SET (pg_attver=N)`, que o Postgres local 18.4 não conhece:
+  `pg_restore` perde cinco tabelas sem aviso (dívida 292).
+- O espelho não tem o WhatsApp ligado nem jornada para usuário de teste: Conversas com teclado e os lembretes do
+  Ponto ficaram sem conferência em tela.
+
+**Antes de publicar.** Decisão do dono (a 385 sobe junto; backend cai cerca de um minuto, fora do horário).
+`flask db upgrade` aplica a `f386a1b2c3d4`. Depois do push, a sessão do Mac faz o roteiro de aparelho e registra em
+`specs/386-app-celular/aparelho.md`. Dívidas criadas: **294 a 300** — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 388 — "Parcelado (datas)" não deixava pôr as datas das parcelas   (388-datas-das-parcelas · 2026-12-14 · sem migration)
 

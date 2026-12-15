@@ -249,17 +249,17 @@ a 22 (Mac).
 
 ## Phase 6: Fechamento da Entrega 1
 
-- [ ] T047 `cd frontend && npm run typecheck` limpo; `ruff check` nos arquivos tocados; `ruff format` só nos
+- [X] T047 `cd frontend && npm run typecheck` limpo; `ruff check` nos arquivos tocados; `ruff format` só nos
       novos; `verify_386.py` com todos os cenários da Entrega 1 em PASS
-- [ ] T048 Texto novo revisado pelo Princípio XV na tela aberta (Sistema operacional, Portal cordial, telas
+- [X] T048 Texto novo revisado pelo Princípio XV na tela aberta (Sistema operacional, Portal cordial, telas
       comuns curtas e neutras)
-- [ ] T049 Docs por fonte única: `docs/01` (tabelas, endpoints, §4.3 com os gates), `docs/02` (telas),
+- [X] T049 Docs por fonte única: `docs/01` (tabelas, endpoints, §4.3 com os gates), `docs/02` (telas),
       `docs/03` (entrada no topo), `docs/05` (dívidas: e-mail do artista sem senha, sessão de navegador que
       sobrevive à troca de senha, CSP, limpeza de linhas revogadas, Restore Credentials com data, itens do
       roteiro de aparelho ainda não feitos), `docs/regras-de-negocio/app-celular.md` (nota nova do domínio)
-- [ ] T050 Notas de decisão 1, 2, 4 e 5 em `docs/decisoes/` (modelo `docs/templates/decisao.md`), com linha
+- [X] T050 Notas de decisão 1, 2, 4 e 5 em `docs/decisoes/` (modelo `docs/templates/decisao.md`), com linha
       no `docs/decisoes/README.md` e link na entrada do `docs/03`
-- [ ] T051 Emenda 3.4.0 em `.specify/memory/constitution.md` (research D21) e ajuste do `CLAUDE.md` e do
+- [X] T051 Emenda 3.4.0 em `.specify/memory/constitution.md` (research D21) e ajuste do `CLAUDE.md` e do
       `DEVELOPMENT.md` (seção "Publicar o app")
 - [ ] T052 `/speckit-converge` e memória `app-celular-386.md` atualizada
 

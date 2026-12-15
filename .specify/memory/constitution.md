@@ -1,13 +1,13 @@
 <!-- Sync Impact Report
-Version change: 3.2.0 → 3.3.0 (MINOR: Princípio VII ampliado — regra de negócio e decisão de
-arquitetura ganham casa própria em docs/ e entram no ciclo; feature 359)
-Modified principles: VII (Living Spec) — item novo "Regra de negócio e decisão"
-Modified sections: Portões de Qualidade ("Documentação viva por fonte única")
+Version change: 3.3.0 → 3.4.0 (MINOR: o aplicativo de celular entra na stack, na operação e nos
+portões; feature 386)
+Modified principles: XV (Texto que o usuário lê) — tom novo "Telas do aplicativo de celular"
+Modified sections: Stack e Restrições Técnicas (casca `mobile/`, quarto pacote, Mac para o iPhone);
+Operação e Deploy (item 8, publicar o app não é push na main); Portões de Qualidade (typecheck da
+casca e roteiro de aparelho)
 Removed sections: nenhuma
-Templates requiring updates: ✅ spec-template ("Docs a atualizar" e o que se leu antes),
-✅ tasks-template e ✅ checklist-template (item de docs); plan-template sem mudança (não lista
-documentos). Modelos novos do vault em docs/templates/ (decisao.md, spec.md); CLAUDE.md §0.1 e §6 e
-docs/00 §3, §8 e §10 atualizados na mesma feature
+Templates requiring updates: nenhum (spec, plan, tasks e checklist não listam plataforma). CLAUDE.md
+§1, §2 e §4, DEVELOPMENT.md ("Publicar o app") e docs/00 atualizados na mesma feature
 Follow-up TODOs: nenhum
 -->
 # Constituição da Plataforma Manto
@@ -280,6 +280,13 @@ resto da tela. Uma mensagem de erro continua dizendo o que aconteceu e o que faz
 * **Mensagem de WhatsApp que a equipe copia** (cobrança, convite, aviso): tom de conversa da casa
   ("Oi, Ana! …"), com português correto e acento. Não é texto de tela.
 
+* **Telas do aplicativo de celular** (a casca `mobile/` e as telas de `@manto/nativo`: escolha do
+  lado, destravar, oferta da entrada direta, recados de rede): **curto e neutro**. A mesma tela
+  serve à equipe e ao artista, então não leva o imperativo seco do interno nem a conversa do
+  portal. Uma frase por tela, o que aconteceu e o que fazer: "Sem conexão", "Confira a internet e
+  tente novamente." Dentro das SPAs, o texto que fala de navegador, aba ou "Tela de Início" ganha
+  a versão do aplicativo.
+
 **Glossário (vale nas três superfícies).**
 * **Comprovante**: "Inserir comprovante", "Ver comprovante", "Excluir comprovante" / "Excluir este
   comprovante?".
@@ -323,6 +330,11 @@ resto da tela. Uma mensagem de erro continua dizendo o que aconteceu e o que faz
   (`frontend/apps/{internal,public,portal}`) sobre três pacotes
   (`frontend/packages/{ui,api-client,money}`), servidas por `frontend/server.js`, que faz proxy de
   `/api` e da mídia para o Flask.
+* **Aplicativo de celular** (feature 386): uma casca Capacitor em `mobile/` (Android e iPhone, fora
+  dos workspaces do `frontend/`, com `package.json` próprio) carrega o site de produção. O que é do
+  aparelho chega às SPAs pelo quarto pacote, `frontend/packages/nativo` (`@manto/nativo`). Toda
+  chamada a função do aparelho passa por `temPlugin()`: quem tem uma versão antiga do app instalada
+  carrega as telas de hoje.
 * **Backend**: Python 3.11 + Flask + SQLAlchemy + Alembic (migrations à mão). **Frontend**: React +
   Vite + TypeScript + Tailwind CSS + shadcn/ui + Framer Motion + TanStack Query.
 * **Banco**: PostgreSQL em produção (Render, serviço `manto-postgres`, blueprint `render.yaml`);
@@ -337,9 +349,11 @@ resto da tela. Uma mensagem de erro continua dizendo o que aconteceu e o que faz
   jQuery, Bootstrap, `querySelector`). O que existe continua registrado e vivo em parte dos
   domínios; a remoção está pausada por decisão do dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`).
 * **Ambiente de desenvolvimento**: Windows 11 + PowerShell 5.1 + Git Bash (regras de ferramental
-  no `CLAUDE.md`); produção é Linux.
+  no `CLAUDE.md`); produção é Linux. A casca do aplicativo (`mobile/`) é montada num Mac, o único
+  que compila para iPhone; as duas máquinas conversam pelo repositório.
 * **Segredos**: nunca commitar senhas, tokens ou chaves. Vivem no `.env` local do dono e no painel
-  do Render (`sync: false`).
+  do Render (`sync: false`). Chave de envio do Android, `.p8` da Apple e os arquivos do Firebase
+  ficam no gerenciador de senhas do dono e na máquina que gera o pacote, nunca no git.
 
 ## Operação e Deploy (Render)
 Regras operacionais — o detalhe técnico mora em `docs/01` §5 e o procedimento em `DEVELOPMENT.md`:
@@ -369,6 +383,11 @@ Regras operacionais — o detalhe técnico mora em `docs/01` §5 e o procediment
 7. **Antes de dizer "está em produção"**: `git status --short` limpo, `git log --oneline -1`
    batendo com o cabeçalho do `docs/03`, `migrations/versions/` sem untracked, sonda `/api/` com
    JSON.
+8. **Publicar o app não é push na `main`.** Tela e servidor chegam ao aplicativo pelo push de
+   sempre, porque ele carrega o site. A casca (`mobile/`) só vai às lojas quando ela própria muda:
+   gerar, assinar e enviar, no Mac, a pedido do dono (`DEVELOPMENT.md`, "Publicar o app"). Versão
+   antiga instalada convive com backend e telas novos: resposta nova não quebra casca velha, e
+   `mobile/**` não dispara deploy.
 
 ## Portões de Qualidade (antes de "pronto")
 Uma tarefa só está concluída quando:
@@ -376,11 +395,17 @@ Uma tarefa só está concluída quando:
   portal; `frontend/package.json`). `npx tsc --noEmit` app a app **não** satisfaz este portão:
   esquece o portal.
 * [ ] **`ruff check`** limpo nos arquivos Python tocados; `ruff format` só em arquivo novo.
+* [ ] **Casca do aplicativo**, se tocou `mobile/`: `cd mobile && npm run typecheck` limpo e a
+  "Conferência da ponte" refeita quando mudou `capacitor.config.ts`, plugin ou versão do Capacitor.
 * [ ] **`verify_NNN.py` verde contra `manto_local`**, com escrita conferida por conexão separada e
   um cenário que falha — nunca contra o SQLite.
 * [ ] **Tela aberta de verdade** quando toca UI (`tsc` limpo não é verificação de UI; campo novo do
   payload é opcional no React até backend e bundle estarem na mesma versão); superfície pública
   conferida em viewport mobile.
+* [ ] **Roteiro de aparelho** quando a mudança toca o que é do aparelho (cofre, biometria, ponte,
+  cookie, teclado, câmera, área segura): feito em celular ou emulador e registrado em
+  `specs/NNN-nome/aparelho.md`. `tsc` limpo e tela no navegador não provam o aplicativo; passo não
+  feito em aparelho vira dívida no `docs/05`, com nome.
 * [ ] **Migration manual** criada e aplicada no `manto_local` se `models.py` mudou; migração
   destrutiva ensaiada em banco descartável (`DEVELOPMENT.md` §Migrations).
 * [ ] **`scripts/validar_startcommand.py` verde** se tocou o `startCommand` do `render.yaml` — e
@@ -417,9 +442,15 @@ Uma tarefa só está concluída quando:
   `docs/03` é o registro. A constituição chega às skills `speckit-*` em tempo de execução — o que
   está aqui é o que o plano e as tarefas vão cobrar.
 
-**Versão**: 3.3.0 | **Ratificada**: 2026-07-20 | **Última alteração**: 2026-11-23
+**Versão**: 3.4.0 | **Ratificada**: 2026-07-20 | **Última alteração**: 2026-12-15
 
 **Changelog**
+* **3.4.0** (2026-12-15): o aplicativo de celular, feature 386. O dono pediu o sistema na App Store
+  e no Google Play, "um app só" com o Sistema e o Portal. A Stack passa a citar a casca `mobile/`,
+  o quarto pacote `@manto/nativo` e o Mac; Operação e Deploy ganha o item 8 (publicar o app não é
+  push na `main`; casca antiga convive com tela nova); os Portões ganham o typecheck da casca e o
+  roteiro de aparelho; o Princípio XV ganha o tom das telas do aplicativo (curto e neutro). Pedido
+  do dono em 12/12 ("tá liberado para desenvolver"); a emenda vale quando a 386 chegar à `main`.
 * **3.3.0** (2026-11-23): Princípio VII e portão "Documentação viva", feature 359. O dono abriu
   `docs/` como vault do Obsidian e pediu casa própria para regra de negócio e decisão. As seções
   de domínio do `docs/04` viraram notas em `docs/regras-de-negocio/`, as decisões de arquitetura

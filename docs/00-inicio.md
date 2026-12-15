@@ -31,6 +31,7 @@
 | Loja de interações virtuais (venda, pagamento, horários) | [loja-virtual](regras-de-negocio/loja-virtual.md) |
 | Portal do Artista | [portal-do-artista](regras-de-negocio/portal-do-artista.md) |
 | RH (jornada, ponto, ausência com atestado, férias) | [rh](regras-de-negocio/rh.md) |
+| Aplicativo de celular (casca, entrada pelo rosto ou digital, sessão presa ao aparelho) | [app-celular](regras-de-negocio/app-celular.md) |
 | Talentos, figurino, clientes, conversas, orçamento, EducaManto, contratos e outros | [demais-dominios](regras-de-negocio/demais-dominios.md) |
 | Pacotes e planos (conteúdo comercial) | [planos](regras-de-negocio/planos.md) · [EducaManto](regras-de-negocio/EspecificacoesEducamanto.md) |
 

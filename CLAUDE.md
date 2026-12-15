@@ -2,7 +2,7 @@
 
 Lido automaticamente pelo Claude Code. Aqui moram só **regras de trabalho e ponteiros**. Fatos do
 sistema: `docs/00..05`; regras de negócio e decisões: `docs/regras-de-negocio/` e `docs/decisoes/`
-(§0.1). Princípios e portões: `.specify/memory/constitution.md` (v3.3.0 — em conflito, ela
+(§0.1). Princípios e portões: `.specify/memory/constitution.md` (v3.4.0 — em conflito, ela
 prevalece). Como rodar, publicar e operar: `DEVELOPMENT.md`.
 
 ## 0. Antes de qualquer tarefa
@@ -67,6 +67,11 @@ Princípio VII.
 * Rota pública nova fora de `/api` exige entrada em `BACKEND_PREFIXES` (`frontend/server.js`);
   módulo novo em `app/api/` só existe se importado em `app/api/__init__.py`; componente novo em
   `@manto/ui` só existe se exportado em `packages/ui/src/index.ts`. Nada disso acusa erro.
+* Aplicativo de celular (386): uma casca Capacitor em `mobile/` carrega o site de produção; o que é
+  do aparelho chega às SPAs por `@manto/nativo` (`frontend/packages/nativo`), sempre atrás de
+  `temPlugin()`, porque casca antiga instalada carrega tela nova. `mobile/**` é da sessão do Mac:
+  esta máquina não edita; as duas conversam por `specs/386-app-celular/prototipo.md`. Regras:
+  `docs/regras-de-negocio/app-celular.md`.
 * O Jinja legado está registrado e VIVO em parte dos domínios; a remoção está pausada por decisão
   do dono (`docs/decisoes/PARADA_REMOCAO_JINJA.md`). Código novo nunca devolve HTML; código velho não se
   "limpa" de passagem.
@@ -96,6 +101,10 @@ Princípio VII.
 * Comando de manutenção em produção roda no `manto-backend` (SSH ou Shell do Render) com
   `MANTO_SEM_THREADS=1` na frente; deploy troca o container (mata `nohup`, limpa `/tmp`, que é
   RAM). Receita: `DEVELOPMENT.md` §Operar a produção.
+* Publicar o app não é push na `main`: tela e servidor chegam ao aplicativo pelo push de sempre;
+  a casca só vai às lojas quando ela própria muda, pelo Mac, a pedido do dono (`DEVELOPMENT.md`
+  §Publicar o app). `mobile/**` não dispara deploy. Chave de envio, `.p8` e arquivos do Firebase
+  nunca entram no git nem nesta máquina.
 * Variável de ambiente nova nasce desligada em produção (foi assim que `AUDIT_AGENT_TOKEN` e
   `MARKETING_AGENT_TOKEN` sumiram na migração): default real em `app/config.py`, env só sobrepõe.
 
@@ -144,6 +153,10 @@ Princípio VII.
 * `cd frontend && npm run typecheck` (um comando, três SPAs); `ruff check` nos arquivos tocados;
   `ruff format` só em arquivo novo. `tsc` limpo não é verificação de UI: abra a tela (skill
   `manto-conferir-tela`); superfície pública em viewport mobile.
+* O que é do aparelho (cofre, biometria, ponte, cookie, teclado, câmera) não se prova nesta máquina:
+  as telas do app abrem no Browser pane com o dublê (`localStorage["manto.dubla_app"] = "android"`,
+  só em desenvolvimento), e o resto é o roteiro de aparelho, feito pelo Mac e registrado em
+  `specs/NNN-nome/aparelho.md`. Passo sem aparelho vira dívida no `docs/05`, não "conferido".
 * Migration é escrita à mão (`flask db migrate` é proibido e está em `deny`: o drift antigo
   entraria e derrubaria o `startCommand`). Migração destrutiva: ensaio em banco descartável com
   dump fresco, rodando `flask db upgrade && python seed.py` na ordem real — `DEVELOPMENT.md`

@@ -3223,6 +3223,48 @@ e-mail (`/reset-password/<token>`) chega inteiro em `/portal/reset-password/<tok
 
 ---
 
+## E. Aplicativo de celular — casca `mobile/` e `@manto/nativo` (feature 386, na branch)
+
+O app não tem telas próprias de negócio: carrega as SPAs das seções A e C. O que existe só nele está abaixo.
+Regras: [app de celular](regras-de-negocio/app-celular.md). Nada disto aparece no navegador (`noApp()` falso).
+
+**Na casca** (`mobile/src`, HTML local, sem React):
+
+- **Tela de escolha** — "Onde você quer entrar?", botões "Sistema" (para a equipe da Manto) e "Portal" (para
+  artistas), "Fale com a Manto" (folha com "Enviar e-mail" e "Denunciar um conteúdo ou uma pessoa") e o link da
+  política de privacidade. Aparece na primeira abertura e depois de "Sair". Com o lado lembrado, mostra só
+  "Abrindo…".
+- **Recados da casca** — sem internet e servidor que não responde, os dois com "Tentar novamente". Os textos
+  moram em `mobile/src/escolha.ts`.
+- **`offline.html`** — página de erro do Android quando o documento não carrega, com "Tentar novamente".
+
+**Nas SPAs, dentro do app** (`frontend/packages/nativo`, montado nos dois `main.tsx`):
+
+- **`PortaoDoApp`** — envolve a aplicação. Decide entre seguir, mostrar a `TelaDestravar` ou a tela "Sem conexão"
+  (um "Sair" que ainda não chegou ao servidor) ou "Não foi possível abrir" (o aparelho não respondeu), as duas com
+  "Tentar novamente".
+- **`TelaDestravar`** — "Confirme para entrar" / "Use o rosto ou a digital deste celular." Pede a biometria uma
+  vez; em falha oferece "Tentar novamente" ou "Entrar com a senha".
+- **`OfertaDaEntradaDireta`** — folha de baixo, uma vez depois do login: "Entrar com o rosto ou a digital", "Ligar"
+  ou "Agora não".
+- **`InterruptorDaEntradaDireta`** — liga e desliga depois: no menu do Sistema (`AppShell`) e em "Minha conta" do
+  Portal (`/conta`).
+- **Login** (Sistema e Portal) — ganha "Voltar para a escolha".
+- **"Sair"** — encerra no servidor, apaga a chave do cofre e volta para a tela de escolha.
+
+**O que muda nas telas que já existem, só dentro do app:**
+
+- Link para tela do sistema abre na mesma janela, mesmo com `target="_blank"`; a vitrine pública e endereço de fora
+  abrem fora do app; arquivo com `download` ou `_blank` vai para a folha de compartilhar do aparelho.
+- **Figurinos** (`/figurinos`) e **Figurino do evento** (`/events/:id`, aba Produção): o botão de imprimir sai e entra
+  "Para imprimir uma ficha, use o computador." / "Para imprimir as fichas, use o computador."
+- Textos que falavam de navegador, aba ou "Tela de Início" falam do aplicativo e dos ajustes do celular
+  (localização do ponto, microfone das Conversas, avisos e lembretes, formato de vídeo na Revisão, dica do Catálogo).
+- Campos não dão zoom ao tocar (`maximum-scale=1` só no app); visualizador de arquivo, diálogos e `Modal` respeitam a
+  área segura; Conversas ocupa a altura acima do teclado.
+
+---
+
 ## D. Vínculos entre módulos (mapa de relações)
 
 ```

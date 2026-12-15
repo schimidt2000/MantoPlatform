@@ -17,6 +17,7 @@
 | [Registro da contingência Railway → Render](CONTINGENCIA_RENDER.md) (documento anterior ao formato) | 2026-08-28 | histórico |
 | [Arquivos no disco do backend; armazenamento externo só depois do Natal](2026-06-24-arquivos-no-disco-do-backend.md) | 2026-06-24 | provisória |
 | [Variável de ambiente nova nasce com default real](2026-09-08-env-nova-nasce-com-default.md) | 2026-09-08 | vigente |
+| [Publicar o app não é push na main](2026-12-12-publicar-o-app-nao-e-push-na-main.md) | 2026-12-12 | vigente |
 
 ## Arquitetura do código
 
@@ -30,6 +31,8 @@
 | [A pessoa da equipe se liga à própria ficha de artista por `users.talent_id`](2026-11-25-pessoa-da-equipe-ligada-a-ficha-de-artista.md) | 2026-11-25 | vigente |
 | [O gate do RH é uma função sobre o papel real, sem `permissions`](2026-11-25-rh-por-funcao-e-papel-real.md) | 2026-11-25 | vigente |
 | [Página irmã vira aba, e quem desenha a aba é o shell](2026-11-30-abas-de-modulo-no-shell.md) | 2026-11-30 | vigente |
+| [O aplicativo de celular é uma casca que carrega o site de produção](2026-12-12-app-de-celular-casca-que-carrega-o-site.md) | 2026-12-12 | vigente |
+| [Entrada direta no app: segredo do aparelho trocado por sessão de cookie, presa ao aparelho](2026-12-12-entrada-direta-segredo-do-aparelho.md) | 2026-12-12 | vigente |
 
 ## Esteira, verificação e documentação
 
@@ -38,6 +41,7 @@
 | [Esteira em dois níveis (feature × correção)](2026-09-08-esteira-em-dois-niveis.md) | 2026-09-08 | vigente |
 | [Sem pytest: `verify_NNN.py` contra o espelho](2026-07-03-verificacao-por-verify-sem-pytest.md) | 2026-07-03 | vigente |
 | [`docs/` como vault do Obsidian](2026-11-23-docs-como-vault-obsidian.md) | 2026-11-23 | vigente |
+| [O que é do aparelho só se prova no aparelho: o roteiro é portão](2026-12-12-roteiro-de-aparelho-e-portao.md) | 2026-12-12 | vigente |
 
 ## Domínios
 

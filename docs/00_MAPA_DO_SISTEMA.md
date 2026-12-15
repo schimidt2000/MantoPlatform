@@ -43,6 +43,8 @@ Agenda" (travada fora da produção).
 | SPA Portal | `frontend/apps/portal` (23) | Portal do Artista, sob `/portal/` |
 | SPA Público | `frontend/apps/public` (28) | vitrine `/catalogo`, formulários, loja virtual |
 | Pacotes | `frontend/packages/{ui,api-client,money}` (21) | design system, `apiFetch`/`assetUrl`, dinheiro |
+| Pacote do aparelho | `frontend/packages/nativo` (`@manto/nativo`, feature 386) | o que é do celular para as SPAs: entrada pelo rosto ou digital, links, arquivos, copiar; nada age fora do app (`noApp()`) |
+| Aplicativo de celular | `mobile/` (casca Capacitor, Android e iPhone; feature 386) | carrega o site de produção; fora dos workspaces do `frontend/` e fora do deploy; montada no Mac |
 | Servidor de produção | `frontend/server.js` | serve os 3 bundles + proxy reverso para o Flask |
 | Hospedagem | Render — `render.yaml` (raiz) | `manto-backend` (python, disco persistente, healthcheck), `manto-frontend` (node, healthcheck), `manto-avisos` (python, sem disco — recebe o aviso de pagamento da InfinitePay e só guarda; feature 340), `manto-postgres`; detalhe em `docs/01` §5 |
 | Receptor de avisos | `servicos/avisos/app.py` | WSGI puro, **não importa `app/`**; grava em `virtual_payment_inbox`, o backend drena (`virtuais_ops.drenar_caixa_de_avisos`) |
@@ -361,6 +363,7 @@ Inventário completo, com o que é morto, o que é duplicado e como fatiar: **`d
 |---|---|
 | **Qualquer tarefa** | este arquivo (§4, §5, §6) → nota do domínio em `docs/regras-de-negocio/` → decisões que tocam o assunto (`docs/decisoes/README.md`) → a spec |
 | Campo novo no evento | `docs/regras-de-negocio/agenda-e-eventos.md` → `app/models.py` (`CalendarEvent`, 217-361) → `app/api/agenda_read.py:502` (`serialize_event_detail`) → `internal/src/lib/agenda.ts` → `components/EventDetail/` |
+| Aplicativo de celular | `docs/regras-de-negocio/app-celular.md` → as quatro decisões de 12/12/2026 no índice → `frontend/packages/nativo/src/` (SPAs) e `app/app_celular/` (servidor); `mobile/` é da sessão do Mac |
 | Endpoint novo | `docs/01` §3 (inventário) → módulo `app/api/<dominio>_{read,write}.py` → **registrar em `app/api/__init__.py`** |
 | Regra de comissão / DRE | `docs/regras-de-negocio/financeiro.md` (a regra completa está lá, em 9 pontos) → `app/financeiro/routes.py:120-350` |
 | Mexer no sync do Google | `docs/regras-de-negocio/agenda-e-eventos.md` + `docs/decisoes/2026-09-30-google-manda-no-elenco-sync-nao-apaga-venda.md` → `app/calendar/sync.py` (moldura) → `sync_events` em `app/calendar/routes.py` → limpeza, marca e devolução em `app/calendar/sumico_ops.py` (303) |
