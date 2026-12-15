@@ -50,6 +50,13 @@ for (const botao of botoesDeLado) {
 /** Lado da última tentativa: é ele que "Tentar novamente" repete. */
 let ladoDoRecado: Lado | null = null;
 
+/**
+ * A falha chegou com a folha "Fale com a Manto" aberta: o modal deixa o resto da tela inerte e o foco
+ * não chega ao recado. Ele vai para o recado quando a folha fechar, em vez de voltar para "Fale com a
+ * Manto". A folha não é fechada à força: a pessoa pode estar lendo ou copiando o e-mail.
+ */
+let recadoEsperaFoco = false;
+
 /** Liga ou desliga o estado "ocupado" de um botão (spinner, `aria-busy`, desabilitado). */
 function marcarOcupado(botao: HTMLButtonElement, ocupado: boolean): void {
   botao.setAttribute('aria-busy', String(ocupado));
@@ -110,7 +117,8 @@ export function mostrarRecado(falha: Falha, lado: Lado): void {
   // Com o lado lembrado a escolha surge junto com o recado e a região viva não anuncia nada; numa
   // falha repetida o texto é o mesmo. O foco no recado faz o leitor de tela ler título e frase em
   // toda falha.
-  recado.focus();
+  if (folhaAberta()) recadoEsperaFoco = true;
+  else recado.focus();
 }
 
 /** Liga os toques da tela. `abrir` confere e navega; se falhar, chama `mostrarRecado`. */
@@ -172,10 +180,16 @@ function ligarFolha(): void {
     if (evento.target === folha) fecharFolha();
   });
 
-  // Vale para "Fechar", toque fora, voltar do Android e Esc: o foco volta para quem abriu.
+  // Vale para "Fechar", toque fora, voltar do Android e Esc: o foco volta para quem abriu, ou vai
+  // para o recado que chegou com a folha aberta.
   folha.addEventListener('close', () => {
     painel.classList.add('translate-y-4', 'opacity-0');
-    fale.focus();
+    if (recadoEsperaFoco) {
+      recadoEsperaFoco = false;
+      recado.focus();
+    } else {
+      fale.focus();
+    }
   });
 
   el('copiar').addEventListener('click', () => {

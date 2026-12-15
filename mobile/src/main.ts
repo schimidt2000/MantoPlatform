@@ -70,7 +70,22 @@ async function abrir(lado: Lado): Promise<void> {
 
 ligarTela((lado) => void abrir(lado));
 
-void lerLado().then((lado) => {
+/**
+ * Rede de segurança da abertura. A tela fica no escuro da abertura até a casca decidir o que mostrar
+ * (C6); se a leitura do lado nunca respondesse, ficaria escura para sempre. Vencido o prazo, mostra
+ * a escolha; a resposta que chegar depois é ignorada (o `race` já decidiu).
+ */
+const PRAZO_DA_LEITURA_DO_LADO_MS = 3000;
+
+function lerLadoComPrazo(): Promise<Lado | null> {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const prazo = new Promise<null>((resolver) => {
+    relogio = setTimeout(() => resolver(null), PRAZO_DA_LEITURA_DO_LADO_MS);
+  });
+  return Promise.race([lerLado(), prazo]).finally(() => clearTimeout(relogio));
+}
+
+void lerLadoComPrazo().then((lado) => {
   if (lado) {
     // Lado lembrado (C11): entra direto. A casca nunca grava nem apaga o lado.
     mostrarAbrindo();
