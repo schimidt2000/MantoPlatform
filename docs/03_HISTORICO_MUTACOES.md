@@ -4,7 +4,15 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-10** · Estado do repositório: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
+> Última atualização: **2026-12-15** · Estado do repositório: pós-**deploy em lote de 15/12/2026 ~10h20**, fora da
+> janela, a pedido do dono ("a gente pode fazer o push agora sim"; ele avisou a equipe da queda de ~1 min): `lote-1512`
+> → `main` (avanço direto, ponta `f5752372`), merges **387-checkbox-bv-recorrente** (`de916c53`) e
+> **388-datas-das-parcelas** (`f5752372`; conflito só no `docs/03`, as duas entradas mantidas). Backend + frontend,
+> sem migration; head segue **`f383a1b2c3d4`**. No lote mesclado: `verify_387` 7/7 e `verify_388` 7/7 no espelho
+> `manto_387`, typecheck das três SPAs e `ruff check` limpos. Sondas: `/api/formularios/comum/schema` HTML às
+> 10h21m53 (troca de container) e JSON às 10h22m14; `manto-avisos` `/health/banco` 200. A 385 (barra de baixo no
+> celular) ficou fora: premissas do atalho por papel ainda sem o OK do dono.
+> Antes: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
 > ("Bora publicar ja agora rapidinho"): merge `f43c1444` (`publica-383` → `main`), backend + frontend, head
 > **`f383a1b2c3d4`**. **383-diferenca-cache-pago em produção.** Sondas: `POST /api/financeiro/diferencas-de-cache/1/aprovar`
 > 401 em JSON (antes 404: rota nova no ar), `/api/formularios/comum/schema` 200, `manto-avisos` `/health/banco` 200;
@@ -389,8 +397,8 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **388-datas-das-parcelas** | *(PRONTA NA BRANCH 14/12)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
-| **387-checkbox-bv-recorrente** | *(PRONTA NA BRANCH 14/12, sem push)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
+| **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
+| **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
