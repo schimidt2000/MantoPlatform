@@ -7,6 +7,7 @@
 import { definirFuncoesDoAparelho } from "@manto/ui";
 import { noApp, temPlugin } from "./ambiente";
 import { baixarOuCompartilhar } from "./arquivos";
+import { ligarBarrasDoSistema } from "./barras";
 import { aoVoltarParaAFrente } from "./frente";
 import { ligarLinksDoApp } from "./links";
 import { ligarVoltarDoAndroid } from "./voltar";
@@ -56,6 +57,7 @@ export function ligarApp({ aoVoltarDepoisDeUmTempo }: OpcoesDoApp = {}): void {
   });
   ligarLinksDoApp();
   ligarVoltarDoAndroid();
+  ligarBarrasDoSistema();
   travarZoomDosCampos();
   if (aoVoltarDepoisDeUmTempo) {
     aoVoltarParaAFrente((foraPorMs) => {

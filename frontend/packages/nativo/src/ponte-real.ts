@@ -9,10 +9,41 @@ import { ErroDoCofre, type Cofre, type MotivoDoCofre, type Ponte, type Preferenc
 const SERVIDOR_DO_COFRE = "mantoproducoes.app";
 const USUARIO_DO_COFRE = "manto";
 
+/** Quanto uma leitura do aparelho espera antes de ser repetida. */
+const PRAZO_DA_LEITURA_MS = 2500;
+const SEM_RESPOSTA = Symbol("sem resposta");
+
+/**
+ * Leitura do aparelho com prazo, repetida uma vez.
+ *
+ * No Android, a primeira chamada nativa de uma página pode ficar sem resposta para sempre: o
+ * Capacitor 9.2 entrega a mensagem aos plugins antes de guardar o canal de resposta da página
+ * nova, e a resposta sai pelo canal da anterior (protótipo do Mac: 7 em 40 aberturas a frio). A
+ * casca aquece a ponte no início de cada página e fecha essa janela; isto é a segunda defesa, para
+ * a WebView que não tem o recurso que o aquecimento usa. A chamada seguinte da mesma página sempre
+ * respondeu, por isso uma repetição basta. Só leitura: repetir não muda nada no aparelho.
+ */
+async function lerComPrazo<T>(ler: () => Promise<T>): Promise<T> {
+  for (const ultima of [false, true]) {
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const prazo = new Promise<typeof SEM_RESPOSTA>((resolver) => {
+      relogio = setTimeout(() => resolver(SEM_RESPOSTA), PRAZO_DA_LEITURA_MS);
+    });
+    try {
+      const resposta = await Promise.race([ler(), prazo]);
+      if (resposta !== SEM_RESPOSTA) return resposta;
+    } finally {
+      clearTimeout(relogio);
+    }
+    if (ultima) break;
+  }
+  throw new Error("ponte: o aparelho não respondeu");
+}
+
 const preferencias: Preferencias = {
   async ler(chave) {
     const { Preferences } = await import("@capacitor/preferences");
-    return (await Preferences.get({ key: chave })).value;
+    return (await lerComPrazo(() => Preferences.get({ key: chave }))).value;
   },
   async gravar(chave, valor) {
     const { Preferences } = await import("@capacitor/preferences");

@@ -244,7 +244,16 @@ Regras da casca que as SPAs supõem:
 - a casca do Android grava os cookies em disco no `onPause` e expõe `MantoCookies.flush()`; sem o plugin
   (casca antiga) as SPAs seguem sem ele;
 - a chave do cofre é gravada com `accessControl: BIOMETRY_CURRENT_SET`: rosto ou digital nova invalida a
-  entrada direta.
+  entrada direta;
+- a casca do Android aquece a ponte no início de cada página; as SPAs, por sua vez, dão prazo de 2,5 s às
+  leituras de `Preferences` e repetem uma vez (research D2);
+- os ícones das barras do sistema seguem o tema da **tela**: as SPAs chamam `SystemBars.setStyle` (plugin
+  do núcleo) na partida e a cada troca de tema.
+
+Plugins que as SPAs usam e a casca instala: `@capacitor/app`, `app-launcher`, `browser`, `clipboard`,
+`filesystem`, `preferences`, `share`, `@capgo/capacitor-native-biometric` (9.0.1 dos dois lados), o
+`SystemBars` do núcleo e o local `MantoCookies` (só Android). `network` e `push-notifications` são da
+Entrega 2. Todo uso passa por `temPlugin()`: casca antiga sem um plugin cai no comportamento do navegador.
 
 Funções públicas do pacote (todas seguras fora do app: devolvem falso ou caem no comportamento do
 navegador):
@@ -266,12 +275,15 @@ aoVoltarParaAFrente(aoVoltar: () => void): () => void
 sairDoApp(): Promise<void>                            // POST /api/app/sair, limpa o cofre, volta para a casca
 voltarParaACasca(): void
 voltarParaAEscolha(): Promise<void>                   // esquece o lado e volta para a casca
+ligarApp(opcoes?): void                               // chamada única no main.tsx, antes de desenhar:
+                                                      // links, voltar do Android, barras, copiar e arquivos
+destinoDoLink(url: string): "tela" | "arquivo" | "fora" | "outro"
 abrirFora(url: string): Promise<void>
 baixarOuCompartilhar(blob: Blob, nome: string): Promise<void>
 ligarAvisos(): Promise<EstadoDosAvisos>
 aoTocarNoAviso(navegar: (link: string) => void): () => void
 ligarVoltarDoAndroid(): () => void                    // history.back() ou minimizar o app
-ligarEscolhaDeCamera(): () => void                    // Android: "Tirar foto" ou "Escolher arquivo"
+// "Tirar foto" ou "Escolher arquivo" no Android é o componente <EscolhaDeCamera />, dentro do PortaoDoApp
 ```
 
 Componentes do pacote (Entrega 1): `PortaoDoApp` (em volta das rotas, no `main.tsx`), `TelaDestravar`,

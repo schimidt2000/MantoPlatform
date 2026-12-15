@@ -69,6 +69,31 @@ antes de criar o projeto do Firebase (item 4).
 | e | Quem vê o app na loja | Apple: não listado (só instala quem tem o link). Google Play: público, para maiores de 18, só no Brasil | No Google, o nome, o e-mail e o telefone da empresa ficam públicos na página |
 | f | Quem responde à revisão das lojas | Você | A Apple e o Google escrevem e às vezes ligam |
 
+### 2.4 Canal do "Fale com a Manto" e da denúncia
+
+A tela de escolha do app tem "Fale com a Manto", com "Enviar e-mail" e "Denunciar um conteúdo ou uma
+pessoa". Hoje o endereço é provisório: `contato@mantoproducoes.com.br`. Me diga qual canal vale (e-mail,
+WhatsApp ou os dois). É o mesmo contato que vai aparecer na página do app no Google Play.
+
+### 2.5 O que a casca pronta espera de você (15/12)
+
+A sessão do Mac fechou a casca do aplicativo e deixou cinco coisas na sua mão:
+
+- **No Terminal do Mac, uma vez**: `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. Até
+  lá, todo comando do iPhone precisa de um ajuste a mais.
+- **Liberar o painel do simulador** para a sessão do Mac, quando ela pedir. Sem isso nenhum toque foi
+  provado no iPhone: lá o app só foi compilado e aberto.
+- **Capturas de tela do iPhone** (`casca-ios-*.png`): foram tiradas sem o painel liberado, só abrindo o app
+  e fotografando a tela. São telas do próprio app, sem dado de ninguém. Diga se ficam no repositório.
+- **Arte do ícone** em alta (1024 px ou mais, e o "M" sozinho em fundo transparente para o Android) e a
+  marca da tela de escolha. O ícone de hoje é provisório.
+- **"Privacidade" no Android**: o navegador do emulador pede o aceite dos termos do Chrome na primeira
+  vez, e a sessão do Mac não aceita termos por você. Aceite lá, ou a prova fica para o seu celular.
+
+O APK de teste (`manto-teste-0.1.0-debug.apk`, na pasta `entregas/` do Mac) abre o sistema de produção.
+Enquanto a 386 não for publicada, ele se comporta como o navegador: sem a entrada pelo rosto ou digital.
+Instale só no seu celular; não repasse o arquivo.
+
 ## 3. Ferramentas de Android (no Mac, não no Windows)
 
 ### 3.1 Android Studio no Mac

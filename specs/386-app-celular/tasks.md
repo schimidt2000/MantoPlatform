@@ -113,11 +113,15 @@ do 22, em PASS; telas com o dublê em 390×844; no aparelho, passos 1 a 4 do `qu
       `components/PortalShell.tsx`, com o mesmo comportamento
 - [X] T020 [US1] Telas conferidas no Browser pane em 390×844 com o dublê: login com `aparelho`, lado
       lembrado, "Sair" volta para a escolha (no dublê, uma página de escolha de mentira)
-- [ ] T021 [US1] [MAC] Protótipo de risco (`mac.md`, Passo 1, provas 1 a 12) e devolução em
+- [X] T021 [US1] [MAC] Protótipo de risco (`mac.md`, Passo 1, provas 1 a 12) e devolução em
       `specs/386-app-celular/prototipo.md`
-- [ ] T022 [US1] Responder ao protótipo em `prototipo.md` ("Resposta do Windows") e ajustar
+- [X] T022 [US1] Responder ao protótipo em `prototipo.md` ("Resposta do Windows") e ajustar
       `contracts/api.md` §4 e `research.md` se uma prova falhar
-- [ ] T023 [US1] [MAC] Casca de verdade em `mobile/`: tela de escolha, lado lembrado, `location.replace`,
+      - Como ficou: duas respostas, ao Passo 1 (14/12, `27138637`) e ao Passo 2 (15/12). Mudaram por
+        causa das provas: cofre em `BIOMETRY_CURRENT_SET`, plugin local `MantoCookies`, "Sair" sem rede
+        (`manto.sair_pendente`), leitura de `Preferences` com prazo e repetição, `SystemBars.setStyle`
+        por tema, biometria 9.0.1 no `frontend/`.
+- [X] T023 [US1] [MAC] Casca de verdade em `mobile/`: tela de escolha, lado lembrado, `location.replace`,
       "Sem conexão", `offline.html` em HTML puro, `allowNavigation` com o host puro, `appendUserAgent`
 
 **Checkpoint**: sessão presa ao aparelho provada no verify; telas de login e sair funcionando com o dublê.

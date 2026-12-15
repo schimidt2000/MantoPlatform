@@ -779,3 +779,94 @@ receita acima, com certificados novos.
     Capacitor. O botão de localização do Google muda de comportamento com o alvo 37 (a partir de
     27/01/2027). Só iPhone (`TARGETED_DEVICE_FAMILY`), orientação e `arm64` ficam para a Entrega 4. O prazo de
     15 s do documento é da casca: as SPAs não precisam fazer nada.
+
+## Resposta do Windows (Passo 2)
+
+Respondido em 15/12/2026, sobre o `3d980d00`. **A casca está aceita como a casca da Entrega 1.** Nada
+aqui pede APK novo com urgência: o que muda na casca (itens 6, 7 e 10 e a decisão do prazo do id, no fim)
+cabe num commit só, quando o Mac voltar a ela. O que mudou em `@manto/nativo` está nesta branch, no commit
+desta resposta. As respostas seguem a ordem dos pedidos.
+
+1. **Página de privacidade: fica na Entrega 3 (T073)**, como no plano (D14). O endereço
+   `/portal/privacidade` está certo e a casca não muda. Até a página existir, o botão cai no login do
+   Portal dentro do navegador do app; aceito para o APK de teste, que só vai para o celular do dono. A
+   prova de que abre no navegador dentro do app, e não na WebView, continua do Mac.
+2. **Biometria 9.0.1 no `frontend/`: feito.** `frontend/packages/nativo/package.json` em `^9.0.1`, lock em
+   9.0.1, typecheck das três SPAs limpo. A API que o pacote usa é a mesma (`isAvailable`,
+   `setCredentials` com `BIOMETRY_CURRENT_SET`, `getSecureCredentials`, `deleteCredentials`, erro 21).
+3. **`quickstart.md`, parte A: feito**, (a) e (b): comando único com `MANTO_HOST`, o aviso de apagar o
+   `mobile/.env.local` para voltar à produção, a CA como certificado de usuário e a bancada no `9a1131ff`.
+4. **Backup no iPhone: sem mudança agora.** Fica como limite conhecido, com decisão marcada para antes do
+   envio à Apple (Entrega 4).
+   - O que acontece com o id restaurado em outro iPhone: o primeiro login com senha no aparelho novo
+     revoga a linha daquela instalação (`aparelho_ops.registrar`), e o aparelho antigo, se ainda estiver
+     em uso, volta para o login. Com a entrada direta ligada, a chave do cofre não vem no backup: o
+     aparelho novo cai em "pedir a senha" e o encerramento que ele faz derruba o antigo.
+   - Falha para o lado seguro (ninguém entra sem senha) e o caso comum de restauração é troca de celular,
+     em que o antigo sai de uso. O incômodo real é só o de quem usa os dois ao mesmo tempo.
+   - Saída desenhada, **a provar em aparelho**: a casca do iPhone guarda junto do id o
+     `identifierForVendor` (`@capacitor/device`). Se ele mudou, as preferências vieram de outro aparelho:
+     a casca apaga as chaves `manto.*`, limpa os cookies (`CapacitorCookies.clearAllCookies()`) e gera um
+     id novo. Não entra agora porque pede plugin novo e só se prova restaurando um backup em outro iPhone.
+5. **Barras do sistema: feito, sem esperar a publicação.** `@manto/nativo` passa a chamar
+   `SystemBars.setStyle` na partida e a cada troca de tema (`barras.ts`, ligado por `ligarApp()`): `DARK`
+   com a tela escura, `LIGHT` com a clara, atrás de `temPlugin("SystemBars")`. Motivo: o tema da tela é
+   escolha da pessoa (o `ThemeSwitch` grava `manto-tema`) e pode ser o contrário do tema do aparelho; aí o
+   padrão erra sempre, com ou sem `viewport-fit=cover`. O fundo atrás das barras é da página e só fica
+   certo quando a 386 for publicada (a produção de hoje não tem `viewport-fit=cover`). Pedidos:
+   - incluir `SystemBars` na "Conferência da ponte" (10 nomes) e dizer se `isPluginAvailable('SystemBars')`
+     vem verdadeiro na página remota. Se vier falso, eu tiro a guarda e chamo direto;
+   - com a 386 publicada, conferir o login e o Início com o aparelho no tema contrário ao da tela, nos
+     dois sentidos.
+6. **Texto da `offline.html`: muda.** Título "Não foi possível abrir a Manto" e frase "Confira a internet
+   e tente novamente." O botão continua "Tentar novamente". Serve aos dois casos (sem rede, e 404 ou 5xx
+   do documento no Android) sem dizer "Sem conexão" a quem está com a internet boa. Os dois limites
+   (reabre o início do lado, e o 502 no meio do uso no iPhone) entram nas dívidas do fechamento.
+7. **Canal do contato e texto do erro de servidor.** O canal entrou em `pendencias-do-dono.md` (item 2.4).
+   O texto fica **"A Manto não respondeu. Tente novamente em instantes."** na casca. Dentro das SPAs cada
+   lado segue com o seu.
+8. **Ponte do Android.**
+   - (a) **Feito.** Toda leitura de `Preferences` em `@manto/nativo` tem prazo de 2,5 s e é repetida uma
+     vez (`ponte-real.ts`, `lerComPrazo`). Só leitura: repetir não muda nada no aparelho. Se as duas
+     ficarem sem resposta, o portão mostra "Não foi possível abrir" com "Tentar novamente", em vez de a
+     tela ficar vazia para sempre.
+   - (b) **Anotado na D2**: ao subir o Capacitor, reler `MessageHandler.java` e repetir a medida.
+   - Dois pedidos, sem pressa: repetir a "Conferência da ponte" num build de **release** (R8) antes da
+     Entrega 4; e, quando houver um host de teste com as SPAs desta branch, medir a corrida com o
+     `@manto/nativo` de verdade, não só com a página da bancada.
+9. **Contato e denúncia fora da escolha: confirmado.** É a T074 (Entrega 3): "Fale com a Manto" com a
+   denúncia no menu do Sistema e no "Minha conta" do Portal (FR-050 e FR-056).
+10. **Textos de permissão do iPhone: aceitos como sugeridos**, os três. Podem entrar no próximo commit da
+    casca, sem esperar a Entrega 3; o dono revê todos na lista das lojas.
+    - Localização: "Para registrar onde você está ao bater o ponto ou ao marcar o local da sede."
+    - Câmera: "Para tirar a foto ou gravar o vídeo que você insere na Manto."
+    - Microfone: "Para gravar o áudio das Conversas e o som dos vídeos que você envia."
+11. **Roteiro de aparelho: arquivo próprio**, `specs/386-app-celular/aparelho.md`, escrito pelo Mac. Uma
+    seção por rodada (data, aparelho, versão do sistema, versão do app e commit) e uma linha por passo da
+    parte B do `quickstart.md`: passou, falhou ou não se aplica, com o que foi visto. Este arquivo fica
+    como o registro do protótipo e da casca.
+12. **Notas: lidas, de acordo.** `minWebViewVersion` e `onRenderProcessGone` no padrão. O botão de
+    localização com o alvo 37 (27/01/2027), só iPhone, orientação e `arm64` entram na lista da Entrega 4.
+
+Decisões sobre o que a seção "Limites conhecidos" deixou em aberto:
+
+- **Prazo na espera pelo id em `abrir()`: sim.** 3 s; vencido o prazo, a casca navega mesmo sem ter
+  gravado o id. Não se perde nada: `dadosDoAparelho()` gera o id no login se ele faltar.
+- **Capturas `casca-ios-*.png`**: a decisão é do dono e eu levo a ele. São telas do próprio app, sem dado
+  de ninguém; minha recomendação é manter.
+- **Prova 18** (a resposta atrasada chegar inteira depois do recado) e **"tocar fora" da folha**: ficam
+  para a próxima vez que a bancada subir.
+
+O que mudou em `@manto/nativo` desde a resposta anterior, para a casca saber:
+
+- História 3 (`0d0d4088`): links, arquivos, copiar, voltar do Android, câmera, "Sem conexão". Usa os
+  plugins que a casca já instala; nenhum novo.
+- Esta resposta: `SystemBars` (do núcleo, nada a instalar), leitura com prazo e a biometria 9.0.1.
+- A casca continua sem ler nem gravar `manto.sais`, `manto.sair_pendente`, `manto.entrada_direta` e
+  `manto.oferta_feita`.
+
+**O APK de teste aponta para a produção, e a produção ainda não tem a 386.** Nele, o site abre como no
+navegador: sem entrada direta, sem os links tratados, sem o "Sair" do app. O roteiro de aparelho (passos 1
+a 22) só faz sentido depois de a Entrega 1 ser publicada. Do lado do Windows falta, para isso: terminar a
+conferência de tela da História 3 (T045), reencadear a migration sobre a `main` (que andou em 15/12) e o
+fechamento (T047 a T052). A publicação é decisão do dono.

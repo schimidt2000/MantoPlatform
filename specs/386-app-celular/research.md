@@ -56,6 +56,14 @@ o Mac do dono for Intel (Xcode 27 só roda em chip da Apple), a alternativa é a
 **Alvo 37 traz regras do Android 17**: borda a borda sem opção de sair, gesto de voltar preditivo e
 declaração de rede local. Entram no roteiro de aparelho.
 
+**Corrida na ponte do Android, 9.2.0** (achada e medida pelo Mac, 14/12): o Capacitor entrega a mensagem
+da página aos plugins antes de guardar o canal de resposta dela (`MessageHandler.java`), e a primeira
+resposta rápida de uma página nova pode sair pelo canal da anterior e se perder, sem erro. Duas defesas: a
+casca do Android aquece a ponte no início de cada página (7 falhas em 40 aberturas viraram 0 em 40), e
+`@manto/nativo` dá prazo de 2,5 s às leituras de `Preferences`, com uma repetição. **Ao subir o
+Capacitor**: reler `MessageHandler.java`, repetir a medida e a "Conferência da ponte" (inclusive num build
+de release, que passa pelo R8).
+
 ## D3 — Onde mora o código
 
 **Decisão**:
@@ -229,6 +237,12 @@ de um método (`MantoCookies.flush()`), que `@manto/nativo` chama depois de entr
 antigo que volte não entra: o "Sair" cancela o aparelho no servidor, e a sessão do app é conferida contra
 essa linha a cada requisição (D5).
 
+**Backup do iPhone** (limite conhecido; decidir antes do envio à Apple): o Android desligou o backup do
+app, o iPhone não tem como. Um `manto.instalacao_id` restaurado em outro iPhone faz o login com senha de um
+aparelho derrubar a sessão do outro (`registrar` revoga a linha da instalação). Falha para o lado seguro, e
+o caso comum é troca de celular. Saída desenhada, a provar em aparelho: guardar o `identifierForVendor`
+junto do id e, se mudou, apagar as chaves `manto.*`, limpar os cookies e gerar id novo.
+
 **"Sair" sem rede**: a página não consegue apagar o cookie (é `HttpOnly`) e o servidor não ficou sabendo.
 `sairDoApp()` marca `Preferences["manto.sair_pendente"]`, e as SPAs concluem o encerramento antes de
 abrir qualquer tela (`prepararAbertura`); enquanto o servidor não responder, mostram "Sem conexão".
@@ -344,6 +358,10 @@ remota que não carrega deixaria a tela de abertura presa para sempre. Para não
 abertura e a casca, `backgroundColor: '#121016'` na configuração do Capacitor, a mesma cor no fundo da
 abertura do sistema e no primeiro desenho da casca.
 
+**Ícones das barras do sistema**: o padrão segue o tema do aparelho, e o tema da tela é escolha da pessoa
+(`ThemeSwitch`). `@manto/nativo` chama `SystemBars.setStyle` na partida e a cada troca de tema
+(`barras.ts`): `DARK` na tela escura, `LIGHT` na clara. É plugin do núcleo do Capacitor.
+
 **Câmera no Android**: o manifesto declara `<queries>` com `android.media.action.IMAGE_CAPTURE`; sem isso
 o campo com `capture` abre o seletor de fotos em vez da câmera (protótipo). A casca não declara a
 permissão `CAMERA`.
@@ -363,6 +381,10 @@ janela de deploy do backend tem de ser tratado dentro das SPAs.
 volta): antes de navegar, a casca pede a raiz do site pelo HTTP nativo (`CapacitorHttp`), com prazo de 5
 segundos. Status 500 ou mais: mostra "O sistema não respondeu" com "Tentar novamente" e não navega. Sobra
 o carregamento inteiro no meio do uso que pegue um 502 (raro; vira dívida).
+
+**Texto da página de erro**: "Não foi possível abrir a Manto" e "Confira a internet e tente novamente." No
+Android ela aparece também para 404 e 5xx do documento, e "Sem conexão" seria mentira para quem está com a
+internet boa.
 
 **A página de erro é HTML puro**: no Android ela não tem acesso aos plugins. "Tentar novamente" é um link
 para a casca, que confere a rede e navega de novo. No iPhone o código não filtra o tipo de erro: uma

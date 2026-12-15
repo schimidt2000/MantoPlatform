@@ -31,14 +31,21 @@ const FORA_ANTES_DE_TRAVAR_MS = 5 * 60_000;
 export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDoAppProps) {
   const [abriu, setAbriu] = useState(() => !noApp());
   const [travado, setTravado] = useState(false);
-  // Um "Sair" feito sem rede ainda não chegou ao servidor: nada abre até ele responder.
-  const [semRede, setSemRede] = useState(false);
+  // Por que nada abriu ainda: um "Sair" feito sem rede que não chegou ao servidor (`sem_rede`), ou
+  // o aparelho não respondeu à leitura das preferências (`aparelho`). Nos dois, tentar de novo.
+  const [parado, setParado] = useState<"sem_rede" | "aparelho" | null>(null);
   const [tentando, setTentando] = useState(false);
 
   const preparar = useCallback(async (estaVivo: () => boolean) => {
-    const resposta = await prepararAbertura();
+    let resposta: Awaited<ReturnType<typeof prepararAbertura>> | "aparelho";
+    try {
+      resposta = await prepararAbertura();
+    } catch {
+      // Sem isto a tela ficaria vazia para sempre, sem dizer nada.
+      resposta = "aparelho";
+    }
     if (!estaVivo()) return;
-    setSemRede(resposta === "sem_rede");
+    setParado(resposta === "sem_rede" || resposta === "aparelho" ? resposta : null);
     if (resposta === "travado") setTravado(true);
     else if (resposta === "segue") setAbriu(true);
   }, []);
@@ -92,18 +99,24 @@ export function PortaoDoApp({ lado, aoEntrar, aoPedirSenha, children }: PortaoDo
           }}
         />
       )}
-      {semRede && (
+      {parado && (
         <div className="flex min-h-screen items-center justify-center bg-bg p-6">
           <div className="w-full max-w-sm space-y-4 text-center" role="alert">
-            <h1 className="text-lg font-semibold text-ink">Sem conexão</h1>
-            <p className="text-sm text-muted">Confira a internet e tente novamente.</p>
+            <h1 className="text-lg font-semibold text-ink">
+              {parado === "sem_rede" ? "Sem conexão" : "Não foi possível abrir"}
+            </h1>
+            <p className="text-sm text-muted">
+              {parado === "sem_rede"
+                ? "Confira a internet e tente novamente."
+                : "O aplicativo não respondeu. Tente novamente."}
+            </p>
             <Button onClick={tentarNovamente} loading={tentando} className="w-full">
               Tentar novamente
             </Button>
           </div>
         </div>
       )}
-      {!abriu && !travado && !semRede && <div className="min-h-screen bg-bg" aria-busy="true" />}
+      {!abriu && !travado && !parado && <div className="min-h-screen bg-bg" aria-busy="true" />}
     </>
   );
 }

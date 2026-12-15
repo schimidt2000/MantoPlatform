@@ -59,18 +59,29 @@ export JAVA_HOME='<pasta do JDK 21>'     # o Capacitor 9 compila com Java 21
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Em desenvolvimento, a casca aponta para o servidor local trocando `MANTO_HOST` no `.env.local` de
-`mobile/` (o host de produção é o padrão). Depurar o WebView: `chrome://inspect` no Chrome. Nunca
-publicar com a depuração do WebView ligada.
+Em desenvolvimento, a casca aponta para outro servidor com um comando só:
+`MANTO_HOST=<host> npm run sincronizar -- <android|ios>` (em `mobile/`). O host é lido do ambiente ou da
+linha `MANTO_HOST=` de `mobile/.env.local`; sem nenhum dos dois, é a produção. Host com porta, barra,
+curinga ou espaço dá erro (`mobile/host.cjs`). **Para voltar à produção, apague o `mobile/.env.local`** e
+rode `npm run sincronizar` sem variável: com o arquivo esquecido, o próximo build sai apontando para o
+servidor de teste sem nenhum aviso. Confira com `grep -rE '10\.0\.2\.2|127\.0\.0\.1' mobile/dist`, que tem
+de sair vazio. Depurar o WebView: `chrome://inspect` no Chrome. Nunca publicar com a depuração do WebView
+ligada.
+
+Servidor de teste (a bancada do protótipo): foi apagada da branch; o último commit em que existe é o
+`9a1131ff` (`git archive 9a1131ff mobile/prototipo`, extraído fora do repositório). O passo a passo está em
+`prototipo.md`, "Testar contra servidor local". No Android, o build de depuração confia em CA de
+**usuário**: a CA de teste é instalada no aparelho pelas configurações de segurança, e não vai mais dentro
+do app. O build de release não confia em CA de usuário.
 
 Pacotes do kit do Android: no kit novo o `sdkmanager` está obsoleto; instala-se com `android sdk install`
 (Android CLI). No Android 17 (alvo 37) o app só alcança um servidor da rede local com a permissão
 `ACCESS_LOCAL_NETWORK`, que é pedida em tempo de uso: para testar contra o servidor local, declare-a
 **só no manifesto de depuração** e conceda com `adb shell pm grant <pacote>
 android.permission.ACCESS_LOCAL_NETWORK`. A casca que vai para a loja não declara essa permissão (a
-produção é host público). Depois de mexer no `capacitor.config.ts`, confira na página remota que
-`Capacitor.isPluginAvailable('App')` responde `true`: uma entrada malformada em `allowNavigation` tira a
-ponte da página sem erro visível.
+produção é host público). Depois de mexer no `capacitor.config.ts`, na lista de plugins ou na versão do
+Capacitor, faça a "Conferência da ponte" de `prototipo.md` (Passo 2): uma entrada malformada em
+`allowNavigation` tira a ponte da página sem erro visível.
 
 O `google-services.json` (Entrega 2) é copiado à mão para `mobile/android/app/`. Ele não entra no git.
 

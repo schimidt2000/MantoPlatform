@@ -19,7 +19,7 @@
     "@capacitor/preferences": "^9.0.2",
     "@capacitor/push-notifications": "^9.0.2",
     "@capacitor/share": "^9.0.2",
-    "@capgo/capacitor-native-biometric": "^9.0.0",
+    "@capgo/capacitor-native-biometric": "^9.0.1",
     "lucide-react": "^0.462.0"
   },
   "peerDependencies": {
