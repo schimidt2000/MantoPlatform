@@ -232,7 +232,8 @@ entram no repositório.
 
 Em quatro linhas:
 
-- A casca está pronta e compila nas duas plataformas, inclusive num clone limpo da branch.
+- A casca está pronta e compila nas duas plataformas. O clone limpo da branch foi conferido no
+  `983316de`, antes do aquecimento da ponte, e não foi refeito (ver "Provas").
 - No Android (emulador) quase tudo foi provado com toque real. Falta "Privacidade" e o que só se prova em
   aparelho de verdade.
 - No iPhone a casca compila e foi provada só no que não precisa de toque. Nenhum toque foi feito.
@@ -254,7 +255,8 @@ Em quatro linhas:
 | `4b6a58a6`, `6e6054b1` | Primeira versão desta seção e o acerto depois da auditoria |
 | `188c6db0` | Android: aquecimento da ponte antes da primeira chamada de cada página (ver "Ponte do Android") |
 | `cf9dc3de` | Casca: prazo de 3 s na leitura do lado lembrado; foco no recado quando a falha chega com a folha aberta |
-| o commit deste texto | Esta seção atualizada e a captura do APK final, refeita sobre o `cf9dc3de` |
+| `5d2d7300` | Esta seção atualizada e a captura do APK final, refeita sobre o `cf9dc3de` |
+| o commit deste acerto | Só texto desta seção, depois da verificação: números da ponte separados por tipo, limites do release e da espera pelo id, citações corrigidas. Código e APK não mudaram |
 
 ### O que a casca faz
 
@@ -281,6 +283,9 @@ host, sempre por `npm run sincronizar`. A função lê a variável de ambiente o
 - Rede de segurança: a leitura do lado corre contra um prazo de 3 s (`mobile/src/main.ts:73-96`). A tela
   fica no escuro da abertura até a casca decidir o que mostrar; se a leitura nunca respondesse, ficaria
   escura para sempre. Vencido o prazo, aparece a escolha, e a resposta que chegar depois é ignorada.
+  O prazo cobre só a tela escura: se o `Preferences` da casca não respondesse nunca, a gravação de
+  `manto.instalacao_id` também pararia, e o toque em "Sistema" ou "Portal" ficaria em "Abrindo…" (ver
+  "Limites conhecidos").
 
 **Conferência antes de navegar** (a resposta ao item 4 da Resposta do Windows). Antes de trocar a página
 pelo site, a casca pede a raiz do site pelo HTTP nativo (`CapacitorHttp`), com prazo de 5 s cortado no
@@ -345,7 +350,8 @@ desenho (`mobile/index.html:13`). Sem plugin de tela de abertura.
 **Folha "Fale com a Manto".** Folha da própria casca (`<dialog>`) com o endereço por escrito, "Enviar
 e-mail", "Denunciar um conteúdo ou uma pessoa" (os dois por `mailto:`, com assunto; a denúncia também com
 corpo) e "Copiar e-mail", que confirma "E-mail copiado." na própria folha. "Fechar", tocar fora e o voltar
-do Android fecham; o foco volta para "Fale com a Manto". O endereço é **provisório**:
+do Android fecham; o foco volta para "Fale com a Manto" (ou vai para o recado, se uma falha chegou com a
+folha aberta; ver "Conferência antes de navegar"). O endereço é **provisório**:
 `contato@mantoproducoes.com.br`, numa constante só (`mobile/src/destinos.ts:30`).
 
 **Privacidade.** Botão que abre `https://app.mantoproducoes.com.br/portal/privacidade` no navegador dentro
@@ -401,9 +407,11 @@ de página: casca → site, recarga do site, site → casca.
   antes da primeira chamada de verdade.
 - Só age quando a WebView tem os dois recursos que o Capacitor e o script usam (`WEB_MESSAGE_LISTENER` e
   `DOCUMENT_START_SCRIPT`) e sem `useLegacyBridge`. Precisa da biblioteca `androidx.webkit` declarada no app
-  (`mobile/android/app/build.gradle:40-41`), na mesma versão que o Capacitor já usa (1.17.1).
+  (`mobile/android/app/build.gradle:39-41`, comentário e declaração), na mesma versão que o Capacitor já usa (1.17.1).
 - Nas medidas, a casca em si nunca falhou: a primeira mensagem dela é o `App.addListener('backButton')`
-  (`mobile/src/main.ts:23-28`), cuja resposta a casca não espera, e que acaba servindo de aquecimento.
+  (`mobile/src/main.ts:23-28`), cuja resposta o nativo não dá na hora (o listener fica aberto:
+  `mobile/node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/Plugin.java:590-595`),
+  e por isso acaba servindo de aquecimento.
   Quem falhava era a página do site.
 - Números e limites: tabela de provas (linha "Ponte") e "Limites conhecidos".
 
@@ -508,7 +516,7 @@ dono não liberou o painel do simulador.
 | 18 | A conferência passa e o documento fica sem resposta | Passou (rodadas 2 e 3). "Sem conexão" 15,0 s depois da conferência, com o lado lembrado e com toque em "Sistema", nas duas. Com o recado na tela, o servidor voltou e a casca não navegou sozinha em 20 s. "Tentar novamente" entrou no site com `history.length` 1. Ao voltar, o servidor derrubou a conexão pendurada em vez de completar a resposta (ver "Prazo do documento") | **Pendente.** Medido antes do prazo: cerca de 7 min (419 s) em "Abrindo…". O prazo de 15 s foi só compilado | `casca-android-recado-prazo-documento-claro.png`, `casca-android-recado-prazo-documento-escuro.png`; antes do prazo: `casca-android-abrindo-documento-pendurado-7min-claro.png`, `casca-ios-abrindo-documento-pendurado-7min-escuro.png` |
 | — | Leitor de tela: "Abrindo…" anunciado, recado com foco, botão ocupado | No emulador: o status nasce vazio e o "Abrindo…" entra depois de a tela aparecer; foco no recado em toda falha; "Tentar novamente" ocupado não esmaece. A leitura de verdade pelo TalkBack está pendente (aparelho) | Pendente (aparelho) | `casca-android-tentar-ocupado-claro.png` |
 | — | Realce de toque não fica preso depois de uma falha | Passou (rodada 2) | Não medido | `casca-android-hover-solto-depois-da-falha-claro.png` |
-| Ponte | Primeira chamada nativa de uma página nova responde (a corrida de "Ponte do Android") | **Passou com o aquecimento** (rodada 3). Critério: a página de teste faz um `Preferences.get` ao abrir e grava "carregou" quando ele responde; falha = sem resposta em 12 s. Sem a correção: 3 de 20 aberturas a frio com o lado lembrado (código do `6e6054b1`), e 4 de 20 com um build de diagnóstico: 7 de 40. Antes, 4 de 12 e 1 de 10 em rodadas anteriores. Com a correção: 0 de 40 aberturas a frio, 0 de 20 recargas do site e 0 de 10 voltas para a casca que entra de novo, sem nenhuma linha de erro nova no log. Causa confirmada pelo build de diagnóstico (fora do repositório), que registrava por qual canal cada resposta saía: nas 24 falhas medidas com ele, a resposta saiu pelo canal da página anterior; nas 27 falhas sem a correção, a chamada seguinte da mesma página respondeu. Com a janela entre receber e guardar o canal alargada de propósito (20 ms), falharam 20 de 20 sem a correção e 0 de 40 com ela | Não se aplica: a ponte do iPhone é outra; não medido | — |
+| Ponte | Primeira chamada nativa de uma página nova responde (a corrida de "Ponte do Android") | **Passou com o aquecimento** (rodada 3). Critério: a página de teste faz um `Preferences.get` ao abrir e grava "carregou" quando ele responde; falha = sem resposta em 12 s. Sem a correção: 3 de 20 aberturas a frio com o lado lembrado (código do `6e6054b1`), e 4 de 20 com um build de diagnóstico: 7 de 40. Antes, 4 de 12 e 1 de 10 em rodadas anteriores. Com a correção: 0 de 40 aberturas a frio, 0 de 20 recargas do site e 0 de 10 voltas para a casca que entra de novo, sem nenhuma linha de erro nova no log. A comparação que vale é a das aberturas a frio, 7 de 40 contra 0 de 40: sem a correção, as recargas falharam 0 de 10 (build de diagnóstico) e as voltas não foram medidas. Causa confirmada pelo build de diagnóstico (fora do repositório), que registrava por qual canal cada resposta saía: nas 24 falhas medidas com ele, a resposta saiu pelo canal da página anterior; nas 27 falhas sem a correção, a chamada seguinte da mesma página respondeu. Com a janela entre receber e guardar o canal alargada de propósito (20 ms), falharam 20 de 20 aberturas a frio sem a correção e 0 de 20 com ela (mais 0 de 10 recargas e 0 de 10 voltas) | Não se aplica: a ponte do iPhone é outra; não medido | — |
 | — | Rede de segurança de 3 s na leitura do lado | Passou (rodada 3), no próprio APK de teste, com a resposta do `Preferences.get` do lado segurada por um script de depuração: sem resposta, a escolha apareceu aos 3,0 s e nenhuma página foi pedida; com a resposta atrasada para 5 s, a escolha apareceu aos 3,0 s e a resposta atrasada foi ignorada (a casca continuou na escolha) | Só compilado | — |
 | — | Foco no recado quando a falha chega com a folha "Fale com a Manto" aberta | Passou (rodada 3). Servidor que aceita e não responde; toque em "Sistema"; folha aberta durante a conferência; o recado chegou com a folha aberta, que continuou aberta. Ao fechar por "Fechar" e, noutra vez, pelo voltar do Android, o foco foi para o recado. Sem falha pendente, fechar devolve o foco a "Fale com a Manto" | Só compilado | — |
 
@@ -625,6 +633,10 @@ receita acima, com certificados novos.
     página nova ainda desviaria a resposta. Hoje a casca não manda nada depois do `location.replace`.
   - Em WebView sem o recurso de script de início de página (`DOCUMENT_START_SCRIPT`), não há aquecimento e
     a corrida continua possível.
+  - O aquecimento só rodou em APK de depuração. O de release passa pelo R8 (`minifyEnabled true`,
+    `mobile/android/app/build.gradle:27-30`) e só foi compilado. O risco é baixo (sem reflexão; a string
+    e as chamadas ao `WebViewCompat` são diretas), mas "funciona no release" não está provado: falta abrir
+    um build de release e repetir a "Conferência da ponte".
   - A correção depende de como o `@capacitor/android` 9.2.0 trata as mensagens. Ao atualizar o Capacitor,
     conferir de novo `MessageHandler.java` e repetir a medida (pedido 8).
   - A medida do canal de resposta no build de diagnóstico é aproximada: ele lê o canal um instante antes
@@ -634,6 +646,11 @@ receita acima, com certificados novos.
   (`mobile/src/main.ts:53`). Se o `Preferences` da casca nunca respondesse, o "Abrindo…" ou o botão tocado
   ficariam parados. Não foi visto nas medidas: a primeira mensagem da casca é o `App.addListener`, e a
   casca nunca falhou.
+  - Nesse caso o prazo de 3 s da leitura do lado mostra a escolha, mas o toque em "Sistema" ou "Portal"
+    fica em "Abrindo…" sem fim: `abrir()` espera a conferência **e** a gravação do id
+    (`mobile/src/main.ts:53`), e o prazo de 15 s só começa depois do `replace` (`:59`). A prova da rede
+    de 3 s segurou só a leitura do lado, não a do id. Correção possível, que muda o APK e fica para
+    decisão: pôr prazo também na espera pelo id dentro de `abrir()`.
 
 ### Pendências
 
@@ -732,8 +749,11 @@ receita acima, com certificados novos.
    Android manda uma mensagem sem efeito no início de cada página, e o canal certo fica guardado antes da
    primeira chamada de verdade
    (`mobile/android/app/src/main/java/br/com/mantoproducoes/app/MainActivity.java:32-66`). No emulador,
-   a primeira chamada sem resposta caiu de 7 em 40 aberturas para 0 em 70 (40 aberturas, 20 recargas e
-   10 voltas para a casca); com a janela da corrida alargada de propósito, de 20 em 20 para 0 em 40. O
+   a primeira chamada sem resposta caiu de 7 em 40 aberturas a frio para 0 em 40. À parte, 0 em 20
+   recargas e 0 em 10 voltas para a casca com a correção; sem ela, as recargas também não falharam (0 em
+   10) e as voltas não foram medidas, então esses números não reforçam a comparação. Com a janela da
+   corrida alargada de propósito, de 20 em 20 aberturas a frio para 0 em 20 (mais 0 em 10 recargas e 0
+   em 10 voltas). O
    `android.useLegacyBridge` não foi adotado nem testado. Pedidos, sem urgência:
    (a) em `@manto/nativo`, pôr prazo (por exemplo, 2 a 3 s) na primeira chamada de plugin feita na partida
    da SPA, repetindo uma vez se não vier resposta. Continua sendo boa defesa (WebView sem o recurso de
