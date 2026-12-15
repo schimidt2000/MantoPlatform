@@ -261,7 +261,7 @@ a 22 (Mac).
       no `docs/decisoes/README.md` e link na entrada do `docs/03`
 - [X] T051 Emenda 3.4.0 em `.specify/memory/constitution.md` (research D21) e ajuste do `CLAUDE.md` e do
       `DEVELOPMENT.md` (seção "Publicar o app")
-- [ ] T052 `/speckit-converge` e memória `app-celular-386.md` atualizada
+- [X] T052 `/speckit-converge` e memória `app-celular-386.md` atualizada
 
 ---
 
@@ -377,3 +377,21 @@ conclui ou recusa.
 - **Incremental**: cada entrega fecha com verify, tela, docs e nota de decisão; nada vai à `main` sem o
   dono pedir
 - Commit por tarefa ou grupo lógico (`feat(386):`), sempre por caminho
+
+---
+
+## Phase 13: Convergence
+
+Converge da Entrega 1 (15/12): fases 1 a 6 contra a spec, o plano e a constituição. As Entregas 2 a 4
+não entraram na conta; T035 e T046 seguem com o Mac.
+
+- [X] T082 CRITICAL: linha das rotas do aparelho na tabela de gates do `docs/01_SISTEMA_E_BANCO.md` §4.3
+      (hoje só há o parágrafo abaixo da tabela) per Constitution XIII (partial)
+- [ ] T083 [DONO] Cadastro de artista no app: `/cadastro` está em `DA_VITRINE`
+      (`frontend/packages/nativo/src/links.ts`) e abre fora do app, e a spec pede dentro. Nenhuma tela do
+      app leva ao cadastro hoje. Decidir: o app não oferece cadastro (a spec ganha o esclarecimento e a
+      nota ao revisor), ou a página abre dentro do app depois de provada sem script de terceiros
+      per FR-006 (contradicts)
+- [ ] T084 [MAC] Casca sem rede: no Android a `offline.html` reabre o início do lado, não a tela em que a
+      pessoa estava; no iPhone, 502 ao carregar a página mostra o erro do servidor (dívida 300, a e c)
+      per US3/AC1 e FR-016 (partial)

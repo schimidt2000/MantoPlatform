@@ -68,6 +68,7 @@ antes de criar o projeto do Firebase (item 4).
 | d | Como o revisor da loja vê o app | Ambiente de demonstração separado, com dados inventados (cerca de US$ 20 a 25 por mês no Render, a confirmar no painel) | A alternativa é uma conta na produção, que mostraria clientes e valores de verdade a um terceiro |
 | e | Quem vê o app na loja | Apple: não listado (só instala quem tem o link). Google Play: público, para maiores de 18, só no Brasil | No Google, o nome, o e-mail e o telefone da empresa ficam públicos na página |
 | f | Quem responde à revisão das lojas | Você | A Apple e o Google escrevem e às vezes ligam |
+| g | O artista se cadastra pelo app? | Não: o app só tem entrar. O cadastro continua pelo link de sempre, que abre fora do app | A spec previa o cadastro dentro do app. A página pública carrega o pixel da Meta, e aberta dentro do app ela alcançaria as funções do celular; para liberar, é preciso uma página de cadastro sem script de terceiros |
 
 ### 2.4 Canal do "Fale com a Manto" e da denúncia
 
