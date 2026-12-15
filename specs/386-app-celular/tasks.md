@@ -195,36 +195,51 @@ bordas e textos.
 **Verificação da história**: `npm run typecheck`; telas no Browser pane com o dublê; no aparelho, passos 10
 a 22 (Mac).
 
-- [ ] T036 [P] [US3] `frontend/packages/nativo/src/links.ts`: `abrirFora` e um ponto único
+- [X] T036 [P] [US3] `frontend/packages/nativo/src/links.ts`: `abrirFora` e um ponto único
       (`ligarLinksDoApp`) que, dentro do app, trata `target="_blank"` e `window.open`: endereço do
       sistema abre na mesma janela; a vitrine (`/catalogo`) e todo host de fora abrem fora
-- [ ] T037 [P] [US3] `frontend/packages/nativo/src/arquivos.ts` (`baixarOuCompartilhar`) e troca das
+- [X] T037 [P] [US3] `frontend/packages/nativo/src/arquivos.ts` (`baixarOuCompartilhar`) e troca das
       cópias de download: `lib/educamanto.ts`, `lib/financeiro.ts` (2), `lib/orcamento.ts`,
       `pages/PagamentosPage.tsx`, `pages/Acervo3DPage.tsx`, `pages/Fila3DPage.tsx` e
       `frontend/packages/ui/src/components/visualizador-de-arquivo.tsx`
-- [ ] T038 [P] [US3] Copiar: os sete usos diretos de `navigator.clipboard` passam por
+- [X] T038 [P] [US3] Copiar: os sete usos diretos de `navigator.clipboard` passam por
       `frontend/apps/internal/src/lib/clipboard.ts`, e ele e
       `frontend/packages/ui/src/components/copy-button.tsx` usam o plugin quando o WebView recusa
-- [ ] T039 [P] [US3] `frontend/packages/nativo/src/camera.ts` (`ligarEscolhaDeCamera`, só Android),
+- [X] T039 [P] [US3] `frontend/packages/nativo/src/camera.ts` (`ligarEscolhaDeCamera`, só Android),
       `src/voltar.ts` (`ligarVoltarDoAndroid`) e `src/frente.ts` (ao voltar para a frente, avisa o
       TanStack Query para atualizar as listas, FR-024), ligados nos dois `main.tsx`
-- [ ] T040 [US3] Sem conexão: tela "Sem conexão" com "Tentar novamente" em
+- [X] T040 [US3] Sem conexão: tela "Sem conexão" com "Tentar novamente" em
       `frontend/apps/internal/src/components/RequireAuth.tsx` e
       `frontend/apps/portal/src/components/RequireTalentAuth.tsx`; erro de rede e 502 em `/me` não levam
       ao login
-- [ ] T041 [P] [US3] Imprimir ficha de figurino some no app, com a dica de usar o computador:
+- [X] T041 [P] [US3] Imprimir ficha de figurino some no app, com a dica de usar o computador:
       `components/EventDetail/FigurinoSection.tsx` e `pages/FigurinoListPage.tsx`
-- [ ] T042 [P] [US3] Textos que falam de navegador, aba ou "Tela de Início" ganham a versão do app
+- [X] T042 [P] [US3] Textos que falam de navegador, aba ou "Tela de Início" ganham a versão do app
       (`AvisosNoCelular.tsx`, `LembretesDoPonto.tsx`, `GravadorDeAudio.tsx`, `Ponto/RecusaDaBatida.tsx`,
       `lib/geolocalizacao.ts`, `lib/revisao.ts`, `lib/navigation.tsx`), e
       `frontend/packages/ui/src/lib/app-instalado.ts` passa a incluir o app
-- [ ] T043 [P] [US3] Área segura nos componentes que a 385 não cobriu: `dialog.tsx`,
+- [X] T043 [P] [US3] Área segura nos componentes que a 385 não cobriu: `dialog.tsx`,
       `visualizador-de-arquivo.tsx`, `Modal.tsx` e `ConversasPage.tsx`; campos sem zoom ao tocar e teclado
       que não cobre o campo da conversa (FR-023, com o `use-teclado-aberto.ts` da 385)
-- [ ] T044 [P] [US3] `frontend/apps/public/src/lib/pixel.ts`: não carrega script de terceiros quando o
+- [X] T044 [P] [US3] `frontend/apps/public/src/lib/pixel.ts`: não carrega script de terceiros quando o
       navegador se identifica como o app
-- [ ] T045 [US3] Telas conferidas no Browser pane em 390×844 com o dublê, e as mesmas telas sem o dublê
+- [X] T045 [US3] Telas conferidas no Browser pane em 390×844 com o dublê, e as mesmas telas sem o dublê
       (nada muda no navegador)
+      - Como ficou (T036 a T045): um ponto único (`ligarApp()`, chamado nos dois `main.tsx`) liga
+        links, voltar do Android, barras do sistema, copiar e arquivos. Os links são classificados
+        pelo destino (`destinoDoLink`: tela, arquivo, fora, outro); `a[download]` e arquivo com
+        `_blank` são entregues por `baixarOuCompartilhar`, por isso `Acervo3DPage` e `Fila3DPage`
+        não precisaram de troca. Copiar e entregar arquivo moram num registro do `@manto/ui`
+        (`lib/aparelho.ts`), que o `@manto/nativo` preenche; `lib/clipboard.ts` não foi criado. A
+        escolha de câmera virou o componente `EscolhaDeCamera`, dentro do `PortaoDoApp`. Abrir fora
+        usa `@capacitor/app-launcher`, depois `@capacitor/browser`. A T040 do Portal já existia
+        (`ErroDeCarregamento`).
+      - Conferido em tela (15/12, 390×844, dublê Android e navegador comum): dica de impressão no
+        evento e em Figurinos, copiar, visualizador de arquivo, links para fora, textos do app,
+        Portal, e "Sair" sem servidor até a tela "Sem conexão" e o "Tentar novamente" (aparelho
+        revogado no banco). **Não conferido aqui**: Conversas com o teclado aberto (o WhatsApp não
+        está ligado no espelho) e o bloco de lembretes do Ponto (o usuário de teste não tem
+        jornada); ficam no roteiro de aparelho.
 - [ ] T046 [US3] [MAC] Permissões no manifesto do Android e no `Info.plist`; APK de teste; roteiro de
       aparelho, passos 1 a 22, em Android
 
