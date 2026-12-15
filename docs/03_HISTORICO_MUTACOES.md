@@ -389,6 +389,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **388-datas-das-parcelas** | *(PRONTA NA BRANCH 14/12)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
@@ -655,6 +656,33 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 388 — "Parcelado (datas)" não deixava pôr as datas das parcelas   (388-datas-das-parcelas · 2026-12-14 · sem migration)
+
+> **PRONTA NA BRANCH 14/12** (`C:\tmp\mp388`, da `main` `d3e9125a`), sem push. Nível 2, só frontend.
+> Verificação: `verify_388` **7/7** no espelho `manto_387` (o `manto_local` está atrás do esquema da `main`: falta
+> `users.talent_id`); typecheck das três SPAs limpo; `ruff check` limpo. Tela aberta com backend e Vite da worktree,
+> como Superadmin, no evento 1603: linha vazia travou o salvar; duas parcelas de R$ 2.850 (08 e 15/01/2027)
+> gravaram `parcelado_datas`, 2 parcelas, vencimento vazio e o cronograma no banco; reabrir mostrou as linhas; a
+> 375 px, sem rolagem lateral. Evento restaurado no espelho.
+
+**O pedido.** A Gabi quis lançar a condição de pagamento da Florenci ("toda sexta, R$ 2.500 em janeiro") num
+evento existente e não achou onde pôr as datas. O dono pediu para ver se o erro era dele; não era: o formulário
+React só tinha "Parcelas" (número) e um "Vencimento" único. As linhas data + valor (065) existiam só na página
+Jinja, não servida, e o `PUT /api/events/<id>/parcelas` (253) e o `useSetParcelas` não tinham tela que os chamasse.
+
+**O que mudou.** `ComercialSection.tsx` (`VendaForm`): com "Parcelado (datas)", o bloco de linhas (tela no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md)); "Salvar venda" grava a venda com `payment_installments` = número de linhas e
+`payment_due_date` vazio, e depois o cronograma, só se ele mudou. Spec em `specs/388-datas-das-parcelas/`.
+
+**Pegadinhas.**
+- O form novo gravava `payment_method = "parcelado"`; o Jinja e o banco usam `parcelado_datas`. O `parcelado` que já
+  foi gravado abre como `parcelado_datas` e lê como "Parcelado (datas)". Nenhuma regra do servidor olha esse valor.
+- A data combinada vence o cronograma no vencimento do saldo (invariante 12 de
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md)): por isso o form a apaga com "Parcelado (datas)".
+- O `PUT /parcelas` apaga e recria as linhas (perde o `received`, que hoje nenhum código marca): o form só o chama
+  quando a lista mudou. Se a venda grava e o cronograma não, o form fica aberto e diz isso.
+- Trocar para outra forma não apaga o cronograma (como no Jinja). Dívida criada: **293** — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha, com aprovação do Superadmin   (383-diferenca-cache-pago · 2026-12-10 · migration `f383a1b2c3d4`)
 
