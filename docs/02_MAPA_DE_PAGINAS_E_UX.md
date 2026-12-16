@@ -686,6 +686,11 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
     novamente."), que some com a faixa **só para quem clicou** — o Matheus e o Diogo confirmam cada
     um por si. Abrir o aviso pelo sino não apaga a faixa. A mutação mora no `EventHeader` (a faixa
     desmonta no sucesso). Componente `components/EventDetail/AvisosDoEvento.tsx`.
+    **Feature 390**: na "Vaga a mais" de um personagem que **saiu** do título, quando o título pede
+    um nome sem artista, a faixa ganha **"É o mesmo personagem"** (só Casting e Superadmin, fora do
+    cancelado). Com um nome, abre a confirmação "<Artista> passa a ser <NOVO>. Pessoa, cachê e convite
+    continuam." com "Confirmar" e "Voltar"; com vários, primeiro os nomes como botões de escolha. O
+    erro do servidor aparece no próprio quadro. Componente `components/EventDetail/MesmoPersonagem.tsx`.
   - **Cabeçalho** (fora das abas): título, badge de tipo, faixa horária, badge de confirmação e
     o menu **"⋯ Ferramentas"** (`KebabMenu` com `triggerLabel`) — Sincronizar · Exportar elenco
     (modal com seleção de campos e cópia: Personagem, Nome completo, Data de nascimento, CPF, RG,
@@ -1116,7 +1121,8 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
 - **Vaga a mais (feature 339)**: quando o título deixa de pedir um personagem e todas as vagas dele
   estão ocupadas, cada card do personagem ganha a marca dourada "O título pede N — remova alguém da
   escala." ("Saiu do título — remova o artista da escala." quando o nome saiu inteiro). Tirar a
-  pessoa de uma dessas vagas faz a vaga vazia sair sozinha, e a marca some. Se remover ou
+  pessoa de uma dessas vagas faz a vaga vazia sair sozinha, e a marca some. Feature 390: no card
+  marcado de um nome que saiu do título, o mesmo "É o mesmo personagem" da faixa. Se remover ou
   acrescentar vaga ajusta o título e o Google recusa, a seção mostra no topo "Não foi possível
   atualizar o título no Google Agenda. Corrija o título por lá." com "Fechar".
 - **Carrinho de transporte fora de SP (feature 239)**: em evento com `is_outside_sp` — ou com a

@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **390-mesmo-personagem** | *(PRONTA NA BRANCH 16/12, sem push)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,36 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 390 — "É o mesmo personagem": a vaga acompanha o nome novo do título   (390-mesmo-personagem · 2026-12-16 · sem migration)
+
+> **PRONTA NA BRANCH 16/12, sem push** (`C:\tmp\mp390`). Nível 1 (endpoint novo + tela), backend + frontend, sem
+> migration. Verificação no espelho `manto_390` (dump de 16/12; o `manto_local` está atrás da `main`):
+> `verify_390` **9/9** (o 7, Comercial → 403, DEVE falhar e falha), `verify_339` **37/37** (rodado de novo por
+> causa da faixa), typecheck das três SPAs e `ruff check` limpos. Telas abertas no Browser pane com backend e
+> Vite da worktree, Casting em 390×844: faixa → confirmação → faixa some e a vaga muda de nome; card com três
+> nomes novos e a escolha. Não conferido: o evento #1574 de verdade (só depois do push).
+
+**O pedido.** Evento #1574 (17/12): o Kauan estava escalado em PATO DONALD; uma edição no Google em 16/12 trocou
+o título para PATO DONALD NATAL e a 339 marcou a vaga ("Vaga a mais"). Dono: "falar que esse novo Pato Donald
+Natal é a pessoa que está lá […] para não precisar ter que excluir a pessoa".
+
+**O que mudou.**
+- `titulo_ops`: `nomes_novos_do_titulo`, `nomes_novos_da_vaga` e `assumir_nome_do_titulo` (regra no
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), item 10b).
+- `POST /api/roles/<id>/mesmo-personagem` (Casting e Superadmin; 409 com o motivo) — [docs/01](01_SISTEMA_E_BANCO.md) §4.3.
+- Payload do evento: `dados.nomes_novos`, `dados.vaga_id` e `dados.artista` na faixa; `sobrando.nomes_novos`
+  no card — as chaves só aparecem quando há o que oferecer.
+- Tela: `MesmoPersonagem.tsx` na faixa e no card — [docs/02](02_MAPA_DE_PAGINAS_E_UX.md).
+
+**Pegadinhas.**
+- `resolver_sobra` sai cedo quando o nome antigo não tem mais vaga marcada, que é justamente o caso de uma vaga
+  só; por isso o encerramento do aviso é direto (`encerrar_vaga_sobrando`) quando não sobra marca.
+- A primeira versão oferecia o nome de qualquer vaga vazia também quando o título só diminuía a contagem
+  (STORMTROOPERS 2 → 1 oferecia LUKE). O `verify_339` pegou: o botão ficou restrito ao personagem que saiu
+  do título.
+- Conta de "nome novo" por vaga **ocupada**: em evento do Google a vaga vazia do nome novo já existe e não pode
+  esconder a opção.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 

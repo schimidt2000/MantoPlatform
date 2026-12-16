@@ -7,6 +7,14 @@
 nome para Pato Donald Natal. […] O que eu poderia fazer é falar que esse novo Pato Donald Natal é a pessoa que
 está lá, entendeu? Para não precisar ter que excluir a pessoa, aparecer a vaga com o nome correto e trocar."
 
+## Clarifications
+
+### Session 2026-12-16
+
+- Q: Figurino ao trocar o nome da vaga? → A: confirmado pelo dono ("Segue"): se existir ficha com o nome
+  novo, a vaga passa a ela e o figurino volta a pendente; sem ficha do nome novo, fica a antiga (FR-010).
+- Q: Quem pode usar? → A: Casting e Superadmin (premissa aceita junto).
+
 ## O pedido, nas palavras do dono *(obrigatório)*
 
 Print do evento de 17/12/2026 (#1574, R&I, 17h40–19h40) no celular, faixa amarela no topo:
@@ -89,6 +97,9 @@ No card da vaga marcada ("Saiu do título — remova o artista da escala."), o C
 
 - **Nenhum nome novo sem vaga** (o personagem só saiu do título): o botão não aparece, e a faixa fica como
   hoje.
+- **O título só diminuiu a contagem** (STORMTROOPERS 2 → 1) e outro personagem tem vaga vazia: não houve
+  troca de nome, então o botão não aparece (achado no implement, pelo verify da 339). O botão vale só para o
+  personagem que **saiu** do título.
 - **Mais de um nome novo** (o título trocou dois personagens de uma vez): o botão lista todos, e cada vaga
   sobrando escolhe um. Um nome já usado deixa de ser oferecido.
 - **Várias vagas do mesmo personagem marcadas** (título pedia 2 WOODY, agora pede 2 WOODY NATAL): cada vaga é
@@ -129,7 +140,7 @@ No card da vaga marcada ("Saiu do título — remova o artista da escala."), o C
 
 ### RBAC *(obrigatório — endpoint novo)*
 
-- `POST /api/events/<id>/vagas/<role_id>/mesmo-personagem` (corpo: o nome escolhido) — papéis: **Casting e
+- `POST /api/roles/<role_id>/mesmo-personagem` (corpo: `{"nome": …}`; padrão das ações de vaga) — papéis: **Casting e
   Superadmin**, os mesmos que recebem o aviso de vaga a mais. Os demais: 403. Linha na tabela de `docs/01` §4.3.
 - As opções do FR-002 vêm no payload do evento já lido pela tela (sem endpoint de leitura novo).
 
