@@ -1349,3 +1349,51 @@ apagado se a página chamar `unregister()` (pedido 1 abaixo), e o FID fica no ap
    `backButton`, então o mais provável é que a página de produção escute e não minimize nessa tela. A página
    não foi conferida daqui. Dizer se é o esperado ou se a página deve chamar `App.minimizeApp()` quando não
    há para onde voltar.
+
+### Acerto depois da verificação (16/12/2026)
+
+A verificação conferiu esta seção contra o repositório e os registros das provas. As linhas acima ficam
+como estão; vale o que segue.
+
+- **Pedido 2 ao Windows (o voltar no login da produção): retirado, a explicação estava errada.** No
+  `AppPlugin.java` do `@capacitor/app` 9.0.2, o tratamento do voltar fica ligado **sempre**
+  (`disableBackButtonHandler` não está na configuração), com ou sem escuta da página. Sem escuta, ele só
+  volta na história quando há para onde voltar; com `history.length` 1, não faz nada. É o mesmo do item 9
+  do Passo 1 ("Sem listener, o voltar na primeira tela não faz nada"). A produção ainda não tem a 386, logo
+  não tem o `ligarVoltarDoAndroid` (`frontend/packages/nativo/src/voltar.ts`, que minimiza quando não há
+  para onde voltar). O que se viu é o esperado hoje e o Windows não precisa mudar nada. No lugar do pedido
+  fica uma conferência para depois de publicar a 386: no app, o voltar na primeira tela do site minimiza.
+- **Item 9 da tabela (regressão 16).** A parte da `offline.html` passou. A parte "e o voltar lá minimiza"
+  não se repete contra a produção, pelo motivo acima; ela segue provada só com a página de teste (rodadas
+  2 e 3 do Passo 2).
+- **Pendência do aviso de verdade e o que falta do registro.** (1) O fluxo da página que cria o canal
+  `avisos` e manda o token ao servidor só existe depois de publicar a 386, ou num APK apontado para um host
+  de teste que tenha a 386; com este APK, que abre a produção, "ligar os avisos pelo fluxo da página" não é
+  possível. (2) Até lá, um aviso de verdade mandado a este emulador cai no canal reserva do FCM, e ícone e
+  cor se conferem, mas o canal não. (3) Segue **pendente** a parte que a resposta anterior do Mac deixou
+  para esta rodada: o evento `registration` que **a página** manda ao servidor (`PUT` de avisos). Nesta
+  rodada o token foi pego só pela depuração da WebView; o caminho da página até o servidor não foi provado
+  e depende da publicação.
+- **Item 3 da tabela ("0 pedidos de token").** Essa contagem não tem contraste: no controle (item 4) o
+  registro do log começou depois da abertura (falta até a linha do `FirebaseInitProvider`) e também mostra
+  0 linhas de pedido, embora o token tenha nascido. O que sustenta o item 3 é o estado salvo e o resto do
+  log: 0 tokens contra 1 no controle, 0 arquivos do FID contra 2, e "Token successfully retrieved" e
+  `onNewToken` 0 contra 1. Nas próximas provas, o log do controle começa antes da abertura, como nas outras.
+- **Itens 4 e 5: o que o controle e o evento provam.** (a) O APK de controle foi comparado ao normal pelo
+  manifesto mesclado (só some o meta-data) e pelos nomes das entradas (iguais), não pelo conteúdo: ele tinha
+  9677838 bytes contra 12070592, diferença não explicada (o mais provável é o empacotamento numa pasta de
+  build nova). Não muda o contraste, que é justamente o que o meta-data controla. (b) No item 5, os dois
+  eventos `registration` **não** foram comparados entre si: só o último foi conferido com o token guardado
+  pelo Firebase no app. Ler "duas vezes; o último é o mesmo guardado pelo Firebase". A atribuição de cada
+  evento (resultado do pedido e `onNewToken`) é leitura, não foi registrada.
+- **Item 2 da tabela.** `FirebaseAppDelegateProxyEnabled` = `false` foi conferido no `.app` de Release;
+  no de Debug só se conferiu `FirebaseMessagingAutoInitEnabled` = `false`.
+- **Pedido 1 ao Windows.** "renovado pelo Google nas aberturas" é leitura, não foi medido. O pedido segue
+  de pé pelo resto: sem `unregister()`, quem desliga os avisos fica com a inicialização automática ligada e
+  o token vivo no aparelho.
+- **APK de `entregas/`.** A resposta anterior do Mac dizia que ele seria trocado depois do registro real e
+  do aviso de verdade. Foi trocado nesta rodada, já com o arquivo do Firebase, antes do aviso de verdade, que
+  segue pendente com o dono.
+- **Comentário do `AndroidManifest.xml`.** Dizia que o Firebase inicia na abertura "sem rede e sem
+  identificador"; a rede não foi medida. Passou a dizer "sem identificador; o tráfego de rede não foi
+  medido". Só comentário: o manifesto binário e o APK não mudam.

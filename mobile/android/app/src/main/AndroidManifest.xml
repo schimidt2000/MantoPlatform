@@ -61,7 +61,7 @@
              do plugin religa (setAutoInitEnabled(true)) e o unregister() desliga. O valor fica gravado nas
              preferências do próprio Firebase ("com.google.firebase.messaging", chave auto_init), vale mais
              que este meta-data nas aberturas seguintes e some com a limpeza dos dados do app. Isto não
-             impede o Firebase de iniciar na abertura (sem rede e sem identificador). -->
+             impede o Firebase de iniciar na abertura (sem identificador; o tráfego de rede não foi medido). -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
