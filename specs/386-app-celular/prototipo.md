@@ -1096,3 +1096,79 @@ privacidade): conferir o que esses pacotes declaram.
    "Passo 2". Com a casca da Entrega 2 instalada, `PushNotifications` é verdadeiro mesmo sem o arquivo do
    Firebase. Então "Atualize o aplicativo para receber avisos." não aparece, e quem chega até o registro
    recebe a falha (o recado de falha da página).
+
+### Acerto depois da verificação (16/12/2026)
+
+A verificação desta resposta achou pontos de texto. As linhas acima ficam como estão, e o que vale é o que
+está aqui. Nenhum ponto mudou o app.
+
+**Errata**
+
+- **Inicialização automática do FCM (corrige a "Decisão em aberto" acima).** A frase "O plugin do Android
+  só liga isso no `register()`" está errada. No Android a inicialização automática também vem ligada por
+  padrão. O `firebase-messaging` 25.0.1 carrega o componente na abertura do app (`alwaysEager` no
+  `FirebaseMessagingRegistrar`). Sem o meta-data `firebase_messaging_auto_init_enabled`, ele segue
+  `FirebaseApp.isDataCollectionDefaultEnabled()`, que é verdadeiro por padrão. O manifesto mesclado do
+  release não tem esse meta-data, e o plugin também não o declara. O `register()` do plugin chama
+  `setAutoInitEnabled(true)`, o que só confirma o padrão, e o `unregister()` chama
+  `setAutoInitEnabled(false)` (`PushNotificationsPlugin.java:115` e `:130`). Então, com o arquivo do
+  Firebase presente, **os dois sistemas** geram o token do FCM a cada abertura, mesmo para quem nunca ligou
+  os avisos. Não existe a diferença entre plataformas descrita acima. A decisão continua aberta para a
+  rodada com os arquivos do Firebase. Se for "o token só nasce no `register()`", a casca precisa de
+  `<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>` no
+  `AndroidManifest.xml` e de `FirebaseMessagingAutoInitEnabled` = `false` no `Info.plist`. No iPhone, o
+  `AppDelegate` ligaria a inicialização automática no registro, como o plugin já faz no Android. Só vale
+  com prova.
+- **`POST_NOTIFICATIONS` (item 2).** O motivo certo: ela foi declarada também no manifesto do app para não
+  depender do `firebase-messaging`, que hoje a traz. Se ela faltasse no manifesto mesclado, o Capacitor
+  recusaria o pedido de permissão. É o que diz o comentário do `AndroidManifest.xml`.
+- **`Package.resolved` (item 3).** Ele já era versionado desde o `6df05c61`. Nesta rodada foi
+  **atualizado** (+118/−1), não versionado pela primeira vez.
+- **Abertura das Provas.** Os APKs foram estes: itens 1 a 3 com o APK de depuração do `845d35f6`; item 4
+  com o mesmo código sem a guarda, um APK à parte que nunca foi commitado; item 5 só com conferências
+  estáticas (Gradle debug e release, `xcodebuild`, pacotes), sem APK.
+- **Item 3 das Provas.** "Sem `FATAL EXCEPTION`" vale para o processo do item 3. O log contínuo daquela
+  janela também pegou o controle do item 4, que caiu num processo de outro número logo depois. Essa queda
+  é a do item 4.
+
+**O que veio da leitura do código e não foi provado no emulador**
+
+- Item 2 das Provas e pedido 3 ao Windows. No emulador houve **uma** negativa só, que deu
+  `prompt-with-rationale`. Não foi feito `pm revoke` nem um segundo pedido. Três frases vêm da leitura do
+  `Bridge.java` do Capacitor 9.2.0 (`validatePermissions`, que guarda `PROMPT_WITH_RATIONALE` ou `DENIED`
+  nas preferências `PluginPermStates`) e da regra do Android: "o `pm revoke` não o limpa", "pedir de novo
+  mostra o diálogo outra vez" e "depois da segunda negativa vem `denied`". O `pm clear` foi feito duas
+  vezes.
+- Item 4 do que foi feito e pedido 2 ao Windows. "No Android o plugin mostra o aviso com o app aberto"
+  vem da leitura do `PushNotificationsPlugin.java:262-291`. Nenhum aviso chegou nesta rodada, porque não
+  há o arquivo do Firebase, então a prova fica para a rodada com ele. Também só vale para mensagem com o
+  bloco `notification`, e o canal só é `avisos` se a página já o tiver criado. Sem o canal, o FCM usa o
+  canal reserva dele. O pedido 2 ao Windows é uma sugestão que depende dessa prova.
+
+**Consequência do `App.entitlements` (só registro, o §14 pediu o direito)**
+
+- O alvo App agora sempre pede a capacidade Push Notifications (`CODE_SIGN_ENTITLEMENTS` nas duas
+  configurações, `aps-environment` = `development`), e o projeto não tem `DEVELOPMENT_TEAM`. A equipe
+  pessoal gratuita não aceita essa capacidade. Por isso um build para **iPhone de verdade** com assinatura
+  automática deve falhar na assinatura até existir a conta de organização. Não são só os avisos: o app
+  inteiro deixa de instalar no aparelho. Não foi provado (sem aparelho), é a regra da Apple. Para instalar
+  antes disso, desligue o `CODE_SIGN_ENTITLEMENTS` só na cópia local, **sem commit**. O build para o
+  simulador não muda.
+
+**O que esta entrega encerra das seções anteriores** (as linhas antigas continuam como estavam)
+
+- "Limites conhecidos": a `offline.html` não diz mais "Sem conexão" para 404 e 5xx do documento. Título e
+  cabeçalho agora são "Não foi possível abrir a Manto". O outro limite encerrado é a espera pelo id "sem
+  prazo próprio" (`mobile/src/main.ts:53` na época): agora o prazo é de 3 s (`PRAZO_DO_ID_MS`), provado no
+  item 12.
+- "Pendências", Entrega 3: os "Textos de permissão do iPhone (pedido 10)" entraram no `Info.plist`
+  (`845d35f6`). As outras linhas da Entrega 3 continuam.
+- "Conferência da ponte", passo 3: a expressão passa a ter 11 nomes:
+  `['App','AppLauncher','Browser','Clipboard','Filesystem','Preferences','Share','NativeBiometric','MantoCookies','SystemBars','PushNotifications'].map(n => [n, Capacitor.isPluginAvailable(n)])`.
+  O esperado é 11 verdadeiros no Android. No iPhone, pela leitura do código, 10 verdadeiros e
+  `MantoCookies` falso (`SystemBars` está no `@capacitor/ios` 9.2.0). Isso não foi conferido no iPhone.
+- Como a conferência desta rodada foi feita: a chamada nativa de leitura foi o `App.getInfo` (respondeu), e
+  não o `Preferences.get` de `manto.instalacao_id`. Isso vale como prova de ponte, mas não lê o formato do
+  id. No log do Android desta rodada, as quatro linhas de erro do passo 5 apareceram **0** vezes:
+  `Plugin execution is allowed in Main Frame only`, `Post message error`, `sendResponseMessage: error` e
+  `aquecimento da ponte não registrado`.
