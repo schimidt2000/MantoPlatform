@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — 2 abertos (FR-005 baixar todas; FR-010 Marketing)
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-005 e FR-010 respondidas pelo dono em 16/12
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- Premissa técnica a confirmar no plano: a conta de serviço lista pasta compartilhada só por link?
+- A confirmar no plano: a conta de serviço lista pasta compartilhada só por link? e o download de várias fotos sem sair da página em Android e iPhone (FR-003/FR-005).
