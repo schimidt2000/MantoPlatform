@@ -1226,3 +1226,126 @@ organização está nas pendências do dono.
    plist. Debug segue como está.
 3. **Roteiro B, passo da limpeza**: além dos passos 23 a 30, abrir o app com dois avisos entregues e
    conferir que a bandeja e o número do ícone zeram (o item 1 acima), no iPhone quando houver aparelho.
+
+## Entrega 2 com os arquivos do Firebase — resposta do Mac (16/12/2026)
+
+Feito sobre o `1fd1021e`, em dois commits da casca: `05b7e791` (pedido 1) e `4060c6e4` (pedido 2). Os
+arquivos do Firebase (`google-services.json` e `GoogleService-Info.plist`) agora estão no Mac, nos lugares
+de sempre (`mobile/android/app/` e `mobile/ios/App/App/`). O git ignora os dois (`mobile/.gitignore`, linhas
+33 e 34) e o gancho de segredos os barra: prova num clone descartável, com conteúdo inventado, em que o
+`git add -f` seguido de commit foi recusado. Do conteúdo deles só se conferiu o identificador:
+`package_name` e `BUNDLE_ID` = `br.com.mantoproducoes.app`. Nenhum valor deles (nem do token do FCM) está
+neste arquivo, nos commits ou nos registros das provas: uma busca pelos campos deu zero ocorrências.
+
+### Resposta aos pedidos da "Resposta do Windows (Entrega 2)"
+
+1. **Inicialização automática desligada: feito e provado no Android (`05b7e791`).**
+   - Android: `<meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>` no
+     `AndroidManifest.xml`. O `register()` do plugin 9.0.2 religa (`setAutoInitEnabled(true)`) e o
+     `unregister()` desliga e apaga o token. Atenção: depois do primeiro `register()`, o valor gravado pelo
+     Firebase (preferência `auto_init`) vale mais que o meta-data nas aberturas seguintes.
+   - iPhone: `FirebaseMessagingAutoInitEnabled` = `false` no `Info.plist`, e o `AppDelegate` liga
+     `Messaging.messaging().isAutoInitEnabled = true` no `didRegisterForRemoteNotificationsWithDeviceToken`,
+     depois da guarda do `FirebaseApp` e antes de entregar o `apnsToken`. A trava principal do iPhone
+     continua sendo esse método: sem o token da Apple o SDK não pede o do FCM. A chave do `Info.plist` é a
+     segunda.
+   - **Limite no iPhone (não resolvido na casca).** O `unregister()` do plugin 9.0.2 no iPhone só chama
+     `UIApplication.unregisterForRemoteNotifications()`, a classe do plugin não pode ser estendida (`public`,
+     não `open`) e o sistema não avisa o `AppDelegate`. Não há jeito limpo de a casca desligar de novo a
+     inicialização automática quando a página desregistra. Depois do primeiro registro, ela fica ligada nas
+     preferências do app até ele ser apagado. Não foi provado (simulador sem o painel, sem aparelho).
+   - Provas no Android: tabela abaixo, itens 3 a 6. No iPhone, só compilação e leitura do código.
+2. **Montagem de loja sem o arquivo do Firebase falha: feito (`4060c6e4`).**
+   - Android: tarefa própria `conferirFirebaseDaLoja`, ligada antes da montagem de release. Sem o
+     `google-services.json`, o `assembleRelease` e o `bundleRelease` param com "Montagem de loja parada:
+     falta o arquivo do Firebase em mobile/android/app/google-services.json. Sem ele o aplicativo sairia sem
+     avisos no celular." (a mensagem segue com o pacote e lembra que o `assembleDebug` não precisa dele). O
+     `assembleDebug` segue igual. O `try` do `app/build.gradle` passou a tolerar só a falta do arquivo
+     (`FileNotFoundException`), e não qualquer erro do plugin `google-services`.
+   - iPhone: a fase de script "Copiar GoogleService-Info.plist se existir" sai com
+     `error: GoogleService-Info.plist ausente em mobile/ios/App/App/. A montagem de loja (Release ou Archive)
+     não sai sem ele...` e código 1 quando a configuração é `Release` **ou** a ação é de arquivamento
+     (`ACTION=install`, qualquer Archive, mesmo de uma configuração com outro nome). Debug segue igual.
+   - Provas: tabela abaixo, itens 1 e 2. O Archive de verdade não foi feito (pede assinatura e aparelho);
+     a condição foi ensaiada com o script fora do projeto (Debug com `ACTION=install` e sem o plist: código 1).
+3. **Roteiro B, passo da limpeza: anotado para o `aparelho.md`.** O `aparelho.md` só nasce com a rodada em
+   aparelho de verdade. Quando nascer, o roteiro B leva, além dos passos 23 a 30: abrir o app com dois avisos
+   entregues e conferir que a bandeja e o número do ícone zeram. No iPhone isso prova também a ordem nova do
+   `renovarAvisos` (registra antes de limpar). Nenhuma mudança na casca para isso.
+
+### Provas (16/12/2026)
+
+APK de depuração do `4060c6e4`, com o host de produção e **com** o `google-services.json`, no emulador
+Android API 37 (imagem com Play Store), app limpo (`pm clear`) no começo. As chamadas ao plugin foram feitas
+pela depuração da WebView na página de login da produção, sem digitar nada nela. De cada estado só se
+listaram **nomes** de arquivos e de chaves do app, nunca valores. iPhone: só compilação genérica de
+simulador, sem assinatura.
+
+| # | O que | Resultado | Números e evidência |
+|---|---|---|---|
+| 1 | Gradle com e sem o arquivo do Firebase | passou | Com o arquivo: `processDebugGoogleServices` e `processReleaseGoogleServices` rodam (plugin `google-services` 4.5.0 com o AGP do projeto) e o recurso `google_app_id` aparece 1 vez no APK de depuração e no de release (só contagem). Sem o arquivo (afastado e devolvido igual): `assembleRelease` e `bundleRelease` falham em `:app:conferirFirebaseDaLoja` com a mensagem; `assembleDebug` passa. Com o arquivo de volta, os três passam |
+| 2 | `xcodebuild` genérico de simulador, Release e Debug | passou | Sem o plist (afastado e devolvido igual): Release falha (código 65) com a linha `error:`; Debug passa, com a nota "ausente" e sem o plist no `.app`. Com o plist: os dois passam, com a nota "copiado" e o plist no `.app`; no `Info.plist` do `.app`, `FirebaseMessagingAutoInitEnabled` e `FirebaseAppDelegateProxyEnabled` = `false` |
+| 3 | Sem ligar os avisos não nasce identificador | passou | Abertura no login da produção, 60 s: preferência `auto_init` ausente, 0 tokens, 0 arquivos do identificador de instalação (FID). No log: "FirebaseApp initialization successful" 1 vez (o arquivo entrou), 0 pedidos de token, 0 "Token successfully retrieved", 0 quedas |
+| 4 | Controle: o mesmo APK sem o meta-data (montado fora do repositório, nunca commitado, apagado depois) | o token nasceu, como previsto | Mesmo roteiro, sem `register()`: 1 token e o FID criado; no log, "Invoking onNewToken" e "Token successfully retrieved" cerca de 2 s depois da abertura. Prova que quem segura o token é o meta-data |
+| 5 | Ligar faz nascer | passou | `checkPermissions` → `prompt`; `requestPermissions` mostrou o pedido do sistema, aceito → `granted`. `register()` resolveu em 11 ms e o evento `registration` chegou em cerca de 2 s (duas vezes: o resultado do pedido e o `onNewToken`, com o mesmo token). Token do FCM com **142** caracteres, com `:`, **não** é hexadecimal de 64; é o mesmo guardado pelo Firebase no app. Depois: `auto_init` verdadeiro, 1 token, FID criado. No log, o pedido de token aparece no instante do `register()` |
+| 6 | `unregister()` e reabertura fria | passou | `unregister()` resolveu em 9 ms: `auto_init` falso e 0 tokens. App encerrado e aberto de novo, 60 s no login: continua 0 tokens, 0 pedidos de token, 0 `onNewToken`. O FID fica no aparelho (o `unregister()` não o apaga). A permissão continuou concedida. Esta prova é do plugin chamado direto: a página hoje não chama `unregister()` (pedido 1 abaixo) |
+| 7 | Estado final para o aviso de verdade | passou | `register()` de novo (17 ms): token novo, diferente do item 5 (o `unregister()` apagou o anterior), 142 caracteres, com `:`, não hexadecimal de 64. Permissão de avisos concedida. O token foi guardado à parte no Mac para o dono, fora do repositório. Emulador desligado sem apagar dados, com o app instalado |
+| 8 | Regressão: ponte no login da produção | passou | 11 nomes verdadeiros (`App`, `AppLauncher`, `Browser`, `Clipboard`, `Filesystem`, `Preferences`, `Share`, `NativeBiometric`, `MantoCookies`, `SystemBars`, `PushNotifications`); host `app.mantoproducoes.com.br`, `/login`; `history.length` 1; user agent terminando em ` MantoApp/0.1.0`, sem espaço duplo; `App.getInfo` respondeu |
+| 9 | Regressão 16 (`offline.html`) | passou | Com o modo avião ligado e o documento recarregado: `offline.html` com o título e o cabeçalho "Não foi possível abrir a Manto", a frase "Confira a internet e tente novamente.", o link "Tentar novamente" e nenhum script. Com a rede de volta, "Tentar novamente" levou à escolha (`history.length` 1) e "Sistema" ao login da produção (`history.length` 1). A tela é a mesma de `prototipo/casca-android-e2-offline-claro.png` |
+| 10 | Estáticas | passou | Manifesto mesclado de release: `POST_NOTIFICATIONS` esperada; sem `AD_ID`, câmera ou `networkSecurityConfig`; meta-data de ícone, cor e canal `avisos` e `firebase_messaging_auto_init_enabled` = `false`. Dependências de release sem `play-services-measurement`, `ads-identifier` nem `firebase-analytics` (o único "measurement" é o `firebase-measurement-connector`, uma interface). A casca continua sem `pushNotificationActionPerformed`, `addListener('registration'` e `oferta_avisos`. `npm run sincronizar` não desfaz o manifesto nem o `project.pbxproj` |
+
+Nenhuma captura nova: o pedido de permissão e a `offline.html` desta rodada são iguais aos de
+`prototipo/casca-android-e2-pedido-avisos.png` e `prototipo/casca-android-e2-offline-claro.png`.
+
+**APK novo em `entregas/`.** `manto-teste-0.1.0-debug.apk` foi substituído pelo APK de depuração do
+`4060c6e4`, com o host de produção e o `google-services.json`: **12070592 bytes**, SHA-256
+`d98fa7677a099f9d10a3383cccd1e2bbe1bf3f4f077aa918036157d8ac21bbfc`. É o mesmo arquivo usado nas provas
+acima. Ele leva nos recursos os valores do arquivo do Firebase (é assim que o Firebase funciona) e não vai
+para o git. O APK anterior (8117567 bytes, SHA-256
+`f2c42ba59a76c059ef4f5e6ff0cff31925c25ee2dd52e1da72de9d96c442c090`) foi guardado.
+
+### O que o SDK faz sem os avisos ligados (para a declaração de privacidade da Entrega 3)
+
+Visto no Android (item 3), com o arquivo do Firebase e sem ligar os avisos:
+- O Firebase **inicia** em toda abertura (`FirebaseInitProvider`), lendo a configuração do arquivo.
+- **Não** nasce token do FCM nem o identificador de instalação (FID): 0 arquivos e 0 chaves deles depois de
+  60 s, e nenhum pedido de token no log.
+- Nas preferências do app aparecem só duas chaves do Messaging (`proxy_notification_initialized` e
+  `proxy_retention`), e há uma pasta `datastore` nos arquivos do app. Não foi conferido o que ela guarda.
+
+Pela leitura do código (não provado): a inicialização também mantém o registro local de uso diário do
+Firebase (heartbeat) e conversa localmente com o Google Play services. O tráfego de rede do app sem os
+avisos ligados não foi medido. No iPhone nada disso foi visto em execução.
+
+Depois que a pessoa liga os avisos: nascem o FID e o token do FCM. Se depois ela desligar, o token só é
+apagado se a página chamar `unregister()` (pedido 1 abaixo), e o FID fica no aparelho mesmo assim.
+
+### O que segue pendente
+
+- **Aviso de verdade com o dono (Android):** ícone, cor, canal, app aberto, app fechado e toque abrindo a
+  tela. O Mac não tem credencial de envio. O emulador ficou pronto: app instalado, permissão concedida e
+  token registrado, guardado no Mac para o dono mandar o aviso de teste pelo console do Firebase. O canal
+  `avisos` **não existe** nesse emulador (`listChannels` → `[]`), porque o registro foi feito direto no
+  plugin, não pelo fluxo da página (que cria o canal antes). Um aviso com `channel_id = avisos` agora cairia
+  no canal reserva do FCM. Para provar o canal, ligar os avisos pelo fluxo da página antes do envio.
+- **iPhone:** tudo de avisos em execução (abrir sem ligar e não ver token; ligar e ver o token; aviso real;
+  limpeza da abertura). Depende da chave `.p8` da Apple, que depende da conta de organização, e o simulador
+  segue sem o painel liberado. O limite do `unregister()` (item 1 acima) também só se confirma em aparelho.
+- **Roteiro B em aparelho**, com o passo novo da limpeza (pedido 3).
+
+### Pedidos para a sessão do Windows (Entrega 2, com os arquivos do Firebase)
+
+1. **Chamar `PushNotifications.unregister()` ao desligar os avisos.** Em `desligarAvisos`
+   (`frontend/packages/nativo/src/avisos.ts`) e, se fizer sentido, ao sair da conta: depois do
+   `PUT {token: null}`, chamar `unregister()` pelo adaptador `avisos-real.ts`, ignorando falhas. Hoje a
+   página nunca chama. No Android, quem desliga os avisos fica com a inicialização automática ligada e o
+   token do FCM vivo, renovado pelo Google nas aberturas. O item 6 das provas mostrou que o plugin faz o
+   certo quando chamado: `auto_init` falso, token apagado e nenhum token novo na reabertura fria. O FID
+   continua no aparelho. No iPhone a chamada só cancela o registro na Apple (limite do item 1).
+2. **Para confirmar: o voltar do Android na primeira tela do login da produção não minimiza.** Com
+   `history.length` 1, o voltar deixou o app na frente, ainda no `/login` (não caiu na escolha nem na
+   `offline.html`). Na rodada anterior o "minimiza" foi provado com a página de teste. Pela leitura do
+   `AppPlugin.java` do Capacitor, o voltar só deixa de ter o comportamento padrão quando a página escuta
+   `backButton`, então o mais provável é que a página de produção escute e não minimize nessa tela. A página
+   não foi conferida daqui. Dizer se é o esperado ou se a página deve chamar `App.minimizeApp()` quando não
+   há para onde voltar.
