@@ -51,11 +51,43 @@ dependencies {
 
 apply from: 'capacitor.build.gradle'
 
+// Modelo do Capacitor: o plugin do Firebase só entra com o google-services.json presente (o arquivo fica
+// fora do git). Só a falta do arquivo é tolerada: outro erro ao aplicar o plugin para a montagem, em vez
+// de sair um app sem avisos em silêncio (o Gradle embrulha esse erro numa Exception, que o catch
+// genérico do modelo engolia).
+def arquivoDoFirebase = file('google-services.json')
 try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
+    if (arquivoDoFirebase.text) {
         apply plugin: 'com.google.gms.google-services'
     }
-} catch(Exception e) {
+} catch (FileNotFoundException e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// Montagem de loja sem o arquivo do Firebase para com erro; na depuração, montar sem ele continua valendo
+// (os avisos ficam desligados e a página mostra a falha ao ligar). A conferência é uma tarefa própria, sem
+// saídas declaradas, para rodar sempre: um doFirst no preReleaseBuild seria pulado com ele UP-TO-DATE, e
+// a falta do arquivo não muda as entradas dele. Ela vem antes do preReleaseBuild, a primeira tarefa da
+// variante release: assembleRelease, bundleRelease, installRelease e lintVitalRelease passam por ele; nada
+// do debug passa. A ligação é preguiçosa (configureEach) porque as tarefas da variante nascem depois deste
+// script; os valores são capturados na configuração.
+def firebaseAplicado = pluginManager.hasPlugin('com.google.gms.google-services')
+def conferirFirebaseDaLoja = tasks.register('conferirFirebaseDaLoja') {
+    description = 'Para a montagem de loja sem o arquivo do Firebase (google-services.json).'
+    def arquivo = arquivoDoFirebase
+    def aplicado = firebaseAplicado
+    doLast {
+        if (!aplicado || !arquivo.isFile() || arquivo.length() == 0L) {
+            throw new GradleException(
+                'Montagem de loja parada: falta o arquivo do Firebase em mobile/android/app/google-services.json. ' +
+                'Sem ele o aplicativo sairia sem avisos no celular. Baixe o arquivo no console do Firebase ' +
+                '(app Android br.com.mantoproducoes.app), salve nesse caminho e monte de novo. ' +
+                'A montagem de teste (assembleDebug) não precisa dele.')
+        }
+    }
+}
+tasks.configureEach { tarefa ->
+    if (tarefa.name == 'preReleaseBuild') {
+        tarefa.dependsOn(conferirFirebaseDaLoja)
+    }
 }
