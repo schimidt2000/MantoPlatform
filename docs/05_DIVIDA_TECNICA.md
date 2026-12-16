@@ -1186,6 +1186,14 @@ branch; renumerar no merge se outra branch subir antes com os mesmos números).
 | 287 | **P3** | 374, `hora_extra_ops.aplicar` × `orcamento_evento_ops` (reaplicar orçamento) e a troca de tipo do evento | depois de a hora extra estender o término, reaplicar o orçamento ou trocar o tipo recalcula venda, cachês e limites pela duração nova, por cima da hora extra já aplicada (cobra e paga em dobro, ou apaga o valor a mais) | a reaplicação ler as horas extras aplicadas do evento e descontar o tempo delas da duração, ou recusar com aviso enquanto houver hora extra aplicada |
 | 288 | **P4** | 374, `HoraExtraDialog` e o Google Agenda | a tela nunca foi usada num evento de verdade em andamento: o espelho local trava a escrita no Google (`CALENDAR_SUPPRESS_EVENT_WRITES`) e o verify dubla o `update_event` | depois do deploy, conferir na primeira hora extra real se o término chega ao Google e se a mensagem copiada serve à equipe |
 
+## Baixa da feature 385-barra-inferior-celular (2026-12-10)
+
+**Nada quitado.** **Criada** a 289 (número provisório: se outra feature publicar antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 289 | **P4** | 385, `BarraInferior`, `FolhaDeBaixo`, `useTecladoAberto` e o `viewport-fit=cover` | a conferência foi no Browser pane, que não simula a área segura do iPhone, o teclado virtual nem o arrastar com o dedo; o contador do portal não foi visto com um convite real (semear convite é proibido) | depois do deploy, abrir no iPhone como app instalado: barra acima do indicador de início, topo abaixo do relógio, barra sumindo com o teclado, folha fechando ao arrastar, contador em Convites |
+
 ## Baixa da feature 383-diferenca-cache-pago (2026-12-10, branch)
 
 **Nada quitado.** **Criadas** a 290 e a 291 (a 289 está reservada pela branch da 385; se outra feature subir antes,
@@ -1197,3 +1205,12 @@ renumerar no merge).
 | 291 | **P5** | 383, a Planilha Jinja (`app/financeiro/routes.py`, não servida em produção) | a página antiga mostra o item de cachê pelo valor lançado mas não traz as linhas de diferença nem o selo de aprovação | some com a remoção do Jinja (pausada); até lá, não usar aquela página |
 | 300 | **P3** | 389, `AssociarDialog` (Tags NFC) chama `/api/clientes/search` | a busca de cliente do "Vincular" usa o gate de vendas (`COMERCIAL`/`FINANCEIRO`/`SUPERADMIN`): Artista 3D já levava 403 ali e Marketing, que entrou nas Tags NFC na 389, leva também — vincular cliente direta segue só pelo Superadmin | abrir uma busca enxuta (id + nome, sem telefone) para quem tem `require_nfc_access`, ou mover o vínculo de cliente para a Comercial; não ampliar o gate de clientes (PII) |
 | 301 | **P3** | 389, `fotos_drive_ops` | a leitura da pasta pela conta de serviço (`files.list` numa pasta alheia só "qualquer pessoa com o link") e a miniatura anônima foram provadas só com o Drive simulado do `verify_389`; Android e iPhone reais também não foram testados | o dono cola uma pasta real de teste em `/3d/tags` (quickstart §3) e baixa por um Android e um iPhone; se a conta de serviço não enxergar, compartilhar a pasta com o e-mail dela |
+
+## Baixa da correção 388-datas-das-parcelas (2026-12-14, branch)
+
+**Nada quitado.** **Criada** a 293 (a 292 está reservada pela branch da 386; se outra feature subir antes,
+renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 293 | **P4** | 388, `PagamentoBlock.tsx` (criação e "Editar tudo") e a troca de forma no `VendaForm` | o "Editar tudo" não oferece "Parcelado (datas)" nem "Pagamento futuro": não foi conferido se salvar por lá apaga a forma desses eventos; e trocar de "Parcelado (datas)" para outra forma deixa o cronograma, que segue mandando no vencimento do saldo | conferir o "Editar tudo" com um evento `parcelado_datas`; perguntar ao dono se trocar de forma apaga o cronograma |

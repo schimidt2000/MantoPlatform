@@ -119,8 +119,9 @@ function PagamentoBulkBar({
             "flex flex-wrap items-center gap-2 border-accent px-3 py-2.5",
             // Rodapé fixo no celular. Fundo OPACO (`bg-panel`): `accent-soft` é translúcido de
             // propósito e deixaria os cartões passarem por baixo da barra.
-            "fixed inset-x-0 bottom-0 z-30 border-t-2 bg-panel shadow-lg",
-            "pb-[calc(0.625rem+env(safe-area-inset-bottom))]",
+            // Feature 385: abaixo de `lg` fica acima da barra de ícones, que já cobre a área segura.
+            "fixed inset-x-0 bottom-[var(--barra-inferior,0px)] z-30 border-t-2 bg-panel shadow-lg",
+            "pb-2.5 lg:pb-[calc(0.625rem+env(safe-area-inset-bottom))]",
             "xl:static xl:z-auto xl:border-b-2 xl:border-t-0 xl:bg-accent-soft xl:pb-2.5 xl:shadow-none",
           )}
         >
@@ -351,6 +352,10 @@ export function PagamentosPage() {
         expense_ids: selectedItems.filter((i) => i.type === "expense").map((i) => Number(i.id)),
         parcela_ids: selectedItems.filter((i) => i.type === "expense_parcela").map((i) => Number(i.id)),
         diferenca_ids: selectedItems.filter((i) => i.type === "diferenca_cache").map((i) => Number(i.id)),
+        recurring_ids: selectedItems.filter((i) => i.type === "recurring").map((i) => Number(i.id)),
+        bv_itens: selectedItems
+          .filter((i) => i.type === "bv")
+          .map((i) => ({ id: Number(i.id), valor_esperado: i.amount })),
         commission_ids: selectedItems
           .filter((i) => i.type === "commission")
           .map((i) => String(i.id)),

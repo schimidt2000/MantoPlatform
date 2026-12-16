@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import { Badge, Button, ConfirmDialog } from "@manto/ui";
 import { ApiRequestError } from "@manto/api-client";
 import { MoneyInput } from "@manto/money";
@@ -23,6 +23,7 @@ import {
   useDesagruparEvento,
   useRemoverSatelite,
   useRenomearGrupo,
+  useSetParcelas,
 } from "../../lib/eventOps";
 import { ClientPicker, type SelectedClient } from "../ClientPicker";
 import { FormResponsePicker, type SelectedFormResponse } from "../FormResponsePicker";
@@ -41,15 +42,42 @@ import {
   type DadosDaNota,
 } from "../../lib/notaFiscal";
 
-/** Rótulos legíveis das formas de pagamento gravadas no evento. */
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
+/** As formas de pagamento que o formulário oferece, na ordem do seletor. */
+const PAYMENT_METHOD_OPTIONS: Record<string, string> = {
   avista: "À vista (PIX)",
   pix_parcelado: "Dividido no PIX",
   faturado: "Faturado",
   cartao: "Cartão de crédito",
   futuro: "Pagamento futuro",
+  // Correção 388: o valor é o do Jinja e do banco (feature 065). O formulário novo gravava
+  // `parcelado`, e o evento com `parcelado_datas` abria a edição com a forma em branco.
+  parcelado_datas: "Parcelado (datas)",
+};
+
+/** Rótulos para a leitura: inclui o `parcelado` que o formulário gravou antes da correção 388. */
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  ...PAYMENT_METHOD_OPTIONS,
   parcelado: "Parcelado (datas)",
 };
+
+const PARCELADO_DATAS = "parcelado_datas";
+
+/** Correção 388: o `parcelado` gravado pelo formulário antes da correção abre como `parcelado_datas`. */
+function formaDePagamentoInicial(metodo: string | null): string | null {
+  return metodo === "parcelado" ? PARCELADO_DATAS : metodo;
+}
+
+/** Uma linha do cronograma no formulário; `chave` só identifica a linha na lista. */
+interface LinhaDeParcela {
+  chave: number;
+  due_date: string;
+  amount: number;
+}
+
+/** O cronograma como o servidor o recebe, para comparar com o gravado e mandar no PUT. */
+function cronogramaDoForm(linhas: LinhaDeParcela[]): { due_date: string; amount: number }[] {
+  return linhas.map((l) => ({ due_date: l.due_date, amount: l.amount }));
+}
 
 const LABEL_CLASS = "mb-1 block text-[11px] font-bold uppercase tracking-wider text-muted";
 const MONEY_CLASS = "h-11 w-full rounded-md border border-line bg-panel px-2 text-sm text-ink";
@@ -265,7 +293,7 @@ function VendaForm({
     seller_id: venda.seller_id,
     sale_date: venda.sale_date ? venda.sale_date.slice(0, 10) : null,
     commission_rate: venda.commission_rate,
-    payment_method: venda.payment_method,
+    payment_method: formaDePagamentoInicial(venda.payment_method),
     payment_installments: venda.payment_installments,
     payment_due_date: venda.payment_due_date ? venda.payment_due_date.slice(0, 10) : null,
     // Feature 338: a chave só vai no corpo do EducaManto com responsável — fora dele (ou com o
@@ -294,13 +322,73 @@ function VendaForm({
   // comissão e o BV do retido na hora — a tela diz o que vai acontecer antes de gravar.
   const cancelado = Boolean(data.event.cancelled_at);
   const [confirmando, setConfirmando] = useState(false);
-  const enviar = () =>
-    salvar.mutate({ ...form, nota: form.with_invoice ? notaInput(nota) : undefined }, {
+
+  // Correção 388: o cronograma (feature 065) só era editável na página Jinja. Ele mora num endpoint
+  // próprio (`PUT /parcelas`), que recebe a lista inteira; aqui é editado junto com a venda.
+  const salvarParcelas = useSetParcelas(data.event.id);
+  const gravadas = (data.parcelas ?? []).map((p, i) => ({
+    chave: i,
+    due_date: p.due_date ? p.due_date.slice(0, 10) : "",
+    amount: p.amount ?? 0,
+  }));
+  const [linhas, setLinhas] = useState<LinhaDeParcela[]>(() =>
+    gravadas.length > 0 ? gravadas : [{ chave: 0, due_date: "", amount: 0 }],
+  );
+  const proximaChave = useRef(Math.max(linhas.length, gravadas.length));
+  const [erroDasParcelas, setErroDasParcelas] = useState<string | null>(null);
+  const comDatas = form.payment_method === PARCELADO_DATAS;
+  const somaDasParcelas = linhas.reduce((s, l) => s + (l.amount || 0), 0);
+  const valorDaVenda = form.sale_value ?? 0;
+  const parcelasNaoFecham =
+    comDatas &&
+    valorDaVenda > 0 &&
+    somaDasParcelas > 0 &&
+    Math.abs(somaDasParcelas - valorDaVenda) > 1;
+
+  const mudarLinha = (chave: number, patch: Partial<LinhaDeParcela>) =>
+    setLinhas((prev) => prev.map((l) => (l.chave === chave ? { ...l, ...patch } : l)));
+  const adicionarLinha = () => {
+    const chave = proximaChave.current++;
+    setLinhas((prev) => [...prev, { chave, due_date: "", amount: 0 }]);
+  };
+  const removerLinha = (chave: number) => setLinhas((prev) => prev.filter((l) => l.chave !== chave));
+
+  const enviar = () => {
+    let corpo: EventComercialInput = form;
+    let cronograma: { due_date: string; amount: number }[] | null = null;
+    if (comDatas) {
+      // O servidor ignora calado a linha sem data ou sem valor; aqui ela trava, para não sumir.
+      if (linhas.length === 0) {
+        setErroDasParcelas("Inclua ao menos uma parcela.");
+        return;
+      }
+      if (linhas.some((l) => !l.due_date || !(l.amount > 0))) {
+        setErroDasParcelas("Preencha a data e o valor de todas as parcelas.");
+        return;
+      }
+      setErroDasParcelas(null);
+      cronograma = cronogramaDoForm(linhas);
+      // O número de parcelas é o de linhas, e a data combinada sai: com ela, o vencimento do saldo
+      // ignoraria o cronograma (invariante 12 de agenda e eventos).
+      corpo = { ...form, payment_installments: linhas.length, payment_due_date: null };
+      // Só regrava o cronograma quando ele mudou: o PUT apaga e recria as linhas.
+      if (JSON.stringify(cronograma) === JSON.stringify(cronogramaDoForm(gravadas))) cronograma = null;
+    }
+    salvar.mutate({ ...corpo, nota: corpo.with_invoice ? notaInput(nota) : undefined }, {
       onSuccess: (r) => {
         setConfirmando(false);
-        onClose(r.aviso_bv);
+        if (cronograma === null) {
+          onClose(r.aviso_bv);
+          return;
+        }
+        salvarParcelas.mutate(cronograma, {
+          onSuccess: () => onClose(r.aviso_bv),
+          onError: (e) =>
+            setErroDasParcelas(`A venda foi salva, mas as parcelas não: ${e.message}`),
+        });
       },
     });
+  };
 
   // O 400 do valor (feature 299, R43: R$ 0,01 não é venda) aparece no campo que o servidor nomeou,
   // com o texto dele — e não só como "Corrija os campos destacados" no rodapé —, e o foco vai até
@@ -486,29 +574,78 @@ function VendaForm({
             onChange={(e) => set("payment_method", e.target.value || null)}
           >
             <option value="">— Selecionar —</option>
-            {Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => (
+            {Object.entries(PAYMENT_METHOD_OPTIONS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </select>
         </div>
-        <div>
-          <label className={LABEL_CLASS} htmlFor="venda-parcelas">
-            Parcelas
-          </label>
-          <input
-            id="venda-parcelas"
-            type="number"
-            min="1"
-            className={INPUT_CLASS}
-            value={form.payment_installments ?? ""}
-            onChange={(e) =>
-              set("payment_installments", e.target.value === "" ? null : Number(e.target.value))
-            }
-          />
-        </div>
+        {/* Correção 388: com "Parcelado (datas)", o número de parcelas é o de linhas abaixo. */}
+        {!comDatas && (
+          <div>
+            <label className={LABEL_CLASS} htmlFor="venda-parcelas">
+              Parcelas
+            </label>
+            <input
+              id="venda-parcelas"
+              type="number"
+              min="1"
+              className={INPUT_CLASS}
+              value={form.payment_installments ?? ""}
+              onChange={(e) =>
+                set("payment_installments", e.target.value === "" ? null : Number(e.target.value))
+              }
+            />
+          </div>
+        )}
       </div>
+
+      {comDatas && (
+        <fieldset className="space-y-2 rounded-md border border-line p-3">
+          <legend className={`${LABEL_CLASS} px-1`}>Parcelas (vencimento e valor)</legend>
+          {linhas.map((linha, i) => (
+            <div key={linha.chave} className="flex items-center gap-2">
+              <input
+                type="date"
+                className={`${INPUT_CLASS} min-w-0 flex-1`}
+                value={linha.due_date}
+                onChange={(e) => mudarLinha(linha.chave, { due_date: e.target.value })}
+                aria-label={`Vencimento da parcela ${i + 1}`}
+              />
+              <MoneyInput
+                className={`${MONEY_CLASS} min-w-0 flex-1`}
+                value={linha.amount}
+                onValueChange={(v) => mudarLinha(linha.chave, { amount: v })}
+                aria-label={`Valor da parcela ${i + 1}`}
+              />
+              {linhas.length > 1 && (
+                <Button
+                  variant="ghost"
+                  className="shrink-0 px-3"
+                  onClick={() => removerLinha(linha.chave)}
+                  aria-label={`Remover a parcela ${i + 1}`}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={adicionarLinha}>
+            <Plus className="h-4 w-4" /> Adicionar parcela
+          </Button>
+          <p className={`text-xs ${parcelasNaoFecham ? "text-red" : "text-muted"}`}>
+            Soma das parcelas: {brl(somaDasParcelas)}
+            {valorDaVenda > 0 && ` · valor de venda final: ${brl(valorDaVenda)}`}
+            {parcelasNaoFecham && ". Confira os valores."}
+          </p>
+          {erroDasParcelas && (
+            <p role="alert" className="text-sm text-red">
+              {erroDasParcelas}
+            </p>
+          )}
+        </fieldset>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -523,18 +660,21 @@ function VendaForm({
             onChange={(e) => set("sale_date", e.target.value || null)}
           />
         </div>
-        <div>
-          <label className={LABEL_CLASS} htmlFor="venda-vencimento">
-            Vencimento do pagamento
-          </label>
-          <input
-            id="venda-vencimento"
-            type="date"
-            className={INPUT_CLASS}
-            value={form.payment_due_date ?? ""}
-            onChange={(e) => set("payment_due_date", e.target.value || null)}
-          />
-        </div>
+        {/* Correção 388: com cronograma, a data combinada passaria por cima das parcelas. */}
+        {!comDatas && (
+          <div>
+            <label className={LABEL_CLASS} htmlFor="venda-vencimento">
+              Vencimento do pagamento
+            </label>
+            <input
+              id="venda-vencimento"
+              type="date"
+              className={INPUT_CLASS}
+              value={form.payment_due_date ?? ""}
+              onChange={(e) => set("payment_due_date", e.target.value || null)}
+            />
+          </div>
+        )}
       </div>
 
       <div>
@@ -597,7 +737,7 @@ function VendaForm({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          loading={salvar.isPending && !confirmando}
+          loading={(salvar.isPending && !confirmando) || salvarParcelas.isPending}
           onClick={() => (cancelado ? setConfirmando(true) : enviar())}
         >
           Salvar venda

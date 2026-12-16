@@ -215,24 +215,7 @@ def api_set_payment_status() -> Any:
         entry = RecurringExpenseEntry.query.get(_to_int(item_id))
         if not entry or entry.status not in ("a_pagar", "no_banco", "pago"):
             return json_error("Situação inválida para este item", 400)
-        old = entry.status
-        if status == "pago":
-            entry.status = "pago"
-            entry.paid_at = date.today()
-        elif status == "no_banco":
-            entry.status = "no_banco"
-            entry.paid_at = None
-        else:
-            entry.status = "a_pagar"
-            entry.paid_at = None
-        conta_nome = entry.recurring.name if entry.recurring else "—"
-        audit(
-            "payment",
-            "recurring_expense",
-            entry.id,
-            conta_nome,
-            f"Conta recorrente: {old} → {entry.status} | {entry.month_ref} (API)",
-        )
+        _marcar_recorrente(entry, status, "Conta recorrente")
         db.session.commit()
         return jsonify({"status": status if status in ("pago", "no_banco") else "nao_pago"})
 
@@ -330,6 +313,33 @@ def api_set_payment_status() -> Any:
     return jsonify({"status": status})
 
 
+def _marcar_recorrente(entry: RecurringExpenseEntry, status: str, rotulo: str) -> None:
+    """Muda a situação de uma conta recorrente do mês. Não faz commit.
+
+    A conta recorrente grava `a_pagar` onde os outros itens gravam `nao_pago`; o "pago" carimba
+    a data. Uma função só para a linha e para o lote (387), senão os dois divergem.
+    """
+    from app.utils import audit
+
+    old = entry.status
+    if status == "pago":
+        entry.status = "pago"
+        entry.paid_at = date.today()
+    elif status == "no_banco":
+        entry.status = "no_banco"
+        entry.paid_at = None
+    else:
+        entry.status = "a_pagar"
+        entry.paid_at = None
+    audit(
+        "payment",
+        "recurring_expense",
+        entry.id,
+        entry.recurring.name if entry.recurring else "—",
+        f"{rotulo}: {old} → {entry.status} | {entry.month_ref} (API)",
+    )
+
+
 def _to_int(value: Any) -> int | None:
     try:
         return int(value)
@@ -380,8 +390,20 @@ def api_bulk_payment_action() -> Any:
     commission_ids = body.get("commission_ids") or []
     parcela_ids = body.get("parcela_ids") or []  # feature 353: parcelas de gasto, pelo id da parcela
     diferenca_ids = body.get("diferenca_ids") or []  # feature 383: diferenças de cachê
+    recurring_ids = body.get("recurring_ids") or []  # 387: contas recorrentes do mês
+    # 387: o BV vai com o valor que a Planilha mostrou, como na linha (305): mudou, fica de fora.
+    bv_itens = [i for i in (body.get("bv_itens") or []) if isinstance(i, dict)]
 
-    if not (role_ids or salary_ids or expense_ids or commission_ids or parcela_ids or diferenca_ids):
+    if not (
+        role_ids
+        or salary_ids
+        or expense_ids
+        or commission_ids
+        or parcela_ids
+        or diferenca_ids
+        or recurring_ids
+        or bv_itens
+    ):
         return jsonify({"changed": 0, "skipped": []})
 
     from app.financeiro import diferenca_cache_ops as dif_ops
@@ -395,6 +417,7 @@ def api_bulk_payment_action() -> Any:
     s_ids = [i for i in (_to_int(x) for x in salary_ids) if i is not None]
     g_ids = [i for i in (_to_int(x) for x in expense_ids) if i is not None]
     p_ids = [i for i in (_to_int(x) for x in parcela_ids) if i is not None]
+    rec_ids = [i for i in (_to_int(x) for x in recurring_ids) if i is not None]
 
     changed = 0
     skipped: list[str] = []
@@ -419,6 +442,10 @@ def api_bulk_payment_action() -> Any:
             skipped.append(f"{len(g_ids) + len(p_ids)} gasto(s) — exclua pelo módulo de Gastos")
         if commission_ids:
             skipped.append(f"{len(commission_ids)} comissão(ões) — gerencie na tela de Comissões")
+        if bv_itens:
+            skipped.append(f"{len(bv_itens)} BV(s) — remova o BV no evento")
+        if rec_ids:
+            skipped.append(f"{len(rec_ids)} conta(s) recorrente(s) — gerencie em Gastos recorrentes")
         audit(
             "delete",
             "payment",
@@ -498,6 +525,25 @@ def api_bulk_payment_action() -> Any:
             changed += 1
         if aguardando:
             skipped.append(f"{aguardando} diferença(s) de cachê aguardando aprovação")
+        for rec_id in rec_ids:
+            entry = db.session.get(RecurringExpenseEntry, rec_id)
+            if entry is not None and entry.status in ("a_pagar", "no_banco", "pago"):
+                _marcar_recorrente(entry, action, "Bulk conta recorrente")
+                changed += 1
+        from app.calendar.cancel_ops import CancelValidationError, marcar_status_do_bv
+
+        bv_recusados = 0
+        for bv in bv_itens:
+            # Mesma função da linha (R9 da 306): trava o evento e confere o valor. A recusa vem
+            # antes de qualquer escrita, então pular o item não deixa nada pela metade.
+            try:
+                marcar_status_do_bv(_to_int(bv.get("id")), action, bv.get("valor_esperado"), current_user.name)
+            except CancelValidationError:
+                bv_recusados += 1
+                continue
+            changed += 1
+        if bv_recusados:
+            skipped.append(f"{bv_recusados} BV(s) mudaram desde que a Planilha abriu — recarregue e confira")
         db.session.commit()
     else:
         return json_error("Ação inválida", 400)

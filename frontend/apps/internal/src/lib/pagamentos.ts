@@ -49,6 +49,9 @@ export const SELECTABLE_TYPES: PagamentoItemType[] = [
   "expense_parcela",
   "commission",
   "diferenca_cache",
+  // 387: toda linha da Planilha tem caixa de seleção; BV e conta recorrente ficaram de fora.
+  "bv",
+  "recurring",
 ];
 
 /** Feature 383: a diferença aguardando aprovação não entra na seleção (nem no lote do Cora). */

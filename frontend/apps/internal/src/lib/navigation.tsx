@@ -771,3 +771,96 @@ export function buscarNoMenu(user: AuthUser, termo: string): LinhaDoMenu[] {
   const comecam = achadas.filter((linha) => normalizarBusca(linha.rotulo).startsWith(alvo));
   return [...comecam, ...achadas.filter((linha) => !comecam.includes(linha))];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Feature 385 — barra de ícones embaixo, no celular.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * O atalho do meio da barra, por papel. A ORDEM é a precedência: quem tem vários papéis fica com o
+ * primeiro que vale para ele (Comercial + Casting → Novo evento). Decisão do dono em 10/12/2026:
+ * ícones fixos mais um do papel. Ensaio fica sem atalho: o trabalho dele é a Agenda.
+ */
+const ATALHO_POR_PAPEL: ReadonlyArray<{ papel: string; key: string; label: string }> = [
+  { papel: "SUPERADMIN", key: "novo-evento", label: "Novo" },
+  { papel: "COMERCIAL", key: "novo-evento", label: "Novo" },
+  { papel: "FINANCEIRO", key: "pagamentos", label: "Pagamentos" },
+  { papel: "CASTING", key: "talents", label: "Talentos" },
+  { papel: "FIGURINO", key: "figurinos", label: "Figurinos" },
+  { papel: "MARKETING", key: "marketing-painel", label: "Marketing" },
+  { papel: "ARTISTA_3D", key: "3d-fila", label: "Impressão" },
+  { papel: "REVENDEDOR_EDUCAMANTO", key: "educamanto", label: "EducaManto" },
+];
+
+/** A regra de "aceso" de uma linha do menu (item ou aba), achada pela chave. */
+function ativoPorChave(key: string): Ativo | null {
+  if (key === NOVO_EVENTO.key) return (path) => path === NOVO_EVENTO.href;
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (item.key === key) return (path) => itemAtivo(item, path);
+      const tab = item.tabs?.find((t) => t.key === key);
+      if (tab) return tab.isActive;
+    }
+  }
+  return null;
+}
+
+/**
+ * O atalho do papel da pessoa, ou `null`. Só vale o que o menu de hoje já mostra a ela (FR-004): a
+ * barra nunca abre o que o menu esconde.
+ */
+export function atalhoDoPapel(user: AuthUser): { key: string; label: string; href: string } | null {
+  const papeis = effectiveRoles(user);
+  const linhas = linhasDoMenu(user);
+  for (const regra of ATALHO_POR_PAPEL) {
+    if (!papeis.includes(regra.papel)) continue;
+    const linha = linhas.find((l) => l.key === regra.key);
+    if (linha) return { key: regra.key, label: regra.label, href: linha.href };
+  }
+  return null;
+}
+
+export type AcaoDaBarra = "buscar" | "mais";
+
+/** Um item da barra, sem ícone: o shell põe o ícone pela chave (e o verify empacota sem React). */
+export interface ItemDaBarraDoMenu {
+  key: string;
+  label: string;
+  href?: string;
+  acao?: AcaoDaBarra;
+  active: boolean;
+}
+
+/**
+ * Os itens da barra do celular, na ordem Início, Agenda, atalho do papel, Buscar e Mais. Quem o
+ * menu não mostra some sem deixar buraco. O Mais acende quando a página só está nele.
+ */
+export function barraDoCelular(user: AuthUser, pathname: string): ItemDaBarraDoMenu[] {
+  const chaves = new Set(linhasDoMenu(user).map((l) => l.key));
+  const itens: ItemDaBarraDoMenu[] = [];
+  const fixo = (key: string, label: string, href: string) => {
+    if (!chaves.has(key)) return;
+    itens.push({ key, label, href, active: ativoPorChave(key)?.(pathname) ?? false });
+  };
+  fixo("home", "Início", "/");
+  fixo("agenda", "Agenda", "/agenda");
+  const atalho = atalhoDoPapel(user);
+  if (atalho) {
+    itens.push({ ...atalho, active: ativoPorChave(atalho.key)?.(pathname) ?? false });
+  }
+  const algumAceso = itens.some((item) => item.active);
+  itens.push({ key: "buscar", label: "Buscar", acao: "buscar", active: false });
+  itens.push({ key: "mais", label: "Mais", acao: "mais", active: !algumAceso });
+  return itens;
+}
+
+/** O nome da tela atual para a barra de cima do celular ("Manto" quando nada do menu acende). */
+export function tituloDaPagina(user: AuthUser, pathname: string): string {
+  if (acaoNovoEvento(user, pathname)?.active) return NOVO_EVENTO.label;
+  for (const section of SECTIONS) {
+    for (const item of section.items) {
+      if (itemVisivel(item, user) && itemAtivo(item, pathname)) return item.label;
+    }
+  }
+  return "Manto";
+}

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -8,6 +9,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { cn } from "../lib/cn";
 import { estaComoAppInstalado } from "../lib/app-instalado";
+import { useTecladoAberto } from "../lib/use-teclado-aberto";
+import { BarraInferior, type ItemDaBarra } from "./barra-inferior";
+import { FolhaDeBaixo } from "./folha-de-baixo";
 
 /** Item de navegação do shell — `active` é calculado pelo app (o pacote não conhece o router). */
 export interface NavItemData {
@@ -73,6 +77,14 @@ export interface AppLayoutProps {
    * rodapé: o app guarda o estado fora daqui.
    */
   navHeader?: (onNavigate: () => void) => ReactNode;
+  /**
+   * Feature 385: os itens da barra de ícones do celular. Com eles, abaixo de `lg` somem o ☰ e a
+   * gaveta lateral; o conteúdo da gaveta passa a abrir numa folha de baixo ("Mais") e a busca do
+   * `navHeader` ganha uma camada de tela cheia ("Buscar"). Sem a prop, tudo como antes.
+   */
+  barraInferior?: (acoes: { abrirMais: () => void; abrirBusca: () => void }) => ItemDaBarra[];
+  /** Chamado quando a folha, a busca ou a gaveta fecham (o app limpa o texto da busca). */
+  onMenuFechado?: () => void;
   children: ReactNode;
 }
 
@@ -221,11 +233,35 @@ function AppLayout({
   headerActions,
   collapseStorageKey,
   navHeader,
+  barraInferior,
+  onMenuFechado,
   children,
 }: AppLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Feature 385: "Mais" (folha de baixo) e "Buscar" (tela cheia), só abaixo de `lg`.
+  const [maisAberto, setMaisAberto] = useState(false);
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  const camadaDaBusca = useRef<HTMLDivElement>(null);
+  const tecladoAberto = useTecladoAberto();
   const reduceMotion = useReducedMotion();
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const menuAberto = drawerOpen || maisAberto || buscaAberta;
+  // Um "fechar" para as três formas de menu do celular: escolher uma tela fecha qualquer uma.
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    setMaisAberto(false);
+    setBuscaAberta(false);
+    onMenuFechado?.();
+  }, [onMenuFechado]);
+  const abrirMais = useCallback(() => setMaisAberto(true), []);
+  // O foco vai ao campo AQUI, dentro do toque: o iOS só abre o teclado com foco dado no próprio
+  // gesto, e um efeito depois da renderização já seria tarde. Por isso a camada fica montada
+  // (inerte e transparente) e só se revela.
+  const abrirBusca = useCallback(() => {
+    const camada = camadaDaBusca.current;
+    camada?.removeAttribute("inert");
+    camada?.querySelector<HTMLInputElement>("input")?.focus();
+    setBuscaAberta(true);
+  }, []);
 
   // Grupos recolhidos: um estado só para a sidebar e a gaveta. A chave muda quando outra pessoa
   // entra no mesmo navegador, então relê.
@@ -247,9 +283,10 @@ function AppLayout({
     [collapseStorageKey],
   );
 
-  // Fecha o drawer com Esc e quando o viewport cresce para desktop (sem overlay órfão).
+  // Fecha o drawer com Esc e quando o viewport cresce para desktop (sem overlay órfão). A folha do
+  // "Mais" tem o Esc do Radix; a busca e a gaveta dependem deste.
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!menuAberto) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeDrawer();
     };
@@ -263,12 +300,14 @@ function AppLayout({
       window.removeEventListener("keydown", onKeyDown);
       desktop.removeEventListener("change", onChange);
     };
-  }, [drawerOpen, closeDrawer]);
+  }, [menuAberto, closeDrawer]);
 
   // `comAcoes` só na sidebar do desktop: no drawer do mobile as ações já estão na barra superior,
   // e uma terceira cópia dentro do drawer apareceria junto com a da barra.
   const sidebarInner = (comAcoes: boolean) => (
-    <div className="flex h-full flex-col">
+    // `min-h-0 flex-1`: dentro da folha de baixo (altura máxima, sem altura fixa) a lista rola em
+    // vez de vazar; na sidebar e na gaveta o `h-full` segue mandando.
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
         {brand}
         {comAcoes && headerActions}
@@ -287,8 +326,21 @@ function AppLayout({
     </div>
   );
 
+  const itensDaBarra = barraInferior?.({ abrirMais, abrirBusca });
+
   return (
-    <div className="min-h-screen bg-bg lg:pl-64">
+    <div
+      className={cn(
+        "min-h-screen bg-bg lg:pl-64",
+        // Altura que a barra ocupa no pé da tela. Rodapés fixos das páginas seguem esta variável
+        // para ficar acima dela (FR-010); no `lg+` e com o teclado aberto ela vale zero.
+        itensDaBarra &&
+          (tecladoAberto
+            ? "[--barra-inferior:0px]"
+            : "[--barra-inferior:calc(4rem+env(safe-area-inset-bottom))] lg:[--barra-inferior:0px]"),
+        itensDaBarra && "pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:pr-0",
+      )}
+    >
       {/* Sidebar fixa — desktop */}
       {/* A costura da direita só aparece no tema escuro: lá `sidebar-line` é um roxo mais
           claro que separa a coluna do fundo da página (1.27:1 sozinho é sutil demais); no tema
@@ -298,20 +350,92 @@ function AppLayout({
         {sidebarInner(true)}
       </aside>
 
-      {/* Barra superior — mobile */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-panel px-4 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Abrir menu"
-          title="Abrir menu"
-          className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-2"
-        >
-          <Menu className="h-5 w-5" aria-hidden />
-        </button>
-        <span className="text-base font-semibold text-ink">{mobileTitle}</span>
-        {headerActions && <div className="ml-auto flex items-center">{headerActions}</div>}
+      {/* Barra superior — mobile. Com a barra de ícones (385) ela fica mais baixa e sem o ☰, e
+          desce o que a barra de status do iPhone ocupa no modo app instalado. */}
+      <header
+        className={cn(
+          "sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-panel px-4 lg:hidden",
+          itensDaBarra ? "h-[calc(3rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)]" : "h-14",
+        )}
+      >
+        {!itensDaBarra && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Abrir menu"
+            title="Abrir menu"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-surface-2"
+          >
+            <Menu className="h-5 w-5" aria-hidden />
+          </button>
+        )}
+        <span className="min-w-0 truncate text-base font-semibold text-ink">{mobileTitle}</span>
+        {headerActions && <div className="ml-auto flex shrink-0 items-center">{headerActions}</div>}
       </header>
+
+      {itensDaBarra && (
+        <>
+          <BarraInferior
+            itens={itensDaBarra}
+            escondida={tecladoAberto}
+            className="lg:hidden"
+            renderLink={({ item, className, children }) =>
+              renderLink({
+                item: { key: item.key, label: item.label, href: item.href ?? "/", active: item.active },
+                className,
+                children,
+                onNavigate: closeDrawer,
+              })
+            }
+          />
+
+          {/* "Mais": o conteúdo da gaveta, numa folha que sobe de baixo. */}
+          <FolhaDeBaixo
+            aberta={maisAberto}
+            onFechar={closeDrawer}
+            titulo="Menu"
+            className="bg-sidebar-bg lg:hidden"
+          >
+            {sidebarInner(false)}
+          </FolhaDeBaixo>
+
+          {/* "Buscar": a busca do menu em tela cheia. Montada sempre (ver `abrirBusca`), inerte
+              e transparente enquanto fechada. */}
+          <div
+            ref={camadaDaBusca}
+            role="dialog"
+            aria-modal={buscaAberta || undefined}
+            aria-label="Buscar no sistema"
+            aria-hidden={!buscaAberta || undefined}
+            {...(buscaAberta ? {} : { inert: "" })}
+            className={cn(
+              "fixed inset-0 z-50 flex flex-col bg-sidebar-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform] lg:hidden",
+              reduceMotion ? "duration-0" : "duration-200",
+              buscaAberta ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
+            )}
+          >
+            <div className="flex items-start gap-2 border-b border-white/10 px-3 py-3">
+              <div className="min-w-0 flex-1 space-y-2">{navHeader?.(closeDrawer)}</div>
+              <button
+                type="button"
+                onClick={closeDrawer}
+                aria-label="Fechar busca"
+                title="Fechar busca"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+            </div>
+            <SidebarNav
+              sections={sections}
+              renderLink={renderLink}
+              onNavigate={closeDrawer}
+              recolhidos={collapseStorageKey ? recolhidos : null}
+              onAlternar={alternarGrupo}
+            />
+          </div>
+        </>
+      )}
 
       {/* Drawer — mobile */}
       <AnimatePresence>
@@ -350,7 +474,7 @@ function AppLayout({
         )}
       </AnimatePresence>
 
-      <main className="min-h-screen">{children}</main>
+      <main className={cn("min-h-screen", itensDaBarra && "pb-[var(--barra-inferior)]")}>{children}</main>
     </div>
   );
 }

@@ -54,7 +54,7 @@ export function RodapeDaConferencia({
   }
 
   return (
-    <footer className="sticky bottom-0 z-20 -mx-4 space-y-2 border-t border-line bg-panel px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+    <footer className="sticky bottom-[var(--barra-inferior,0px)] z-20 -mx-4 space-y-2 border-t border-line bg-panel px-4 pb-3 pt-3 lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
       {erro && (
         <p className="text-sm text-red" role="alert">
           {erro}

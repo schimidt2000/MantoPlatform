@@ -4,7 +4,22 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-10** · Estado do repositório: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
+> Última atualização: **2026-12-16** · Estado do repositório: pós-**deploy de 16/12/2026 ~02h35**, a pedido do dono
+> ("Podemos publicar a 385"): merge `c77f7861` (`publica-385` → `main`), **385-barra-inferior-celular em produção**.
+> Só frontend, sem migration e sem queda; head segue **`f383a1b2c3d4`**. Conflito só em docs (`docs/03`, `docs/05`,
+> índice de specs regerado) e no `.specify/feature.json`. No resultado mesclado: `verify_385` verde e typecheck das
+> três SPAs limpo. Sondas: pacote novo do frontend às 02h36m50 (`index-DSBqeC_C.js`, com `--barra-inferior`),
+> `/api/formularios/comum/schema` em JSON, `manto-avisos` `/health/banco` 200. As premissas do atalho por papel
+> foram como estavam na spec; falta conferir num iPhone (dívida 289) e avisar a equipe.
+> Antes: pós-**deploy em lote de 15/12/2026 ~10h20**, fora da
+> janela, a pedido do dono ("a gente pode fazer o push agora sim"; ele avisou a equipe da queda de ~1 min): `lote-1512`
+> → `main` (avanço direto, ponta `f5752372`), merges **387-checkbox-bv-recorrente** (`de916c53`) e
+> **388-datas-das-parcelas** (`f5752372`; conflito só no `docs/03`, as duas entradas mantidas). Backend + frontend,
+> sem migration; head segue **`f383a1b2c3d4`**. No lote mesclado: `verify_387` 7/7 e `verify_388` 7/7 no espelho
+> `manto_387`, typecheck das três SPAs e `ruff check` limpos. Sondas: `/api/formularios/comum/schema` HTML às
+> 10h21m53 (troca de container) e JSON às 10h22m14; `manto-avisos` `/health/banco` 200. A 385 (barra de baixo no
+> celular) ficou fora: premissas do atalho por papel ainda sem o OK do dono.
+> Antes: pós-**deploy de 10/12/2026 ~13h30**, a pedido do dono
 > ("Bora publicar ja agora rapidinho"): merge `f43c1444` (`publica-383` → `main`), backend + frontend, head
 > **`f383a1b2c3d4`**. **383-diferenca-cache-pago em produção.** Sondas: `POST /api/financeiro/diferencas-de-cache/1/aprovar`
 > 401 em JSON (antes 404: rota nova no ar), `/api/formularios/comum/schema` 200, `manto-avisos` `/health/banco` 200;
@@ -390,6 +405,9 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
 | **389-fotos-da-luminaria** | *(PRONTA NA BRANCH 16/12, sem push)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
+| **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
+| **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
+| **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
@@ -707,6 +725,91 @@ a pasta tem de estar como "qualquer pessoa com o link"; cola-se o link em Tags N
 fechar a pasta tira as fotos da página da cliente; foto nova aparece sozinha (até 10 minutos); usar fotos já
 tratadas, não as cruas da câmera; nada de nome completo da criança no nome da pasta; a cliente baixa pela
 página, sem abrir o Drive; o Marketing ganha o menu "Tags NFC".
+
+### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
+
+> **PRONTA NA BRANCH 10/12, sem push** (`C:\tmp\mp385`). Nível 1, só front-end: sobe só o `manto-frontend`, sem
+> queda. Verificação: `verify_385` **verde** (8 cenários, 336 pessoas, sem banco, como o da 367; o controle
+> Casting→Pagamentos é pego); typecheck das três SPAs limpo; `ruff check` limpo no verify. Telas abertas no
+> Browser pane com backend e Vite da worktree, contra o espelho `manto_385` (dump de 10/12): Superadmin em
+> 390×844 (Início, Agenda, Mais abrindo, rolando e fechando com Esc, Buscar "pagam" + Enter → Pagamentos,
+> rodapé de Pagamentos acima da barra), "Ver como" Ensaio (4 ícones), Figurino e Casting, 844×390 sem rolagem
+> lateral, 1280×800 com a sidebar de sempre, portal em Convites. Não conferido: iPhone de verdade (dívida 289).
+
+**O pedido.** "A visualização do celular do aplicativo poderia ser melhorada se ele não tivesse uma barra
+lateral. […] É melhor que tenhamos ícones na parte de baixo, ícones autoexplicativos, […] como o Instagram."
+Decisões do dono em 10/12: ícones fixos mais um atalho do papel; o portal na mesma entrega.
+
+**O que mudou.** Por que foi assim na [decisão](decisoes/2026-12-10-barra-inferior-no-celular.md); telas no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (§A, "No celular, barra de ícones embaixo", e §C, Shell).
+
+- `@manto/ui`: `BarraInferior`, `FolhaDeBaixo` (Radix Dialog, arrastar a alça fecha) e `useTecladoAberto`; o
+  `AppLayout` ganhou `barraInferior` e `onMenuFechado` (sem a prop, nada muda).
+- `lib/navigation.tsx`: `atalhoDoPapel`, `barraDoCelular`, `tituloDaPagina`; o `AppShell` põe os ícones por
+  chave.
+- `viewport-fit=cover` nos `index.html` do interno e do portal; quatro rodapés fixos seguem `--barra-inferior`.
+
+**Premissas minhas, a confirmar com o dono** (estão na spec): a ordem de precedência do atalho; os atalhos de
+Marketing (Painel), Artista 3D (Fila), Revendedor (EducaManto) e Ensaio (nenhum).
+
+**Pegadinhas.**
+- Sem `viewport-fit=cover` o iOS devolve 0 em `env(safe-area-inset-bottom)`: o `pb-[env(...)]` que o portal e
+  Pagamentos já tinham nunca fez efeito.
+- O iOS só abre o teclado com foco dado dentro do próprio toque. Por isso a camada da busca fica montada (inerte
+  e transparente) e o `abrirBusca` foca o campo antes de mudar o estado.
+- `truncate` + `leading-none` cortava a perna do "g" de "Agenda" no rótulo; virou `leading-tight`.
+- O espelho `manto_local` estava atrás da `main` (sem `users.talent_id`): conferência num banco próprio
+  `manto_385`. O login do portal e o do interno no mesmo host dividem o cookie `session`.
+- Dívida criada: **289** (conferir no iPhone de verdade) — [docs/05](05_DIVIDA_TECNICA.md).
+
+### 388 — "Parcelado (datas)" não deixava pôr as datas das parcelas   (388-datas-das-parcelas · 2026-12-14 · sem migration)
+
+> **PRONTA NA BRANCH 14/12** (`C:\tmp\mp388`, da `main` `d3e9125a`), sem push. Nível 2, só frontend.
+> Verificação: `verify_388` **7/7** no espelho `manto_387` (o `manto_local` está atrás do esquema da `main`: falta
+> `users.talent_id`); typecheck das três SPAs limpo; `ruff check` limpo. Tela aberta com backend e Vite da worktree,
+> como Superadmin, no evento 1603: linha vazia travou o salvar; duas parcelas de R$ 2.850 (08 e 15/01/2027)
+> gravaram `parcelado_datas`, 2 parcelas, vencimento vazio e o cronograma no banco; reabrir mostrou as linhas; a
+> 375 px, sem rolagem lateral. Evento restaurado no espelho.
+
+**O pedido.** A Gabi quis lançar a condição de pagamento da Florenci ("toda sexta, R$ 2.500 em janeiro") num
+evento existente e não achou onde pôr as datas. O dono pediu para ver se o erro era dele; não era: o formulário
+React só tinha "Parcelas" (número) e um "Vencimento" único. As linhas data + valor (065) existiam só na página
+Jinja, não servida, e o `PUT /api/events/<id>/parcelas` (253) e o `useSetParcelas` não tinham tela que os chamasse.
+
+**O que mudou.** `ComercialSection.tsx` (`VendaForm`): com "Parcelado (datas)", o bloco de linhas (tela no
+[docs/02](02_MAPA_DE_PAGINAS_E_UX.md)); "Salvar venda" grava a venda com `payment_installments` = número de linhas e
+`payment_due_date` vazio, e depois o cronograma, só se ele mudou. Spec em `specs/388-datas-das-parcelas/`.
+
+**Pegadinhas.**
+- O form novo gravava `payment_method = "parcelado"`; o Jinja e o banco usam `parcelado_datas`. O `parcelado` que já
+  foi gravado abre como `parcelado_datas` e lê como "Parcelado (datas)". Nenhuma regra do servidor olha esse valor.
+- A data combinada vence o cronograma no vencimento do saldo (invariante 12 de
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md)): por isso o form a apaga com "Parcelado (datas)".
+- O `PUT /parcelas` apaga e recria as linhas (perde o `received`, que hoje nenhum código marca): o form só o chama
+  quando a lista mudou. Se a venda grava e o cronograma não, o form fica aberto e diz isso.
+- Trocar para outra forma não apaga o cronograma (como no Jinja). Dívida criada: **293** — [docs/05](05_DIVIDA_TECNICA.md).
+
+### 387 — BV e conta recorrente ganham caixa de seleção na Planilha de Pagamentos   (387-checkbox-bv-recorrente · 2026-12-14 · sem migration)
+
+> **PRONTA NA BRANCH 14/12, sem push** (`C:\tmp\mp387`, espelho `manto_387`). Spec:
+> [specs/387-checkbox-bv-recorrente/spec.md](../specs/387-checkbox-bv-recorrente/spec.md).
+
+**Motivação.** "Tudo precisa ter a checkbox" (dono, 14/12, com o print da equipe: "bvs nao tem check"). BV e conta
+recorrente nunca tiveram caixa desde a 160: `SELECTABLE_TYPES` e o lote do servidor não os conheciam.
+
+**O que mudou.** Backend: `api_bulk_payment_action` aceita `recurring_ids` e `bv_itens` (`[{id, valor_esperado}]`);
+o BV passa por `cancel_ops.marcar_status_do_bv` (a mesma função da linha, com a conferência de valor da 305), a
+recorrente por `_marcar_recorrente`, extraída do `set-status`. Excluir em lote pula os dois e avisa. Frontend:
+`bv` e `recurring` em `SELECTABLE_TYPES`; `PagamentosPage` manda os dois no lote. Regra na
+[nota do financeiro](regras-de-negocio/financeiro.md).
+
+**Pegadinhas.** BV que mudou desde que a Planilha abriu fica fora do lote (não é 409 do lote inteiro): o aviso
+diz quantos. O dump de 14/12 traz `SET (pg_attver=…)` que o Postgres 18 local recusa em 5 tabelas
+(`event_roles`, `diferencas_de_cache`, `horas_extras_*`, `links_cartao`): restaure pelo SQL do
+`pg_restore -f`, sem essas linhas.
+
+**Verificação.** `verify_387` 7/7 no `manto_387` (2/7 com o backend da `main`); typecheck e ruff limpos; tela
+aberta: 455 linhas de novembro, todas com caixa; lote "Não pago" num BV pela barra.
 
 ### 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha, com aprovação do Superadmin   (383-diferenca-cache-pago · 2026-12-10 · migration `f383a1b2c3d4`)
 
