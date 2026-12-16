@@ -31,7 +31,7 @@ from app.app_celular import aparelho_ops, sessao
 from app.app_celular import constantes as K
 from app.app_celular.aparelho_ops import AparelhoInvalido, Dono
 from app.models import Talent, User
-from app.push import fcm
+from app.push import fcm, push_ops
 from app.session_cookies import marca_para_recolher_cookie_orfao
 
 
@@ -62,7 +62,8 @@ def _recusa() -> Any:
 @api_bp.route("/app/aparelhos/atual")
 def api_app_aparelho_atual() -> Any:
     """Situação do celular desta sessão: registrado, entrada direta, avisos e se pode ligar."""
-    if _dono_logado() is None:
+    dono = _dono_logado()
+    if dono is None:
         return json_error("Não autenticado", 401)
     aparelho_id = sessao.aparelho_da_sessao()
     aparelho = aparelho_ops.buscar(aparelho_id) if aparelho_id is not None else None
@@ -71,6 +72,10 @@ def api_app_aparelho_atual() -> Any:
             **aparelho_ops.situacao(aparelho),
             "pode_ligar": aparelho is not None and sessao.senha_recente(),
             "avisos_configurados": fcm.configurado(),
+            "avisos_para": push_ops.avisos_para(
+                user=current_user._get_current_object() if dono.user_id is not None else None,
+                talent=current_talent() if dono.talent_id is not None else None,
+            ),
         }
     )
 

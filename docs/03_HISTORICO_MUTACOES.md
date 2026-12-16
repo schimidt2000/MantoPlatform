@@ -397,6 +397,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **386-app-celular (Entrega 2)** | *(ENTREGA 2 PRONTA NA BRANCH 16/12, sem push)* Avisos no celular pelo aplicativo: o aviso da equipe (Conversas e ponto) também vai ao app, pelo FCM, no mesmo público e sem chegar em dobro; o artista ganha quatro avisos neutros (convite, lembrete, evento alterado, remoção) junto dos e-mails; interruptor em "Minha conta" do Portal | 2026-12-16 | — | (aqui) | — |
 | **386-app-celular** | *(ENTREGA 1 PRONTA NA BRANCH 15/12, sem push)* A Manto vira aplicativo de celular: uma casca Capacitor (`mobile/`) carrega o Sistema ou o Portal, lembra o lado e entra pelo rosto ou digital; sessão do app presa ao aparelho (`app_aparelhos`), pacote `@manto/nativo`. Traz a 385 por merge | 2026-12-15 | `f386a1b2c3d4` | (aqui) | — |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -667,6 +668,52 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 386 — Avisos no celular pelo aplicativo (Entrega 2 de 4)   (386-app-celular · 2026-12-16 · sem migration nova)
+
+> **ENTREGA 2 PRONTA NA BRANCH 16/12, sem push** (`C:\tmp\mp386`). Sem migration: as colunas de aviso de
+> `app_aparelhos` vieram com a `f386a1b2c3d4` da Entrega 1. Verificação: `verify_386` **23/23** no espelho
+> `manto_386` (cenários 9 a 15 novos, com os dois remetentes trocados por gravadores); `verify_332` 17/17 e
+> `verify_376` 22/22 seguem verdes; typecheck das três SPAs e `ruff check` nos tocados limpos. Telas abertas no
+> Browser pane em 375×812 com o dublê de aparelho (`manto.dubla_avisos`): "Avisos no celular" das Conversas e
+> "Minha conta" do Portal, nos estados desligado, ligado e bloqueado; a oferta depois do login no Portal (ligar)
+> e no Sistema (falha do serviço e "Agora não"). **Não provado**: nenhum aviso saiu de
+> verdade. Falta a credencial do Firebase (dono) e o plugin na casca (Mac) — dívida 301.
+
+**O pedido.** "Notificações melhores" no app (dono, 12/12). Spec: histórias 4 e 5 (FR-028 a FR-037).
+
+**O que entrou.**
+
+- **Servidor**: `app/push/fcm.py` (FCM HTTP v1 com `google-auth` + `requests`, sem biblioteca nova);
+  `push_ops` entrega pelos dois canais depois do mesmo filtro de público, sem aviso em dobro no celular do mesmo
+  sistema, com o número do ícone (sino sem ler, só equipe) e validade de 90 dias do identificador;
+  `PUT /api/app/aparelhos/atual/avisos`; `avisos_configurados` no `GET` do aparelho; lembrete do ponto também
+  para quem só tem o app; `app/push/aviso_artista.py` com os quatro avisos do artista, chamados de dentro de
+  `send_invite_email`, `send_invite_reminder_email`, `send_event_changed_email` e `send_removal_email`.
+  Credencial: Secret File `fcm.json` (`FCM_CREDENCIAIS_ARQUIVO`), aviso no boot quando falta.
+- **SPAs**: `@manto/nativo` ganha `avisos.ts` (permissão, canal `avisos` do Android, registro, renovação, toque) e
+  `InterruptorDosAvisos`; `lib/avisos.ts` do Sistema passa a usar o aviso do aparelho dentro do app; os textos de
+  "Avisos no celular" e dos lembretes do ponto falam dos ajustes do celular; `AppShell` e `PortalShell` abrem a
+  tela do aviso tocado e mostram, depois do login, a oferta dos avisos em seguida à da entrada direta
+  (`OfertasDepoisDoLogin`), com o texto do que a pessoa recebe (`avisos_para` no `GET` do aparelho). A oferta
+  faltava no `tasks.md` e entrou pela convergência (FR-027).
+
+**Decisão.** [O aviso do aplicativo sai ao lado do Web Push](decisoes/2026-12-15-aviso-do-app-ao-lado-do-web-push.md).
+Regras: [app de celular](regras-de-negocio/app-celular.md), fluxos 7 e 8.
+
+**Pegadinhas.**
+
+- iPhone: o plugin entrega o identificador da Apple. Sem o Firebase Messaging no `AppDelegate` e
+  `FirebaseAppDelegateProxyEnabled = false`, o FCM recusa e o servidor apaga o registro no primeiro envio.
+- Só `UNREGISTERED` ou `INVALID_ARGUMENT` do próprio token apagam o identificador: erro de projeto ou de
+  credencial tratado como "aparelho sumiu" apagaria o de todo mundo.
+- O lembrete de convite (`invite_reminders`) só chama a função de e-mail para quem tem e-mail de contato: artista
+  sem e-mail não recebe esse aviso. Os outros três saem mesmo sem e-mail.
+- Com o app aberto, o Android não mostra o aviso (dívida 302).
+
+**Antes de publicar.** Vai junto da Entrega 1 (mesma branch). O dono cria o projeto no Firebase e sobe `fcm.json`
+como Secret File do `manto-backend`; a sessão do Mac instala o plugin de avisos. Dívidas criadas: **301 e 302**
+— [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 386 — A Manto vira aplicativo de celular: Sistema e Portal num app só (Entrega 1 de 4)   (386-app-celular · 2026-12-15 · migration `f386a1b2c3d4`)
 

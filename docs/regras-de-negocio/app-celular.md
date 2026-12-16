@@ -6,8 +6,8 @@
 > e o [docs/03](../03_HISTORICO_MUTACOES.md), entrada 386. Passo a passo de máquina:
 > `specs/386-app-celular/quickstart.md` e `DEVELOPMENT.md`, "Publicar o app".
 >
-> **Situação**: a Entrega 1 está pronta na branch `386-app-celular`, sem publicação. As Entregas 2
-> (avisos no celular), 3 (o que as lojas exigem) e 4 (envio às lojas) acrescentam seções aqui.
+> **Situação**: as Entregas 1 e 2 (avisos no celular) estão prontas na branch `386-app-celular`, sem
+> publicação. As Entregas 3 (o que as lojas exigem) e 4 (envio às lojas) acrescentam seções aqui.
 
 **Onde mora.** Servidor: `app/app_celular/` (`aparelho_ops.py`, `sessao.py`, `constantes.py`) e
 `app/api/app_celular_write.py`. SPAs: `frontend/packages/nativo` (`@manto/nativo`), ligado nos
@@ -38,6 +38,17 @@
 6. **Usar como aplicativo.** Link para tela do sistema abre na mesma janela; a vitrine pública e todo
    endereço de fora abrem fora do app; arquivo é entregue pela folha de compartilhar do aparelho;
    copiar usa a área de transferência do aparelho; o voltar do Android volta uma tela ou minimiza.
+7. **Ligar os avisos (Entrega 2).** Depois do login, logo após a oferta da entrada direta, o app explica para
+   que servem os avisos e oferece "Ligar" ou "Agora não", uma vez por conta neste celular, só a quem recebe
+   algum (Conversas, jornada vigente ou artista). Depois, a equipe liga nos mesmos lugares do navegador
+   ("Avisos no celular" das Conversas e os lembretes do ponto); o artista, em "Minha conta" do Portal. O toque pede a
+   permissão do celular, e o app registra o identificador do aparelho
+   (`PUT /api/app/aparelhos/atual/avisos`). A cada abertura o app limpa os avisos entregues e, no
+   máximo a cada seis horas, renova o identificador. Desligar não encerra a sessão.
+8. **Receber e tocar.** O mesmo aviso que vai ao navegador da equipe vai ao app, no mesmo público. O
+   artista recebe quatro: "Novo convite", "Convite esperando resposta", "Evento alterado" e "Escala
+   atualizada", disparados junto dos e-mails de hoje. O toque abre a tela do aviso, depois da
+   conferência do aparelho.
 
 ## Invariantes
 
@@ -65,6 +76,15 @@
   `MantoApp/`.
 - **O navegador não muda.** Fora do app, `noApp()` é falso e nada do pacote age: sem oferta, sem
   destravar, `window.open` e `target="_blank"` intactos, zoom dos campos liberado.
+- **Um celular, uma conta nos avisos.** O identificador é do aparelho: gravá-lo tira de qualquer outra
+  linha, e sair, trocar de conta, senha nova ou desativação o apagam junto com o aparelho.
+- **Aviso não chega em dobro.** Quem tem o app com avisos num sistema não recebe pelo navegador de
+  celular do mesmo sistema. O computador continua recebendo.
+- **Aviso do artista é neutro.** Sem valor, CPF, cliente, nome do evento, personagem nem endereço; só
+  vai ao app, nunca ao navegador nem à equipe; artista bloqueado não recebe. Falha no aviso nunca
+  impede o e-mail, e o aviso sai mesmo sem e-mail cadastrado.
+- **Fora da produção nada sai.** A trava `WEB_PUSH_SUPPRESS` vale para os dois canais; sem o arquivo
+  `fcm.json` no servidor, o canal do app fica desligado e as telas não oferecem ligar.
 
 ## Armadilhas
 
@@ -84,6 +104,11 @@
 - **O dublê não é o app.** `localStorage["manto.dubla_app"]` liga as telas do app no navegador de
   desenvolvimento, sem segurança nenhuma. Com dois Vites no mesmo host o cookie é um só: entrar num
   lado derruba o outro.
+- **iPhone e o identificador da Apple.** O plugin de avisos entrega o identificador da Apple; sem o
+  Firebase Messaging no `AppDelegate` da casca trocando-o pelo do FCM (e
+  `FirebaseAppDelegateProxyEnabled = false` no `Info.plist`), o primeiro envio é recusado e o
+  servidor apaga o registro, sem erro na tela.
+- **App aberto não mostra o aviso no Android** (o plugin entrega à página). Dívida 302.
 - **Dois defeitos antigos corrigidos de passagem**, porque um segredo de 90 dias os tornaria graves:
   o artista agora informa a senha atual para trocar a senha, e `/portal/photo` respeita o bloqueio do
   artista.

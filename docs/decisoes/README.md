@@ -33,6 +33,7 @@
 | [Página irmã vira aba, e quem desenha a aba é o shell](2026-11-30-abas-de-modulo-no-shell.md) | 2026-11-30 | vigente |
 | [O aplicativo de celular é uma casca que carrega o site de produção](2026-12-12-app-de-celular-casca-que-carrega-o-site.md) | 2026-12-12 | vigente |
 | [Entrada direta no app: segredo do aparelho trocado por sessão de cookie, presa ao aparelho](2026-12-12-entrada-direta-segredo-do-aparelho.md) | 2026-12-12 | vigente |
+| [O aviso do aplicativo sai ao lado do Web Push, pelo FCM, no mesmo público, e o celular com o app não recebe em dobro](2026-12-15-aviso-do-app-ao-lado-do-web-push.md) | 2026-12-15 | vigente |
 
 ## Esteira, verificação e documentação
 

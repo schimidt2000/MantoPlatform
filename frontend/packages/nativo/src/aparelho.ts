@@ -87,7 +87,13 @@ export async function sairDoApp(): Promise<void> {
   const aparelho = await ponte();
   if (aparelho) {
     await aparelho.cofre.apagar();
-    for (const chave of [CHAVES.entradaDireta, CHAVES.sais, CHAVES.ofertaFeita, CHAVES.lado]) {
+    for (const chave of [
+      CHAVES.entradaDireta,
+      CHAVES.sais,
+      CHAVES.ofertaFeita,
+      CHAVES.ofertaAvisos,
+      CHAVES.lado,
+    ]) {
       await aparelho.preferencias.apagar(chave);
     }
     if (!encerrou) await aparelho.preferencias.gravar(CHAVES.sairPendente, "1");

@@ -1,15 +1,15 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, KeyRound } from "lucide-react";
 import { Button, Card } from "@manto/ui";
-import { InterruptorDaEntradaDireta } from "@manto/nativo";
+import { InterruptorDaEntradaDireta, InterruptorDosAvisos } from "@manto/nativo";
 import { usePortalLogout } from "../lib/portalAuth";
 
 /**
  * "Minha conta" do Portal (feature 386): o que é do acesso do artista, e não do cadastro dele.
  *
  * Nasce pequena, com a senha, a entrada pelo rosto ou digital (só dentro do aplicativo, num celular
- * com biometria) e o "Sair". A Entrega 3 traz para cá "Privacidade", "Fale com a Manto" e
- * "Excluir minha conta".
+ * com biometria), os avisos deste celular (só dentro do aplicativo, Entrega 2) e o "Sair". A
+ * Entrega 3 traz para cá "Privacidade", "Fale com a Manto" e "Excluir minha conta".
  */
 export function PortalContaPage() {
   const logout = usePortalLogout();
@@ -33,6 +33,10 @@ export function PortalContaPage() {
           </Link>
           {/* Fora do aplicativo o interruptor não desenha nada, e a linha some junto. */}
           <InterruptorDaEntradaDireta tom="claro" className="px-2 py-1.5" />
+          <InterruptorDosAvisos
+            descricao="Convites e mudanças na sua agenda"
+            className="px-2 py-1.5"
+          />
         </nav>
       </Card>
 

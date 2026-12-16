@@ -296,15 +296,15 @@ avisos criado pelo dono).
 
 **Verificação da história**: cenários 13 e 14 em PASS; no aparelho, os passos da História 5 (Mac).
 
-- [ ] T062 [US5] `verify_386.py`: cenários 13 e 14, falhando (assumir `EventRole` que já existe com
+- [X] T062 [US5] `verify_386.py`: cenários 13 e 14, falhando (assumir `EventRole` que já existe com
       `talent_id IS NULL`; nunca semear personagem inventado)
-- [ ] T063 [US5] `app/push/constantes.py` (`PUBLICO_PORTAL`, tags) e `app/push/aviso_artista.py` (os
+- [X] T063 [US5] `app/push/constantes.py` (`PUBLICO_PORTAL`, tags) e `app/push/aviso_artista.py` (os
       quatro textos); `push_ops.despachar_para_artistas`
-- [ ] T064 [US5] `app/email_service.py`: `send_invite_email`, `send_invite_reminder_email`,
+- [X] T064 [US5] `app/email_service.py`: `send_invite_email`, `send_invite_reminder_email`,
       `send_event_changed_email` e `send_removal_email` chamam o aviso, mesmo com o e-mail suprimido
-- [ ] T065 [US5] Portal: ligar e desligar avisos em `frontend/apps/portal/src/pages/PortalContaPage.tsx`
+- [X] T065 [US5] Portal: ligar e desligar avisos em `frontend/apps/portal/src/pages/PortalContaPage.tsx`
       e o toque no aviso levando à rota certa (`aoTocarNoAviso`)
-- [ ] T066 [US5] Cenários 13 e 14 em PASS; fechamento da Entrega 2 (portões, docs, nota de decisão 3)
+- [X] T066 [US5] Cenários 13 e 14 em PASS; fechamento da Entrega 2 (portões, docs, nota de decisão 3)
 
 ---
 
@@ -395,3 +395,12 @@ não entraram na conta; T035 e T046 seguem com o Mac.
 - [ ] T084 [MAC] Casca sem rede: no Android a `offline.html` reabre o início do lado, não a tela em que a
       pessoa estava; no iPhone, 502 ao carregar a página mostra o erro do servidor (dívida 300, a e c)
       per US3/AC1 e FR-016 (partial)
+
+## Phase 14: Convergence
+
+Converge da Entrega 2 (16/12): fases 7 e 8 contra a spec, o plano e a constituição. T060 segue com o dono e
+T061 com o Mac.
+
+- [X] T085 Oferta dos avisos depois do login, que explica para que servem e só então pede a permissão: `avisos_para`
+      no `GET /api/app/aparelhos/atual` (`push_ops.avisos_para`), `OfertaDosAvisos` e `OfertasDepoisDoLogin` em
+      `frontend/packages/nativo`, nos dois shells; cenário 15 do `verify_386.py` per FR-027 e US4/AC1 (missing)

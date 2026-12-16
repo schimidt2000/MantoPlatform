@@ -11,6 +11,8 @@ export const CHAVES = {
   instalacao: "manto.instalacao_id",
   /** `"1"` depois de a pessoa aceitar ou recusar a oferta da entrada direta. */
   ofertaFeita: "manto.oferta_feita",
+  /** `"1"` depois de a pessoa responder à oferta dos avisos. Sair apaga: a próxima conta ouve de novo. */
+  ofertaAvisos: "manto.oferta_avisos",
   /** Os dois sais de onde saem o segredo vigente e o próximo (ver `segredos.ts`). */
   sais: "manto.sais",
   /** `"1"` quando um "Sair" foi feito sem rede e o servidor ainda não encerrou a sessão. */

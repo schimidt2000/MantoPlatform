@@ -3249,6 +3249,21 @@ Regras: [app de celular](regras-de-negocio/app-celular.md). Nada disto aparece n
   ou "Agora não".
 - **`InterruptorDaEntradaDireta`** — liga e desliga depois: no menu do Sistema (`AppShell`) e em "Minha conta" do
   Portal (`/conta`).
+- **`OfertaDosAvisos`** (Entrega 2) — folha de baixo depois da oferta da entrada direta (as duas em
+  `OfertasDepoisDoLogin`, no shell de cada lado), uma vez por conta no celular: "Avisos no celular" / "Receba no
+  celular as mensagens das clientes e os lembretes do ponto, mesmo com o aplicativo fechado. Ao tocar em "Ligar", o
+  celular pede a sua permissão." (o artista lê "os convites e as mudanças na sua agenda"), com "Ligar" ou "Agora
+  não". Ligou: "Avisos ligados". Não aparece para quem não recebe aviso, com as notificações bloqueadas nem sem a
+  credencial no servidor.
+- **`InterruptorDosAvisos`** (Entrega 2) — "Avisos neste celular" / "Convites e mudanças na sua agenda" em "Minha
+  conta" do Portal. Some quando o servidor não tem a credencial do serviço de avisos; com as notificações bloqueadas
+  no celular, fica apagado com "As notificações do aplicativo estão bloqueadas. Libere nos ajustes do celular e tente
+  de novo."
+- **Avisos da equipe** (Entrega 2) — "Avisos no celular" das Conversas e os lembretes do ponto ligam o aviso do
+  aparelho, não o do navegador; bloqueado vira "As notificações do aplicativo estão bloqueadas. Libere nos ajustes
+  do celular…" e casca sem o plugin, "Atualize o aplicativo para receber avisos." (ou "…lembretes.").
+- **Toque no aviso** — abre a tela do aviso (conversa, ponto, convites ou agenda do Portal), depois da conferência
+  do aparelho.
 - **Login** (Sistema e Portal) — ganha "Voltar para a escolha".
 - **"Sair"** — encerra no servidor, apaga a chave do cofre e volta para a tela de escolha.
 

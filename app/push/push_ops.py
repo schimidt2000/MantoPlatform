@@ -288,6 +288,29 @@ def _donos_que_recebem(ids: list[int], publico: str) -> list[int]:
     return [u.id for u in User.query.filter(User.id.in_(ids)).all() if filtro(u)]
 
 
+def avisos_para(user: User | None = None, talent: Talent | None = None) -> list[str]:
+    """O que esta pessoa recebe no celular, para a oferta dos avisos depois do login (386, FR-027).
+
+    A equipe: ``conversas`` (o mesmo filtro do envio) e ``ponto`` para quem tem jornada vigente hoje,
+    que é quem recebe os lembretes (376). O pedido de ajuste do ponto, que vai ao RH, não entra: o
+    RH liga os avisos pela tela do ponto. O artista não bloqueado: ``portal``. Lista vazia = nada
+    a oferecer.
+    """
+    if talent is not None:
+        return [K.PUBLICO_PORTAL] if talent.acesso_bloqueado_em is None else []
+    if user is None or not _pode_entrar(user):
+        return []
+    # Import local: o RH já importa este módulo (lembrete do ponto).
+    from app.rh import jornada_ops, relogio
+
+    para = []
+    if e_da_equipe(user):
+        para.append(K.PUBLICO_CONVERSAS)
+    if jornada_ops.jornada_em(user.id, relogio.hoje()) is not None:
+        para.append(K.PUBLICO_PONTO)
+    return para
+
+
 def _aparelhos(user_ids: list[int]) -> list[dict[str, Any]]:
     """As assinaturas de navegador destas pessoas, como dados simples (sem objeto preso à sessão)."""
     if not user_ids:

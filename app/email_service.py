@@ -280,6 +280,12 @@ def _alert_box(content_html: str, color: str = "#fffbea", border: str = "#f0d060
 
 def send_invite_email(role) -> bool:
     talent = role.talent
+    if talent:
+        # Feature 386: aviso no app do artista, antes do e-mail e independente dele (sai mesmo sem
+        # e-mail de contato). Import local pelo mesmo motivo do `event_ops` abaixo.
+        from app.push import aviso_artista
+
+        aviso_artista.convite_novo(talent.id, role.id)
     if not talent or not talent.email_contact:
         return False
 
@@ -354,6 +360,10 @@ def send_invite_reminder_email(talent, roles) -> bool:
     Returns:
         `True` se o e-mail saiu.
     """
+    if talent and roles:
+        from app.push import aviso_artista  # feature 386; ver `send_invite_email`
+
+        aviso_artista.convites_pendentes(talent.id)
     if not talent or not talent.email_contact or not roles:
         return False
 
@@ -411,6 +421,10 @@ def send_invite_reminder_email(talent, roles) -> bool:
 # ── Email de remoção de elenco ────────────────────────────────────────────────
 
 def send_removal_email(talent, event, character_name: str) -> bool:
+    if talent and event:
+        from app.push import aviso_artista  # feature 386; ver `send_invite_email`
+
+        aviso_artista.removido_da_escala(talent.id, event.id)
     if not talent or not talent.email_contact:
         return False
 
@@ -446,6 +460,10 @@ def send_removal_email(talent, event, character_name: str) -> bool:
 
 def send_event_changed_email(role, changes: list[str]) -> bool:
     talent = role.talent
+    if talent:
+        from app.push import aviso_artista  # feature 386; ver `send_invite_email`
+
+        aviso_artista.evento_alterado(talent.id, role.event_id)
     if not talent or not talent.email_contact:
         return False
 

@@ -1240,7 +1240,7 @@ se outra feature publicar antes, renumerar no merge). A 292, do espelho, está n
 | 299 | **P2** | 386, tudo que é do aparelho | nada foi provado em celular de verdade, nem com o app apontando para um servidor com a 386: o APK de teste abre a produção. iPhone só compilado e aberto, sem toque. Sem conferência em tela: Conversas com o teclado aberto, lembretes do Ponto, ícones das barras do sistema, "Privacidade" no navegador do app, a ponte num build de release | depois de publicar, a sessão do Mac faz o roteiro (`quickstart.md`, parte B, passos 1 a 22) e registra em `specs/386-app-celular/aparelho.md` |
 | 300 | **P3** | 386, limites conhecidos da casca | (a) iPhone: 502 no meio do uso mostra a página de erro do servidor, a casca não intercepta; (b) iPhone: o backup do iCloud leva `manto.instalacao_id` para outro aparelho, e o login de um derruba a sessão do outro; (c) Android: a `offline.html` reabre o início do lado, não a tela em que a pessoa estava | decidir antes do envio à Apple (Entrega 4); (b) tem saída desenhada em `prototipo.md`, "Resposta do Windows (Passo 2)", item 4 |
 
-## Baixa da Entrega 2 da feature 386-app-celular (2026-12-15, branch, em andamento)
+## Baixa da Entrega 2 da feature 386-app-celular (2026-12-16, branch)
 
 **Criadas** as 301 e 302 (números provisórios, como as da Entrega 1).
 

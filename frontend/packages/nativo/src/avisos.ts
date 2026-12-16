@@ -11,6 +11,8 @@
  */
 import { apiFetch } from "@manto/api-client";
 import { dubleLigado, noApp, plataforma, temPlugin } from "./ambiente";
+import { ponte } from "./ponte";
+import { CHAVES } from "./preferencias";
 
 export type Permissao = "concedida" | "negada" | "perguntar";
 
@@ -37,10 +39,14 @@ export type EstadoDosAvisosNoApp = "sem_suporte" | "desligado" | "negado" | "ina
 /** A pessoa recusou o pedido de notificações. */
 export class AvisosRecusados extends Error {}
 
+/** O que a pessoa recebe no celular: Conversas e lembretes do ponto (equipe) ou Portal (artista). */
+export type AvisoPara = "conversas" | "ponto" | "portal";
+
 interface SituacaoDoAparelho {
   registrado: boolean;
   avisos: boolean;
   avisos_configurados?: boolean;
+  avisos_para?: AvisoPara[];
 }
 
 interface RespostaDosAvisos {
@@ -101,6 +107,33 @@ export async function ligarAvisos(): Promise<EstadoDosAvisosNoApp> {
   if (permissao === "perguntar") permissao = await avisos.pedirPermissao();
   if (permissao !== "concedida") throw new AvisosRecusados();
   return (await registrar(avisos)) ? "ativo" : "inativo";
+}
+
+/**
+ * A oferta dos avisos depois do login (FR-027): o app explica para que servem e só então pede a
+ * permissão. Devolve o que a pessoa receberia, ou `null` quando não há o que oferecer: fora do app,
+ * oferta já respondida nesta conta, servidor sem a credencial do serviço, avisos já ligados,
+ * notificações bloqueadas no celular ou pessoa que não recebe aviso nenhum. Nunca levanta.
+ */
+export async function ofertaDosAvisos(): Promise<AvisoPara[] | null> {
+  try {
+    const [avisos, doApp] = await Promise.all([aparelho(), ponte()]);
+    if (!avisos || !doApp) return null;
+    if ((await doApp.preferencias.ler(CHAVES.ofertaAvisos)) === "1") return null;
+    const situacao = await apiFetch<SituacaoDoAparelho>("/api/app/aparelhos/atual");
+    const para = situacao.avisos_para ?? [];
+    if (!situacao.registrado || !situacao.avisos_configurados || situacao.avisos) return null;
+    if (para.length === 0 || (await avisos.permissao()) === "negada") return null;
+    return para;
+  } catch {
+    return null;
+  }
+}
+
+/** Registra que a pessoa respondeu à oferta dos avisos, para ela não voltar nesta conta. */
+export async function dispensarOfertaDosAvisos(): Promise<void> {
+  const doApp = await ponte();
+  await doApp?.preferencias.gravar(CHAVES.ofertaAvisos, "1");
 }
 
 /** Desliga os avisos deste celular. A sessão continua. */

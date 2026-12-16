@@ -19,6 +19,13 @@ Cenários (spec §Verificação; os de exclusão entram com a Entrega 3):
 11. Remetente de mentira: texto e destino chegam; "aparelho não existe mais" apaga o identificador;
     a mensagem montada segue o contrato.
 12. Trava fora da produção: com o banco local, nenhum remetente é chamado.
+13. Avisos do artista: convite, lembrete, evento alterado e remoção chegam ao app do artista pelas
+    funções de e-mail, mesmo sem e-mail de contato; texto neutro, sem número no ícone, nada ao
+    navegador nem à equipe; artista bloqueado não recebe.                          (DEVE recusar)
+14. Aviso do artista não atrapalha o e-mail: com a trava, nada sai; com o aviso quebrado, a função
+    de e-mail segue; artista sem app não gera envio.
+15. Para que servem os avisos: a situação do aparelho diz o que a pessoa recebe (Conversas, ponto
+    pela jornada vigente, Portal); quem não recebe nada ganha lista vazia e não vê a oferta.
 22. Sem sessão: ligar, desligar, consultar e ligar avisos respondem 401; sair responde 204.
                                                                                      (DEVE recusar)
 23. Sessão presa ao aparelho: depois de sair ou de o aparelho ser cancelado, o cookie antigo responde
@@ -274,6 +281,8 @@ def c1_login_e_liga() -> None:
             "pode_ligar": True,
             # O espelho local não tem a credencial do Firebase: o canal do app aparece desligado.
             "avisos_configurados": False,
+            # COMERCIAL atende as Conversas; o usuário de teste não tem jornada.
+            "avisos_para": ["conversas"],
         },
         f"situação do aparelho: {situacao!r}",
     )
@@ -490,6 +499,33 @@ def c8_limite_de_tentativas() -> None:
     finally:
         limiter.enabled = False
         limiter.reset()
+
+
+def c15_para_que_servem_os_avisos() -> None:
+    """A oferta dos avisos depois do login (FR-027) só aparece a quem recebe algum, e o texto diz o
+    quê: a situação do aparelho traz ``avisos_para``."""
+
+    def para(c) -> list:
+        situacao = c.get("/api/app/aparelhos/atual").get_json()
+        _garante("avisos_para" in situacao, f"a situação não traz avisos_para: {situacao}")
+        return situacao["avisos_para"]
+
+    c, _ = _login_equipe("av1", "i15a")
+    _garante(para(c) == ["conversas"], f"atendente → {para(c)}")
+    c, _ = _login_artista("artav", "i15b")
+    _garante(para(c) == ["portal"], f"artista → {para(c)}")
+    c, _ = _login_equipe("fig", "i15c")
+    _garante(para(c) == [], f"figurino sem jornada → {para(c)}")
+    # Com jornada vigente hoje, o figurino recebe os lembretes do ponto.
+    _escreve(
+        "INSERT INTO rh_jornadas (user_id, inicio_em, dias_json, created_at) "
+        "VALUES (:u, current_date - 1, '[]', now())",
+        u=estado["fig"],
+    )
+    _garante(para(c) == ["ponto"], f"figurino com jornada → {para(c)}")
+    # Jornada encerrada ontem não conta.
+    _escreve("UPDATE rh_jornadas SET fim_em = current_date - 1 WHERE user_id = :u", u=estado["fig"])
+    _garante(para(c) == [], f"figurino com jornada encerrada → {para(c)}")
 
 
 def c22_sem_sessao() -> None:
@@ -921,6 +957,126 @@ def c12_trava_fora_da_producao() -> None:
         _garante(not rem.app_chamadas and not rem.web_chamadas, "com a trava, um remetente foi chamado")
 
 
+def _vaga_existente():
+    """Uma vaga que já existe no espelho, só pelos ids: nada é escrito nela (nunca semear elenco)."""
+    linhas = _no_banco(
+        "SELECT id, event_id FROM event_roles WHERE talent_id IS NULL ORDER BY id DESC LIMIT 1"
+    )
+    _garante(bool(linhas), "o espelho não tem vaga sem artista")
+    return linhas[0]
+
+
+def _papel_de_mentira(talent_id: int):
+    """Objetos simples no lugar de `Talent`/`EventRole`/`CalendarEvent`: as funções de e-mail só
+    leem atributos. Sem e-mail de contato, cada função volta antes de montar o e-mail."""
+    from types import SimpleNamespace
+
+    vaga = _vaga_existente()
+    talento = SimpleNamespace(
+        id=talent_id, email_contact=None, artistic_name=None, full_name=f"{PREFIX}artista"
+    )
+    evento = SimpleNamespace(id=vaga.event_id, title=f"{PREFIX}evento secreto", start_at=None)
+    papel = SimpleNamespace(id=vaga.id, event_id=vaga.event_id, talent=talento, event=evento)
+    return vaga, talento, evento, papel
+
+
+def _os_quatro_emails(talento, evento, papel) -> None:
+    from app import email_service
+
+    with app.app_context():
+        email_service.send_invite_email(papel)
+        email_service.send_invite_reminder_email(talento, [papel])
+        email_service.send_event_changed_email(papel, ["Horário"])
+        email_service.send_removal_email(talento, evento, f"{PREFIX}personagem")
+
+
+def c13_avisos_do_artista() -> None:
+    vaga, talento, evento, papel = _papel_de_mentira(estado["artav"])
+    tok = _token_de_aviso("13")
+    with _Remetentes() as rem:
+        c, _ = _login_artista("artav", "i13")
+        _garante(_ligar_avisos(c, tok).status_code == 200, "ligar avisos (artista)")
+        # A equipe com o app ligado não pode receber aviso de artista.
+        ce, _ = _login_equipe("av1", "i13e")
+        _garante(_ligar_avisos(ce, _token_de_aviso("13e")).status_code == 200, "ligar avisos (equipe)")
+        _assinatura_do_navegador(estado["av1"], "w13", _UA_ANDROID)
+        _os_quatro_emails(talento, evento, papel)
+        esperados = [
+            {
+                "titulo": "Novo convite",
+                "corpo": "Você tem um convite para responder.",
+                "link": "/portal/convites",
+                "tag": f"convite-{vaga.id}",
+            },
+            {
+                "titulo": "Convite esperando resposta",
+                "corpo": "Você tem convites para responder.",
+                "link": "/portal/convites",
+                "tag": "convites-pendentes",
+            },
+            {
+                "titulo": "Evento alterado",
+                "corpo": "Um evento da sua agenda mudou. Toque para ver.",
+                "link": "/portal/agenda",
+                "tag": f"evento-{vaga.event_id}",
+            },
+            {
+                "titulo": "Escala atualizada",
+                "corpo": "Você não está mais na escala de um evento.",
+                "link": "/portal/agenda",
+                "tag": f"evento-{vaga.event_id}",
+            },
+        ]
+        recebidos = [ch["aviso"] for ch in rem.app_chamadas]
+        _garante(recebidos == esperados, f"os avisos chegaram assim: {recebidos}")
+        _garante(rem.tokens() == {tok}, f"aviso de artista foi para {rem.tokens()}")
+        _garante(all(ch["sem_ler"] is None for ch in rem.app_chamadas), "número no ícone do artista")
+        _garante(not rem.web_chamadas, "aviso de artista saiu pelo navegador")
+        textos = " ".join(f"{a['titulo']} {a['corpo']}" for a in recebidos)
+        _garante(PREFIX not in textos, "o aviso levou nome de evento ou de personagem")
+
+        # Artista bloqueado não recebe (DEVE recusar).
+        _escreve("UPDATE talents SET acesso_bloqueado_em = now() WHERE id = :t", t=estado["artav"])
+        try:
+            antes = len(rem.app_chamadas)
+            _os_quatro_emails(talento, evento, papel)
+            _garante(len(rem.app_chamadas) == antes, "artista bloqueado recebeu aviso")
+        finally:
+            _escreve("UPDATE talents SET acesso_bloqueado_em = NULL WHERE id = :t", t=estado["artav"])
+
+
+def c14_aviso_nao_atrapalha_o_email() -> None:
+    from app import email_service
+    from app.push import push_ops
+
+    _, talento, evento, papel = _papel_de_mentira(estado["artav"])
+    c, _ = _login_artista("artav", "i14")
+    with _Remetentes(travado=True) as rem:
+        _garante(_ligar_avisos(c, _token_de_aviso("14")).status_code == 200, "ligar avisos (artista)")
+        _os_quatro_emails(talento, evento, papel)
+        _garante(not rem.app_chamadas, "com a trava, o aviso do artista saiu")
+
+    with _Remetentes() as rem:
+        original = push_ops.despachar_para_artistas
+
+        def quebrado(*_a, **_k):
+            raise RuntimeError("aviso quebrado de propósito")
+
+        push_ops.despachar_para_artistas = quebrado
+        try:
+            with app.app_context():
+                # Não pode levantar: o e-mail é o caminho de hoje e não depende do aviso.
+                email_service.send_invite_email(papel)
+                email_service.send_removal_email(talento, evento, f"{PREFIX}personagem")
+        finally:
+            push_ops.despachar_para_artistas = original
+        _garante(not rem.app_chamadas, "o aviso quebrado chegou a enviar")
+
+        _, sem_app, evento2, papel2 = _papel_de_mentira(estado["art3"])
+        _os_quatro_emails(sem_app, evento2, papel2)
+        _garante(not rem.app_chamadas, "artista sem app gerou envio")
+
+
 # ── preparação e limpeza ─────────────────────────────────────────────────────
 
 
@@ -944,6 +1100,7 @@ def limpar() -> None:
     db.session.commit()
     for u in User.query.filter(User.email.like(f"{PREFIX}%")).all():
         db.session.execute(text("DELETE FROM notifications WHERE user_id = :u"), {"u": u.id})
+        db.session.execute(text("DELETE FROM rh_jornadas WHERE user_id = :u"), {"u": u.id})
         u.roles.clear()
         db.session.delete(u)
     db.session.commit()
@@ -960,7 +1117,7 @@ def preparar() -> None:
         for chave in ("eq1", "eq2", "eq3", "eq4", "conv", "av1", "av2", "av3", "av4"):
             estado[chave] = _usuario(chave, RoleName.COMERCIAL)
         estado["fig"] = _usuario("fig", RoleName.FIGURINO)
-        for chave in ("art1", "art2", "artav"):
+        for chave in ("art1", "art2", "art3", "artav"):
             estado[chave] = _artista(chave)
 
 
@@ -980,6 +1137,9 @@ def main() -> int:
         cenario("10 público e aviso em dobro", c10_publico_e_aviso_em_dobro)
         cenario("11 remetente de mentira", c11_remetente_de_mentira)
         cenario("12 trava fora da produção", c12_trava_fora_da_producao)
+        cenario("13 avisos do artista", c13_avisos_do_artista)
+        cenario("14 aviso não atrapalha o e-mail", c14_aviso_nao_atrapalha_o_email)
+        cenario("15 para que servem os avisos", c15_para_que_servem_os_avisos)
         cenario("22 sem sessão (401) e sair (204)", c22_sem_sessao)
         cenario("23 sessão presa ao aparelho", c23_sessao_presa)
         cenario("24 troca repetida", c24_troca_repetida)

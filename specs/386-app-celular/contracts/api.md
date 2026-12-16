@@ -32,9 +32,11 @@ O celular é registrado **no próprio login com senha**: não existe sessão do 
 
 - **Quem**: qualquer sessão.
 - **200**: `{ "registrado": true|false, "entrada_direta": true|false, "avisos": true|false, "pode_ligar": true|false,
-  "avisos_configurados": true|false }`. `pode_ligar` diz se a senha é recente o bastante para ligar a entrada
-  direta; `avisos_configurados` (Entrega 2), se o servidor tem a credencial do serviço de avisos (sem ela, a tela
-  não oferece ligar). Sessão sem aparelho (aberta
+  "avisos_configurados": true|false, "avisos_para": ["conversas"|"ponto"|"portal", ...] }`. `pode_ligar` diz se a
+  senha é recente o bastante para ligar a entrada direta; `avisos_configurados` (Entrega 2), se o servidor tem a
+  credencial do serviço de avisos (sem ela, a tela não oferece ligar); `avisos_para` (Entrega 2, FR-027), o que a
+  pessoa recebe: `conversas` (atende as Conversas), `ponto` (jornada vigente hoje), `portal` (artista não
+  bloqueado). Lista vazia: a oferta dos avisos depois do login não aparece. Sessão sem aparelho (aberta
   por outro caminho dentro do app) responde `registrado: false`, e a SPA pede a senha de novo.
 
 ### `POST /api/app/aparelhos/atual/entrada-direta` — ligar
@@ -221,6 +223,7 @@ nem endereço. Os links são conferidos contra as rotas reais do Portal na Entre
 | Entrada direta ligada | `Preferences["manto.entrada_direta"]` | `"1"` ou ausente |
 | Id da instalação | `Preferences["manto.instalacao_id"]` | UUID gerado pela casca |
 | Oferta já feita | `Preferences["manto.oferta_feita"]` | `"1"` depois de a pessoa aceitar ou recusar |
+| Oferta dos avisos feita | `Preferences["manto.oferta_avisos"]` | `"1"` depois de a pessoa responder à oferta dos avisos (Entrega 2); "Sair" apaga. A casca não lê nem grava |
 | Chave | cofre do plugin de biometria, servidor `mantoproducoes.app`, `accessControl` preso à biometria | 32 bytes de acaso em base64url (43 caracteres); não muda enquanto a entrada direta estiver ligada |
 | Sais | `Preferences["manto.sais"]` | JSON `{ "a": "<sal do vigente>", "n": "<sal do próximo>" }`, cada um com 43 caracteres |
 | "Sair" por concluir | `Preferences["manto.sair_pendente"]` | `"1"` quando o "Sair" foi feito sem resposta do servidor; só as SPAs leem e gravam |

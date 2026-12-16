@@ -15,7 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn, type ItemDaBarra } from "@manto/ui";
-import { InterruptorDaEntradaDireta, OfertaDaEntradaDireta, aoTocarNoAviso } from "@manto/nativo";
+import { InterruptorDaEntradaDireta, OfertasDepoisDoLogin, aoTocarNoAviso } from "@manto/nativo";
 import {
   abasDaPagina,
   acaoNovoEvento,
@@ -368,8 +368,8 @@ export function AppShell() {
           na navegação e valer o sticky pela página inteira. Para todo usuário — quem decide se
           ela aparece é o `pode_ver` do servidor, não um teste de papel aqui. */}
       <FaixaSumidosGoogle />
-      {/* Só no aplicativo de celular, logo depois de um login com senha (feature 386). */}
-      <OfertaDaEntradaDireta />
+      {/* Só no aplicativo de celular, depois do login: entrada direta e avisos (feature 386). */}
+      <OfertasDepoisDoLogin />
       {/* Abas do módulo (feature 367): as páginas irmãs que o menu juntou num item. Ficam no shell
           para nenhuma página precisar conhecê-las. */}
       {abas && <AbasDoModulo titulo={abas.titulo} abas={abas.abas} />}

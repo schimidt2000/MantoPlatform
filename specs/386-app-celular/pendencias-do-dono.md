@@ -128,12 +128,14 @@ servidor, o banco e as telas. Assim não é preciso instalar nada de Android no 
   `google-services.json`. Salve numa pasta **fora** do repositório e me diga o caminho.
 - Registre o app iOS com o mesmo identificador e baixe o `GoogleService-Info.plist`. Mesma pasta.
 
-### 4.2 Chave do servidor (depois que eu avisar que o código está pronto)
+### 4.2 Chave do servidor (o código está pronto na branch desde 16/12)
 
 - Firebase > Configurações do projeto > Contas de serviço > "Gerar nova chave privada". Sai um arquivo JSON.
 - Guarde no gerenciador de senhas. Não mande por WhatsApp nem e-mail.
-- Render > `manto-backend` > Environment > Secret Files > Add Secret File. Eu digo o nome do arquivo.
-- Faça **depois das 19h**: mexer no ambiente reinicia o backend (cerca de 1 minuto fora).
+- Render > `manto-backend` > Environment > Secret Files > Add Secret File, com o nome **`fcm.json`** e o
+  conteúdo do arquivo colado.
+- Faça **depois das 19h**, de preferência na mesma noite da publicação: mexer no ambiente reinicia o
+  backend (cerca de 1 minuto fora). Sem o arquivo nada quebra: o app só não oferece ligar os avisos.
 
 ### 4.3 Chaves de aviso da Apple (só depois do item 5.1)
 

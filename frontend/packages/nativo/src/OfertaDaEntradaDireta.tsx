@@ -12,12 +12,17 @@ import { RECADO_DE_LIGAR } from "./recados";
 
 type Estado = "parada" | "ligando" | "ligada" | Exclude<ResultadoDeLigar, "ligada" | "cancelado">;
 
+export interface OfertaDaEntradaDiretaProps {
+  /** Chamado quando a oferta não cabe ou quando a folha fecha: a próxima oferta pode subir. */
+  aoTerminar?: () => void;
+}
+
 /**
  * Oferta da entrada direta, uma vez por login com senha feito no aplicativo. Sobe sozinha quando
  * cabe (celular com biometria, oferta ainda não respondida, senha digitada há pouco) e não
  * aparece no navegador. Fechar a folha conta como "Agora não".
  */
-export function OfertaDaEntradaDireta() {
+export function OfertaDaEntradaDireta({ aoTerminar }: OfertaDaEntradaDiretaProps = {}) {
   const [aberta, setAberta] = useState(false);
   const [estado, setEstado] = useState<Estado>("parada");
 
@@ -25,7 +30,9 @@ export function OfertaDaEntradaDireta() {
     if (!noApp()) return;
     let vivo = true;
     void deveOferecerEntradaDireta().then((oferecer) => {
-      if (vivo && oferecer) setAberta(true);
+      if (!vivo) return;
+      if (oferecer) setAberta(true);
+      else aoTerminar?.();
     });
     return () => {
       vivo = false;
@@ -35,6 +42,7 @@ export function OfertaDaEntradaDireta() {
   const fechar = () => {
     setAberta(false);
     if (estado !== "ligada") void dispensarOferta();
+    aoTerminar?.();
   };
 
   const ligar = () => {

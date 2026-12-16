@@ -870,3 +870,50 @@ navegador: sem entrada direta, sem os links tratados, sem o "Sair" do app. O rot
 a 22) só faz sentido depois de a Entrega 1 ser publicada. Do lado do Windows falta, para isso: terminar a
 conferência de tela da História 3 (T045), reencadear a migration sobre a `main` (que andou em 15/12) e o
 fechamento (T047 a T052). A publicação é decisão do dono.
+
+## Entrega 2 — avisos no celular: o que o Windows fez e o que a casca precisa (16/12/2026)
+
+O lado do Windows da Entrega 2 está na branch (`0cb5d992` e o commit seguinte): o servidor manda o aviso
+pelo FCM, as SPAs pedem a permissão, registram o identificador e abrem a tela do aviso tocado. Nada saiu de
+verdade: falta a credencial do Firebase (o dono, `pendencias-do-dono.md` item 4) e o plugin na casca. Contrato:
+`contracts/api.md` §2; código do lado da página: `frontend/packages/nativo/src/avisos.ts` e `avisos-real.ts`.
+
+**Pedidos para a sessão do Mac** (T061), num commit só, quando o dono tiver o projeto do Firebase:
+
+1. **Plugin**: `@capacitor/push-notifications` **9.0.2** em `mobile/package.json` (a mesma versão do
+   `frontend/packages/nativo`), `npx cap sync`, e a conferência da ponte de sempre: na página remota,
+   `Capacitor.isPluginAvailable("PushNotifications")` tem de dar `true`. Sem isso as telas dizem "Atualize o
+   aplicativo para receber avisos."
+2. **Android**: `google-services.json` em `mobile/android/app/` e **fora do git** (acrescente ao
+   `.gitignore` e ao gancho de segredos, como o keystore); o plugin `com.google.gms.google-services` no
+   Gradle. Ícone de aviso monocromático (`ic_stat_aviso`, branco sobre transparente) declarado no manifesto
+   (`com.google.firebase.messaging.default_notification_icon`) e cor de destaque
+   (`default_notification_color`). O canal `avisos` **a página cria** (`createChannel`, importância 4) antes
+   de registrar; a casca não precisa criar, mas pode declarar `default_notification_channel_id` = `avisos`
+   no manifesto. Android 13+: a permissão `POST_NOTIFICATIONS` vem do plugin; confira no manifesto mesclado.
+3. **iPhone**: o plugin entrega o identificador **da Apple**, e o servidor só aceita o do FCM. É preciso o
+   Firebase Messaging pelo Swift Package Manager, `GoogleService-Info.plist` no projeto e **fora do git**,
+   `FirebaseAppDelegateProxyEnabled` = `false` no `Info.plist` (sem esta linha o registro nunca acontece e
+   não dá erro) e, no `AppDelegate`: `FirebaseApp.configure()`; em
+   `didRegisterForRemoteNotificationsWithDeviceToken`, entregar o token da Apple ao `Messaging.messaging()`
+   e, com o token do FCM (`Messaging.messaging().token`), postar
+   `.capacitorDidRegisterForRemoteNotifications` com ele; o erro vai em
+   `.capacitorDidFailToRegisterForRemoteNotifications`. Guia oficial do Capacitor, "Push Notifications —
+   Firebase". Capability "Push Notifications" e "Background Modes > Remote notifications" no alvo.
+4. **App aberto**: no iPhone, `presentationOptions: ["badge", "sound", "alert"]` no bloco
+   `PushNotifications` do `capacitor.config.ts` faz o aviso aparecer com o app na frente. No Android o
+   plugin não mostra (dívida 302); não precisa fazer nada agora.
+5. **Chave nova, só da página**: `manto.oferta_avisos` (a oferta dos avisos depois do login já foi
+   respondida). A casca não lê nem grava; "Sair" a apaga junto com as outras.
+6. **A casca não escuta o toque.** O evento `pushNotificationActionPerformed` fica guardado até a página
+   escutar; quem escuta é a SPA (`aoTocarNoAviso`). Se a casca escutar, o toque com o app fechado se perde.
+
+**Como testar sem a produção ter a 386** (parte A do `quickstart.md`, servidor local com `MANTO_HOST`): no
+servidor local a trava `WEB_PUSH_SUPPRESS` impede o envio, mas o registro funciona. Prova possível: ligar
+os avisos no app, conferir que `app_aparelhos.aviso_token` ganhou um identificador **que não começa por
+hexadecimal de 64 caracteres** (esse seria o da Apple, no iPhone) e que "Minha conta" do Portal mostra o
+interruptor ligado. Para o aviso chegar de verdade, o servidor precisa da credencial e de
+`WEB_PUSH_ALLOW_LOCAL=true`, só com o celular do dono registrado.
+
+**No roteiro de aparelho** (`quickstart.md`, parte B, passos 23 a 30): permissão, aviso de conversa e de
+ponto, toque abrindo a tela, número no ícone, aviso de convite ao artista, "Sair" parando os avisos.

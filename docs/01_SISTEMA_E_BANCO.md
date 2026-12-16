@@ -2754,9 +2754,10 @@ dois lados e nenhuma olha papel. Regras: [app de celular](regras-de-negocio/app-
 - `POST /api/auth/login` e `POST /api/portal/auth/login` aceitam `aparelho` (`{instalacao_id, plataforma, nome,
   versao_casca}`) no corpo. Com ele, o login cria a linha de `app_aparelhos` e devolve `app: {registrado,
   entrada_direta, avisos, pode_ligar}` junto do usuário. `aparelho` malformado → 400 com `fields`.
-- `GET /api/app/aparelhos/atual` → `{registrado, entrada_direta, avisos, pode_ligar, avisos_configurados}` do aparelho
-  desta sessão (`avisos_configurados`: o servidor tem a credencial do FCM). Sessão sem aparelho (navegador) →
-  `registrado: false`. Sem sessão → 401.
+- `GET /api/app/aparelhos/atual` → `{registrado, entrada_direta, avisos, pode_ligar, avisos_configurados, avisos_para}`
+  do aparelho desta sessão (`avisos_configurados`: o servidor tem a credencial do FCM; `avisos_para`: o que a pessoa
+  recebe, `conversas`, `ponto` pela jornada vigente hoje, ou `portal`, lido em `push_ops.avisos_para`; lista vazia,
+  o app não oferece os avisos). Sessão sem aparelho (navegador) → `registrado: false`. Sem sessão → 401.
 - `POST /api/app/aparelhos/atual/entrada-direta` `{segredo}` → 204, liga. Exige senha digitada nos últimos 10
   minutos (403 `Entre com a sua senha para ligar a entrada direta.`); sessão sem aparelho → 409.
 - `DELETE /api/app/aparelhos/atual/entrada-direta` → 204, desliga. A sessão continua.
