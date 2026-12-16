@@ -917,3 +917,182 @@ interruptor ligado. Para o aviso chegar de verdade, o servidor precisa da creden
 
 **No roteiro de aparelho** (`quickstart.md`, parte B, passos 23 a 30): permissão, aviso de conversa e de
 ponto, toque abrindo a tela, número no ícone, aviso de convite ao artista, "Sair" parando os avisos.
+
+## Entrega 2 — resposta do Mac (16/12/2026)
+
+Feito sobre o `b6ea493d`, em dois commits da casca: `dd116f02` (os 6 pedidos da seção anterior) e
+`845d35f6` (as decisões da "Resposta do Windows (Passo 2)"). **Os arquivos do Firebase
+(`google-services.json` e `GoogleService-Info.plist`) ainda não estão no Mac.** Tudo abaixo foi feito e
+provado sem eles: a casca compila, abre e não cai sem eles. O que depende deles fica para a próxima rodada
+do Mac (fim desta seção).
+
+### O que foi feito, por pedido
+
+1. **Plugin.** `@capacitor/push-notifications` **9.0.2** exato em `mobile/package.json` e no lock;
+   `npm run sincronizar` o levou às duas plataformas. A "Conferência da ponte" passa a ter **11 nomes**: os 9
+   de antes, `SystemBars` e `PushNotifications`. No emulador, na página de login da produção, os 11 vieram
+   verdadeiros. Isso responde ao item 5 do Passo 2: `isPluginAvailable('SystemBars')` é verdadeiro na página
+   remota, então a guarda `temPlugin("SystemBars")` funciona como está.
+2. **Android.**
+   - `mobile/.gitignore` e o gancho de segredos já cobriam os dois arquivos. Prova num clone descartável:
+     `git check-ignore` aponta `mobile/.gitignore:33` (`google-services.json`) e `:34`
+     (`GoogleService-Info.plist`), e um `git add -f` de arquivos falsos com esses nomes foi barrado pelo
+     gancho ("arquivo de segredo"). O clone foi apagado; nada disso tocou este repositório.
+   - Gradle: continua o `try { apply plugin: 'com.google.gms.google-services' }` do modelo do Capacitor em
+     `app/build.gradle`, que só aplica o plugin com o arquivo presente; o classpath `google-services:4.5.0`
+     já estava no `build.gradle` da raiz. `firebaseMessagingVersion = '25.0.1'` (a do plugin) entrou no
+     `variables.gradle`, e o app passou a depender do `firebase-messaging` na mesma versão, por causa da
+     guarda abaixo. Nada novo além do que o plugin já puxava.
+   - Ícone `ic_stat_aviso`: vetor branco sobre transparente, um "M" simples, provisório como o ícone do app.
+     Cor `aviso_destaque`, o acento da casca: `#544596` no tema claro e `#A78BFA` no escuro. No manifesto,
+     `default_notification_icon`, `default_notification_color` e `default_notification_channel_id` =
+     `avisos`. A casca não cria o canal; quem cria é a página.
+   - `POST_NOTIFICATIONS` **não vem do plugin**: o manifesto dele só traz o serviço `MessagingService`. Ela
+     vem do `firebase-messaging` 25.0.1. Mesmo assim ela foi declarada no manifesto do app, porque sem ela
+     no manifesto mesclado o Capacitor recusa o pedido de permissão.
+   - **Guarda dos avisos (novo, necessário).** Sem o `google-services.json`, o `register()` e o
+     `unregister()` do plugin chamam o `FirebaseMessaging.getInstance()`, que lança `IllegalStateException`
+     na thread dos plugins. O Capacitor 9.2.0 relança a exceção ali, e **o app cai** (provado com um APK de
+     controle, abaixo). A casca registra agora uma subclasse do plugin com o mesmo nome
+     (`AvisosPlugin.java`, registrada no `load()` da `MainActivity`, depois dos plugins gerados; a ponte
+     fica com o último registrado). Sem Firebase iniciado, o `register()` resolve e emite
+     `registrationError` com "Avisos indisponíveis: este aplicativo foi montado sem a configuração do
+     Firebase.", e o `unregister()` só resolve. Com Firebase, tudo segue o plugin original. O texto do erro
+     não aparece na tela (a página usa o recado fixo dela). Efeito colateral conhecido: o plugin original
+     também é criado e descartado. Se houver um aviso recebido guardado (processo vivo, tela ainda não
+     criada), ele emite `pushNotificationReceived` para ninguém. A página não escuta esse evento, e o toque
+     no aviso passa pela guarda.
+3. **iPhone.**
+   - Firebase Messaging pelo Swift Package Manager: `firebase-ios-sdk`, "up to next major" a partir de
+     **13.3.0** (a estável mais nova; pede iOS 15, o alvo é 16), produto `FirebaseMessaging` só, ligado ao
+     alvo App no `project.pbxproj`. O `Package.resolved` de
+     `App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/` foi versionado. O `CapApp-SPM/Package.swift`
+     não foi editado à mão.
+   - `Info.plist`: `FirebaseAppDelegateProxyEnabled` = `false` e `UIBackgroundModes` =
+     `remote-notification`. O modo de fundo não tem uso hoje (o servidor não manda `content-available`):
+     fica para avisos silenciosos futuros e pode ser perguntado na revisão da Apple.
+   - `App/App.entitlements` com `aps-environment` = `development`, ligado por `CODE_SIGN_ENTITLEMENTS` nas
+     duas configurações. Na distribuição o Xcode troca para `production` pelo perfil.
+   - **Como o `GoogleService-Info.plist` entra no app**: por uma fase de script do alvo, "Copiar
+     GoogleService-Info.plist se existir". Não entra como arquivo do projeto, porque uma referência a
+     arquivo ausente quebraria o build de qualquer cópia sem o segredo. Basta pôr o arquivo em
+     `mobile/ios/App/App/` (o git o ignora). Sem ele, o log do build diz "GoogleService-Info.plist ausente;
+     avisos do iPhone desligados nesta montagem.".
+   - `AppDelegate.swift`: `FirebaseApp.configure()` só se o plist estiver no pacote. No registro da Apple,
+     entrega o token da Apple ao `Messaging` e posta `.capacitorDidRegisterForRemoteNotifications` com o
+     **token do FCM**, como texto. Sem Firebase, ou se a Apple ou o FCM falharem, posta
+     `.capacitorDidFailToRegisterForRemoteNotifications` com um `Error` (o plugin ignora em silêncio
+     qualquer outro tipo). O token da Apple nunca vai para o plugin. Os métodos ficam no `AppDelegate`
+     (ligado por `@UIApplicationDelegateAdaptor`); o `SceneDelegate` continua vazio.
+   - O `Messaging.messaging().token(completion:)` dá um aviso de obsolescência na 13.x. O substituto
+     (`register(completion:)`) devolve o ID de instalação, não o token do FCM que o servidor espera. O
+     `token` funciona enquanto `FirebaseMessagingInstallationIdEnabled` ficar no padrão; por isso a chave
+     não foi posta no `Info.plist`.
+4. **App aberto.** `presentationOptions: ['badge', 'sound', 'banner', 'list']`, **sem `"alert"`**: o código
+   iOS do plugin 9.0.2 (`PushNotificationsHandler.swift`) só reconhece `banner`, `list`, `badge` e `sound`.
+   Com `"alert"`, o aviso **não** apareceria com o app na frente no iPhone. No Android, `alert`, `banner`
+   ou `list` fazem o plugin montar e mostrar o aviso com o app aberto (com o ícone, a cor e o canal do
+   manifesto). Isso contradiz a nota "No Android o plugin não mostra" (ver pedidos).
+5. e 6. A casca não lê nem grava `manto.oferta_avisos` e não escuta `pushNotificationActionPerformed` nem
+   `registration`. A busca da conferência estática passou a incluir `oferta_avisos` e
+   `addListener('registration'` e deu vazia em `mobile/src`, `mobile/*.html`, `mobile/*.ts`,
+   `mobile/*.cjs`, `mobile/android/app/src` e nos `.swift` e `Info.plist` do iPhone.
+
+### Decisões da "Resposta do Windows (Passo 2)" que entraram (`845d35f6`)
+
+- `offline.html`: título e cabeçalho "Não foi possível abrir a Manto"; frase "Confira a internet e tente
+  novamente."; botão "Tentar novamente". O "Sem conexão" da própria casca (falta de rede, antes de
+  navegar) continua.
+- Erro de servidor da casca: "A Manto não respondeu. Tente novamente em instantes."
+- Textos de permissão do iPhone: os três aceitos no item 10 (localização, câmera e microfone).
+- Prazo de 3 s na espera pelo id em `abrir()`: vencido, a casca navega sem o id gravado. O prazo de 15 s do
+  documento não mudou.
+- O `aparelho.md` (item 11) não foi criado: só nasce com rodada em aparelho de verdade.
+
+### Provas (16/12/2026)
+
+Emulador Android API 37 (imagem com Play Store). Para os itens 1 a 5 da tabela, APK de depuração do
+`845d35f6` com o host de produção e **sem** `google-services.json`. Para a regressão, APK de teste apontando
+para o servidor de teste da bancada (a do `9a1131ff`, montada fora do repositório) e uma CA de teste
+temporária, só nesse APK e nunca commitada. No fim, a configuração de rede de depuração voltou a ser igual
+à do `983316de`. iPhone: só compilação (simulador sem o painel liberado).
+
+| # | O que | Resultado | Números e evidência |
+|---|---|---|---|
+| 1 | Ponte na página de login da produção, sem digitar | passou | 11 nomes verdadeiros; `location.host` `app.mantoproducoes.com.br`, `/login`; `history.length` 1; user agent terminando em ` MantoApp/0.1.0`; `App.getInfo` respondeu. A escolha abriu sem nenhum pedido de permissão |
+| 2 | Permissão de avisos | passou | `checkPermissions` → `prompt`; `listChannels` → `[]` (a casca não cria canal); `requestPermissions` mostrou o pedido do sistema (`prototipo/casca-android-e2-pedido-avisos.png`, emulador em inglês); "Não permitir" → `prompt-with-rationale`, no retorno e no `checkPermissions` seguinte. O Capacitor guarda esse estado à parte: `pm revoke` não o limpa, `pm clear` sim (feito no fim) |
+| 3 | `register()` sem o arquivo do Firebase | passou | resolveu; um único evento, `registrationError` com o texto da guarda; nenhum `registration`; mesmo processo antes e depois; `unregister()` resolveu. No log do app: "FirebaseApp initialization unsuccessful" na abertura e a linha `MantoAvisos`, sem `FATAL EXCEPTION` e sem "Serious error executing plugin" |
+| 4 | Controle: o mesmo APK sem a guarda (nunca commitado) | caiu, como previsto | "Serious error executing plugin", `IllegalStateException: Default FirebaseApp is not initialized in this process br.com.mantoproducoes.app`, `FATAL EXCEPTION: CapacitorPlugins`, processo encerrado |
+| 5 | Estáticas | passou | typecheck e build; pacotes só com o host de produção; Gradle debug e release; `xcodebuild … generic/platform=iOS Simulator` com a resolução do SPM; o `.app` com `aps-environment` nos direitos simulados, as duas chaves novas no `Info.plist` e sem `GoogleService-Info.plist` |
+| 6 | Regressão 2 (Sistema e Portal) | passou | conferência pelo HTTP nativo (UA Dalvik) antes do documento; `/` e `/portal/` com `history.length` 1 |
+| 7 | Regressão 3 (lado lembrado, portal e sistema) | passou | entra direto; também 4a, 4b (uma navegação só), 7 e 10, que estão no mesmo roteiro |
+| 8 | Regressão 5 (servidor fora) | passou | "Sem conexão" 891 ms depois da abertura, com o lado lembrado; "Tentar novamente" entrou no site com `history.length` 1 quando o servidor voltou |
+| 9 | Regressão 6 (502 e pendurado) | passou | 502: "A Manto não respondeu. Tente novamente em instantes." com o foco no recado (`prototipo/casca-android-e2-recado-servidor-502-claro.png`); pendurado: recado 5,5 s depois da abertura, e o toque em "Sistema" destravou em 5,0 s |
+| 10 | Regressão 16 (502 no documento) | passou | `offline.html` com o título novo (`prototipo/casca-android-e2-offline-claro.png`); "Tentar novamente" → site com `history.length` 1; voltar na primeira tela do site minimiza |
+| 11 | Regressão 18 (documento pendurado) | passou | recado "Sem conexão" 14,98 s depois da resposta da conferência |
+| 12 | Prazo de 3 s do id | passou | com o pedido do id engolido de propósito (pela depuração da WebView, só na casca): documento pedido 3,01 s depois da conferência. Controle, sem engolir: 9 ms |
+
+**Manifesto mesclado do Android (release): o que os avisos trouxeram.**
+- Permissões novas: `POST_NOTIFICATIONS` (app e `firebase-messaging`), `ACCESS_NETWORK_STATE`
+  (`firebase-messaging`, `firebase-installations`), `WAKE_LOCK` (`firebase-messaging`,
+  `play-services-cloud-messaging`) e `com.google.android.c2dm.permission.RECEIVE` (`firebase-messaging`).
+- Sem `AD_ID`, por isso não houve remoção. As outras proibidas continuam ausentes.
+- Componentes novos: os serviços `MessagingService` (do plugin) e `FirebaseMessagingService`, o receptor
+  `FirebaseInstanceIdReceiver` (exportado, protegido pela permissão `c2dm.SEND`), o
+  `ComponentDiscoveryService` e o `FirebaseInitProvider`, a `GoogleApiActivity`, os componentes do
+  `datatransport` e o meta-data `com.google.android.gms.version`.
+
+**iPhone, o que o SPM trouxe.** O `Package.resolved` fixa o `firebase-ios-sdk` 13.3.0 e as dependências
+declaradas pelo pacote: `GoogleUtilities`, `GoogleDataTransport`, `nanopb`, `promises`,
+`gtm-session-fetcher`, `app-check`, `interop-ios-for-google-sdks`, `leveldb`, `abseil`, `grpc`,
+`GoogleAppMeasurement` e `google-ads-on-device-conversion`. O SPM baixa todos para resolver o pacote, mas
+só o Messaging e o que ele usa entram no app. O `.app` tem os pacotes de recursos de `FirebaseCore`,
+`FirebaseCoreInternal`, `FirebaseInstallations`, `FirebaseMessaging`, `GoogleDataTransport`,
+`GoogleUtilities`, `nanopb` e `Promises`, e nenhum de medição ou anúncio. Para a Entrega 3 (manifesto de
+privacidade): conferir o que esses pacotes declaram.
+
+### O que fica para a próxima rodada do Mac, com os arquivos do Firebase
+
+- Pôr o `google-services.json` em `mobile/android/app/` e o `GoogleService-Info.plist` em
+  `mobile/ios/App/App/`. Conferir só o identificador de dentro deles (`package_name` e `BUNDLE_ID` =
+  `br.com.mantoproducoes.app`), sem copiar chave nem id do projeto para log nenhum.
+- Android: confirmar que o plugin `google-services` 4.5.0 aplica sem erro com o AGP 9.4.1 (hoje ele nem
+  roda). Provar o registro real (evento `registration` com o token do FCM, que a página manda ao servidor),
+  o aviso de verdade com ícone, cor e canal (captura), o aviso com o app aberto e o toque abrindo a tela.
+  Depois disso, o APK de `entregas/` é substituído; o desta rodada **não** o substituiu.
+- iPhone: o build tem de mostrar a fase de script copiando o plist. Só compilação.
+- Decisão em aberto, que não entrou: com o plist presente e a inicialização automática no padrão, o FCM do
+  iPhone registra o aparelho a cada abertura, mesmo para quem nunca ligou os avisos. O plugin do Android
+  só liga isso no `register()`. Para igualar, seria `FirebaseMessagingAutoInitEnabled` = `false` no
+  `Info.plist` e ligar no registro. Só vale provado em aparelho.
+
+### Só em aparelho de verdade
+
+- iPhone: tudo de avisos. Isso depende da chave `.p8` da Apple, que depende da conta de organização (a
+  equipe pessoal gratuita não aceita a capacidade Push Notifications), e o simulador está sem painel.
+  Itens: registro real e token que não seja hexadecimal de 64 caracteres; toque com o app fechado abrindo a
+  tela (o delegado de avisos do Capacitor só é ligado quando a ponte nasce, depois da abertura: risco a
+  provar); número no ícone; aviso com o app aberto.
+- Android: aviso real no aparelho, o ícone pequeno na barra de status e o roteiro B (`quickstart.md`,
+  passos 23 a 30).
+
+### Pedidos para a sessão do Windows (Entrega 2)
+
+1. **iPhone: a limpeza da abertura falha antes do registro.** No iPhone, o plugin 9.0.2 recusa
+   `removeAllDeliveredNotifications` e `getDeliveredNotifications` enquanto não houver registro (sucesso ou
+   falha) no mesmo processo (`appDelegateRegistrationCalled`, em `PushNotificationsPlugin.swift` do
+   plugin). O `renovarAvisos` limpa antes de qualquer registro e engole o erro. Resultado: ao abrir o app,
+   os avisos entregues e o número do ícone **não** somem ("abrir o app limpa os avisos entregues",
+   `contracts/api.md` §2). Sugestão: com a permissão concedida, registrar (`identificador()`) antes de
+   limpar, ou repetir a limpeza depois do registro. Só se prova em aparelho.
+2. **Android: o plugin mostra o aviso com o app aberto.** Com `banner` e `list` em `presentationOptions`,
+   e também com `alert`, o plugin Android monta o aviso com o ícone, a cor e o canal `avisos`, mesmo com o
+   app na frente. A nota "No Android o plugin não mostra (dívida 302)" não vale para a 9.0.2: revisar a
+   dívida. Para o iPhone, `"alert"` foi trocado por `banner` e `list`, pelo motivo do pedido 4 acima.
+3. **Estado da permissão no Android depois de uma negativa**: `prompt-with-rationale`, que a página traduz
+   como "perguntar". Pedir de novo mostra o diálogo outra vez; depois da segunda negativa vem `denied`.
+   Só para saberem: não é defeito.
+4. **"Conferência da ponte" com 11 nomes**: `SystemBars` e `PushNotifications` entram na lista da seção
+   "Passo 2". Com a casca da Entrega 2 instalada, `PushNotifications` é verdadeiro mesmo sem o arquivo do
+   Firebase. Então "Atualize o aplicativo para receber avisos." não aparece, e quem chega até o registro
+   recebe a falha (o recado de falha da página).
