@@ -31,6 +31,22 @@ if (Capacitor.getPlatform() === 'android') {
 const instalacao = garantirInstalacao();
 
 /**
+ * Prazo da espera pelo id (Resposta do Windows, Passo 2). Se o Preferences não responder, a casca não
+ * pode ficar em "Abrindo…" por causa do id: vencido o prazo, navega mesmo sem ele. Nada se perde, porque
+ * a SPA gera o id no login se ele faltar (`dadosDoAparelho()`). O relógio conta a partir de cada
+ * tentativa; com o id já gravado, a espera é nenhuma.
+ */
+const PRAZO_DO_ID_MS = 3000;
+
+function esperarInstalacao(): Promise<void> {
+  let relogio: ReturnType<typeof setTimeout> | undefined;
+  const prazo = new Promise<void>((resolver) => {
+    relogio = setTimeout(resolver, PRAZO_DO_ID_MS);
+  });
+  return Promise.race([instalacao, prazo]).finally(() => clearTimeout(relogio));
+}
+
+/**
  * Prazo do documento (C26). A conferência pode passar e o documento do site ficar pendurado: a
  * WebView não tem prazo próprio (medido: mais de 7 min em "Abrindo…", no Android e no iPhone). Se a
  * casca ainda estiver viva quando o prazo vencer, a navegação não confirmou: para tudo e mostra o
@@ -50,7 +66,7 @@ function desarmarRelogioDoDocumento(): void {
 async function abrir(lado: Lado): Promise<void> {
   // Um relógio antigo não pode vencer no meio desta tentativa e derrubar a tela dela.
   desarmarRelogioDoDocumento();
-  const [resultado] = await Promise.all([conferir(ENDERECO_DO_SITE), instalacao]);
+  const [resultado] = await Promise.all([conferir(ENDERECO_DO_SITE), esperarInstalacao()]);
   // Ficha velha: outra tentativa começou depois desta e é ela quem cuida da tela e do relógio.
   if (resultado === null) return;
   if (resultado === 'segue') {

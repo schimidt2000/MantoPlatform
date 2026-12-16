@@ -3,8 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Sem conexão</title>
+    <title>Não foi possível abrir a Manto</title>
     <!-- HTML puro, sem script e sem plugin: no Android a página de erro não tem a ponte (C16, D12).
+         O texto não diz "Sem conexão": no Android esta página também aparece para 404 e 5xx do documento,
+         com a internet boa (decisão da Resposta do Windows, Passo 2, item 6).
          Mesmo tema da casca, pelo tema do aparelho; o fundo vem antes de qualquer folha (C6). -->
     <meta name="color-scheme" content="light dark" />
     <style>html{background:#121016}@media (prefers-color-scheme: light){html{background:#f4f5f7}}</style>
@@ -16,8 +18,8 @@
     <main
       class="mx-auto flex min-h-[100dvh] w-full max-w-sm flex-col items-center justify-center gap-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] text-center"
     >
-      <h1 class="text-xl font-semibold text-ink">Sem conexão</h1>
-      <p class="text-sm text-muted">Não foi possível abrir a Manto. Confira a internet e tente novamente.</p>
+      <h1 class="text-xl font-semibold text-ink">Não foi possível abrir a Manto</h1>
+      <p class="text-sm text-muted">Confira a internet e tente novamente.</p>
       <!-- Link relativo para a casca, na própria origem local (https://localhost no Android,
            capacitor://localhost no iPhone): ela confere a rede de novo antes de abrir o site. -->
       <a

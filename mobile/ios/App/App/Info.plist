@@ -29,13 +29,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tirar a foto que você insere na Manto, como a de um comprovante.</string>
+	<string>Para tirar a foto ou gravar o vídeo que você insere na Manto.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Para entrar com o rosto, sem digitar a senha.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Para registrar onde você está ao bater o ponto.</string>
+	<string>Para registrar onde você está ao bater o ponto ou ao marcar o local da sede.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Para gravar o áudio que você envia nas Conversas.</string>
+	<string>Para gravar o áudio das Conversas e o som dos vídeos que você envia.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Para salvar nas suas fotos uma imagem que você baixar da Manto.</string>
 	<key>UIApplicationSceneManifest</key>

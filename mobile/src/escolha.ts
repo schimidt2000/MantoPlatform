@@ -36,7 +36,9 @@ const copiado = el('copiado');
 const TEXTO_ABRINDO = 'Abrindo…';
 const RECADO = {
   sem_rede: { titulo: 'Sem conexão', frase: 'Confira a internet e tente novamente.' },
-  servidor: { titulo: null, frase: 'O sistema não respondeu. Tente novamente em instantes.' },
+  // "A Manto", e não "O sistema": a escolha tem um botão chamado "Sistema" (Resposta do Windows,
+  // Passo 2, item 7).
+  servidor: { titulo: null, frase: 'A Manto não respondeu. Tente novamente em instantes.' },
 } as const;
 
 export type Falha = keyof typeof RECADO;
