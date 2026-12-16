@@ -389,6 +389,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **389-fotos-da-luminaria** | *(PRONTA NA BRANCH 16/12, sem push)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
 | **374-calculadora-hora-extra** | *(EM PRODUÇÃO 09/12 ~23h27)* Hora extra no dia do evento: "Calcular hora extra" no menu do evento. A pessoa recebe pela hora da função (cachê de 4h ÷ 4, de R$ 10 em R$ 10 para cima), a cliente paga a soma das funções × 1,5. O Casting calcula e marca "Elenco confirmado"; a Comercial e o Superadmin aplicam (venda, acréscimo, cachês, término) e podem desfazer | 2026-12-09 | `f374a1b2c3d4` | (aqui) | ver Registro |
 | **365b-fotos-conferidas** | *(EM PRODUÇÃO 09/12 ~23h26, lote)* O botão "Recuperar fotos" também grava as 188 fotos que a Gabi aprovou na conferência de 08/12: 177 para personagem sem foto, 2 trocas e 9 personagens novos | 2026-12-08 | — | (aqui) | — |
@@ -655,6 +656,57 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 389 — Fotos da festa na luminária, lidas de uma pasta do Drive; Marketing nas Tags NFC   (389-fotos-da-luminaria · 2026-12-16 · sem migration)
+
+> **PRONTA NA BRANCH `389-fotos-da-luminaria` em 16/12, sem push** (nasceu em `C:\tmp\mp389`, de `d3e9125a`;
+> commits `da4cfdf3`/`312978d7` spec, `52c4e0a3` plano e tarefas, `1d4cb062` backend e verify, `5768d055`
+> frontend). Nível 1, sem migration. Verificação: `verify_389` **17/17** no espelho `manto_389` (dump de 16/12),
+> com o Drive simulado; `ruff check` limpo nos arquivos tocados; typecheck das três SPAs limpo. Telas abertas
+> com backend e Vite da worktree e o Drive simulado por script fora do repositório: `/nfc/<code>` a 375 e 320 px
+> (grade, foto aberta, escolher, confirmar, andamento, Parar, falha com Tentar novamente, caminho do iPhone com a
+> folha de compartilhar simulada) e `/3d/tags` no computador com um usuário só de Marketing.
+
+**O pedido.** O dono quer pôr as fotos da festa no link da luminária "com um link do Google Drive", sem guardar
+as fotos na plataforma "para que isso não pese no nosso armazenamento". A cliente baixa pela página, porque "as
+pessoas não são tão digitalizadas": "a gente faz tudo secretamente baixando no Google Drive"; "baixar todas"
+baixa cada uma separada, com um "tem certeza? São N arquivos" e a escolha de quais. Artista 3D, Superadmin e
+Marketing cuidam disso, e o Marketing ganha toda a área de Tags NFC ("eles, às vezes, colocam os vídeos lá,
+mudam as campanhas").
+
+**O que mudou.** Regra em [demais domínios](regras-de-negocio/demais-dominios.md) (Impressões 3D); por que foi
+assim na [decisão](decisoes/2026-12-16-fotos-da-luminaria-no-drive.md); endpoints e RBAC no
+[docs/01](01_SISTEMA_E_BANCO.md) §3.13.2b e §4.3; telas no [docs/02](02_MAPA_DE_PAGINAS_E_UX.md) (`/3d/tags`,
+`/nfc/<code>`); papel no [docs/00](00_MAPA_DO_SISTEMA.md) §4.
+
+- Núcleo novo `app/impressoes3d/fotos_drive_ops.py` (ler o link, conferir a pasta, listar, cache, abrir o
+  download); `nfc_ops` ganhou `salvar_fotos`, `remover_fotos`, `fotos_publicas` e `foto_para_download`;
+  `backup_drive._credenciais` passou a aceitar escopo.
+- API: `GET /api/nfc/<code>/fotos`, `GET /api/nfc/<code>/fotos/<file_id>`, `PUT`/`DELETE /api/3d/nfc/<id>/fotos`;
+  `tem_fotos` no resolver; `require_nfc_access` (Artista 3D, Marketing, Superadmin) em todos os `/api/3d/nfc*`;
+  `GET /api/3d/acervo` aceita os dois gates; recado novo da luminária avisa também o Marketing.
+- Frontend: `FotosDaFesta.tsx` e `estilo.ts` no público, cena `fotos` na `NfcPage`; `FotosDialog.tsx`, coluna
+  e ação Fotos na `Tags3DPage`; menu "Tags NFC" visível para Marketing.
+
+**Pegadinhas.**
+- A pasta tem de estar como "qualquer pessoa com o link": a miniatura vem direto do Google. A conferência ao
+  salvar prova isso com uma sonda anônima da miniatura, porque a conta de serviço não lê as permissões de uma
+  pasta alheia.
+- Só valem imagens **direto** na pasta; subpasta, vídeo e PDF ficam de fora.
+- `NFC_DELIVERY_KINDS` continua `{"video"}`: ele é a lista de envio de arquivo. A pasta de fotos entra por
+  `NFC_FOTOS_KIND`, e o `nfc reprocessar` da CLI filtra `kind == "video"`.
+- A raiz da `NfcPage` trocou `overflow-hidden` por `overflow-clip`: com `hidden` a barra "Baixar N fotos"
+  (sticky) não grudava no pé da tela.
+- No iPhone, o download comum vai para o app Arquivos; por isso as fotos são juntadas e salvas pela folha de
+  compartilhar, que exige o toque da cliente ("Salvar N fotos no celular", de 20 em 20).
+- Dívidas criadas: **300** (busca de cliente do "Vincular" segue fechada para Artista 3D e Marketing) e **301**
+  (falta a pasta real e os aparelhos reais) — [docs/05](05_DIVIDA_TECNICA.md).
+
+**Aviso à equipe (manto-novidades, depois do push).** Explicar a mecânica: as fotos ficam numa pasta do Drive;
+a pasta tem de estar como "qualquer pessoa com o link"; cola-se o link em Tags NFC → Fotos; apagar, mover ou
+fechar a pasta tira as fotos da página da cliente; foto nova aparece sozinha (até 10 minutos); usar fotos já
+tratadas, não as cruas da câmera; nada de nome completo da criança no nome da pasta; a cliente baixa pela
+página, sem abrir o Drive; o Marketing ganha o menu "Tags NFC".
 
 ### 383 — Cachê que sobe depois de pago manda só a diferença para a Planilha, com aprovação do Superadmin   (383-diferenca-cache-pago · 2026-12-10 · migration `f383a1b2c3d4`)
 

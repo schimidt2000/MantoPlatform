@@ -1494,7 +1494,13 @@ Grupo próprio na navegação lateral, visível apenas para `ARTISTA_3D` e `SUPE
   prazo e observações.
 - **API**: `POST|PATCH|DELETE /api/events/<id>/3d-gifts[/<gift_id>]` · `GET /api/3d/acervo?ativos=1`.
 
-#### `/3d/tags` — Tags NFC *(feature 255; vídeo na 261; revisão de vídeos na 265)*
+#### `/3d/tags` — Tags NFC *(feature 255; vídeo na 261; revisão de vídeos na 265; fotos e Marketing na 389)*
+- **Fotos da festa (389)**: coluna **Fotos** na tabela (selo "sem fotos" · "N fotos" · "pasta
+  vazia" · "inacessível" · "sem resposta") e ação **Fotos**/"Editar fotos", que abre o
+  `FotosDialog`: explica a regra do compartilhamento, mostra a situação da pasta e "Ver a pasta no
+  Drive", campo do link (erro do servidor embaixo do campo), "Salvar link das fotos" (gira
+  "Conferindo a pasta…") e "Remover fotos da luminária" com confirmação ("A pasta e as fotos
+  continuam no Google Drive"). Desde a 389 a página e o item do menu valem também para Marketing.
 - **Acesso**: `ARTISTA_3D`, `SUPERADMIN` (mesmo gate da seção 3D).
 - **Objetivo**: a ponte entre a tag NFC física (embutida na luminária entregue) e o sistema.
   Fluxo real da equipe: gerar lote → gravar as tagzinhas → **anotar o Nº em cada uma** → na
@@ -1579,7 +1585,16 @@ Grupo próprio na navegação lateral, visível apenas para `ARTISTA_3D` e `SUPE
 - **Acervo (`/3d/acervo`)**: o formulário da peça ganhou o campo opcional **"Prefixo NFC"** com
   hint do formato do código — preenchido, presentes da peça geram tags automaticamente.
 
-#### `/nfc/<code>` — página pública da tag NFC *(feature 255, SEM login; vídeo na 261)*
+#### `/nfc/<code>` — página pública da tag NFC *(feature 255, SEM login; vídeo na 261; fotos na 389)*
+- **Fotos da festa (389)**: botão "Fotos da festa" no menu, logo depois da mensagem especial, só
+  quando a lista do servidor traz ao menos uma foto (pasta quebrada = menu de sempre, sem aviso). A
+  cena `fotos` (`components/nfc/FotosDaFesta.tsx`): grade de 3 colunas (miniatura que falha vira
+  "Foto indisponível"), foto aberta em tela cheia com anterior/próxima, deslizar e "Baixar foto";
+  "Escolher fotos para baixar" → marcar (ou "Marcar todas") → barra presa no pé "Baixar N fotos" →
+  "Baixar N fotos? Cada foto vai ser salva separada no seu celular" → andamento "N de M" com
+  "Parar" → resultado com "Tentar novamente" para as que falharam. No iPhone/iPad os arquivos são
+  juntados e o botão "Salvar N fotos no celular" abre a folha de compartilhar (de 20 em 20); no
+  Android/computador cada foto vira um download. A palavra "Drive" não aparece para a cliente.
 - **Endereço**: raiz do domínio (`app.mantoproducoes.com.br/nfc/<code>`) — **URL gravada na tag
   física, imutável e eterna**. Servida pelo bundle da vitrine via `NFC_PREFIX` no
   `frontend/server.js` (mesmo mecanismo do `/cadastro`; `isRootSurface` no `App.tsx` roda o

@@ -112,7 +112,7 @@ saúde.
 | `FINANCEIRO` | comissões, planilha de pagamentos, gastos, folha, usuários; lê a página de Cancelamentos (feature 312) | não exclui, não cancela, não altera devolução (`_can_delete` é só do Superadmin) |
 | `ENSAIO` | agenda + bloco de ensaio + painel próprio + EducaManto (uso) | `_CAN_ENSAIO_MATERIAL` em `app/calendar/routes.py:3627` |
 | `REVENDEDOR_EDUCAMANTO` | agenda (leitura) + EducaManto | guard próprio em `app/__init__.py:426` |
-| `MARKETING` | calendário editorial + espaços de revisão | |
+| `MARKETING` | calendário editorial + espaços de revisão + Tags NFC inteiras (vídeos, fotos, moldura, abertura, recados — feature 389) | não vê a Fila nem edita o Acervo 3D |
 | `ARTISTA_3D` | Acervo e Fila 3D + leitura de evento | precisa do elenco e do pré-contrato |
 
 Fonte: `app/constants.py:231-243`. Tabela completa de gates por endpoint: `docs/01` §4.3.

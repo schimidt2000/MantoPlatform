@@ -286,7 +286,12 @@ verify não depende de rede nem de pasta real. A prova com pasta real é a confe
 | 12 | usuário só Marketing: lista de tags, salva a pasta, lê recados | 200 nos três | não |
 | 13 | usuário só Marketing tenta a fila de impressão/acervo 3D | 403 | **sim** |
 | 14 | resposta pública nunca traz endereço do Drive para a cliente abrir | sem link de pasta no payload | não |
-| 15 | limpeza | entregas e usuários descartáveis apagados (`roles.clear()` antes do usuário) | — |
+| 15 | baixar uma foto da pasta | arquivo inteiro em fluxo, `attachment` com o nome da foto | não |
+| 16 | baixar arquivo que não está na pasta da tag (ou de tag desativada) | 404 genérico | **sim** |
+| 17 | limpeza | tags descartáveis (entregas em cascata) e usuários apagados (`roles.clear()` antes do usuário) | — |
+
+*Os cenários 15 e 16 entraram no plano (download pelo servidor, research R2); a tabela foi alinhada ao
+`verify_389.py` na implementação.*
 
 O papel MARKETING não vem semeado no `manto_local` (nota da 170): o verify cria e remove o que precisar.
 

@@ -2198,10 +2198,17 @@ no máximo 5 itens, descartando predições sem `description`.
 | `GET` | `/api/3d/nfc/<tag_id>/recados` | **Feature 297.** Recados que as clientes escreveram nessa tag: `{items: [{id, message, author_name, created_at, read_at}], unread_count}`. Conteúdo privado de quem recebeu a peça. |
 | `POST` | `/api/3d/nfc/<tag_id>/recados/lidos` | **Feature 297.** Marca todos como lidos; devolve `{marcados}`. |
 | `POST` | `/api/nfc/<code>/recados` | **Feature 297 — PÚBLICO, sem login**, `@limiter.limit("10 per hour")`. JSON `{message, author_name?}`. `400` com `fields` para texto vazio ou acima de 1000 caracteres. **Responde `201` mesmo para código inexistente ou tag desativada, sem gravar nada** — a leitura já é indistinguível por contrato (SC-006 da 255) e uma escrita que respondesse diferente viraria oráculo de quais códigos existem. Notifica o sino em transação própria, melhor-esforço. |
+| `GET` | `/api/nfc/<code>/fotos` | **Feature 389 — PÚBLICO, sem login**, `60 per minute`. `{fotos: [{id, name, width, height, thumb_url, preview_url, download_url}]}` das imagens que estão **direto** na pasta do Drive ligada à tag (sem subpasta; vídeo e PDF ficam de fora; ordem natural do nome; teto `NFC_FOTOS_MAX` = 500). `thumb_url`/`preview_url` são do próprio Google (`drive.google.com/thumbnail?id=…&sz=w480`/`w1600`, exigem a pasta "qualquer pessoa com o link"); `download_url` é o endpoint abaixo. Tag sem pasta, inexistente, desativada, pasta apagada ou Drive fora do ar: **`{fotos: []}` com 200** — nunca erro, nunca o link da pasta. A lista fica em cache por processo: 10 min (1 min quando a leitura falha). `GET /api/nfc/<code>` ganhou `tem_fotos` (do banco, sem ir ao Drive; `false` no payload vazio) e não lista a pasta em `deliveries`. |
+| `GET` | `/api/nfc/<code>/fotos/<file_id>` | **Feature 389 — PÚBLICO, sem login**, `300 per hour`. Repassa o arquivo ORIGINAL em fluxo (pedaços de 64 KB pela conta de serviço, `drive.readonly`; **nada é gravado em disco**), com `Content-Disposition: attachment; filename*=UTF-8''<nome>` e `Cache-Control: private, max-age=3600`. Só serve `file_id` que está na lista em cache **daquela** tag; o resto (outro arquivo do Drive, tag desativada, acima de `NFC_FOTO_MAX_BYTES` = 60 MB) é o mesmo 404 genérico. |
+| `PUT` | `/api/3d/nfc/<tag_id>/fotos` | **Feature 389.** JSON `{link}`. Aceita `…/folders/<id>`, `…/drive/u/N/folders/<id>` e `open?id=<id>`; guarda o link canônico em `nfc_tag_deliveries` com `kind="fotos"` e `link_url` (uma por tag; trocar substitui; **sem migration**). Antes de gravar confere a pasta: existe, é pasta, tem ao menos uma imagem e abre sem credencial (sonda anônima da miniatura). Recusa em `400` com `fields.link` (link de arquivo/documento, pasta não encontrada, sem foto, não compartilhada); Drive sem resposta = `502`. Devolve `{tag}`; `serialize_tag` ganhou `fotos: {id, link, situacao: ok\|vazia\|inacessivel\|erro, total, created_at}` ou `null`. |
+| `DELETE` | `/api/3d/nfc/<tag_id>/fotos` | **Feature 389.** Desliga a pasta da tag (idempotente); nada é apagado no Drive. Devolve `{tag}`. |
 | `GET` | `/api/nfc/abertura/video` | **Feature 297 — PÚBLICO, sem login.** Serve o vídeo de abertura (`send_file(conditional=True, max_age=3600)`); `404` no envelope quando nenhum foi cadastrado. Três segmentos, então não conflita com `GET /api/nfc/<code>`. O `?v=` é ignorado — existe só para furar cache do navegador. |
 
-- **RBAC**: os `/api/3d/nfc*` (tag, entregas, mídia admin, moldura, abertura e recados) exigem
-  `ARTISTA_3D` ou `SUPERADMIN` (`require_3d_access`, reuso da feature 200). **Não existe DELETE de
+- **RBAC**: os `/api/3d/nfc*` (tag, entregas, mídia admin, moldura, abertura, recados e, desde a
+  389, fotos) exigem `ARTISTA_3D`, `MARKETING` ou `SUPERADMIN` (`require_nfc_access` em
+  `nfc_read.py`, feature 389 — antes era o `require_3d_access` da 200). `GET /api/3d/acervo` aceita
+  os dois gates, porque o lote de tags escolhe a peça do acervo; o resto do módulo 3D (fila, acervo
+  de escrita, presentes) segue só com o Artista 3D. **Não existe DELETE de
   tag** — tag física entregue é eterna; entregas (vídeo/foto/link) SÃO removíveis — são conteúdo
   anexado, não a tag. As duas únicas rotas públicas de ESCRITA do domínio são o recado (acima) e
   nada mais.
@@ -3094,6 +3101,7 @@ Gates por módulo (todos em `app/api/`):
 | `_has_role(COMERCIAL, FIGURINO, SUPERADMIN)` | `catalogo_read.api_catalogo_elenco_busca` | busca visual de elenco / vínculo de ficha |
 | `_require_use()` / `_require_manage()` | `educamanto_*` | uso: `COMERCIAL`, `SUPERADMIN`, `ENSAIO`, `REVENDEDOR_EDUCAMANTO`; gestão: `COMERCIAL`, `SUPERADMIN` |
 | `require_3d_access()` | `impressoes3d_read/write` | `ARTISTA_3D`, `SUPERADMIN` |
+| `require_nfc_access()` (389) | `nfc_read/write` — todos os `/api/3d/nfc*`; `GET /api/3d/acervo` aceita este ou o de cima | `ARTISTA_3D`, `MARKETING`, `SUPERADMIN` |
 | `require_marketing_access()` | `marketing_read/write` | `MARKETING`, `SUPERADMIN` |
 | `require_marketing_access()` + `eh_superadmin()` (345) | `marketing_comando_read/write` | `MARKETING`, `SUPERADMIN`; tetos, decidir proposta e liberar licenciado: só `SUPERADMIN` (o "Ver como" não conta) |
 | `require_marketing_access()` + `eh_superadmin()` (351) | `GET /api/marketing/atribuicao`, `GET\|PATCH /api/marketing/calendario`, `PATCH /api/marketing/frentes` (`metas`, `verbas`) | `MARKETING`, `SUPERADMIN`; valor de cada venda atribuída, calendário, meta e verba: só `SUPERADMIN` real (403) |
