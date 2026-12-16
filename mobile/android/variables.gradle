@@ -14,4 +14,8 @@ ext {
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
     cordovaAndroidVersion = '15.1.0'
+    // Avisos (Entrega 2): a mesma versão que o @capacitor/push-notifications 9.0.2 usa por padrão
+    // (android/build.gradle dele). O plugin lê esta variável e o app também (guarda dos avisos), então
+    // os dois ficam sempre na mesma.
+    firebaseMessagingVersion = '25.0.1'
 }

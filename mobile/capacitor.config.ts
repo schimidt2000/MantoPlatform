@@ -28,6 +28,13 @@ const config: CapacitorConfig = {
     SystemBars: {
       initialViewportFitValueHint: 'cover',
     },
+    // Aviso com o app aberto (Entrega 2). O iOS do plugin 9.0.2 só reconhece banner, list, badge e sound
+    // (PushNotificationsHandler.swift): "alert" seria ignorado e o aviso não apareceria com o app na
+    // frente. No Android, banner ou list também fazem o plugin mostrar o aviso com o app aberto
+    // (PushNotificationsPlugin.java), com o ícone, a cor e o canal do manifesto.
+    PushNotifications: {
+      presentationOptions: ['badge', 'sound', 'banner', 'list'],
+    },
   },
 };
 

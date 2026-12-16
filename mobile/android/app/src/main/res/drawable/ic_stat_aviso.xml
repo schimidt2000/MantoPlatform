@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone pequeno dos avisos (barra de status e cabeçalho do aviso). O Android usa só a silhueta:
+     branco sobre transparente, sem degradê. Um "M" simples, provisório como o ícone do app; a arte
+     definitiva é do dono. Margem de 3 dp para ler bem a 24 dp. Vetor: o minSdk 26 dispensa PNG. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3,20V4H7L12,11L17,4H21V20H17.5V10L12,17.5L6.5,10V20Z" />
+</vector>

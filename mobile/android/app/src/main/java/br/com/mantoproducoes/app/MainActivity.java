@@ -29,6 +29,17 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    @Override
+    protected void load() {
+        // A guarda dos avisos tem de entrar DEPOIS dos plugins do capacitor.plugins.json (o
+        // BridgeActivity.onCreate os acrescenta antes de chamar load()) e antes de a ponte ser criada. A
+        // ponte guarda um plugin por nome e fica com o último registrado (Bridge.registerPlugin), então a
+        // AvisosPlugin substitui o PushNotifications original. Registrada como o MantoCookies, antes do
+        // super.onCreate, seria ela a substituída.
+        registerPlugin(AvisosPlugin.class);
+        super.load();
+    }
+
     /**
      * Aquecimento da ponte (C27). No Capacitor 9.2.0 o listener do `androidBridge`
      * (node_modules/@capacitor/android/capacitor/src/main/java/com/getcapacitor/MessageHandler.java:30-33)

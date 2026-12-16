@@ -4,6 +4,7 @@ def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def androidxWebkitVersion = rootProject.ext.androidxWebkitVersion
+def firebaseMessagingVersion = rootProject.ext.firebaseMessagingVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
@@ -39,6 +40,9 @@ dependencies {
     // A MainActivity aquece a ponte (WebViewCompat.addDocumentStartJavaScript). O Capacitor declara o
     // androidx.webkit como `implementation`, que não chega a este módulo; mesma versão que ele usa.
     implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    // A guarda dos avisos (AvisosPlugin) pergunta ao FirebaseApp se ele foi iniciado. O plugin declara o
+    // firebase-messaging como `implementation`, que não chega a este módulo; mesma versão do plugin.
+    implementation "com.google.firebase:firebase-messaging:$firebaseMessagingVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

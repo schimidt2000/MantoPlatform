@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cor dos avisos no tema escuro: o acento da casca no escuro (variável c-accent 167 139 250 de
+         src/tema/theme.css). O fundo da abertura não muda: já é o escuro nos dois temas. -->
+    <color name="aviso_destaque">#A78BFA</color>
+</resources>

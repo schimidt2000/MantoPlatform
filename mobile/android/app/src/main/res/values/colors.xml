@@ -3,4 +3,7 @@
     <!-- Fundo nativo da casca, o mesmo backgroundColor do capacitor.config.ts e o fundo escuro do tema
          da Manto: a abertura e a janela não piscam branco antes de a casca pintar (RW 7). -->
     <color name="fundo_abertura">#121016</color>
+    <!-- Cor dos avisos (ícone pequeno e cabeçalho): o acento da casca no tema claro
+         (variável c-accent 84 69 150 de src/tema/theme.css). -->
+    <color name="aviso_destaque">#544596</color>
 </resources>

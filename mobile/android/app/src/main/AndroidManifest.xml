@@ -41,6 +41,21 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!-- Avisos (Entrega 2). O FCM (app fechado) e o plugin (app aberto, por causa do
+             presentationOptions do capacitor.config.ts) montam o aviso com estes valores quando a mensagem
+             não traz os seus; a do servidor não traz ícone nem cor (contracts/api.md §2). O canal "avisos"
+             quem cria é a página (createChannel, importância 4), antes de registrar; a casca só o declara
+             como padrão. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_aviso" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/aviso_destaque" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
     </application>
 
     <!-- Sem isto, do Android 11 em diante o Capacitor não enxerga o app de câmera (resolveActivity devolve
@@ -62,6 +77,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Avisos no Android 13+. O firebase-messaging também a traz; declarada aqui para não depender disso:
+         sem ela no manifesto mesclado o Capacitor recusa o pedido de permissão dos avisos. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Sem isto a Google Play deduz microfone e localização como obrigatórios a partir das permissões
          acima e esconde o app dos aparelhos sem eles. Os dois são opcionais: o app funciona com a
