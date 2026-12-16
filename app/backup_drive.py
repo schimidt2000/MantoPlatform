@@ -56,25 +56,37 @@ def _folder_id(app) -> str:
     return ""
 
 
-def _drive_service(app):
-    """Serviço do Drive pela conta de serviço; tolera o env JSON quebrado (multi-linha)."""
-    from google.oauth2 import service_account
-    from googleapiclient.discovery import build
+def _credenciais(app, escopos: list[str] | None = None):
+    """Credencial da conta de serviço; tolera o env JSON quebrado (multi-linha).
 
+    Separada de `_drive_service` na feature 389: o download das fotos da luminária precisa da
+    credencial crua (`AuthorizedSession`, em fluxo), não do cliente da API. `escopos` deixa a 389
+    pedir só `drive.readonly`; o backup segue com o escopo completo de sempre.
+    """
+    from google.oauth2 import service_account
+
+    escopos = escopos or _SCOPES
     env_json = os.environ.get("GOOGLE_SHEETS_CREDENTIALS") or ""
     creds = None
     if env_json.strip():
         try:
             info = json.loads(env_json)
-            creds = service_account.Credentials.from_service_account_info(info, scopes=_SCOPES)
+            creds = service_account.Credentials.from_service_account_info(info, scopes=escopos)
         except ValueError:
             # .env com o JSON colado em várias linhas — o mesmo defeito que quebrava o
             # talent-sync. Cai para o arquivo em vez de morrer.
             logger.warning("[backup] GOOGLE_SHEETS_CREDENTIALS invalido; usando arquivo")
     if creds is None:
         path = os.path.join(app.instance_path, "credentials", "sheets_service_account.json")
-        creds = service_account.Credentials.from_service_account_file(path, scopes=_SCOPES)
-    return build("drive", "v3", credentials=creds, cache_discovery=False)
+        creds = service_account.Credentials.from_service_account_file(path, scopes=escopos)
+    return creds
+
+
+def _drive_service(app, escopos: list[str] | None = None):
+    """Serviço do Drive pela conta de serviço (ver `_credenciais`)."""
+    from googleapiclient.discovery import build
+
+    return build("drive", "v3", credentials=_credenciais(app, escopos), cache_discovery=False)
 
 
 def _upload(service, folder_id: str, local_path: str, name: str, mime: str) -> None:

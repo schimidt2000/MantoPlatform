@@ -125,6 +125,15 @@ NFC_MOLDURA_EXTENSOES = frozenset({".png"})
 NFC_MENSAGEM_MAX_CHARS = 1000
 NFC_MENSAGEM_AUTOR_MAX_CHARS = 120
 
+# Feature 389: fotos da festa. As fotos moram numa pasta do Google Drive; a plataforma guarda só o
+# link (entrega `kind="fotos"`) e lê a pasta na hora, com cache curto em memória. O teto de fotos
+# protege a página e a chamada ao Drive; o teto por arquivo protege a thread que repassa o download.
+NFC_FOTOS_KIND = "fotos"
+NFC_FOTOS_MAX = 500
+NFC_FOTO_MAX_BYTES = 60 * 1024 * 1024
+NFC_FOTOS_CACHE_OK_SEGUNDOS = 10 * 60
+NFC_FOTOS_CACHE_ERRO_SEGUNDOS = 60
+
 
 # Feature 225b: o que a oficina está fazendo com a peça. `producao` cria algo que não existe;
 # `manutencao` mexe no que já existe — conserto de defeito, ajuste para um evento, adaptação.

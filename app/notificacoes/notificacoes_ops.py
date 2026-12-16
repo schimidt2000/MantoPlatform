@@ -123,7 +123,8 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     KIND_CONVITE_RECUSADO: (RoleName.CASTING, RoleName.SUPERADMIN),
     # Os mesmos papéis que podem LER o recado no ERP. Avisar quem não pode abrir o link seria
     # produzir ruído com um beco sem saída no fim.
-    KIND_RECADO_NFC: (RoleName.ARTISTA_3D, RoleName.SUPERADMIN),
+    # Feature 389: o Marketing também lê os recados (entrou em toda a área das tags NFC).
+    KIND_RECADO_NFC: (RoleName.ARTISTA_3D, RoleName.MARKETING, RoleName.SUPERADMIN),
     # Feature 303: quem vende (e precisa saber que a data saiu do calendário) e quem decide.
     KIND_EVENTO_SUMIU_GOOGLE: (RoleName.COMERCIAL, RoleName.SUPERADMIN),
     # Feature 306 (FR-067): o ensaio cancelado avisa quem ensaia; a escala, quem escala — sem o
@@ -584,7 +585,7 @@ def dados_do_aviso(n: Notification) -> dict:
 
 
 def notificar_recado_nfc(recado) -> int:
-    """Cliente escreveu um recado na página da luminária → ARTISTA_3D/SUPERADMIN (feature 297).
+    """Cliente escreveu um recado na página da luminária → ARTISTA_3D/MARKETING/SUPERADMIN (297, 389).
 
     Regime B (transação curta, melhor-esforço): quem chama comita o recado ANTES e trata a falha
     daqui sem desfazer nada. Um aviso que não sai é um aborrecimento; um recado que se perde por

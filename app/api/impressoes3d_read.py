@@ -10,6 +10,7 @@ from flask import jsonify, request
 from flask_login import current_user
 
 from app.api import api_bp
+from app.api.nfc_read import has_nfc_access
 from app.api_utils import api_login_required, json_error
 from app.constants import RoleName
 from app.impressoes3d import impressoes3d_ops as ops
@@ -72,10 +73,13 @@ def serialize_queue_entry(gift: Any) -> dict[str, Any]:
 @api_bp.route("/3d/acervo")
 @api_login_required
 def api_3d_acervo_list() -> Any:
-    """Catálogo de peças do Acervo 3D (`?ativos=1` esconde as inativas)."""
-    denied = require_3d_access()
-    if denied:
-        return denied
+    """Catálogo de peças do Acervo 3D (`?ativos=1` esconde as inativas).
+
+    Feature 389: quem cuida das tags NFC (o Marketing incluso) também LÊ esta lista, porque o "Gerar
+    lote" de `/3d/tags` escolhe a peça nela. Criar, editar e apagar peça segue só com o 3D.
+    """
+    if not (has_3d_access(current_user) or has_nfc_access(current_user)):
+        return json_error("Sem permissão", 403)
     only_active = request.args.get("ativos", "").strip() in ("1", "true")
     rows = ops.list_acervo(include_inactive=not only_active)
     return jsonify({"items": [ops.serialize_acervo_item(item, count) for item, count in rows]})

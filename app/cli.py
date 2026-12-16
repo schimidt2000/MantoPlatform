@@ -37,7 +37,10 @@ def register_commands(app):
             click.echo("ffmpeg indisponível neste servidor — nada a fazer.")
             return
 
-        q = NfcTagDelivery.query.filter(NfcTagDelivery.processing_status == "pronto")
+        # Só vídeo: a pasta de fotos da 389 também é entrega `pronto` e sem largura, e cairia nos alvos.
+        q = NfcTagDelivery.query.filter(
+            NfcTagDelivery.processing_status == "pronto", NfcTagDelivery.kind == "video"
+        )
         if delivery_id:
             q = q.filter(NfcTagDelivery.id == delivery_id)
         entregas = q.order_by(NfcTagDelivery.id).all()

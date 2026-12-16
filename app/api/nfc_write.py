@@ -1,6 +1,7 @@
 """Endpoints de ESCRITA das Tags NFC (feature 255), das entregas (261) e dos recados (297).
 
-RBAC: tudo em `/api/3d/nfc*` exige `ARTISTA_3D` ou `SUPERADMIN`, pelo gate no início de cada view.
+RBAC: tudo em `/api/3d/nfc*` exige `ARTISTA_3D`, `MARKETING` ou `SUPERADMIN` (`require_nfc_access`,
+feature 389), pelo gate no início de cada view.
 A ÚNICA exceção é `POST /api/nfc/<code>/recados` — a rota pelo qual a cliente escreve de volta:
 **pública, sem login**, com limite de taxa, como manda a natureza da página da tag.
 
@@ -16,11 +17,10 @@ from flask import jsonify, request
 
 from app import db, limiter
 from app.api import api_bp
-from app.api.impressoes3d_read import require_3d_access
-from app.api.nfc_read import _serialize_admin_tag
+from app.api.nfc_read import _serialize_admin_tag, require_nfc_access
 from app.api_utils import api_login_required, json_error, json_recusa_do_cancelado
 from app.calendar.cancel_ops import CancelValidationError
-from app.impressoes3d import nfc_ops, nfc_recados_ops
+from app.impressoes3d import fotos_drive_ops, nfc_ops, nfc_recados_ops
 from app.models import NfcTag, NfcTagDelivery
 
 
@@ -39,7 +39,7 @@ def _bandeira(valor: str | None, *, padrao: bool) -> bool:
 @api_login_required
 def api_3d_nfc_batch() -> Any:
     """Gera um lote de tags avulsas (estoque, sem evento) — JSON `{item_id, quantity}`."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     body = request.get_json(silent=True) or {}
@@ -54,7 +54,7 @@ def api_3d_nfc_batch() -> Any:
 @api_login_required
 def api_3d_nfc_update(tag_id: int) -> Any:
     """Edita uma tag: `event_id` (null desassocia), `is_active`, `notes` — campo ausente não altera."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
@@ -87,7 +87,7 @@ def api_3d_nfc_add_delivery(tag_id: int) -> Any:
 
     Substitui a entrega de vídeo ativa da tag, se houver (1 vídeo ativo por tag por ora).
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
@@ -115,7 +115,7 @@ def api_3d_nfc_add_delivery(tag_id: int) -> Any:
 @api_login_required
 def api_3d_nfc_remove_delivery(tag_id: int, delivery_id: int) -> Any:
     """Remove uma entrega (linha + arquivo do disco). Confirmação fica a cargo da UI."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
@@ -129,6 +129,44 @@ def api_3d_nfc_remove_delivery(tag_id: int, delivery_id: int) -> Any:
     return jsonify({"tag": _serialize_admin_tag(tag)})
 
 
+@api_bp.route("/3d/nfc/<int:tag_id>/fotos", methods=["PUT"])
+@api_login_required
+def api_3d_nfc_salvar_fotos(tag_id: int) -> Any:
+    """Liga ou troca a pasta do Drive com as fotos da festa (feature 389) — JSON `{link}`.
+
+    A pasta é conferida na hora (existe, tem foto, pública por link). Drive fora do ar é 502, para a
+    tela dizer "tente novamente" em vez de culpar o link.
+    """
+    denied = require_nfc_access()
+    if denied:
+        return denied
+    tag = NfcTag.query.get(tag_id)
+    if tag is None:
+        return json_error("Tag NFC não encontrada", 404)
+    body = request.get_json(silent=True) or {}
+    try:
+        nfc_ops.salvar_fotos(tag, body.get("link"))
+    except fotos_drive_ops.FotosValidationError as exc:
+        if exc.indisponivel:
+            return json_error(exc.message, 502)
+        return json_error(exc.message, 400, fields={"link": exc.message})
+    return jsonify({"tag": _serialize_admin_tag(tag)})
+
+
+@api_bp.route("/3d/nfc/<int:tag_id>/fotos", methods=["DELETE"])
+@api_login_required
+def api_3d_nfc_remover_fotos(tag_id: int) -> Any:
+    """Desliga a pasta de fotos da tag (feature 389). Nada é apagado no Drive. Idempotente."""
+    denied = require_nfc_access()
+    if denied:
+        return denied
+    tag = NfcTag.query.get(tag_id)
+    if tag is None:
+        return json_error("Tag NFC não encontrada", 404)
+    nfc_ops.remover_fotos(tag)
+    return jsonify({"tag": _serialize_admin_tag(tag)})
+
+
 @api_bp.route("/3d/nfc/<int:tag_id>/entregas/<int:delivery_id>/reprocessar", methods=["POST"])
 @api_login_required
 def api_3d_nfc_reprocess_delivery(tag_id: int, delivery_id: int) -> Any:
@@ -138,7 +176,7 @@ def api_3d_nfc_reprocess_delivery(tag_id: int, delivery_id: int) -> Any:
     mestre, parte do próprio arquivo entregue — com a perda de qualidade que isso implica e que o
     dono aceitou em troca de um vídeo assistível.
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
@@ -169,7 +207,7 @@ def api_3d_nfc_set_moldura() -> Any:
     cobriria o vídeo inteiro em vez de emoldurá-lo, e o erro só apareceria depois, no vídeo da
     cliente.
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     try:
@@ -183,7 +221,7 @@ def api_3d_nfc_set_moldura() -> Any:
 @api_login_required
 def api_3d_nfc_remove_moldura() -> Any:
     """Remove a moldura do sistema. Sem ela, todo envio sai sem moldura, com aviso na tela."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     nfc_ops.remover_arquivo_de_sistema(tipo="moldura")
@@ -198,7 +236,7 @@ def api_3d_nfc_set_abertura() -> Any:
     Passa pela MESMA conversão dos vídeos de tag, sem moldura: ele é servido a todo mundo que
     encosta o celular numa luminária, então precisa ser leve pelo mesmo motivo que os outros.
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     try:
@@ -212,7 +250,7 @@ def api_3d_nfc_set_abertura() -> Any:
 @api_login_required
 def api_3d_nfc_remove_abertura() -> Any:
     """Remove o vídeo de abertura. Sem ele, a página da tag abre direto no menu."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     nfc_ops.remover_arquivo_de_sistema(tipo="abertura")
@@ -223,7 +261,7 @@ def api_3d_nfc_remove_abertura() -> Any:
 @api_login_required
 def api_3d_nfc_recados_lidos(tag_id: int) -> Any:
     """Marca como lidos os recados de uma tag (feature 297)."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
