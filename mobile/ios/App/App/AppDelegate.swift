@@ -44,6 +44,15 @@ class AppDelegate: NSObject, UIApplicationDelegate {
             Self.avisarFalha(Self.erro("Avisos indisponíveis: este aplicativo foi montado sem a configuração do Firebase."))
             return
         }
+        // FirebaseMessagingAutoInitEnabled = false no Info.plist: quem nunca ligou os avisos não ganha
+        // identificador do FCM. Este método só roda depois do register() da página, isto é, quando a pessoa
+        // liga os avisos; é aqui que a inicialização automática volta. O SDK grava o valor nas preferências
+        // do app, e ele vale nas aberturas seguintes acima do Info.plist (até o app ser apagado). Vem antes
+        // do apnsToken: ligada antes, o pedido de token que o SDK dispara na troca é recusado na hora, sem
+        // rede, por ainda não haver token da Apple; ligada depois, viraria um terceiro pedido em paralelo.
+        // A trava principal do iPhone continua sendo este método: sem o token da Apple, o SDK não pede o
+        // do FCM; a chave do Info.plist é a segunda.
+        Messaging.messaging().isAutoInitEnabled = true
         Messaging.messaging().apnsToken = deviceToken
         // `token(completion:)` está marcado como obsoleto na 13.x em favor do `register(completion:)`, que
         // entrega o ID de instalação, não o token do FCM que o servidor espera. Funciona enquanto
