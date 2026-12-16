@@ -61,6 +61,23 @@ export interface NfcTagVideoDelivery {
 /** Nome curto pedido pela 297; o shape é o mesmo que a lista de gestão já devolvia. */
 export type NfcVideoDelivery = NfcTagVideoDelivery;
 
+/**
+ * Situação da pasta de fotos, lida pelo servidor no Drive (cache de 10 min):
+ * `ok` (tem fotos) · `vazia` · `inacessivel` (apagada, movida ou sem compartilhamento) · `erro`
+ * (o Drive não respondeu agora).
+ */
+export type NfcFotosSituacao = "ok" | "vazia" | "inacessivel" | "erro";
+
+/** Pasta de fotos da festa ligada à tag (feature 389). As fotos ficam no Drive; aqui só o link. */
+export interface NfcTagFotos {
+  id: number;
+  link: string;
+  situacao: NfcFotosSituacao;
+  /** Quantas fotos a página mostra; `null` fora de `ok`. */
+  total: number | null;
+  created_at: string | null;
+}
+
 export interface NfcTag {
   id: number;
   /** Código gravado na tag física — imutável e eterno (`/nfc/<code>`). */
@@ -81,6 +98,8 @@ export interface NfcTag {
   last_accessed_at: string | null;
   created_at: string | null;
   video_delivery: NfcTagVideoDelivery | null;
+  /** Pasta do Drive com as fotos da festa (feature 389); `null` sem pasta. */
+  fotos: NfcTagFotos | null;
   /** Recados deixados pela cliente na página da tag (feature 297). */
   messages_count: number;
   messages_unread: number;
@@ -295,6 +314,35 @@ export function useRemoverNfcVideo() {
       apiFetch<{ tag: NfcTag }>(`/api/3d/nfc/${tagId}/entregas/${deliveryId}`, {
         method: "DELETE",
       }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: NFC_KEY });
+    },
+  });
+}
+
+// ── Fotos da festa (feature 389) ─────────────────────────────────────────────
+
+/** Liga ou troca a pasta do Drive. O servidor confere a pasta; recusa vem em `fields.link`. */
+export function useSalvarFotosNfc() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tagId, link }: { tagId: number; link: string }) =>
+      apiFetch<{ tag: NfcTag }>(`/api/3d/nfc/${tagId}/fotos`, {
+        method: "PUT",
+        body: JSON.stringify({ link }),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: NFC_KEY });
+    },
+  });
+}
+
+/** Desliga a pasta da tag. Nada é apagado no Drive. */
+export function useRemoverFotosNfc() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tagId: number) =>
+      apiFetch<{ tag: NfcTag }>(`/api/3d/nfc/${tagId}/fotos`, { method: "DELETE" }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: NFC_KEY });
     },

@@ -23,6 +23,7 @@ import {
 } from "@manto/ui";
 import { assetUrl } from "@manto/api-client";
 import { AssociarDialog } from "../components/nfc/AssociarDialog";
+import { FotosDialog, SITUACAO_FOTOS } from "../components/nfc/FotosDialog";
 import { GerarLoteForm } from "../components/nfc/GerarLoteForm";
 import { NfcVideosPanel } from "../components/nfc/NfcVideosPanel";
 import { VideoDialog } from "../components/nfc/VideoDialog";
@@ -105,6 +106,27 @@ function CelulaVideo({ tag, onAbrir }: CelulaVideoProps) {
   );
 }
 
+/** Coluna "Fotos" (feature 389): sem fotos · N fotos · pasta vazia · inacessível · sem resposta. */
+function CelulaFotos({ tag, onAbrir }: CelulaVideoProps) {
+  const fotos = tag.fotos;
+  if (!fotos) return <Badge tone="neutral">sem fotos</Badge>;
+  const rotulo = SITUACAO_FOTOS[fotos.situacao];
+  const texto =
+    fotos.situacao === "ok" && fotos.total !== null
+      ? `${fotos.total} ${fotos.total === 1 ? "foto" : "fotos"}`
+      : rotulo.selo;
+  return (
+    <button
+      type="button"
+      onClick={onAbrir}
+      aria-label={`Fotos da festa da tag nº ${tag.sequence}: ${texto}`}
+      title={rotulo.explicacao}
+    >
+      <Badge tone={rotulo.tone}>{texto}</Badge>
+    </button>
+  );
+}
+
 /**
  * Tags NFC (`/3d/tags`, feature 255) — a ponte entre a tag física e o sistema.
  *
@@ -127,6 +149,7 @@ export function Tags3DPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [associando, setAssociando] = useState<NfcTag | null>(null);
   const [videoTagId, setVideoTagId] = useState<number | null>(null);
+  const [fotosTagId, setFotosTagId] = useState<number | null>(null);
   const [togglingId, setTogglingId] = useState<number | null>(null);
   // Linha a destacar na tabela ao vir de "Ver na tabela" — efêmero de propósito (não vai
   // para a URL): highlight fantasma depois de um F5 pareceria estado, não gesto.
@@ -137,6 +160,7 @@ export function Tags3DPage() {
   const tags = query.data?.tags ?? [];
   // Da lista viva, não uma cópia: assim o diálogo reflete o vídeo novo sem fechar (ver VideoDialog).
   const videoTag = tags.find((t) => t.id === videoTagId) ?? null;
+  const fotosTag = tags.find((t) => t.id === fotosTagId) ?? null;
 
   function trocarAba(valor: string) {
     const proximo = new URLSearchParams(searchParams);
@@ -221,6 +245,7 @@ export function Tags3DPage() {
                         <TableCell as="th">Evento</TableCell>
                         <TableCell as="th">Cliente</TableCell>
                         <TableCell as="th">Vídeo</TableCell>
+                        <TableCell as="th">Fotos</TableCell>
                         <TableCell as="th" align="right">
                           Acessos
                         </TableCell>
@@ -299,6 +324,9 @@ export function Tags3DPage() {
                           <TableCell>
                             <CelulaVideo tag={tag} onAbrir={() => setVideoTagId(tag.id)} />
                           </TableCell>
+                          <TableCell>
+                            <CelulaFotos tag={tag} onAbrir={() => setFotosTagId(tag.id)} />
+                          </TableCell>
                           <TableCell align="right">
                             <span
                               className="text-sm text-muted"
@@ -333,6 +361,14 @@ export function Tags3DPage() {
                                 aria-label={`Vídeo da tag nº ${tag.sequence}`}
                               >
                                 {tag.video_delivery ? "Editar vídeo" : "Vídeo"}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setFotosTagId(tag.id)}
+                                aria-label={`Fotos da festa da tag nº ${tag.sequence}`}
+                              >
+                                {tag.fotos ? "Editar fotos" : "Fotos"}
                               </Button>
                               <Button
                                 variant="ghost"
@@ -386,6 +422,7 @@ export function Tags3DPage() {
 
       <AssociarDialog tag={associando} onClose={() => setAssociando(null)} />
       <VideoDialog tag={videoTag} onClose={() => setVideoTagId(null)} />
+      <FotosDialog tag={fotosTag} onClose={() => setFotosTagId(null)} />
     </div>
   );
 }

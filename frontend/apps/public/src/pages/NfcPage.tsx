@@ -4,10 +4,18 @@ import { useParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { assetUrl } from "@manto/api-client";
 import { AnuncioPapaiNoel } from "../components/nfc/AnuncioPapaiNoel";
+import { FotosDaFesta } from "../components/nfc/FotosDaFesta";
+import {
+  BOTAO_PRIMARIO,
+  BOTAO_SECUNDARIO,
+  BOTAO_VOLTAR,
+  BOTAO_VOLTAR_DISCRETO,
+} from "../components/nfc/estilo";
 import {
   aberturaJaVista,
   marcarAberturaVista,
   useEnviarRecado,
+  useNfcFotos,
   useNfcResolution,
 } from "../lib/nfc";
 
@@ -38,7 +46,7 @@ import {
  */
 
 /** As cenas da página. `null` enquanto a resolução não chegou: só o palco na tela. */
-type Cena = "capa" | "abertura" | "menu" | "mensagem";
+type Cena = "capa" | "abertura" | "menu" | "mensagem" | "fotos";
 
 /** O agradecimento é derivado do envio do recado, não um estado à parte que precise ser sincronizado. */
 type CenaVisivel = Cena | "agradecimento";
@@ -75,32 +83,6 @@ const SKY_STARS = [
   { top: "60%", left: "86%", size: 2, delay: 0.7 },
   { top: "64%", left: "14%", size: 2, delay: 2.0 },
 ];
-
-/* ------------------------------------------------------------------ *
- * Classes repetidas — um lugar só para o alvo de toque e o foco
- * ------------------------------------------------------------------ */
-
-/**
- * Base de todo botão/link da página. `min-h-[48px]` é o alvo de toque de dedo à noite (a spec
- * exige 44px; sobra folga), e o foco visível é obrigatório para quem navega por teclado.
- */
-const BOTAO_BASE =
-  "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-base font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-60";
-
-/** Vidro claro da nuvem: legível no escuro sem competir com o dourado. */
-const VIDRO = "border border-lamp-cloud/30 bg-lamp-cloud/10 text-on-color hover:bg-lamp-cloud/20";
-
-/** Destino principal da cena: o dourado da marca sobre o céu escuro. */
-const BOTAO_PRIMARIO = `${BOTAO_BASE} w-full bg-gold text-ink shadow-lg hover:bg-gold/90`;
-
-/** Destinos secundários do menu. */
-const BOTAO_SECUNDARIO = `${BOTAO_BASE} w-full ${VIDRO}`;
-
-/** Volta ao menu no alto da cena: mesmo alvo de toque, largura do próprio texto. */
-const BOTAO_VOLTAR = `${BOTAO_BASE} px-5 text-sm ${VIDRO}`;
-
-/** Volta ao menu no fim da cena: presente sem disputar atenção com o formulário. */
-const BOTAO_VOLTAR_DISCRETO = `${BOTAO_BASE} w-full text-sm font-semibold text-on-color/70 hover:bg-lamp-cloud/10`;
 
 /** Campo de texto do recado sobre o palco noturno. */
 const CAMPO_BASE =
@@ -237,6 +219,14 @@ function IconeInstagram() {
   );
 }
 
+function IconeFotos() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+      <path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm0 2v7.6l3.3-3.3a1 1 0 0 1 1.4 0l3.8 3.8 2.3-2.3a1 1 0 0 1 1.4 0L20 16.6V7H4Zm11.5 1.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Z" />
+    </svg>
+  );
+}
+
 function IconeVoltar() {
   return (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
@@ -271,6 +261,10 @@ export function NfcPage() {
   const introUrl = dados?.intro_video_url;
   // Feature 261: por ora no máximo uma entrega de vídeo por tag. Só chega aqui entrega PRONTA.
   const videoDelivery = dados?.deliveries.find((d) => d.kind === "video");
+  // Feature 389: a galeria só é pedida quando a tag tem pasta, e o botão só aparece com ao menos
+  // uma foto confirmada — pasta que sumiu do Drive vira menu de sempre, sem aviso de erro.
+  const fotosQuery = useNfcFotos(code, Boolean(dados?.tem_fotos));
+  const fotos = fotosQuery.data?.fotos ?? [];
 
   useEffect(() => {
     // `isPending` cobre o único caso em que ainda não dá para decidir. Erro de rede (com
@@ -349,7 +343,8 @@ export function NfcPage() {
 
   const cenaVisivel: CenaVisivel | null =
     cena === "mensagem" && recado.enviado ? "agradecimento" : cena;
-  const compacta = cenaVisivel === "abertura" || cenaVisivel === "mensagem";
+  const compacta =
+    cenaVisivel === "abertura" || cenaVisivel === "mensagem" || cenaVisivel === "fotos";
   const erroDoTexto = recado.camposComErro.message;
 
   let corpo: ReactNode = null;
@@ -441,6 +436,20 @@ export function NfcPage() {
             >
               <IconePlay />
               Ver a mensagem especial
+            </motion.button>
+          )}
+
+          {/* Feature 389: as fotos da festa, logo depois da mensagem especial. */}
+          {fotos.length > 0 && (
+            <motion.button
+              {...enter(atraso(3))}
+              type="button"
+              onClick={() => irPara("fotos")}
+              whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+              className={videoDelivery ? BOTAO_SECUNDARIO : BOTAO_PRIMARIO}
+            >
+              <IconeFotos />
+              Fotos da festa
             </motion.button>
           )}
 
@@ -665,7 +674,13 @@ export function NfcPage() {
         </motion.button>
       </>
     );
-  } else if (cenaVisivel === "mensagem" || cenaVisivel === "abertura") {
+  } else if (cenaVisivel === "fotos" && fotos.length > 0) {
+    corpo = <FotosDaFesta fotos={fotos} aoVoltar={() => irPara("menu")} />;
+  } else if (
+    cenaVisivel === "mensagem" ||
+    cenaVisivel === "abertura" ||
+    cenaVisivel === "fotos"
+  ) {
     // Rede de segurança: cena de mídia sem mídia (entrega ou abertura que sumiu entre um render e
     // outro). Devolve a cliente ao menu com um toque, sem nunca dizer que algo deu errado.
     corpo = (
@@ -682,7 +697,9 @@ export function NfcPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-accent-dark to-ink px-6 py-10 text-center">
+    // `overflow-clip`, não `overflow-hidden`: corta as estrelas do mesmo jeito sem virar contêiner de
+    // rolagem — senão a barra "Baixar N fotos" da galeria (sticky) não gruda no pé da tela (389).
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-clip bg-gradient-to-b from-accent-dark to-ink px-6 py-10 text-center">
       {/* Céu: estrelinhas piscando (estáticas com movimento reduzido). */}
       {SKY_STARS.map((star, i) => (
         <motion.span
