@@ -141,6 +141,10 @@ services:
         sync: false
       - key: WEB_PUSH_VAPID_PRIVADA
         sync: false
+      # Feature 386: avisos no aplicativo de celular (FCM). Não é variável: o dono sobe o JSON da conta
+      # de serviço do Firebase como Secret File `fcm.json` neste serviço (o Render o põe em
+      # `/etc/secrets/fcm.json`, o padrão de FCM_CREDENCIAIS_ARQUIVO em app/config.py). Sem o arquivo,
+      # o canal do app fica desligado e o Web Push segue (o boot avisa no log).
       # Feature 310: o MESMO valor no manto-frontend. Prova que a requisição veio do Node — sem
       # ele, o IP do cliente informado pelo Node é aceito sem prova (o boot avisa no log).
       - key: MANTO_PROXY_SECRET

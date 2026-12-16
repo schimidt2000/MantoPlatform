@@ -13,6 +13,11 @@ SESSAO_DESTRAVADA_HORAS = 12
 INTERVALO_DO_ULTIMO_USO_MIN = 60
 PRAZO_DA_EXCLUSAO_DIAS = 30
 
+# O app reenvia o identificador de aviso a cada abertura; parado há mais de 90 dias, o aparelho deixou
+# de ser usado e não recebe mais (research D8). O teto do identificador só barra lixo.
+AVISO_VALIDADE_DIAS = 90
+AVISO_TOKEN_MAXIMO = 4096
+
 PLATAFORMAS = ("android", "ios")
 INSTALACAO_MAXIMO = 64
 NOME_MAXIMO = 120
@@ -45,3 +50,4 @@ TEXTO_APARELHO_INVALIDO = "Não foi possível identificar este celular. Atualize
 TEXTO_SEGREDO_INVALIDO = "Não foi possível ligar a entrada direta. Tente novamente."
 TEXTO_INDISPONIVEL = "Não foi possível falar com o servidor. Tente novamente."
 TEXTO_CORPO_INVALIDO = "Requisição inválida."
+TEXTO_AVISO_INVALIDO = "Não foi possível ligar os avisos deste celular. Tente novamente."

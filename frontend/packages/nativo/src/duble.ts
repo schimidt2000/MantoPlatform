@@ -9,8 +9,12 @@
  * Chaves que o dublê lê:
  * - `manto.dubla_biometria`: `ok` (padrão), `cancela`, `bloqueada`, `perdida` ou `sem`;
  * - `manto.dubla_sistema` e `manto.dubla_portal`: endereço de cada lado na tela de escolha
- *   (padrão `/`; em desenvolvimento os dois lados rodam em portas diferentes).
+ *   (padrão `/`; em desenvolvimento os dois lados rodam em portas diferentes);
+ * - `manto.dubla_avisos`: `pergunta` (padrão), `concede`, `nega` ou `falha` (o serviço de avisos
+ *   não devolve o identificador). O identificador de mentira só vale contra o servidor local, onde a
+ *   trava `WEB_PUSH_SUPPRESS` impede qualquer envio.
  */
+import type { AvisosDoAparelho, Permissao } from "./avisos";
 import { ErroDoCofre, type Cofre, type Ponte, type Preferencias } from "./ponte";
 
 const PREFIXO = "manto.duble.pref.";
@@ -63,6 +67,42 @@ const cofre: Cofre = {
 };
 
 export const ponteDoDuble: Ponte = { preferencias, cofre };
+
+const CHAVE_DOS_AVISOS = "manto.dubla_avisos";
+const CHAVE_DO_IDENTIFICADOR = "manto.duble.aviso";
+
+function modoDosAvisos(): string {
+  return window.localStorage.getItem(CHAVE_DOS_AVISOS) ?? "pergunta";
+}
+
+/** Os avisos de mentira: a permissão segue a chave de teste; o toque não acontece no computador. */
+export const avisosDoDuble: AvisosDoAparelho = {
+  async permissao(): Promise<Permissao> {
+    const modo = modoDosAvisos();
+    if (modo === "nega") return "negada";
+    return modo === "pergunta" ? "perguntar" : "concedida";
+  },
+  async pedirPermissao(): Promise<Permissao> {
+    await new Promise((resolve) => window.setTimeout(resolve, ESPERA_DA_BIOMETRIA_MS));
+    // A resposta ao pedido fica lembrada, como no celular.
+    if (modoDosAvisos() === "pergunta") window.localStorage.setItem(CHAVE_DOS_AVISOS, "concede");
+    return this.permissao();
+  },
+  async prepararCanal() {},
+  async identificador() {
+    if (modoDosAvisos() === "falha") throw new Error("sem identificador");
+    let token = window.localStorage.getItem(CHAVE_DO_IDENTIFICADOR);
+    if (!token) {
+      token = `duble:${crypto.randomUUID()}`;
+      window.localStorage.setItem(CHAVE_DO_IDENTIFICADOR, token);
+    }
+    return token;
+  },
+  async limparEntregues() {},
+  aoTocar() {
+    return () => undefined;
+  },
+};
 
 /**
  * Tela de escolha de mentira, no lugar da casca. Desenhada à mão, sem React, porque substitui a

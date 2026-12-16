@@ -261,6 +261,9 @@ def _suppress_push() -> bool:
     O aviso sai para o serviço do Google/Apple/Mozilla e toca no celular de gente de verdade; o
     `manto_local` tem os aparelhos registrados da equipe. ``WEB_PUSH_SUPPRESS=true`` trava em qualquer
     ambiente; ``WEB_PUSH_ALLOW_LOCAL=true`` libera o local (teste com o próprio celular).
+
+    Desde a 386 vale para os dois canais: o navegador (Web Push) e o aplicativo (FCM). O espelho da
+    produção traz também os identificadores dos aparelhos do app (FR-035).
     """
     if os.getenv("WEB_PUSH_SUPPRESS", "").lower() == "true":
         return True
@@ -519,6 +522,13 @@ class Config:
     WEB_PUSH_SUPPRESS = _suppress_push()
     # Entrega na hora, sem a thread própria (para o verify, como o WHATSAPP_AVISO_SINCRONO).
     WEB_PUSH_SINCRONO = os.getenv("WEB_PUSH_SINCRONO", "").lower() == "true"
+    # Avisos no aplicativo de celular (feature 386): o JSON da conta de serviço do Firebase, subido
+    # pelo dono como Secret File `fcm.json` no `manto-backend` (o Render põe o arquivo em
+    # `/etc/secrets/`). Arquivo ausente = canal do app desligado, Web Push segue (Princípio XIV). A
+    # trava `WEB_PUSH_SUPPRESS` vale para os dois canais.
+    FCM_CREDENCIAIS_ARQUIVO = (
+        os.getenv("FCM_CREDENCIAIS_ARQUIVO", "").strip() or "/etc/secrets/fcm.json"
+    )
     # Pasta da mídia das conversas — irmã de `UPLOAD_FOLDER` pelo mesmo motivo da 205/261: foto,
     # áudio e comprovante de cliente nunca viram URL de bucket público; só saem pelo endpoint com
     # gate. Default em `create_app` (`instance/conversas_midia`).

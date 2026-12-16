@@ -17,7 +17,14 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app import db
-from app.models import JornadaTrabalho, PontoLembrete, PushAssinatura, SiteSetting, User
+from app.models import (
+    AppAparelho,
+    JornadaTrabalho,
+    PontoLembrete,
+    PushAssinatura,
+    SiteSetting,
+    User,
+)
 from app.push import push_ops
 from app.push.constantes import PUBLICO_PONTO, URGENCIA_MENSAGEM
 from app.rh import apuracao, ponto_calculo, ponto_ops, relogio
@@ -215,7 +222,8 @@ def aviso_do_lembrete(tipo: str, dia: date, previsto: datetime | None) -> push_o
 
 def _candidatos(dia: date, user_ids: Iterable[int] | None) -> list[User]:
     """Quem pode receber lembrete hoje, numa consulta: ativo, com acesso, com jornada vigente no
-    dia, com os lembretes ligados e com pelo menos um aparelho registrado."""
+    dia, com os lembretes ligados e com pelo menos um aparelho registrado: assinatura de navegador
+    ou aparelho do aplicativo com avisos ligados (386)."""
     jornada_vigente = (
         db.session.query(JornadaTrabalho.id)
         .filter(
@@ -226,12 +234,17 @@ def _candidatos(dia: date, user_ids: Iterable[int] | None) -> list[User]:
         .exists()
     )
     com_aparelho = db.session.query(PushAssinatura.id).filter(PushAssinatura.user_id == User.id)
+    com_app = db.session.query(AppAparelho.id).filter(
+        AppAparelho.user_id == User.id,
+        AppAparelho.revogado_em.is_(None),
+        AppAparelho.aviso_token.isnot(None),
+    )
     consulta = User.query.filter(
         User.is_active.is_(True),
         User.has_access.is_(True),
         User.ponto_lembretes.is_(True),
         jornada_vigente,
-        com_aparelho.exists(),
+        db.or_(com_aparelho.exists(), com_app.exists()),
     )
     if user_ids is not None:
         ids = [int(uid) for uid in user_ids]

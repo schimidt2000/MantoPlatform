@@ -7,6 +7,7 @@
 import { definirFuncoesDoAparelho } from "@manto/ui";
 import { noApp, temPlugin } from "./ambiente";
 import { baixarOuCompartilhar } from "./arquivos";
+import { renovarAvisos } from "./avisos";
 import { ligarBarrasDoSistema } from "./barras";
 import { aoVoltarParaAFrente } from "./frente";
 import { ligarLinksDoApp } from "./links";
@@ -59,9 +60,10 @@ export function ligarApp({ aoVoltarDepoisDeUmTempo }: OpcoesDoApp = {}): void {
   ligarVoltarDoAndroid();
   ligarBarrasDoSistema();
   travarZoomDosCampos();
-  if (aoVoltarDepoisDeUmTempo) {
-    aoVoltarParaAFrente((foraPorMs) => {
-      if (foraPorMs >= FORA_POR_TEMPO_DEMAIS_MS) aoVoltarDepoisDeUmTempo();
-    });
-  }
+  // Abrir o app limpa os avisos entregues (e o número do ícone) e renova o identificador.
+  void renovarAvisos();
+  aoVoltarParaAFrente((foraPorMs) => {
+    void renovarAvisos();
+    if (aoVoltarDepoisDeUmTempo && foraPorMs >= FORA_POR_TEMPO_DEMAIS_MS) aoVoltarDepoisDeUmTempo();
+  });
 }

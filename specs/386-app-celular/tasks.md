@@ -272,18 +272,18 @@ a 22 (Mac).
 **Verificação da história**: cenários 9 a 12 em PASS; no aparelho, passos 23 a 27 (Mac, com o projeto de
 avisos criado pelo dono).
 
-- [ ] T053 [US4] `verify_386.py`: cenários 9 a 12, falhando, com o remetente trocado por um de mentira
-- [ ] T054 [US4] `app/config.py` (`FCM_CREDENCIAIS_ARQUIVO`; `_suppress_push` documentado para os dois
+- [X] T053 [US4] `verify_386.py`: cenários 9 a 12, falhando, com o remetente trocado por um de mentira
+- [X] T054 [US4] `app/config.py` (`FCM_CREDENCIAIS_ARQUIVO`; `_suppress_push` documentado para os dois
       canais), aviso de boot em `app/__init__.py`, `render.yaml` (`sync: false`) e linha no `docs/05`
-- [ ] T055 [US4] `app/push/fcm.py`: token da conta de serviço, `enviar`, `AparelhoSumiu`, `NaoEntregue`
+- [X] T055 [US4] `app/push/fcm.py`: token da conta de serviço, `enviar`, `AparelhoSumiu`, `NaoEntregue`
       (mensagem conforme `contracts/api.md` §2)
-- [ ] T056 [US4] `app/push/push_ops.py`: `_entregar` pelos dois canais, regra do aviso em dobro, `parado()`;
+- [X] T056 [US4] `app/push/push_ops.py`: `_entregar` pelos dois canais, regra do aviso em dobro, `parado()`;
       `app/rh/lembrete_ops.py`: `_candidatos` enxerga os dois canais
-- [ ] T057 [US4] `app/api/app_celular_write.py`: `PUT /api/app/aparelhos/atual/avisos`
-- [ ] T058 [US4] `frontend/packages/nativo/src/avisos.ts` (`ligarAvisos`, `aoTocarNoAviso`) e ramo nativo
+- [X] T057 [US4] `app/api/app_celular_write.py`: `PUT /api/app/aparelhos/atual/avisos`
+- [X] T058 [US4] `frontend/packages/nativo/src/avisos.ts` (`ligarAvisos`, `aoTocarNoAviso`) e ramo nativo
       em `frontend/apps/internal/src/lib/avisos.ts`; textos de `AvisosNoCelular.tsx` e
       `LembretesDoPonto.tsx`
-- [ ] T059 [US4] Cenários 9 a 12 em PASS; telas conferidas com o dublê
+- [X] T059 [US4] Cenários 9 a 12 em PASS; telas conferidas com o dublê
 - [ ] T060 [US4] [DONO] Projeto de avisos criado e credencial entregue (pendências, item do Firebase)
 - [ ] T061 [US4] [MAC] Plugin de avisos em `mobile/`, `google-services.json` fora do git, canal e ícone no
       Android

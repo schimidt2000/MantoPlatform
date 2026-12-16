@@ -915,6 +915,17 @@ def create_app():
             "[push] Avisos no celular desligados: a WEB_PUSH_VAPID_PUBLICA não é a da WEB_PUSH_VAPID_PRIVADA "
             "(cole novamente as duas linhas do `flask webpush-chaves`)."
         )
+    # Feature 386 (XIV): sem o arquivo da conta de serviço do Firebase, o canal do aplicativo fica
+    # desligado e o Web Push segue (`fcm.configurado`).
+    from app.push.fcm import configurado as _fcm_configurado
+
+    _fcm_ligado = _fcm_configurado(app.config)
+    app.logger.info("[push] aplicativo ligado=%s", _fcm_ligado)
+    if not _fcm_ligado and not app.config.get("TESTING"):
+        app.logger.warning(
+            "[push] Avisos no aplicativo desligados: falta o Secret File fcm.json do Firebase "
+            "(FCM_CREDENCIAIS_ARQUIVO)."
+        )
 
     from app.money import format_brl
     app.jinja_env.filters['brl'] = format_brl

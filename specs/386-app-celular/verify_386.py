@@ -1,6 +1,7 @@
-"""Verificação da feature 386 — aplicativo de celular (Entrega 1: aparelho, sessão e entrada direta).
+"""Verificação da feature 386 — aplicativo de celular (Entregas 1 e 2: aparelho, sessão, entrada direta
+e avisos).
 
-Cenários (spec §Verificação; os de avisos e de exclusão entram com as Entregas 2 e 3):
+Cenários (spec §Verificação; os de exclusão entram com a Entrega 3):
  1. Login da equipe com `aparelho`, depois ligar a entrada direta: nasce a linha do aparelho; o banco
     guarda só o resumo do segredo.
  2. Entrar com o segredo (equipe): abre sessão da pessoa certa e o segredo gira.
@@ -11,7 +12,15 @@ Cenários (spec §Verificação; os de avisos e de exclusão entram com as Entre
  7. Senha redefinida pelo Superadmin, usuário desativado, artista bloqueado; o artista troca a própria
     senha (pede a atual; o celular em uso fica, os outros saem).
  8. Entrar repetidas vezes com segredo errado: 429.                                   (DEVE recusar)
-22. Sem sessão: ligar, desligar e consultar respondem 401; sair responde 204.        (DEVE recusar)
+ 9. Registrar o identificador de aviso (equipe e artista): uma linha por celular; o mesmo
+    identificador com outra conta troca de dono; identificador inválido é recusado.
+10. Aviso de conversa e de ponto com aparelhos do app: cada aviso só ao público dele; quem tem o app
+    não recebe em dobro pelo navegador de celular do mesmo sistema; o computador continua.
+11. Remetente de mentira: texto e destino chegam; "aparelho não existe mais" apaga o identificador;
+    a mensagem montada segue o contrato.
+12. Trava fora da produção: com o banco local, nenhum remetente é chamado.
+22. Sem sessão: ligar, desligar, consultar e ligar avisos respondem 401; sair responde 204.
+                                                                                     (DEVE recusar)
 23. Sessão presa ao aparelho: depois de sair ou de o aparelho ser cancelado, o cookie antigo responde
     401 em `/api/auth/me` e não abre `/uploads`.                                      (DEVE recusar)
 24. Repetir a mesma troca (resposta perdida): entra de novo, sem girar outra vez.
@@ -21,8 +30,9 @@ Cenários (spec §Verificação; os de avisos e de exclusão entram com as Entre
 28. Novo login com senha na mesma instalação: a linha antiga é cancelada e a sessão dela cai.
 29. Limpeza.
 
-Sem dublê de serviço de fora: nada aqui fala com Google, e-mail ou avisos (e-mail suprimido, conferido
-no início). Usuários e artistas descartáveis com o prefixo `__v386_`. Requisições FORA do
+Nada aqui fala com Google, e-mail ou serviço de avisos: e-mail suprimido (conferido no início), e nos
+cenários 9 a 12 os dois remetentes de aviso (`fcm.enviar` e `webpush.enviar`) são trocados por
+gravadores; o par VAPID e a credencial do FCM são de mentira. Usuários e artistas descartáveis com o prefixo `__v386_`. Requisições FORA do
 `app_context`; toda escrita conferida por conexão separada. O limite de tentativas fica desligado e é
 ligado só no cenário 8.
 
@@ -257,7 +267,14 @@ def c1_login_e_liga() -> None:
     situacao = c.get("/api/app/aparelhos/atual").get_json()
     _garante(
         situacao
-        == {"registrado": True, "entrada_direta": True, "avisos": False, "pode_ligar": True},
+        == {
+            "registrado": True,
+            "entrada_direta": True,
+            "avisos": False,
+            "pode_ligar": True,
+            # O espelho local não tem a credencial do Firebase: o canal do app aparece desligado.
+            "avisos_configurados": False,
+        },
         f"situação do aparelho: {situacao!r}",
     )
     estado["s1"] = a
@@ -484,6 +501,8 @@ def c22_sem_sessao() -> None:
     _garante(r.status_code == 401, f"desligar sem sessão → {r.status_code}")
     r = c.get("/api/app/aparelhos/atual")
     _garante(r.status_code == 401, f"consultar sem sessão → {r.status_code}")
+    r = c.put("/api/app/aparelhos/atual/avisos", json={"token": "x" * 40, "tipo": "fcm"})
+    _garante(r.status_code == 401, f"ligar avisos sem sessão → {r.status_code}")
     r = c.post("/api/app/sair", json={})
     _garante(r.status_code == 204, f"sair sem sessão → {r.status_code}")
     depois = _no_banco("SELECT count(*) FROM app_aparelhos WHERE revogado_em IS NOT NULL")[0][0]
@@ -493,6 +512,8 @@ def c22_sem_sessao() -> None:
     nav, _ = _login_equipe("eq2")
     r = _ligar(nav, _segredo())
     _garante(r.status_code == 409, f"ligar em sessão de navegador → {r.status_code}")
+    r = nav.put("/api/app/aparelhos/atual/avisos", json={"token": "x" * 40, "tipo": "fcm"})
+    _garante(r.status_code == 409, f"ligar avisos em sessão de navegador → {r.status_code}")
     situacao = nav.get("/api/app/aparelhos/atual").get_json()
     _garante(situacao.get("registrado") is False, "sessão de navegador apareceu como registrada")
 
@@ -610,6 +631,296 @@ def c28_novo_login_na_instalacao() -> None:
     _garante(ativas == 1, f"{ativas} linhas ativas na mesma instalação")
 
 
+# ── avisos (Entrega 2) ───────────────────────────────────────────────────────
+
+_UA_ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
+_UA_WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
+
+
+def _token_de_aviso(chave: str) -> str:
+    return f"{PREFIX}tok_{chave}_" + "a" * 40
+
+
+def _ligar_avisos(c, token: str | None, tipo: str = "fcm"):
+    corpo = {"token": token} if token is None else {"token": token, "tipo": tipo}
+    return c.put("/api/app/aparelhos/atual/avisos", json=corpo)
+
+
+def _aviso_da_linha(inst: str):
+    return _no_banco(
+        "SELECT id, aviso_token, aviso_tipo, aviso_token_em, ultimo_aviso_em FROM app_aparelhos "
+        "WHERE instalacao_id = :i AND revogado_em IS NULL",
+        i=f"{PREFIX}{inst}",
+    )[0]
+
+
+def _assinatura_do_navegador(user_id: int, chave: str, ua: str) -> str:
+    """Assinatura de Web Push de mentira (o envio é trocado por um gravador)."""
+    endpoint = f"https://fcm.googleapis.com/fcm/send/{PREFIX}{chave}"
+    _escreve(
+        "INSERT INTO push_assinaturas (user_id, endpoint, p256dh, auth, navegador, created_at) "
+        "VALUES (:u, :e, 'p', 'a', :n, now())",
+        u=user_id,
+        e=endpoint,
+        n=ua,
+    )
+    return endpoint
+
+
+class _Remetentes:
+    """Troca os dois remetentes de aviso por gravadores e liga os dois canais com chaves de mentira.
+
+    ``travado`` decide a trava do banco local: o padrão do verify é destravar (só os gravadores
+    existem); o cenário 12 deixa travado e confere que ninguém foi chamado.
+    """
+
+    def __init__(self, travado: bool = False, sumidos: tuple[str, ...] = (), falhas: tuple[str, ...] = ()):
+        self.travado = travado
+        self.sumidos = set(sumidos)
+        self.falhas = set(falhas)
+        self.app_chamadas: list[dict] = []
+        self.web_chamadas: list[dict] = []
+
+    def __enter__(self) -> _Remetentes:
+        import tempfile
+
+        from app.push import fcm, webpush
+
+        self._fcm, self._webpush = fcm, webpush
+        self._originais = (fcm.enviar, webpush.enviar)
+        self._config = {
+            k: app.config.get(k)
+            for k in (
+                "WEB_PUSH_SUPPRESS",
+                "WEB_PUSH_SINCRONO",
+                "WEB_PUSH_VAPID_PUBLICA",
+                "WEB_PUSH_VAPID_PRIVADA",
+                "FCM_CREDENCIAIS_ARQUIVO",
+            )
+        }
+        publica, privada = webpush.gerar_chaves()
+        self._arquivo = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        self._arquivo.write("{}")
+        self._arquivo.close()
+        app.config.update(
+            WEB_PUSH_SUPPRESS=self.travado,
+            WEB_PUSH_SINCRONO=True,
+            WEB_PUSH_VAPID_PUBLICA=publica,
+            WEB_PUSH_VAPID_PRIVADA=privada,
+            FCM_CREDENCIAIS_ARQUIVO=self._arquivo.name,
+        )
+
+        def enviar_app(token, tipo, plataforma, aviso, sem_ler=None, ttl_s=None):
+            self.app_chamadas.append(
+                {"token": token, "tipo": tipo, "plataforma": plataforma, "aviso": aviso, "sem_ler": sem_ler}
+            )
+            if token in self.sumidos:
+                raise fcm.AparelhoSumiu("UNREGISTERED")
+            if token in self.falhas:
+                raise fcm.NaoEntregue("UNAVAILABLE")
+
+        def enviar_web(aparelho, dados, par, ttl, urgencia):
+            self.web_chamadas.append({"endpoint": aparelho["endpoint"], "user_id": aparelho["user_id"], "dados": dados})
+
+        fcm.enviar = enviar_app
+        webpush.enviar = enviar_web
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self._fcm.enviar, self._webpush.enviar = self._originais
+        app.config.update(self._config)
+        os.unlink(self._arquivo.name)
+
+    def tokens(self) -> set[str]:
+        return {c["token"] for c in self.app_chamadas}
+
+    def endpoints(self) -> set[str]:
+        return {c["endpoint"] for c in self.web_chamadas}
+
+
+def _despachar(ids: list[int], publico: str, tag: str):
+    from app.push import push_ops
+
+    aviso = push_ops.Aviso(
+        titulo=f"{PREFIX}título", corpo=f"{PREFIX}corpo", link="/conversas/1", tag=tag, publico=publico
+    )
+    with app.app_context():
+        push_ops.despachar(ids, aviso)
+    return aviso
+
+
+def c9_registrar_aviso() -> None:
+    with _Remetentes():
+        c1, _ = _login_equipe("av1", "i9a")
+        t1 = _token_de_aviso("9a")
+        r = _ligar_avisos(c1, t1)
+        _garante(r.status_code == 200, f"ligar avisos (equipe) → {r.status_code}")
+        _garante(r.get_json() == {"avisos": True, "configurado": True}, f"resposta {r.get_json()}")
+        linha = _aviso_da_linha("i9a")
+        _garante(linha.aviso_token == t1 and linha.aviso_tipo == "fcm", "o identificador não foi gravado")
+        _garante(linha.aviso_token_em is not None, "o carimbo do identificador não foi gravado")
+        situacao = c1.get("/api/app/aparelhos/atual").get_json()
+        _garante(situacao.get("avisos") is True, f"a situação não mostra os avisos ligados: {situacao}")
+        _garante(situacao.get("avisos_configurados") is True, "a situação não diz que os avisos existem")
+
+        ca, _ = _login_artista("artav", "i9b")
+        r = _ligar_avisos(ca, _token_de_aviso("9b"))
+        _garante(r.status_code == 200, f"ligar avisos (artista) → {r.status_code}")
+        _garante(_aviso_da_linha("i9b").aviso_token == _token_de_aviso("9b"), "artista sem identificador")
+
+        # O mesmo identificador com outra conta (outra instalação): troca de dono, não duplica.
+        c2, _ = _login_equipe("av2", "i9c")
+        r = _ligar_avisos(c2, t1)
+        _garante(r.status_code == 200, f"ligar avisos com identificador repetido → {r.status_code}")
+        com_t1 = _no_banco("SELECT instalacao_id FROM app_aparelhos WHERE aviso_token = :t", t=t1)
+        _garante(
+            [x.instalacao_id for x in com_t1] == [f"{PREFIX}i9c"],
+            f"o identificador ficou em {[x.instalacao_id for x in com_t1]}",
+        )
+        # Renovar com o mesmo identificador não duplica nem falha.
+        r = _ligar_avisos(c2, t1)
+        _garante(r.status_code == 200, f"renovar o identificador → {r.status_code}")
+
+        # Recusas: vazio, grande demais, tipo fora da lista. Nada muda.
+        for corpo, onde in (
+            ({"token": "", "tipo": "fcm"}, "vazio"),
+            ({"token": "x" * 4097, "tipo": "fcm"}, "grande demais"),
+            ({"token": "x" * 40, "tipo": "apns"}, "tipo fora da lista"),
+        ):
+            r = c2.put("/api/app/aparelhos/atual/avisos", json=corpo)
+            _garante(r.status_code == 400, f"identificador {onde} → {r.status_code}")
+        _garante(_aviso_da_linha("i9c").aviso_token == t1, "uma recusa mudou o identificador")
+
+        # Desligar.
+        r = _ligar_avisos(c2, None)
+        _garante(r.status_code == 200 and r.get_json().get("avisos") is False, f"desligar → {r.status_code}")
+        _garante(_aviso_da_linha("i9c").aviso_token is None, "desligar não apagou o identificador")
+
+        # Sair apaga o identificador do aparelho (FR-004 e FR-033).
+        _garante(_ligar_avisos(ca, _token_de_aviso("9b")).status_code == 200, "religar o artista")
+        ca.post("/api/app/sair", json={})
+        restos = _no_banco(
+            "SELECT count(*) FROM app_aparelhos WHERE aviso_token = :t", t=_token_de_aviso("9b")
+        )[0][0]
+        _garante(restos == 0, "sair deixou o identificador de aviso gravado")
+
+
+def c10_publico_e_aviso_em_dobro() -> None:
+    from app.push import constantes as PK
+
+    with _Remetentes() as rem:
+        cc, _ = _login_equipe("conv", "i10c")
+        cf, _ = _login_equipe("fig", "i10f")
+        tc, tf = _token_de_aviso("10c"), _token_de_aviso("10f")
+        _garante(_ligar_avisos(cc, tc).status_code == 200, "ligar avisos (comercial)")
+        _garante(_ligar_avisos(cf, tf).status_code == 200, "ligar avisos (figurino)")
+        web_android = _assinatura_do_navegador(estado["conv"], "w10a", _UA_ANDROID)
+        web_pc = _assinatura_do_navegador(estado["conv"], "w10p", _UA_WINDOWS)
+        web_fig = _assinatura_do_navegador(estado["fig"], "w10f", _UA_WINDOWS)
+        _escreve(
+            "INSERT INTO notifications (user_id, kind, severity, title, dedupe_key, created_at) "
+            "VALUES (:u, 'verify', 'info', :t, :d1, now()), (:u, 'verify', 'info', :t, :d2, now())",
+            u=estado["conv"],
+            t=f"{PREFIX}sino",
+            d1=f"{PREFIX}sino1",
+            d2=f"{PREFIX}sino2",
+        )
+
+        _despachar([estado["conv"], estado["fig"]], PK.PUBLICO_CONVERSAS, "conversa-v386")
+        _garante(rem.tokens() == {tc}, f"aviso de conversa no app foi para {rem.tokens()}")
+        _garante(
+            rem.endpoints() == {web_pc},
+            "aviso de conversa no navegador: esperava só o computador de quem atende, "
+            f"veio {sorted(rem.endpoints())}",
+        )
+        chamada = rem.app_chamadas[0]
+        _garante(chamada["sem_ler"] == 2, f"o número do ícone devia ser 2, veio {chamada['sem_ler']}")
+        _garante(chamada["plataforma"] == "android" and chamada["tipo"] == "fcm", "plataforma ou tipo errado")
+
+        rem.app_chamadas.clear()
+        rem.web_chamadas.clear()
+        _despachar([estado["conv"], estado["fig"]], PK.PUBLICO_PONTO, "ponto-v386")
+        _garante(rem.tokens() == {tc, tf}, f"lembrete do ponto no app foi para {rem.tokens()}")
+        _garante(
+            rem.endpoints() == {web_pc, web_fig},
+            f"lembrete do ponto no navegador foi para {sorted(rem.endpoints())}",
+        )
+        _garante(web_android not in rem.endpoints(), "o navegador do celular Android recebeu em dobro")
+
+        # Sem aparelho do app com avisos, o navegador do celular volta a receber.
+        _garante(_ligar_avisos(cc, None).status_code == 200, "desligar avisos do app")
+        rem.web_chamadas.clear()
+        _despachar([estado["conv"]], PK.PUBLICO_CONVERSAS, "conversa-v386b")
+        _garante(web_android in rem.endpoints(), "sem o app, o navegador do celular deixou de receber")
+
+        entregue = _aviso_da_linha("i10f").ultimo_aviso_em
+        _garante(entregue is not None, "a entrega no app não gravou o último aviso")
+
+
+def c11_remetente_de_mentira() -> None:
+    from app.push import constantes as PK
+    from app.push import fcm
+
+    ts, tn, tok = _token_de_aviso("11s"), _token_de_aviso("11n"), _token_de_aviso("11k")
+    with _Remetentes(sumidos=(ts,), falhas=(tn,)) as rem:
+        for chave, inst, tok_ in (("av1", "i11s", ts), ("av2", "i11n", tn), ("av3", "i11k", tok)):
+            c, _ = _login_equipe(chave, inst)
+            _garante(_ligar_avisos(c, tok_).status_code == 200, f"ligar avisos ({chave})")
+        aviso = _despachar([estado["av1"], estado["av2"], estado["av3"]], PK.PUBLICO_PONTO, "ponto-v386c")
+        _garante(rem.tokens() == {ts, tn, tok}, f"o remetente recebeu {rem.tokens()}")
+        dados = next(c["aviso"] for c in rem.app_chamadas if c["token"] == tok)
+        _garante(
+            dados == {"titulo": aviso.titulo, "corpo": aviso.corpo, "link": aviso.link, "tag": aviso.tag},
+            f"o aviso chegou diferente: {dados}",
+        )
+        _garante(_aviso_da_linha("i11s").aviso_token is None, "aparelho que sumiu manteve o identificador")
+        _garante(_aviso_da_linha("i11n").aviso_token == tn, "falha passageira apagou o identificador")
+        _garante(_aviso_da_linha("i11k").ultimo_aviso_em is not None, "entrega sem o carimbo")
+
+    # A mensagem segue o contrato (contracts/api.md §2), sem rede.
+    msg = fcm.montar_mensagem(
+        "tok", {"titulo": "T", "corpo": "C", "link": "/x", "tag": "g"}, sem_ler=3, ttl_s=60
+    )["message"]
+    _garante(msg["token"] == "tok" and msg["notification"] == {"title": "T", "body": "C"}, "notification")
+    _garante(msg["data"] == {"link": "/x", "tag": "g"}, f"data {msg['data']}")
+    _garante(msg["android"]["notification"]["channel_id"] == "avisos", "canal do Android")
+    _garante(msg["android"]["notification"]["tag"] == "g" and msg["android"]["ttl"] == "60s", "android")
+    _garante(msg["apns"]["headers"]["apns-collapse-id"] == "g", "apns-collapse-id")
+    _garante(msg["apns"]["payload"]["aps"]["badge"] == 3, "badge da equipe")
+    sem_badge = fcm.montar_mensagem("tok", {"titulo": "T", "corpo": "C", "link": "/x", "tag": "g"})
+    _garante("badge" not in sem_badge["message"]["apns"]["payload"]["aps"], "badge para o artista")
+
+    # Erros do serviço: "não existe mais" apaga; o resto só registra.
+    nao_existe = {"error": {"status": "NOT_FOUND", "details": [{"errorCode": "UNREGISTERED"}]}}
+    token_ruim = {
+        "error": {
+            "status": "INVALID_ARGUMENT",
+            "details": [{"fieldViolations": [{"field": "message.token"}]}],
+        }
+    }
+    outro_invalido = {"error": {"status": "INVALID_ARGUMENT", "details": []}}
+    _garante(isinstance(fcm.erro_do_envio(404, nao_existe), fcm.AparelhoSumiu), "404 UNREGISTERED")
+    _garante(isinstance(fcm.erro_do_envio(400, token_ruim), fcm.AparelhoSumiu), "400 do token")
+    _garante(isinstance(fcm.erro_do_envio(400, outro_invalido), fcm.NaoEntregue), "400 de outro campo")
+    _garante(isinstance(fcm.erro_do_envio(503, {}), fcm.NaoEntregue), "503")
+
+
+def c12_trava_fora_da_producao() -> None:
+    from app.config import _suppress_push
+    from app.push import constantes as PK
+    from app.push import push_ops
+
+    _garante(_suppress_push() is True, "o banco do verify não é local: a trava não vale")
+    with _Remetentes(travado=True) as rem:
+        c, _ = _login_equipe("av4", "i12")
+        _garante(_ligar_avisos(c, _token_de_aviso("12")).status_code == 200, "registrar com a trava ligada")
+        with app.app_context():
+            _garante(push_ops.parado() is True, "parado() devia ser verdadeiro com a trava")
+        _assinatura_do_navegador(estado["av4"], "w12", _UA_WINDOWS)
+        _despachar([estado["av4"]], PK.PUBLICO_PONTO, "ponto-v386d")
+        _garante(not rem.app_chamadas and not rem.web_chamadas, "com a trava, um remetente foi chamado")
+
+
 # ── preparação e limpeza ─────────────────────────────────────────────────────
 
 
@@ -617,6 +928,9 @@ def limpar() -> None:
     db.session.rollback()
     db.session.execute(
         text("DELETE FROM app_aparelhos WHERE instalacao_id LIKE :p"), {"p": f"{PREFIX}%"}
+    )
+    db.session.execute(
+        text("DELETE FROM push_assinaturas WHERE endpoint LIKE :p"), {"p": f"%/{PREFIX}%"}
     )
     db.session.execute(
         text("DELETE FROM pedidos_de_exclusao WHERE nome LIKE :p OR identificacao LIKE :p"),
@@ -643,14 +957,15 @@ def preparar() -> None:
         )
         limpar()
         estado["sa"] = _usuario("sa", RoleName.SUPERADMIN)
-        for chave in ("eq1", "eq2", "eq3", "eq4"):
+        for chave in ("eq1", "eq2", "eq3", "eq4", "conv", "av1", "av2", "av3", "av4"):
             estado[chave] = _usuario(chave, RoleName.COMERCIAL)
-        for chave in ("art1", "art2"):
+        estado["fig"] = _usuario("fig", RoleName.FIGURINO)
+        for chave in ("art1", "art2", "artav"):
             estado[chave] = _artista(chave)
 
 
 def main() -> int:
-    print("verify_386 — aplicativo de celular (Entrega 1)")
+    print("verify_386 — aplicativo de celular (Entregas 1 e 2)")
     try:
         preparar()
         cenario("1  login com aparelho e liga a entrada direta", c1_login_e_liga)
@@ -661,6 +976,10 @@ def main() -> int:
         cenario("6  sair deste celular", c6_sair_deste_celular)
         cenario("7  senha, desativação e bloqueio", c7_senha_desativacao_bloqueio)
         cenario("8  limite de tentativas (429)", c8_limite_de_tentativas)
+        cenario("9  registrar o identificador de aviso", c9_registrar_aviso)
+        cenario("10 público e aviso em dobro", c10_publico_e_aviso_em_dobro)
+        cenario("11 remetente de mentira", c11_remetente_de_mentira)
+        cenario("12 trava fora da produção", c12_trava_fora_da_producao)
         cenario("22 sem sessão (401) e sair (204)", c22_sem_sessao)
         cenario("23 sessão presa ao aparelho", c23_sessao_presa)
         cenario("24 troca repetida", c24_troca_repetida)

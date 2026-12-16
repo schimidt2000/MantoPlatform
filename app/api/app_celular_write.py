@@ -5,6 +5,8 @@ RBAC:
 - ``POST`` e ``DELETE /api/app/aparelhos/atual/entrada-direta``: o dono do aparelho da sessão. Sem
   sessão: 401. Sessão que não é do aplicativo: 409. Ligar sem login com senha nos últimos 10
   minutos: 403.
+- ``PUT /api/app/aparelhos/atual/avisos``: o dono do aparelho da sessão (equipe com acesso ou artista;
+  quem recebe o quê decide o filtro de público na entrega). Sem sessão: 401. Fora do app: 409.
 - ``POST /api/app/entrar``: público, com limite de tentativas; toda recusa responde o mesmo 401.
 - ``POST /api/app/sair``: público; nunca falha (204).
 
@@ -29,6 +31,7 @@ from app.app_celular import aparelho_ops, sessao
 from app.app_celular import constantes as K
 from app.app_celular.aparelho_ops import AparelhoInvalido, Dono
 from app.models import Talent, User
+from app.push import fcm
 from app.session_cookies import marca_para_recolher_cookie_orfao
 
 
@@ -67,6 +70,7 @@ def api_app_aparelho_atual() -> Any:
         {
             **aparelho_ops.situacao(aparelho),
             "pode_ligar": aparelho is not None and sessao.senha_recente(),
+            "avisos_configurados": fcm.configurado(),
         }
     )
 
@@ -90,6 +94,26 @@ def api_app_ligar_entrada_direta() -> Any:
         sessao.encerrar()
         return json_error("Não autenticado", 401)
     return "", 204
+
+
+@api_bp.route("/app/aparelhos/atual/avisos", methods=["PUT"])
+def api_app_avisos() -> Any:
+    """Liga, renova ou desliga os avisos deste celular (``{"token": null}`` desliga).
+
+    ``configurado`` falso = o servidor está sem a credencial do serviço de avisos: o registro fica
+    gravado e nada sai até o dono subir o arquivo (Princípio XIV).
+    """
+    aparelho_id, recusa = _aparelho_ou_recusa()
+    if recusa is not None:
+        return recusa
+    corpo = request.get_json(silent=True) if request.is_json else None
+    if not isinstance(corpo, dict) or "token" not in corpo:
+        return json_error(K.TEXTO_CORPO_INVALIDO, 400)
+    try:
+        ligado = aparelho_ops.gravar_aviso(aparelho_id, corpo.get("token"), corpo.get("tipo"))
+    except AparelhoInvalido as exc:
+        return json_error(exc.mensagem, 400, fields={exc.campo: exc.mensagem})
+    return jsonify({"avisos": ligado, "configurado": fcm.configurado()})
 
 
 @api_bp.route("/app/aparelhos/atual/entrada-direta", methods=["DELETE"])

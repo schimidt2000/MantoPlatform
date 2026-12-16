@@ -31,8 +31,10 @@ O celular é registrado **no próprio login com senha**: não existe sessão do 
 ### `GET /api/app/aparelhos/atual` — situação deste celular
 
 - **Quem**: qualquer sessão.
-- **200**: `{ "registrado": true|false, "entrada_direta": true|false, "avisos": true|false, "pode_ligar": true|false }`.
-  `pode_ligar` diz se a senha é recente o bastante para ligar a entrada direta. Sessão sem aparelho (aberta
+- **200**: `{ "registrado": true|false, "entrada_direta": true|false, "avisos": true|false, "pode_ligar": true|false,
+  "avisos_configurados": true|false }`. `pode_ligar` diz se a senha é recente o bastante para ligar a entrada
+  direta; `avisos_configurados` (Entrega 2), se o servidor tem a credencial do serviço de avisos (sem ela, a tela
+  não oferece ligar). Sessão sem aparelho (aberta
   por outro caminho dentro do app) responde `registrado: false`, e a SPA pede a senha de novo.
 
 ### `POST /api/app/aparelhos/atual/entrada-direta` — ligar
@@ -125,7 +127,7 @@ falso (400 com `fields.senha_atual`). `/portal/photo` passa a usar `current_tale
 - **Faz**: grava o identificador e o carimbo; se outra linha tinha o mesmo identificador, tira de lá.
 - **200**: `{ "avisos": true|false, "configurado": true|false }` — `configurado` falso quando o servidor
   está sem a credencial do serviço de avisos (o app mostra "Os avisos ainda não foram configurados").
-- **400**: token vazio ou maior que 4096, tipo fora da lista.
+- **400**: token vazio, maior que 4096 ou com caractere fora de `[A-Za-z0-9_:.-]`; tipo fora da lista.
 
 ### Entrega (`app/push/`)
 

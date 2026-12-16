@@ -1239,3 +1239,12 @@ se outra feature publicar antes, renumerar no merge). A 292, do espelho, está n
 | 298 | **P2**, com data | Google Play, abril de 2027 | "continuar logado ao trocar de celular" (Restore Credentials) passa a ser exigido; pede código nativo e validação no servidor | feature própria antes de abril de 2027 (`specs/386-app-celular/research.md`, D19) |
 | 299 | **P2** | 386, tudo que é do aparelho | nada foi provado em celular de verdade, nem com o app apontando para um servidor com a 386: o APK de teste abre a produção. iPhone só compilado e aberto, sem toque. Sem conferência em tela: Conversas com o teclado aberto, lembretes do Ponto, ícones das barras do sistema, "Privacidade" no navegador do app, a ponte num build de release | depois de publicar, a sessão do Mac faz o roteiro (`quickstart.md`, parte B, passos 1 a 22) e registra em `specs/386-app-celular/aparelho.md` |
 | 300 | **P3** | 386, limites conhecidos da casca | (a) iPhone: 502 no meio do uso mostra a página de erro do servidor, a casca não intercepta; (b) iPhone: o backup do iCloud leva `manto.instalacao_id` para outro aparelho, e o login de um derruba a sessão do outro; (c) Android: a `offline.html` reabre o início do lado, não a tela em que a pessoa estava | decidir antes do envio à Apple (Entrega 4); (b) tem saída desenhada em `prototipo.md`, "Resposta do Windows (Passo 2)", item 4 |
+
+## Baixa da Entrega 2 da feature 386-app-celular (2026-12-15, branch, em andamento)
+
+**Criadas** as 301 e 302 (números provisórios, como as da Entrega 1).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 301 | **P2** | 386, avisos no aplicativo (`app/push/fcm.py`, `@manto/nativo` `avisos.ts`) | nenhum aviso do app saiu de verdade: o servidor está sem a credencial do Firebase (Secret File `fcm.json`, pendência do dono) e a casca ainda não tem o plugin de avisos. No iPhone, o plugin entrega o identificador da Apple; sem o Firebase Messaging no `AppDelegate` trocando-o pelo do FCM, o serviço o recusa e o servidor o apaga no primeiro envio | o dono cria o projeto e sobe o arquivo; a sessão do Mac instala o plugin e o `AppDelegate`; roteiro de aparelho, passos 23 a 27 |
+| 302 | **P4** | 386, aviso com o app aberto | no Android, com o app na frente, o aviso não aparece (o plugin só o entrega à página, que não mostra nada); no iPhone depende de `presentationOptions` na configuração da casca | decidir com o dono se o app aberto mostra o aviso; se sim, `presentationOptions` no iPhone e aviso local no Android |

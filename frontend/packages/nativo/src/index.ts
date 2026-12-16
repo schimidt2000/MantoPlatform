@@ -10,6 +10,15 @@ export type { Lado, Plataforma } from "./ambiente";
 export { aposLogin, dadosDoAparelho, ladoLembrado, sairDoApp } from "./aparelho";
 export type { Aparelho } from "./aparelho";
 export { baixarOuCompartilhar } from "./arquivos";
+export {
+  AvisosRecusados,
+  aoTocarNoAviso,
+  avisosNoApp,
+  desligarAvisos,
+  estadoDosAvisosNoApp,
+  ligarAvisos,
+} from "./avisos";
+export type { EstadoDosAvisosNoApp } from "./avisos";
 export { voltarParaACasca, voltarParaAEscolha } from "./casca";
 export {
   aoMudarEntradaDireta,

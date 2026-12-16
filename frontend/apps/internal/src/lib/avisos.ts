@@ -1,5 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { noApp } from "@manto/nativo";
+import {
+  AvisosRecusados,
+  avisosNoApp,
+  desligarAvisos,
+  estadoDosAvisosNoApp,
+  ligarAvisos,
+  noApp,
+} from "@manto/nativo";
 import { ApiRequestError, apiFetch } from "@manto/api-client";
 
 /**
@@ -9,6 +16,10 @@ import { ApiRequestError, apiFetch } from "@manto/api-client";
  * service worker `/sw.js` (em `public/`), que mostra o aviso e abre a conversa ao tocar. No iPhone
  * o navegador só oferece avisos com a Plataforma instalada na Tela de Início (iOS 16.4+): numa aba
  * do Safari, `PushManager` nem existe.
+ *
+ * Dentro do aplicativo de celular (feature 386) as mesmas funções usam o aviso do aparelho
+ * (`@manto/nativo`): a chave do navegador não entra, e o estado vem do servidor e da permissão do
+ * celular. As telas não mudam de forma.
  */
 
 export type EstadoDosAvisos =
@@ -33,7 +44,7 @@ export function useChaveDosAvisos(habilitado: boolean) {
   });
 }
 
-/** O navegador recusou a permissão: o pedido não reaparece sozinho (spec, casos de borda). */
+/** O navegador (ou o celular, no aplicativo) recusou a permissão: o pedido não reaparece sozinho. */
 export class AvisosNegados extends Error {}
 
 function eIphone(): boolean {
@@ -62,6 +73,7 @@ async function assinaturaAtual(): Promise<PushSubscription | null> {
  * recebe nada: inativo. Falha de rede levanta (a tela oferece "Tentar novamente").
  */
 export async function estadoDosAvisos(chavePublica: string | null): Promise<EstadoDosAvisos> {
+  if (avisosNoApp()) return estadoDosAvisosNoApp();
   if (!chavePublica) return "desligado";
   if (!temSuporte()) {
     // Dentro do aplicativo de celular não existe "Tela de Início" para orientar (feature 386): o
@@ -107,7 +119,18 @@ async function registrarNoServidor(assinatura: PushSubscription): Promise<void> 
  * Pede a permissão, assina e registra este aparelho para quem está logado. A permissão vem
  * primeiro, ainda no gesto do toque: o iPhone recusa o pedido feito depois de outra espera.
  */
-export async function ativarAvisos(chavePublica: string): Promise<void> {
+export async function ativarAvisos(chavePublica: string | null): Promise<void> {
+  if (avisosNoApp()) {
+    let estado;
+    try {
+      estado = await ligarAvisos();
+    } catch (erro) {
+      throw erro instanceof AvisosRecusados ? new AvisosNegados() : erro;
+    }
+    if (estado !== "ativo") throw new Error(`avisos do aplicativo: ${estado}`);
+    return;
+  }
+  if (!chavePublica) throw new Error("avisos sem chave");
   const permissao = await Notification.requestPermission();
   if (permissao !== "granted") throw new AvisosNegados();
   await navigator.serviceWorker.register("/sw.js", { scope: "/" });
@@ -131,6 +154,7 @@ export async function ativarAvisos(chavePublica: string): Promise<void> {
 
 /** Para de tocar neste aparelho primeiro; o servidor é avisado depois (se falhar, o 410 limpa). */
 export async function desativarAvisos(): Promise<void> {
+  if (avisosNoApp()) return desligarAvisos();
   const assinatura = await assinaturaAtual();
   if (!assinatura) return;
   const { endpoint } = assinatura;
@@ -144,7 +168,8 @@ export async function desativarAvisos(): Promise<void> {
  * (o servidor apaga o aparelho quando o serviço responder 410).
  */
 export async function desativarAoSair(): Promise<void> {
-  if (!temSuporte()) return;
+  // No aplicativo, sair revoga o aparelho no servidor, e isso já apaga o identificador de aviso.
+  if (noApp() || !temSuporte()) return;
   const limite = new Promise<void>((resolve) => setTimeout(resolve, 3000));
   await Promise.race([desativarAvisos().catch(() => undefined), limite]);
 }

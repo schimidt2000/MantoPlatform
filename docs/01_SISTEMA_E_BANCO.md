@@ -2754,11 +2754,20 @@ dois lados e nenhuma olha papel. Regras: [app de celular](regras-de-negocio/app-
 - `POST /api/auth/login` e `POST /api/portal/auth/login` aceitam `aparelho` (`{instalacao_id, plataforma, nome,
   versao_casca}`) no corpo. Com ele, o login cria a linha de `app_aparelhos` e devolve `app: {registrado,
   entrada_direta, avisos, pode_ligar}` junto do usuário. `aparelho` malformado → 400 com `fields`.
-- `GET /api/app/aparelhos/atual` → `{registrado, entrada_direta, avisos, pode_ligar}` do aparelho desta sessão. Sessão
-  sem aparelho (navegador) → `registrado: false`. Sem sessão → 401.
+- `GET /api/app/aparelhos/atual` → `{registrado, entrada_direta, avisos, pode_ligar, avisos_configurados}` do aparelho
+  desta sessão (`avisos_configurados`: o servidor tem a credencial do FCM). Sessão sem aparelho (navegador) →
+  `registrado: false`. Sem sessão → 401.
 - `POST /api/app/aparelhos/atual/entrada-direta` `{segredo}` → 204, liga. Exige senha digitada nos últimos 10
   minutos (403 `Entre com a sua senha para ligar a entrada direta.`); sessão sem aparelho → 409.
 - `DELETE /api/app/aparelhos/atual/entrada-direta` → 204, desliga. A sessão continua.
+- `PUT /api/app/aparelhos/atual/avisos` `{token, tipo: "fcm"}` liga ou renova; `{token: null}` desliga (Entrega 2,
+  na branch). → 200 `{avisos, configurado}`. Grava `aviso_token`, `aviso_tipo` e `aviso_token_em`; se outra linha
+  tinha o mesmo identificador, ele sai de lá (um celular recebe só os avisos de quem está logado nele). Token vazio,
+  maior que 4096, com caractere fora de `[A-Za-z0-9_:.-]` ou tipo fora da lista → 400 com `fields`. Sem sessão →
+  401; sessão de navegador → 409. A entrega (`app/push/push_ops.py`, `app/push/fcm.py`) serve o navegador e o app
+  pelo mesmo filtro de público; quem tem o app com avisos num sistema não recebe pelo navegador de celular do mesmo
+  sistema; identificador parado há 90 dias não recebe; `UNREGISTERED` apaga o identificador. Credencial:
+  `FCM_CREDENCIAIS_ARQUIVO` (padrão `/etc/secrets/fcm.json`, Secret File do Render); sem ela, só o Web Push.
 - `POST /api/app/entrar` `{segredo, novo}` — **sem sessão**, `60 per minute` por IP. Troca o segredo por uma sessão de
   cookie e grava `novo` como o próximo. Toda recusa responde o mesmo 401 (`Entre com a sua senha.`): errado, vencido,
   revogado, dono desativado ou artista bloqueado. Segredo já trocado → revoga o aparelho (`reuso`). 429 não muda nada.
@@ -3141,7 +3150,7 @@ Gates por módulo (todos em `app/api/`):
 | `_CAN_ENSAIO` (`app/calendar/routes.py:50`) | criar/editar/excluir ensaio | `ENSAIO`, `CASTING`, `SUPERADMIN` |
 | `_CAN_ENSAIO_MATERIAL` (`app/calendar/routes.py:3627`) | materiais de ensaio | `ENSAIO`, `CASTING`, `SUPERADMIN` |
 | `portal_api_login_required` ⚠️ **exceção declarada à regra do decorator** | todos os `app/api/portal_*.py` | **nenhum papel** — o Portal do Artista não tem papéis. O modelo é "é o dono do recurso": o decorator só confere a sessão de talento (401 sem ela), e cada consulta parte do `talent_id` da sessão, nunca de um id vindo do cliente. Cada módulo declara isso no topo; `portal_figurino.py` era o único dos cinco sem a declaração e a ganhou na **302**. Onde o recurso é de outra pessoa, o portal recusa — a ficha de figurino de evento em que o talento não está escalado devolve **403**, e não o 404 que o Princípio XIII pediria (decisão registrada na 302, `docs/05`) |
-| `_dono_logado()` e `_aparelho_ou_recusa()` (feature 386, na branch) | `app_celular_write` (`GET /app/aparelhos/atual`; `POST` e `DELETE /app/aparelhos/atual/entrada-direta`) | **nenhum papel** — vale a equipe com acesso **ou** o artista: é o dono da sessão. Só existe "o aparelho desta sessão"; nenhum id de aparelho ou de dono vem do cliente. Sem sessão → 401; sessão de navegador nas duas escritas → 409; ligar sem senha digitada nos últimos 10 minutos → 403 |
+| `_dono_logado()` e `_aparelho_ou_recusa()` (feature 386, na branch) | `app_celular_write` (`GET /app/aparelhos/atual`; `POST` e `DELETE /app/aparelhos/atual/entrada-direta`; `PUT /app/aparelhos/atual/avisos`) | **nenhum papel** — vale a equipe com acesso **ou** o artista: é o dono da sessão. Só existe "o aparelho desta sessão"; nenhum id de aparelho ou de dono vem do cliente. Sem sessão → 401; sessão de navegador nas escritas → 409; ligar sem senha digitada nos últimos 10 minutos → 403 |
 | *(público, declarado no topo do módulo)* (feature 386, na branch) | `app_celular_write` (`POST /app/entrar`, `POST /app/sair`) | sem sessão por desenho. `entrar` troca o segredo do aparelho por sessão: `60 per minute` por IP e toda recusa responde o mesmo 401. `sair` sempre responde 204 |
 
 > **Terceiro padrão (feature 272): RBAC na emissão, escopo por dono na leitura.** `/api/notificacoes*`

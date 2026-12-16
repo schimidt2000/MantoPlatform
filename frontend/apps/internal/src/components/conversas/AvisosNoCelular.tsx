@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { noApp } from "@manto/nativo";
+import { avisosNoApp, noApp } from "@manto/nativo";
 import { Smartphone } from "lucide-react";
 import {
   Button,
@@ -28,10 +28,12 @@ import {
 
 const TEXTO_DO_ESTADO: Record<EstadoDosAvisos, string> = {
   desligado: "Os avisos no celular ainda não foram configurados.",
-  sem_suporte: noApp() ? "O aplicativo ainda não recebe avisos." : "Este navegador não recebe avisos.",
+  sem_suporte: noApp() ? "Atualize o aplicativo para receber avisos." : "Este navegador não recebe avisos.",
   iphone_fora_da_tela_de_inicio:
     "No iPhone, adicione a Plataforma à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá para ativar.",
-  negado: "O navegador bloqueou os avisos. Libere nas configurações do navegador e tente novamente.",
+  negado: noApp()
+    ? "As notificações do aplicativo estão bloqueadas. Libere nos ajustes do celular e tente novamente."
+    : "O navegador bloqueou os avisos. Libere nas configurações do navegador e tente novamente.",
   inativo: "Os avisos estão desativados neste aparelho.",
   ativo: "Os avisos estão ativados neste aparelho.",
 };
@@ -77,7 +79,8 @@ export function AvisosNoCelular() {
   }, [aberto]);
 
   const ativar = async () => {
-    if (!chavePublica) return;
+    // No aplicativo o aviso é do aparelho e não usa a chave do navegador (feature 386).
+    if (!chavePublica && !avisosNoApp()) return;
     setErro(null);
     setOcupado("ativar");
     try {

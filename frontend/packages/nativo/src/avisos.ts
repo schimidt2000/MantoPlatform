@@ -1,0 +1,154 @@
+/**
+ * Avisos no aplicativo de celular (feature 386, Entrega 2).
+ *
+ * O aviso do aparelho substitui, dentro do app, o Web Push do navegador (feature 332): o servidor
+ * entrega o mesmo aviso aos dois, e quem tem o app com avisos num sistema deixa de receber pelo
+ * navegador do celular desse sistema. Aqui ficam o pedido de permissão, o registro do identificador
+ * (`PUT /api/app/aparelhos/atual/avisos`), a renovação a cada abertura e o toque no aviso.
+ *
+ * No navegador tudo responde "sem suporte" e nada é carregado. Contrato:
+ * `specs/386-app-celular/contracts/api.md` §2.
+ */
+import { apiFetch } from "@manto/api-client";
+import { dubleLigado, noApp, plataforma, temPlugin } from "./ambiente";
+
+export type Permissao = "concedida" | "negada" | "perguntar";
+
+/** O que o pacote precisa do plugin de avisos; o real e o dublê seguem a mesma forma. */
+export interface AvisosDoAparelho {
+  permissao(): Promise<Permissao>;
+  /** Abre o pedido do sistema. Chame no gesto do toque: o iPhone recusa o pedido feito depois. */
+  pedirPermissao(): Promise<Permissao>;
+  prepararCanal(android: boolean): Promise<void>;
+  /** O identificador do aparelho no serviço de avisos. Levanta se o serviço não responder. */
+  identificador(): Promise<string>;
+  limparEntregues(): Promise<void>;
+  aoTocar(aoTocar: (dados: Record<string, unknown>) => void): () => void;
+}
+
+/**
+ * - `sem_suporte`: navegador, ou casca sem o plugin de avisos;
+ * - `desligado`: o servidor ainda não tem a credencial do serviço de avisos, ou a sessão não é do app;
+ * - `negado`: a pessoa recusou as notificações nos ajustes do celular;
+ * - `inativo` / `ativo`.
+ */
+export type EstadoDosAvisosNoApp = "sem_suporte" | "desligado" | "negado" | "inativo" | "ativo";
+
+/** A pessoa recusou o pedido de notificações. */
+export class AvisosRecusados extends Error {}
+
+interface SituacaoDoAparelho {
+  registrado: boolean;
+  avisos: boolean;
+  avisos_configurados?: boolean;
+}
+
+interface RespostaDosAvisos {
+  avisos: boolean;
+  configurado: boolean;
+}
+
+const ROTA = "/api/app/aparelhos/atual/avisos";
+/** O servidor descarta o identificador parado há 90 dias; renovar a cada seis horas sobra. */
+const RENOVAR_A_CADA_MS = 6 * 60 * 60_000;
+let renovadoEm = 0;
+
+/** O plugin de avisos, ou `null` fora do app. */
+async function aparelho(): Promise<AvisosDoAparelho | null> {
+  if (import.meta.env.DEV && dubleLigado()) return (await import("./duble")).avisosDoDuble;
+  if (!noApp() || !temPlugin("PushNotifications")) return null;
+  return (await import("./avisos-real")).avisosReais;
+}
+
+/** O app tem como receber avisos aqui (dentro do app e com o plugin). Síncrono. */
+export function avisosNoApp(): boolean {
+  if (import.meta.env.DEV && dubleLigado()) return true;
+  return noApp() && temPlugin("PushNotifications");
+}
+
+async function registrar(avisos: AvisosDoAparelho): Promise<boolean> {
+  await avisos.prepararCanal(plataforma() === "android");
+  const token = await avisos.identificador();
+  const resposta = await apiFetch<RespostaDosAvisos>(ROTA, {
+    method: "PUT",
+    body: JSON.stringify({ token, tipo: "fcm" }),
+  });
+  renovadoEm = Date.now();
+  return resposta.avisos;
+}
+
+/** O estado dos avisos neste celular, para a conta logada. Falha de rede levanta. */
+export async function estadoDosAvisosNoApp(): Promise<EstadoDosAvisosNoApp> {
+  const avisos = await aparelho();
+  if (!avisos) return "sem_suporte";
+  const situacao = await apiFetch<SituacaoDoAparelho>("/api/app/aparelhos/atual");
+  if (!situacao.registrado || !situacao.avisos_configurados) return "desligado";
+  const permissao = await avisos.permissao();
+  if (permissao === "negada") return "negado";
+  return situacao.avisos && permissao === "concedida" ? "ativo" : "inativo";
+}
+
+/**
+ * Pede a permissão (ainda no gesto do toque, antes de qualquer espera), prepara o canal e registra
+ * o identificador para a conta logada.
+ *
+ * @throws AvisosRecusados quando a pessoa recusa o pedido.
+ */
+export async function ligarAvisos(): Promise<EstadoDosAvisosNoApp> {
+  const avisos = await aparelho();
+  if (!avisos) return "sem_suporte";
+  let permissao = await avisos.permissao();
+  if (permissao === "perguntar") permissao = await avisos.pedirPermissao();
+  if (permissao !== "concedida") throw new AvisosRecusados();
+  return (await registrar(avisos)) ? "ativo" : "inativo";
+}
+
+/** Desliga os avisos deste celular. A sessão continua. */
+export async function desligarAvisos(): Promise<void> {
+  await apiFetch<RespostaDosAvisos>(ROTA, { method: "PUT", body: JSON.stringify({ token: null }) });
+  const avisos = await aparelho();
+  await avisos?.limparEntregues().catch(() => undefined);
+}
+
+/**
+ * A cada abertura e a cada volta para a frente: limpa os avisos já entregues (o número do ícone
+ * some junto) e, no máximo a cada seis horas, renova o identificador, que o serviço pode trocar.
+ * Sem permissão ou com os avisos desligados para esta conta, só limpa. Nunca levanta: é trabalho
+ * de fundo.
+ */
+export async function renovarAvisos(): Promise<void> {
+  try {
+    const avisos = await aparelho();
+    if (!avisos) return;
+    await avisos.limparEntregues().catch(() => undefined);
+    if (Date.now() - renovadoEm < RENOVAR_A_CADA_MS) return;
+    if ((await avisos.permissao()) !== "concedida") return;
+    const situacao = await apiFetch<SituacaoDoAparelho>("/api/app/aparelhos/atual");
+    if (situacao.registrado && situacao.avisos) await registrar(avisos);
+  } catch {
+    // Sem rede ou sessão expirada: a próxima abertura tenta de novo.
+  }
+}
+
+/**
+ * Escuta o toque no aviso e entrega o endereço da tela (`link` do aviso). O toque que abriu o app
+ * chega quando a escuta começa. A conferência do aparelho (destravar) acontece antes de a tela
+ * aparecer, pelo portão do app. O retorno desliga a escuta.
+ */
+export function aoTocarNoAviso(navegar: (link: string) => void): () => void {
+  if (!avisosNoApp()) return () => undefined;
+  let desligar: (() => void) | null = null;
+  let cancelado = false;
+  void aparelho().then((avisos) => {
+    if (!avisos || cancelado) return;
+    desligar = avisos.aoTocar((dados) => {
+      const link = dados.link;
+      // Só caminho do próprio site: o aviso vem do servidor, mas um endereço de fora não abre aqui.
+      if (typeof link === "string" && link.startsWith("/") && !link.startsWith("//")) navegar(link);
+    });
+  });
+  return () => {
+    cancelado = true;
+    desligar?.();
+  };
+}

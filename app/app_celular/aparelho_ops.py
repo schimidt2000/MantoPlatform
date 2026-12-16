@@ -27,6 +27,9 @@ from app.models import AppAparelho, Talent, User
 logger = logging.getLogger(__name__)
 
 _BASE64URL = re.compile(r"^[A-Za-z0-9_-]+$")
+# O identificador do FCM é base64url com ":" no meio; o ponto fica por folga.
+_IDENTIFICADOR_DE_AVISO = re.compile(r"^[A-Za-z0-9_:.-]+$")
+TIPOS_DE_AVISO = ("fcm",)
 
 
 class AparelhoInvalido(ValueError):
@@ -173,6 +176,61 @@ def situacao(aparelho: AppAparelho | None) -> dict[str, bool]:
         "entrada_direta": bool(aparelho and aparelho.segredo_hash),
         "avisos": bool(aparelho and aparelho.aviso_token),
     }
+
+
+def validar_aviso(token: Any, tipo: Any) -> tuple[str, str]:
+    """Confere o identificador de aviso que o aparelho recebeu do serviço e o tipo dele."""
+    if (
+        not isinstance(token, str)
+        or not 1 <= len(token) <= K.AVISO_TOKEN_MAXIMO
+        or not _IDENTIFICADOR_DE_AVISO.match(token)
+    ):
+        raise AparelhoInvalido("token", K.TEXTO_AVISO_INVALIDO)
+    if tipo not in TIPOS_DE_AVISO:
+        raise AparelhoInvalido("tipo", K.TEXTO_AVISO_INVALIDO)
+    return token, tipo
+
+
+def gravar_aviso(aparelho_id: int, token: Any, tipo: Any) -> bool:
+    """Liga, renova ou desliga os avisos deste aparelho (``token`` nulo desliga). Devolve se ficou
+    ligado. Comita.
+
+    O identificador é do aparelho físico, não da conta: se outra linha o tinha (outra pessoa entrou
+    neste celular antes, ou uma linha antiga), ele sai de lá, para um celular receber só os avisos
+    de quem está logado nele (FR-033). O índice único parcial garante isso no banco.
+    """
+    if token is None:
+        db.session.execute(
+            text(
+                "UPDATE app_aparelhos SET aviso_token = NULL, aviso_tipo = NULL, "
+                "aviso_token_em = NULL WHERE id = :id"
+            ),
+            {"id": aparelho_id},
+        )
+        db.session.commit()
+        return False
+    token, tipo = validar_aviso(token, tipo)
+    for tentativa in range(2):
+        try:
+            db.session.execute(
+                text("UPDATE app_aparelhos SET aviso_token = NULL WHERE aviso_token = :t AND id <> :id"),
+                {"t": token, "id": aparelho_id},
+            )
+            gravou = db.session.execute(
+                text(
+                    "UPDATE app_aparelhos SET aviso_token = :t, aviso_tipo = :tipo, "
+                    "aviso_token_em = :agora WHERE id = :id AND revogado_em IS NULL"
+                ),
+                {"t": token, "tipo": tipo, "agora": agora_utc(), "id": aparelho_id},
+            ).rowcount
+            db.session.commit()
+            return bool(gravou)
+        except IntegrityError:
+            # Dois registros do mesmo identificador ao mesmo tempo: o segundo refaz a troca.
+            db.session.rollback()
+            if tentativa:
+                raise
+    return False
 
 
 def ligar_entrada_direta(aparelho_id: int, segredo: str) -> bool:

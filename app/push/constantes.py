@@ -23,6 +23,9 @@ SERVICOS_DE_AVISO = (
 # aparelho do Figurino nunca recebe aviso de conversa, mesmo endereçado por engano.
 PUBLICO_CONVERSAS = "conversas"
 PUBLICO_PONTO = "ponto"
+# Feature 386: o artista, no aplicativo. Os ids do pedido são de `talents`, não de `users`, e o aviso
+# só vai ao app (o Portal não tem Web Push). Texto neutro: sem valor, CPF, cliente nem endereço.
+PUBLICO_PORTAL = "portal"
 
 TEXTO_DESLIGADO = "Os avisos no celular ainda não foram configurados."
 TEXTO_APARELHO_INVALIDO = "Não foi possível registrar este aparelho. Tente novamente."

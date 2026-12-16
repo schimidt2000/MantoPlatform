@@ -15,7 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn, type ItemDaBarra } from "@manto/ui";
-import { InterruptorDaEntradaDireta, OfertaDaEntradaDireta } from "@manto/nativo";
+import { InterruptorDaEntradaDireta, OfertaDaEntradaDireta, aoTocarNoAviso } from "@manto/nativo";
 import {
   abasDaPagina,
   acaoNovoEvento,
@@ -202,6 +202,16 @@ export function AppShell() {
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
   }, []);
+
+  // Tocar no aviso do aplicativo abre a tela dele (feature 386). Fora do app, não escuta nada.
+  useEffect(
+    () =>
+      aoTocarNoAviso((link) => {
+        if (/^\/portal(\/|$)/.test(link)) window.location.assign(link);
+        else navigate(link);
+      }),
+    [navigate],
+  );
 
   if (isLoading || !user) {
     // RequireAuth já cobre o redirect; aqui é só o esqueleto do shell (FR-012).

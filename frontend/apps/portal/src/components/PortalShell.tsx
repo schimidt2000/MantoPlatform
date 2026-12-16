@@ -1,8 +1,9 @@
-import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Outlet, NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, History, MailQuestion, User } from "lucide-react";
 import { assetUrl } from "@manto/api-client";
 import { BarraInferior, Button, Foto, ThemeSwitch, useTecladoAberto } from "@manto/ui";
-import { OfertaDaEntradaDireta } from "@manto/nativo";
+import { OfertaDaEntradaDireta, aoTocarNoAviso } from "@manto/nativo";
 import { useCurrentTalent, usePortalLogout } from "../lib/portalAuth";
 import { useAgenda } from "../lib/portalAgenda";
 import { usePendingRatings } from "../lib/portalRatings";
@@ -21,7 +22,20 @@ export function PortalShell() {
   const { data: agenda } = useAgenda();
   const { data: ratings } = usePendingRatings();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const tecladoAberto = useTecladoAberto();
+
+  // Tocar no aviso do aplicativo abre a tela dele (feature 386). O link vem com o prefixo do
+  // Portal (`/portal/convites`); o roteador daqui já está dentro dele (em desenvolvimento, na raiz).
+  useEffect(
+    () =>
+      aoTocarNoAviso((link) => {
+        const noPortal = /^\/portal(\/.*)?$/.exec(link);
+        if (noPortal) navigate(noPortal[1] || "/");
+        else window.location.assign(link);
+      }),
+    [navigate],
+  );
 
   const pendingByRoute: Record<string, number> = {
     "/convites": agenda?.pending_invites.length ?? 0,
