@@ -280,6 +280,141 @@ def resolver_sobra(
     return [r.character_name for r in saem]
 
 
+# ── "É o mesmo personagem": a vaga marcada assume o nome novo do título (feature 390) ─────────
+
+
+class RecusaMesmoPersonagem(ValueError):
+    """A troca de nome não cabe agora; a mensagem vai para a tela como está (FR-008)."""
+
+
+def nomes_novos_do_titulo(event: Any) -> list[str]:
+    """Nomes que o título pede mais vezes do que há gente escalada com eles (feature 390).
+
+    Conta vaga **ocupada**, não vaga: em evento do Google o sync já criou a vaga vazia do nome que
+    entrou, e o nome tem de seguir oferecido para a vaga marcada assumi-lo. Ficam de fora os nomes que
+    têm vaga marcada como sobrando — o nome que saiu não é candidato de si mesmo. Grafia do título,
+    na ordem dele, cada nome uma vez.
+    """
+    if getattr(event, "is_cancelled", False) or _e_evento_de_ensaio(event):
+        return []
+    from app.calendar.routes import parse_characters
+
+    marcados = {
+        chave_do_nome(r.character_name)
+        for r in event.roles
+        if r.role_type != "extra" and r.sobrando_desde
+    }
+    ocupadas = Counter(
+        chave_do_nome(r.character_name)
+        for r in event.roles
+        if r.role_type != "extra" and r.talent_id
+    )
+    pedido = contar_personagens(event.title)
+    nomes: list[str] = []
+    vistos: set[str] = set()
+    for nome in parse_characters(event.title or ""):
+        chave = chave_do_nome(nome)
+        if chave in vistos or chave in marcados:
+            continue
+        vistos.add(chave)
+        if pedido[chave] > ocupadas[chave]:
+            nomes.append(nome)
+    return nomes
+
+
+def nomes_novos_da_vaga(event: Any, role: Any) -> list[str]:
+    """Os nomes novos que ESTA vaga pode assumir, ou `[]` (feature 390).
+
+    Só a vaga ocupada e marcada de um personagem que **saiu** do título (o título pede 0): quando o
+    título apenas diminuiu a contagem (STORMTROOPERS 2 → 1), não houve troca de nome, e oferecer o
+    nome de outra vaga vazia (LUKE) seria ruído — ali o caminho segue sendo tirar alguém da escala.
+    """
+    if role.role_type == "extra" or role.sobrando_desde is None or not role.talent_id:
+        return []
+    if contar_personagens(event.title).get(chave_do_nome(role.character_name), 0) > 0:
+        return []
+    return nomes_novos_do_titulo(event)
+
+
+def assumir_nome_do_titulo(
+    event: Any,
+    role: Any,
+    nome: str,
+    *,
+    autor_nome: str,
+    autor_papel: str,
+    agora: datetime,
+) -> None:
+    """A vaga marcada como sobrando passa a ser o personagem `nome` do título (feature 390). Não comita.
+
+    Nasceu do evento #1574: o título trocou PATO DONALD por PATO DONALD NATAL, e a única saída era
+    tirar o artista da escala e escalá-lo de novo. Aqui só o nome muda — pessoa, cachê, limite,
+    pagamento e convite ficam. A vaga vazia do nome novo (evento do Google) sai; a ficha de figurino
+    do nome novo, se existe, entra, e o figurino volta a pendente (o figurino de um nome novo é outro).
+    O título não muda (já está certo), nada vai ao Google e nenhum e-mail sai.
+
+    Raises:
+        RecusaMesmoPersonagem: vaga sem marca, nome que o título não pede mais sem gente, evento
+            cancelado ou de ensaio.
+    """
+    if getattr(event, "is_cancelled", False) or _e_evento_de_ensaio(event):
+        raise RecusaMesmoPersonagem("Este evento não aceita troca de personagem.")
+    if role.event_id != event.id or role.role_type == "extra" or role.sobrando_desde is None:
+        raise RecusaMesmoPersonagem("Esta vaga já foi ajustada. Atualize a página.")
+    chave_nova = chave_do_nome(nome)
+    escolhido = next(
+        (n for n in nomes_novos_da_vaga(event, role) if chave_do_nome(n) == chave_nova), None
+    )
+    if escolhido is None:
+        raise RecusaMesmoPersonagem(
+            f"O título do evento não pede mais {(nome or '').strip().upper()} sem artista. Atualize a página."
+        )
+
+    antigo = role.character_name
+    chave_antiga = chave_do_nome(antigo)
+    vazias = sorted(
+        (r for r in _vagas_do_nome(event, chave_nova) if not r.talent_id), key=_ordem_de_saida
+    )
+    if vazias:
+        _remover_vazia(
+            event,
+            vazias[0],
+            f"{escolhido.upper()}: vaga vazia removida — a vaga de {antigo.upper()} assumiu o nome.",
+            autor_nome=autor_nome,
+            autor_papel=autor_papel,
+            agora=agora,
+        )
+
+    role.character_name = escolhido
+    role.sobrando_desde = None
+    from app.models import FigurinoSheet
+
+    ficha = FigurinoSheet.query.filter(
+        db.func.lower(FigurinoSheet.character_name) == escolhido.strip().lower()
+    ).first()
+    if ficha is not None and ficha.id != role.figurino_sheet_id:
+        role.figurino_sheet_id = ficha.id
+        role.figurino_done_at = None
+
+    pessoa = role.talent.full_name if getattr(role, "talent", None) else "sem artista"
+    _log(
+        event,
+        f"{antigo.upper()} virou {escolhido.upper()} (mesma pessoa: {pessoa}).",
+        autor_nome=autor_nome,
+        autor_papel=autor_papel,
+        agora=agora,
+    )
+
+    # Fechar o aviso do nome antigo. `resolver_sobra` sai cedo quando o nome antigo não tem mais vaga
+    # marcada — e é exatamente o caso de uma vaga só —, por isso o encerramento direto.
+    if any(r.sobrando_desde for r in _vagas_do_nome(event, chave_antiga)):
+        resolver_sobra(event, antigo, autor_nome=autor_nome, autor_papel=autor_papel, agora=agora)
+    else:
+        from app.notificacoes.notificacoes_ops import encerrar_vaga_sobrando
+
+        encerrar_vaga_sobrando(event.id, chave_antiga)
+
+
 # ── Remover/acrescentar vaga pelo sistema ajusta o título (FR-027..029) ─────────────────────────
 
 

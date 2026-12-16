@@ -26,6 +26,7 @@ import {
   makeupLocationLabel,
   Panel,
 } from "./parts";
+import { MesmoPersonagem } from "./MesmoPersonagem";
 import { TalentPicker } from "./TalentPicker";
 
 const PAYMENT_LABELS: Record<PaymentStatus, string> = {
@@ -375,6 +376,17 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
                 : `O título pede ${role.sobrando.pedido} — remova alguém da escala.`}
             </div>
           )}
+          {/* Feature 390: ou diga que o nome novo do título é esta mesma vaga. */}
+          {canEdit && role.sobrando?.nomes_novos?.length ? (
+            <div className="text-xs">
+              <MesmoPersonagem
+                eventId={eventId}
+                roleId={role.role_id}
+                artista={role.talent?.name}
+                nomes={role.sobrando.nomes_novos}
+              />
+            </div>
+          ) : null}
           <div className="text-sm text-muted">
             {role.talent ? (
               <>

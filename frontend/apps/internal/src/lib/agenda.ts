@@ -218,7 +218,12 @@ export interface RoleItem {
    * Feature 339 — o título passou a pedir este personagem menos vezes e as vagas dele estão todas
    * ocupadas: `pedido` é o que o título pede, `vagas` o que há. `null` = nada sobrando.
    */
-  sobrando?: { pedido: number; vagas: number } | null;
+  sobrando?: {
+    pedido: number;
+    vagas: number;
+    /** Feature 390 — nomes do título sem artista que esta vaga pode assumir ("É o mesmo personagem"). */
+    nomes_novos?: string[];
+  } | null;
   /** Feature 339 — teto que o Superadmin autorizou PARA A VAGA (só chega para Superadmin). */
   teto_autorizado?: number | null;
   /** Feature 339 — quem autorizou; `null` com valor = autorização anterior à 339. */
@@ -245,6 +250,12 @@ export interface AvisoDoEvento {
     personagem?: string;
     pedido?: number;
     vagas?: number;
+    /** Feature 390 — nomes do título sem artista que a vaga marcada pode assumir. */
+    nomes_novos?: string[];
+    /** Feature 390 — a vaga marcada que a ação da faixa renomeia (a primeira, por id). */
+    vaga_id?: number;
+    /** Feature 390 — quem está nessa vaga, para a confirmação dizer quem muda de personagem. */
+    artista?: string | null;
   };
 }
 
