@@ -4,7 +4,14 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-15** · Estado do repositório: pós-**deploy em lote de 15/12/2026 ~10h20**, fora da
+> Última atualização: **2026-12-16** · Estado do repositório: pós-**deploy de 16/12/2026 ~02h35**, a pedido do dono
+> ("Podemos publicar a 385"): merge `c77f7861` (`publica-385` → `main`), **385-barra-inferior-celular em produção**.
+> Só frontend, sem migration e sem queda; head segue **`f383a1b2c3d4`**. Conflito só em docs (`docs/03`, `docs/05`,
+> índice de specs regerado) e no `.specify/feature.json`. No resultado mesclado: `verify_385` verde e typecheck das
+> três SPAs limpo. Sondas: pacote novo do frontend às 02h36m50 (`index-DSBqeC_C.js`, com `--barra-inferior`),
+> `/api/formularios/comum/schema` em JSON, `manto-avisos` `/health/banco` 200. As premissas do atalho por papel
+> foram como estavam na spec; falta conferir num iPhone (dívida 289) e avisar a equipe.
+> Antes: pós-**deploy em lote de 15/12/2026 ~10h20**, fora da
 > janela, a pedido do dono ("a gente pode fazer o push agora sim"; ele avisou a equipe da queda de ~1 min): `lote-1512`
 > → `main` (avanço direto, ponta `f5752372`), merges **387-checkbox-bv-recorrente** (`de916c53`) e
 > **388-datas-das-parcelas** (`f5752372`; conflito só no `docs/03`, as duas entradas mantidas). Backend + frontend,
@@ -397,7 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **385-barra-inferior-celular** | *(PRONTA NA BRANCH 10/12, sem push)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
+| **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
 | **383-diferenca-cache-pago** | *(EM PRODUÇÃO 10/12 ~13h30)* Cachê que sobe depois de No banco ou Pago manda só a diferença para a Planilha, numa linha própria "Diferença" que espera o "Aprovar" do Superadmin; o item de cachê fica com o que já saiu; cachê que cai mostra "Pago a mais"; o portal mostra "Pago em parte" | 2026-12-10 | `f383a1b2c3d4` | (aqui) | — |
