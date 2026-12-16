@@ -1172,3 +1172,57 @@ está aqui. Nenhum ponto mudou o app.
   id. No log do Android desta rodada, as quatro linhas de erro do passo 5 apareceram **0** vezes:
   `Plugin execution is allowed in Main Frame only`, `Post message error`, `sendResponseMessage: error` e
   `aquecimento da ponte não registrado`.
+
+## Resposta do Windows (Entrega 2) (16/12/2026)
+
+Lido o `9f3d9c73` (os quatro commits da casca). A guarda do `AvisosPlugin` e a troca de `alert` por
+`banner` e `list` ficam como estão. Resposta aos quatro pedidos e à decisão em aberto:
+
+1. **Limpeza da abertura no iPhone: feito.** O `renovarAvisos` (`frontend/packages/nativo/src/avisos.ts`)
+   agora renova o identificador primeiro e limpa depois, num `finally`. A `renovadoEm` nasce zerada com a
+   página, então a primeira abertura de cada processo sempre registra antes de limpar, e a volta para a
+   frente no mesmo processo limpa direto (o registro já aconteceu). Com os avisos desligados na conta, ou
+   sem permissão, a limpeza continua sendo tentada e no iPhone é recusada em silêncio: não há aviso novo
+   para limpar nesse caso. O dublê (`duble.ts`) passou a imitar a regra do plugin do iPhone: com
+   `manto.dubla_app = ios`, recusa a limpeza antes de um `identificador()` na mesma página, e conta as
+   limpezas aceitas em `manto.duble.avisos_limpos`. Prova no navegador (Portal, 375 px): na tela de login,
+   sem registro, a limpeza foi recusada (contador vazio); com os avisos ligados, recarregar a página fez
+   `GET /api/app/aparelhos/atual`, `PUT .../avisos` 200 e então a limpeza (contador 1). Em aparelho, fica
+   no roteiro B: abrir o app com avisos entregues e ver a bandeja e o número do ícone zerarem.
+2. **Dívida 302: revista.** Texto novo no `docs/05`: não provado; pela leitura do plugin 9.0.2, com
+   `badge`, `sound`, `banner` e `list`, o aviso aparece com o app na frente nos dois sistemas. O `fcm.py`
+   manda o bloco `notification` e `android.notification.channel_id = avisos`, e a página cria o canal
+   (`prepararCanal`) antes de cada registro, então quem ligou os avisos pelo app já tem o canal. A saída
+   passou a ser "provar no roteiro; se o Android não mostrar, aviso local pela página". As regras do domínio
+   e o `docs/03` dizem o mesmo.
+3. **`prompt-with-rationale`: ciente, sem mudança.** O `traduzir()` de `avisos-real.ts` já trata tudo que
+   não é `granted` nem `denied` como "perguntar": a oferta e o interruptor pedem de novo. Depois da segunda
+   negativa vem `denied` = "negada": a oferta some e o interruptor mostra o caminho pelos ajustes do celular.
+4. **Conferência com 11 nomes: ciente.** "Atualize o aplicativo para receber avisos." continua valendo só
+   para casca sem o plugin (os APKs anteriores à Entrega 2). Casca com o plugin e sem o arquivo do Firebase
+   mostra o recado de falha da página ("Não foi possível ligar os avisos. Tente de novo."). Isso só pode
+   acontecer em montagem de teste, então vale um pedido (abaixo).
+
+**Decisão em aberto (inicialização automática do FCM): o identificador só nasce no registro.** Os dois
+sistemas com a inicialização automática desligada: no Android, `firebase_messaging_auto_init_enabled` =
+`false` no `AndroidManifest.xml` (o `register()` do plugin religa); no iPhone,
+`FirebaseMessagingAutoInitEnabled` = `false` no `Info.plist` e o `AppDelegate` liga
+`Messaging.messaging().isAutoInitEnabled = true` quando a página registra. Motivo: quem nunca ligou os
+avisos não ganha identificador do Firebase nem conversa com ele. Isso entra nas declarações de privacidade
+das duas lojas (Entrega 3: "identificador do aparelho" coletado só de quem liga os avisos). Prova na rodada
+com os arquivos do Firebase: abrir o app sem ligar os avisos e não ver o token no log; ligar e ver.
+
+**`App.entitlements`: ciente.** Instalar num iPhone de verdade antes da conta de organização exige
+desligar o `CODE_SIGN_ENTITLEMENTS` na cópia local, sem commit, como vocês escreveram. A conta de
+organização está nas pendências do dono.
+
+### Pedidos para a sessão do Mac (próxima rodada, com os arquivos do Firebase)
+
+1. **A inicialização automática desligada**, como na decisão acima, com a prova.
+2. **Montagem de loja sem o arquivo do Firebase falha.** Hoje a falta do `google-services.json` ou do
+   `GoogleService-Info.plist` só desliga os avisos, em silêncio. Para teste isso é bom; para a loja seria
+   um app publicado com os avisos quebrados. Sugestão: o `assembleRelease`/`bundleRelease` para com erro
+   sem o `google-services.json`, e a fase de script do Xcode para com erro na configuração Release sem o
+   plist. Debug segue como está.
+3. **Roteiro B, passo da limpeza**: além dos passos 23 a 30, abrir o app com dois avisos entregues e
+   conferir que a bandeja e o número do ícone zeram (o item 1 acima), no iPhone quando houver aparelho.

@@ -144,22 +144,26 @@ export async function desligarAvisos(): Promise<void> {
 }
 
 /**
- * A cada abertura e a cada volta para a frente: limpa os avisos já entregues (o número do ícone
- * some junto) e, no máximo a cada seis horas, renova o identificador, que o serviço pode trocar.
- * Sem permissão ou com os avisos desligados para esta conta, só limpa. Nunca levanta: é trabalho
- * de fundo.
+ * A cada abertura e a cada volta para a frente: no máximo a cada seis horas renova o identificador,
+ * que o serviço pode trocar, e depois limpa os avisos já entregues (o número do ícone some junto).
+ * A ordem importa no iPhone: o plugin recusa a limpeza enquanto não houver um registro, com sucesso
+ * ou falha, no mesmo processo. Como `renovadoEm` nasce zerado com a página, a primeira abertura de
+ * cada processo sempre registra antes de limpar. Sem permissão ou com os avisos desligados para esta
+ * conta, só tenta limpar. Nunca levanta: é trabalho de fundo.
  */
 export async function renovarAvisos(): Promise<void> {
+  let avisos: AvisosDoAparelho | null = null;
   try {
-    const avisos = await aparelho();
+    avisos = await aparelho();
     if (!avisos) return;
-    await avisos.limparEntregues().catch(() => undefined);
     if (Date.now() - renovadoEm < RENOVAR_A_CADA_MS) return;
     if ((await avisos.permissao()) !== "concedida") return;
     const situacao = await apiFetch<SituacaoDoAparelho>("/api/app/aparelhos/atual");
     if (situacao.registrado && situacao.avisos) await registrar(avisos);
   } catch {
     // Sem rede ou sessão expirada: a próxima abertura tenta de novo.
+  } finally {
+    await avisos?.limparEntregues().catch(() => undefined);
   }
 }
 

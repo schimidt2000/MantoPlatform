@@ -165,7 +165,8 @@ falso (400 com `fields.senha_atual`). `/portal/photo` passa a usar `current_tale
 
 - `badge` só vai para a equipe: o número de avisos do sino sem ler (`notifications`). Para o artista, não
   vai. O app não tem como ajustar o número: ele vem sempre do servidor, e abrir o app limpa os avisos
-  entregues.
+  entregues, depois da renovação do identificador (no iPhone o plugin só limpa depois de um registro no
+  mesmo processo).
 - Trava: `WEB_PUSH_SUPPRESS` (a mesma da 332) impede os dois canais. Sem `FCM_CREDENCIAIS_ARQUIVO`, o canal
   do app fica desligado e o Web Push segue.
 

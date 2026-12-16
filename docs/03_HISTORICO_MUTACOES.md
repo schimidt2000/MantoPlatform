@@ -709,7 +709,10 @@ Regras: [app de celular](regras-de-negocio/app-celular.md), fluxos 7 e 8.
   credencial tratado como "aparelho sumiu" apagaria o de todo mundo.
 - O lembrete de convite (`invite_reminders`) só chama a função de e-mail para quem tem e-mail de contato: artista
   sem e-mail não recebe esse aviso. Os outros três saem mesmo sem e-mail.
-- Com o app aberto, o Android não mostra o aviso (dívida 302).
+- App aberto: a casca configura o plugin para mostrar o aviso nos dois sistemas (`banner` e `list`; `alert`
+  não existe no plugin 9.0.2 do iPhone). Não provado em aparelho (dívida 302).
+- No iPhone o plugin recusa limpar os avisos entregues antes de um registro no mesmo processo: a renovação do
+  identificador vem antes da limpeza (pedido da sessão do Mac, 16/12).
 
 **Antes de publicar.** Vai junto da Entrega 1 (mesma branch). O dono cria o projeto no Firebase e sobe `fcm.json`
 como Secret File do `manto-backend`; a sessão do Mac instala o plugin de avisos. Dívidas criadas: **301 e 302**

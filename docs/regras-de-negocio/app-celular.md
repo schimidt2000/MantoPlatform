@@ -43,8 +43,8 @@
    algum (Conversas, jornada vigente ou artista). Depois, a equipe liga nos mesmos lugares do navegador
    ("Avisos no celular" das Conversas e os lembretes do ponto); o artista, em "Minha conta" do Portal. O toque pede a
    permissão do celular, e o app registra o identificador do aparelho
-   (`PUT /api/app/aparelhos/atual/avisos`). A cada abertura o app limpa os avisos entregues e, no
-   máximo a cada seis horas, renova o identificador. Desligar não encerra a sessão.
+   (`PUT /api/app/aparelhos/atual/avisos`). A cada abertura o app renova o identificador, no máximo a
+   cada seis horas, e depois limpa os avisos entregues. Desligar não encerra a sessão.
 8. **Receber e tocar.** O mesmo aviso que vai ao navegador da equipe vai ao app, no mesmo público. O
    artista recebe quatro: "Novo convite", "Convite esperando resposta", "Evento alterado" e "Escala
    atualizada", disparados junto dos e-mails de hoje. O toque abre a tela do aviso, depois da
@@ -108,7 +108,12 @@
   Firebase Messaging no `AppDelegate` da casca trocando-o pelo do FCM (e
   `FirebaseAppDelegateProxyEnabled = false` no `Info.plist`), o primeiro envio é recusado e o
   servidor apaga o registro, sem erro na tela.
-- **App aberto não mostra o aviso no Android** (o plugin entrega à página). Dívida 302.
+- **App aberto.** A casca pede ao plugin que mostre o aviso também com o app na frente
+  (`presentationOptions`: `badge`, `sound`, `banner`, `list`; no plugin 9.0.2 do iPhone, `alert` não existe e
+  o aviso não apareceria). Não provado em aparelho: dívida 302.
+- **No iPhone, limpar os avisos entregues exige um registro antes, no mesmo processo.** O plugin recusa a
+  limpeza até o `register()` responder (com sucesso ou falha). Por isso `renovarAvisos` registra primeiro e
+  limpa depois; com os avisos desligados na conta, a limpeza não acontece no iPhone.
 - **Dois defeitos antigos corrigidos de passagem**, porque um segredo de 90 dias os tornaria graves:
   o artista agora informa a senha atual para trocar a senha, e `/portal/photo` respeita o bloqueio do
   artista.

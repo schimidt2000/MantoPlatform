@@ -13,6 +13,10 @@
  * - `manto.dubla_avisos`: `pergunta` (padrão), `concede`, `nega` ou `falha` (o serviço de avisos
  *   não devolve o identificador). O identificador de mentira só vale contra o servidor local, onde a
  *   trava `WEB_PUSH_SUPPRESS` impede qualquer envio.
+ *
+ * Chave que o dublê grava: `manto.duble.avisos_limpos`, quantas vezes a limpeza dos avisos
+ * entregues deu certo. Com `ios`, ela imita o plugin do iPhone e recusa a limpeza antes de um
+ * registro na mesma página.
  */
 import type { AvisosDoAparelho, Permissao } from "./avisos";
 import { ErroDoCofre, type Cofre, type Ponte, type Preferencias } from "./ponte";
@@ -21,6 +25,9 @@ const PREFIXO = "manto.duble.pref.";
 const CHAVE_DO_COFRE = "manto.duble.cofre";
 const CHAVE_DA_BIOMETRIA = "manto.dubla_biometria";
 const ESPERA_DA_BIOMETRIA_MS = 400;
+const CHAVE_DOS_AVISOS_LIMPOS = "manto.duble.avisos_limpos";
+/** O plugin do iPhone só limpa depois de um registro, com sucesso ou falha, no mesmo processo. */
+let registroPedido = false;
 
 const preferencias: Preferencias = {
   async ler(chave) {
@@ -90,6 +97,7 @@ export const avisosDoDuble: AvisosDoAparelho = {
   },
   async prepararCanal() {},
   async identificador() {
+    registroPedido = true;
     if (modoDosAvisos() === "falha") throw new Error("sem identificador");
     let token = window.localStorage.getItem(CHAVE_DO_IDENTIFICADOR);
     if (!token) {
@@ -98,7 +106,13 @@ export const avisosDoDuble: AvisosDoAparelho = {
     }
     return token;
   },
-  async limparEntregues() {},
+  async limparEntregues() {
+    if (window.localStorage.getItem("manto.dubla_app") === "ios" && !registroPedido) {
+      throw new Error("o iPhone recusa a limpeza antes do registro");
+    }
+    const vezes = Number(window.localStorage.getItem(CHAVE_DOS_AVISOS_LIMPOS) ?? "0") + 1;
+    window.localStorage.setItem(CHAVE_DOS_AVISOS_LIMPOS, String(vezes));
+  },
   aoTocar() {
     return () => undefined;
   },
