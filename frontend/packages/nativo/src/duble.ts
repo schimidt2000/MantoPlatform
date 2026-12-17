@@ -14,7 +14,8 @@
  *   não devolve o identificador). O identificador de mentira só vale contra o servidor local, onde a
  *   trava `WEB_PUSH_SUPPRESS` impede qualquer envio.
  *
- * Chave que o dublê grava: `manto.duble.avisos_limpos`, quantas vezes a limpeza dos avisos
+ * Chaves que o dublê grava: `manto.duble.aviso`, o identificador de mentira (some no
+ * `desregistrar`, como no plugin), e `manto.duble.avisos_limpos`, quantas vezes a limpeza dos avisos
  * entregues deu certo. Com `ios`, ela imita o plugin do iPhone e recusa a limpeza antes de um
  * registro na mesma página.
  */
@@ -112,6 +113,9 @@ export const avisosDoDuble: AvisosDoAparelho = {
     }
     const vezes = Number(window.localStorage.getItem(CHAVE_DOS_AVISOS_LIMPOS) ?? "0") + 1;
     window.localStorage.setItem(CHAVE_DOS_AVISOS_LIMPOS, String(vezes));
+  },
+  async desregistrar() {
+    window.localStorage.removeItem(CHAVE_DO_IDENTIFICADOR);
   },
   aoTocar() {
     return () => undefined;

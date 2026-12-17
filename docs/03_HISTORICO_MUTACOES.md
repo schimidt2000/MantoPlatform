@@ -713,6 +713,9 @@ Regras: [app de celular](regras-de-negocio/app-celular.md), fluxos 7 e 8.
   não existe no plugin 9.0.2 do iPhone). Não provado em aparelho (dívida 302).
 - No iPhone o plugin recusa limpar os avisos entregues antes de um registro no mesmo processo: a renovação do
   identificador vem antes da limpeza (pedido da sessão do Mac, 16/12).
+- O identificador do Firebase só nasce quando a pessoa liga os avisos (a casca desliga a inicialização
+  automática), e desligar ou "Sair" o apaga no aparelho (`unregister()`, pedido da sessão do Mac, 17/12). No
+  iPhone, depois do primeiro registro, a inicialização automática fica ligada (limite do plugin 9.0.2).
 
 **Antes de publicar.** Vai junto da Entrega 1 (mesma branch). O dono cria o projeto no Firebase e sobe `fcm.json`
 como Secret File do `manto-backend`; a sessão do Mac instala o plugin de avisos. Dívidas criadas: **301 e 302**

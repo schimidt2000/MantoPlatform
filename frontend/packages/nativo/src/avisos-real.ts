@@ -58,6 +58,9 @@ export const avisosReais: AvisosDoAparelho = {
   async limparEntregues() {
     await PushNotifications.removeAllDeliveredNotifications();
   },
+  async desregistrar() {
+    await PushNotifications.unregister();
+  },
   aoTocar(aoTocar) {
     // O plugin guarda o toque que abriu o app até alguém escutar: a escuta pode chegar depois.
     const escuta = PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) =>

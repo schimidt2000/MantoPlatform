@@ -6,6 +6,7 @@
  * segue como sempre foi.
  */
 import { plataforma, versaoDaCasca, type Lado, type Plataforma } from "./ambiente";
+import { esquecerAvisosNoAparelho } from "./avisos";
 import { voltarParaACasca } from "./casca";
 import { gravarCookiesEmDisco } from "./cookies";
 import { encerrarNoServidor, marcarDestravado, travar } from "./entrada";
@@ -84,6 +85,8 @@ export async function ladoLembrado(): Promise<Lado | null> {
  */
 export async function sairDoApp(): Promise<void> {
   const encerrou = await encerrarNoServidor();
+  // O servidor já esqueceu o aparelho (ou vai esquecer no "Sair" pendente): o celular também.
+  await esquecerAvisosNoAparelho();
   const aparelho = await ponte();
   if (aparelho) {
     await aparelho.cofre.apagar();

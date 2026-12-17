@@ -34,7 +34,7 @@
    próximo segredo. Se a biometria falha, se a chave sumiu ou se o servidor recusa, a pessoa entra
    com a senha.
 5. **Trocar de lado ou de conta.** "Sair" encerra a sessão no servidor, revoga o aparelho, apaga a
-   chave e o lado, e volta para a tela de escolha.
+   chave, o lado e o identificador dos avisos, e volta para a tela de escolha.
 6. **Usar como aplicativo.** Link para tela do sistema abre na mesma janela; a vitrine pública e todo
    endereço de fora abrem fora do app; arquivo é entregue pela folha de compartilhar do aparelho;
    copiar usa a área de transferência do aparelho; o voltar do Android volta uma tela ou minimiza.
@@ -44,7 +44,8 @@
    ("Avisos no celular" das Conversas e os lembretes do ponto); o artista, em "Minha conta" do Portal. O toque pede a
    permissão do celular, e o app registra o identificador do aparelho
    (`PUT /api/app/aparelhos/atual/avisos`). A cada abertura o app renova o identificador, no máximo a
-   cada seis horas, e depois limpa os avisos entregues. Desligar não encerra a sessão.
+   cada seis horas, e depois limpa os avisos entregues. Desligar não encerra a sessão; o servidor esquece
+   o identificador e o celular também o apaga.
 8. **Receber e tocar.** O mesmo aviso que vai ao navegador da equipe vai ao app, no mesmo público. O
    artista recebe quatro: "Novo convite", "Convite esperando resposta", "Evento alterado" e "Escala
    atualizada", disparados junto dos e-mails de hoje. O toque abre a tela do aviso, depois da
@@ -114,6 +115,10 @@
 - **No iPhone, limpar os avisos entregues exige um registro antes, no mesmo processo.** O plugin recusa a
   limpeza até o `register()` responder (com sucesso ou falha). Por isso `renovarAvisos` registra primeiro e
   limpa depois; com os avisos desligados na conta, a limpeza não acontece no iPhone.
+- **O identificador do Firebase só nasce quando a pessoa liga os avisos** (inicialização automática
+  desligada na casca). No Android, desligar ou sair apaga o token e desliga de novo; no iPhone, depois do
+  primeiro registro a inicialização automática fica ligada até o app ser apagado (o plugin 9.0.2 não deixa
+  a casca desfazer). O servidor não guarda o token de quem desligou, nos dois sistemas.
 - **Dois defeitos antigos corrigidos de passagem**, porque um segredo de 90 dias os tornaria graves:
   o artista agora informa a senha atual para trocar a senha, e `/portal/photo` respeita o bloqueio do
   artista.

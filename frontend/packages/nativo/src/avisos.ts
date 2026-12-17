@@ -25,6 +25,11 @@ export interface AvisosDoAparelho {
   /** O identificador do aparelho no serviço de avisos. Levanta se o serviço não responder. */
   identificador(): Promise<string>;
   limparEntregues(): Promise<void>;
+  /**
+   * Apaga o identificador no aparelho. No Android também desliga a inicialização automática do FCM,
+   * que o registro religou; no iPhone o plugin só cancela o registro na Apple.
+   */
+  desregistrar(): Promise<void>;
   aoTocar(aoTocar: (dados: Record<string, unknown>) => void): () => void;
 }
 
@@ -139,8 +144,24 @@ export async function dispensarOfertaDosAvisos(): Promise<void> {
 /** Desliga os avisos deste celular. A sessão continua. */
 export async function desligarAvisos(): Promise<void> {
   await apiFetch<RespostaDosAvisos>(ROTA, { method: "PUT", body: JSON.stringify({ token: null }) });
-  const avisos = await aparelho();
-  await avisos?.limparEntregues().catch(() => undefined);
+  await esquecerAvisosNoAparelho();
+}
+
+/**
+ * Limpa os avisos entregues e apaga o identificador no aparelho, depois de o servidor esquecê-lo
+ * (desligar) ou de a sessão acabar ("Sair"). Sem isso, no Android, o FCM mantém o identificador vivo
+ * para quem não recebe mais aviso. Nunca levanta: a falha aqui não pode travar o desligar nem o sair.
+ */
+export async function esquecerAvisosNoAparelho(): Promise<void> {
+  try {
+    const avisos = await aparelho();
+    if (!avisos) return;
+    // No iPhone a limpeza só é aceita depois de um registro no processo: vem antes de desregistrar.
+    await avisos.limparEntregues().catch(() => undefined);
+    await avisos.desregistrar().catch(() => undefined);
+  } catch {
+    // Plugin ausente ou falha ao carregar: nada a esquecer.
+  }
 }
 
 /**

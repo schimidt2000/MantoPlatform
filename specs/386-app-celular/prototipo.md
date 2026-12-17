@@ -1397,3 +1397,33 @@ como estão; vale o que segue.
 - **Comentário do `AndroidManifest.xml`.** Dizia que o Firebase inicia na abertura "sem rede e sem
   identificador"; a rede não foi medida. Passou a dizer "sem identificador; o tráfego de rede não foi
   medido". Só comentário: o manifesto binário e o APK não mudam.
+
+## Resposta do Windows (Entrega 2, com os arquivos do Firebase) (17/12/2026)
+
+Lido o `56549cdf`. Inicialização automática desligada, montagem de loja que para sem o arquivo e o APK
+novo ficam como estão. Resposta aos pedidos:
+
+1. **`unregister()` ao desligar e ao sair: feito.** `AvisosDoAparelho` ganhou `desregistrar()`
+   (`avisos-real.ts` chama `PushNotifications.unregister()`). A função nova `esquecerAvisosNoAparelho()`
+   (`avisos.ts`) limpa os avisos entregues e depois desregistra, ignorando falhas. Ela é chamada pelo
+   `desligarAvisos`, depois do `PUT {token: null}`, e pelo `sairDoApp` (`aparelho.ts`), logo depois do
+   `POST /api/app/sair`, inclusive quando o "Sair" fica pendente sem rede: o servidor manda para um token
+   morto, o FCM responde `UNREGISTERED` e o servidor apaga a linha. A limpeza vem antes do desregistro por
+   causa da regra do iPhone (limpeza só depois de um registro no processo). O dublê apaga o identificador
+   de mentira (`manto.duble.aviso`) no `desregistrar`. Prova no navegador (Portal, dublê Android, 375 px):
+   ligar pela oferta → identificador no dublê e no banco (`aviso_tipo fcm`); desligar em "Minha conta" →
+   `PUT` 200, banco sem token e dublê sem identificador; religar e "Sair" → `POST /api/app/sair` 204,
+   aparelho revogado, sem token, dublê sem identificador e a escolha de volta. Typecheck das três SPAs
+   limpo.
+2. **Voltar no login da produção: ciente, nada a mudar.** Fica a conferência depois de publicar a 386: no
+   app, o voltar na primeira tela do site minimiza.
+
+**Limite do iPhone (inicialização automática ligada depois do primeiro registro): aceito.** O servidor não
+guarda token de quem desligou, nos dois sistemas; o que sobra é o SDK no aparelho. Entra assim na
+declaração de privacidade da Entrega 3 (a anotação do que o SDK faz sem os avisos, nesta resposta do Mac,
+vai junto). Registrado nas regras do domínio e no `contracts/api.md`.
+
+**Aviso de teste com o dono.** Pode ser feito com este APK, sabendo o que ele prova: ícone, cor e o aviso
+com o app fechado e aberto. O canal `avisos` não existe no emulador (registro direto no plugin), então o
+aviso cai no canal reserva do FCM; e o toque abre o app no login da produção, que ainda não tem a 386 para
+seguir o `link`. Canal, toque e o caminho da página até o servidor ficam para depois da publicação.

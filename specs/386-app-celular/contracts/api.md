@@ -130,6 +130,10 @@ falso (400 com `fields.senha_atual`). `/portal/photo` passa a usar `current_tale
 - **200**: `{ "avisos": true|false, "configurado": true|false }` — `configurado` falso quando o servidor
   está sem a credencial do serviço de avisos (o app mostra "Os avisos ainda não foram configurados").
 - **400**: token vazio, maior que 4096 ou com caractere fora de `[A-Za-z0-9_:.-]`; tipo fora da lista.
+- **Depois de desligar** (e no "Sair"), a página apaga também o identificador no aparelho
+  (`PushNotifications.unregister()`, falha ignorada). No Android isso desliga de novo a inicialização
+  automática do FCM e apaga o token; no iPhone o plugin 9.0.2 só cancela o registro na Apple, e a
+  inicialização automática fica ligada depois do primeiro registro.
 
 ### Entrega (`app/push/`)
 
@@ -278,7 +282,8 @@ ligarEntradaDireta(): Promise<"ligada" | "cancelado" | "sem_senha_recente" | "in
 desligarEntradaDireta(): Promise<void>                // a sessão continua
 aoMudarEntradaDireta(aoMudar: () => void): () => void // ligou ou desligou; o retorno desliga a escuta
 aoVoltarParaAFrente(aoVoltar: () => void): () => void
-sairDoApp(): Promise<void>                            // POST /api/app/sair, limpa o cofre, volta para a casca
+sairDoApp(): Promise<void>                            // POST /api/app/sair, apaga o identificador dos avisos,
+                                                      // limpa o cofre, volta para a casca
 voltarParaACasca(): void
 voltarParaAEscolha(): Promise<void>                   // esquece o lado e volta para a casca
 ligarApp(opcoes?): void                               // chamada única no main.tsx, antes de desenhar:
