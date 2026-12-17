@@ -31,15 +31,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tirar a foto ou gravar o vídeo que você insere na Manto.</string>
+	<string>Para tirar a foto ou gravar o vídeo que você escolhe enviar à Manto.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Para entrar com o rosto, sem digitar a senha.</string>
+	<string>Para entrar com o rosto, sem digitar a senha. A conferência acontece no próprio iPhone: a Manto não recebe a imagem do seu rosto.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Para registrar onde você está ao bater o ponto ou ao marcar o local da sede.</string>
+	<string>Para registrar onde você está no momento em que bate o ponto ou marca o local da sede. Nunca em segundo plano.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Para gravar o áudio das Conversas e o som dos vídeos que você envia.</string>
+	<string>Para gravar o áudio que você manda nas Conversas e o som dos vídeos que você grava para enviar.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Para salvar nas suas fotos uma imagem que você baixar da Manto.</string>
+	<string>Para salvar nas suas fotos uma imagem que você baixar da Manto. O aplicativo não lê a sua galeria.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

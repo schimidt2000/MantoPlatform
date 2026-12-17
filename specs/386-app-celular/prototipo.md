@@ -1454,3 +1454,72 @@ Os três ficam para depois de publicar a 386. Também ficam pendentes o iPhone e
 
 Nota para a declaração de privacidade: a cada aviso, o Firebase escreveu no log "Unable to log event:
 analytics library is missing". O app não leva o Analytics, e nenhum evento de aviso foi para ele.
+
+## T075 — textos de permissão e manifesto de privacidade — resposta do Mac (17/12/2026)
+
+Pedido do Windows por mensagem, sobre o `e9a73f2a`. Os textos foram conferidos com a política
+(`/portal/privacidade`, seção "O que o aplicativo usa do celular").
+
+**iPhone, `Info.plist`.** Só a localização "durante o uso" (`NSLocationWhenInUseUsageDescription`); não há
+`Always` nem modo de fundo de localização. Textos novos:
+
+| Chave | Texto |
+|---|---|
+| Localização | "Para registrar onde você está no momento em que bate o ponto ou marca o local da sede. Nunca em segundo plano." |
+| Câmera | "Para tirar a foto ou gravar o vídeo que você escolhe enviar à Manto." |
+| Microfone | "Para gravar o áudio que você manda nas Conversas e o som dos vídeos que você grava para enviar." |
+| Rosto | "Para entrar com o rosto, sem digitar a senha. A conferência acontece no próprio iPhone: a Manto não recebe a imagem do seu rosto." |
+| Salvar nas fotos | "Para salvar nas suas fotos uma imagem que você baixar da Manto. O aplicativo não lê a sua galeria." |
+
+O iPhone não tem texto próprio para os avisos; o pedido de permissão usa o texto do sistema.
+
+**Galeria: nenhuma permissão de leitura, nos dois sistemas.** Não há `NSPhotoLibraryUsageDescription`. O
+campo de arquivo do WebView no iPhone abre o seletor do sistema, que entrega só o que a pessoa escolhe e
+não pede permissão. A chave `NSPhotoLibraryAddUsageDescription` só permite **gravar** uma imagem nas fotos
+(o "Salvar imagem" da folha de compartilhar); ela não dá leitura. No Android, o manifesto mesclado de
+release não tem `READ_MEDIA_*`, `READ_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION` nem `CAMERA`. O
+Android também não tem texto de permissão no manifesto: o pedido aparece na hora do uso, com o texto do
+sistema. Por isso, no `AndroidManifest.xml` mudou só o comentário que explica a lista.
+
+**`PrivacyInfo.xcprivacy` novo** (`mobile/ios/App/App/`, na fase de recursos do alvo App):
+- `NSPrivacyTracking` falso e nenhum domínio de rastreio.
+- APIs de motivo obrigatório dos plugins que não trazem manifesto próprio:
+  - `UserDefaults`, motivo `CA92.1`, por causa do `@capacitor/preferences`;
+  - data de arquivo, motivo `C617.1`, por causa do `@capacitor/filesystem` e do `ion-ios-filesystem`, só
+    dentro do contêiner do app.
+
+  O núcleo do Capacitor e os pacotes do Firebase e do Google trazem os próprios manifestos.
+- Coleta declarada, sempre ligada à conta, só para o app funcionar e sem rastreamento:
+  - identificador do aparelho (avisos);
+  - localização precisa (ponto);
+  - áudio (Conversas);
+  - fotos ou vídeos;
+  - outro conteúdo do usuário (arquivos enviados).
+
+**Provas.**
+- `xcodebuild` genérico de simulador (Debug) passou. O `PrivacyInfo.xcprivacy` está no `.app`, igual
+  ao do repositório, e o `Info.plist` do `.app` tem os textos novos.
+- `plutil -lint` passou no `Info.plist`, no `project.pbxproj` e no manifesto de privacidade.
+- Gradle `assembleDebug` e `processReleaseManifest` passaram; o manifesto mesclado tem 0 permissões de
+  galeria, fundo ou câmera.
+- O relatório de privacidade do Xcode só sai de um Archive, que pede assinatura. Fica para a Entrega 4.
+
+### Pedidos para a sessão do Windows (T075)
+
+1. **Localização na política: falta a sede.** O `SedeForm.tsx` (RH) usa
+   `navigator.geolocation.getCurrentPosition` para marcar o local da sede, e o pedido do iPhone diz isso.
+   A política fala só do ponto. Sugestão: "só no momento em que alguém da equipe toca para bater o ponto
+   ou para marcar o local da sede".
+2. **Vídeo na política: falta.** O `FilaProducaoMidiaPage.tsx` aceita vídeo
+   (`accept="video/mp4,video/quicktime,video/webm"`). No iPhone, o seletor oferece "Gravar vídeo", que
+   usa a câmera e o microfone deste app. A política diz que a câmera serve para "foto ou arquivo" e que o
+   microfone serve só para o áudio das Conversas. Sugestão: na câmera, "tirar uma foto, gravar um vídeo
+   ou enviar um arquivo"; no microfone, acrescentar "e o som de um vídeo que você grava para enviar". No
+   Android o vídeo é gravado pelo app de câmera do sistema, que pede o próprio microfone.
+3. **Salvar nas fotos.** A política diz "O aplicativo não lê a sua galeria", e isso continua certo. Se
+   quiser ser completa: "só grava nela uma imagem quando você pede para salvar".
+4. **Dados da conta no rótulo das lojas.** O manifesto declara só o que o Windows listou. O rótulo da App
+   Store e o formulário do Google Play são preenchidos à parte e precisam também dos dados da conta que
+   as páginas recolhem (nome, e-mail, telefone, documentos do cadastro, dados de pagamento do cachê),
+   além de "modelo, sistema e versão do app". Se quiser, diga quais entram no manifesto também, que o Mac
+   acrescenta.

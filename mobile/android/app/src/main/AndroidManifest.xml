@@ -77,7 +77,12 @@
         </intent>
     </queries>
 
-    <!-- Permissões (research D11). Microfone: áudio das Conversas. Localização: bater o ponto.
+    <!-- Política de privacidade (T075): o Android não tem texto de permissão no manifesto; o pedido
+         mostra o texto do sistema, na hora do uso. Por isso o que vale aqui é a lista: localização só
+         com o app aberto (sem ACCESS_BACKGROUND_LOCATION), nada de ler a galeria (sem READ_MEDIA_* nem
+         READ_EXTERNAL_STORAGE: o seletor de arquivos do sistema entrega só o que a pessoa escolhe).
+         Permissões (research D11). Microfone: áudio das Conversas (vídeo é gravado pelo app de câmera do sistema).
+         Localização: bater o ponto e marcar o local da sede.
          Biometria: entrar com a digital. A rede local e a CA de teste ficam só no manifesto de
          depuração (src/debug). -->
     <uses-permission android:name="android.permission.INTERNET" />
