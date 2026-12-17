@@ -335,7 +335,7 @@ conclui ou recusa.
       cadastro público
 - [X] T074 [US7] "Fale com a Manto" com "Denunciar um conteúdo ou uma pessoa" (FR-050 e FR-056) no menu do
       Sistema e no `/conta` do Portal
-- [ ] T075 [US7] [MAC] Textos de permissão no `Info.plist` e no manifesto; `PrivacyInfo.xcprivacy`
+- [X] T075 [US7] [MAC] Textos de permissão no `Info.plist` e no manifesto; `PrivacyInfo.xcprivacy`
 
 ---
 

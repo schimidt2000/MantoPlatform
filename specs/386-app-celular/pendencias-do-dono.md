@@ -79,6 +79,10 @@ antes de criar o projeto do Firebase (item 4).
 - **Novo**: hoje nada avisa o Superadmin quando chega um pedido de exclusão (dívida 303). Sugiro um aviso no
   sino para o Superadmin ao chegar o pedido e quando o prazo de 30 dias vencer. Me diga se quer.
 - **Política**: o rascunho está em `/portal/privacidade` (na branch). Leia e aprove, ou mande ajustes.
+- **Raça no cadastro (para o advogado)**: o cadastro público de artista pede a raça como campo obrigatório.
+  Pela LGPD, origem racial é dado sensível e pede consentimento específico ou outra base legal. A política já
+  diz que a Manto guarda a raça; a App Store também pede que ela apareça no rótulo de privacidade. Decidir com
+  o advogado se o campo fica obrigatório, vira opcional ou sai.
 
 ### 2.4 Canal do "Fale com a Manto" e da denúncia
 

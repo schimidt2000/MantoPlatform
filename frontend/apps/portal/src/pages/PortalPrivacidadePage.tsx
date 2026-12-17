@@ -67,8 +67,9 @@ export function PortalPrivacidadePage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>
               <strong className="text-ink">O cadastro</strong>: nome, nome artístico, CPF, RG,
-              telefone, e-mail, data de nascimento, medidas e tamanhos, fotos e documentos. Servem
-              para escalar você nos eventos e preparar o figurino.
+              telefone, e-mail, data de nascimento, gênero, raça, idiomas, habilidades, medidas e
+              tamanhos, fotos e documentos. Servem para escalar você nos personagens e eventos e
+              preparar o figurino.
             </li>
             <li>
               <strong className="text-ink">Carro e CNH</strong>, para quem dirige até os eventos.
@@ -95,17 +96,18 @@ export function PortalPrivacidadePage() {
           <ul className="mt-2 list-disc space-y-2 pl-5">
             <li>
               <strong className="text-ink">Localização</strong>: só no momento em que alguém da
-              equipe toca para bater o ponto, para registrar onde a marcação foi feita. Nunca em
-              segundo plano. O artista não bate ponto.
+              equipe toca para bater o ponto ou para marcar o local da sede, para registrar onde
+              isso foi feito. Nunca em segundo plano. O artista não bate ponto.
             </li>
             <li>
               <strong className="text-ink">Câmera e arquivos</strong>: só quando você escolhe tirar
-              uma foto ou enviar um arquivo (foto, documento, comprovante). O aplicativo não lê a
-              sua galeria.
+              uma foto, gravar um vídeo ou enviar um arquivo (foto, vídeo, documento, comprovante).
+              O aplicativo não lê a sua galeria; só grava nela uma imagem quando você pede para
+              salvar.
             </li>
             <li>
               <strong className="text-ink">Microfone</strong>: só quando alguém da equipe grava um
-              áudio para responder uma cliente.
+              áudio para responder uma cliente, e no som de um vídeo que você grava para enviar.
             </li>
             <li>
               <strong className="text-ink">Avisos</strong>: um identificador deste celular, para
