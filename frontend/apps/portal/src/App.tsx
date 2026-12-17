@@ -16,6 +16,9 @@ import { PortalFotosDocumentosPage } from "./pages/PortalFotosDocumentosPage";
 import { PortalProfilePage } from "./pages/PortalProfilePage";
 import { PortalHistoricoPage } from "./pages/PortalHistoricoPage";
 import { PortalRatePage } from "./pages/PortalRatePage";
+import { PortalExcluirContaPage } from "./pages/PortalExcluirContaPage";
+import { PortalPedidoDeExclusaoPage } from "./pages/PortalPedidoDeExclusaoPage";
+import { PortalPrivacidadePage } from "./pages/PortalPrivacidadePage";
 
 /**
  * Rotas do Portal do Artista.
@@ -34,6 +37,9 @@ export function App() {
         <Route path="/first-access" element={<PortalFirstAccessPage />} />
         <Route path="/forgot-password" element={<PortalForgotPasswordPage />} />
         <Route path="/reset-password/:token" element={<PortalResetPasswordPage />} />
+        {/* Públicas e sem login, com o endereço que as lojas pedem (feature 386, research D14). */}
+        <Route path="/privacidade" element={<PortalPrivacidadePage />} />
+        <Route path="/excluir-conta" element={<PortalPedidoDeExclusaoPage />} />
 
         {/* Autenticado — `OnboardingGate` segura a tela enquanto houver etapa de conta pendente */}
         <Route
@@ -56,6 +62,7 @@ export function App() {
           <Route path="/termos" element={<PortalTermsPage viewOnly />} />
           <Route path="/conta" element={<PortalContaPage />} />
           <Route path="/conta/senha" element={<PortalChangePasswordPage voluntaria />} />
+          <Route path="/conta/excluir" element={<PortalExcluirContaPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

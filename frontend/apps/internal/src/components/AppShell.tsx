@@ -12,6 +12,7 @@ import {
   Printer,
   Search,
   Shirt,
+  UserRound,
   WalletCards,
 } from "lucide-react";
 import { AppLayout, Skeleton, ThemeSwitch, cn, type ItemDaBarra } from "@manto/ui";
@@ -138,6 +139,14 @@ function SidebarFooter({ user }: { user: AuthUser }) {
       {/* Só no aplicativo de celular, num aparelho com biometria (feature 386): liga e desliga a
           entrada pelo rosto ou digital depois da oferta do login. No navegador não desenha nada. */}
       <InterruptorDaEntradaDireta />
+      {/* Privacidade, Fale com a Manto e o pedido de exclusão (feature 386, Entrega 3). */}
+      <Link
+        to="/minha-conta"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-white/55 transition-colors hover:bg-white/5 hover:text-white"
+      >
+        <UserRound className="h-4 w-4" aria-hidden />
+        Minha conta
+      </Link>
       <button
         type="button"
         onClick={() =>

@@ -39,6 +39,8 @@ import { AdminUserCreatePage } from "./pages/AdminUserCreatePage";
 import { AdminUserEditPage } from "./pages/AdminUserEditPage";
 import { AdminSettingsPage } from "./pages/AdminSettingsPage";
 import { AdminLogsPage } from "./pages/AdminLogsPage";
+import { MinhaContaPage } from "./pages/MinhaContaPage";
+import { PedidosDeExclusaoPage } from "./pages/PedidosDeExclusaoPage";
 import { AdminDesempenhoPage } from "./pages/AdminDesempenhoPage";
 import { AdminSyncPage } from "./pages/AdminSyncPage";
 import { AdminPortalAnnouncementPage } from "./pages/AdminPortalAnnouncementPage";
@@ -177,6 +179,7 @@ export function App() {
             <Route path="/clientes/parceiros" element={<ParceirosPage />} />
             <Route path="/clientes/:id" element={<ClientDetailPage />} />
             <Route path="/ponto" element={<MeuPontoPage />} />
+            <Route path="/minha-conta" element={<MinhaContaPage />} />
             <Route path="/rh" element={<RhDashboardPage />} />
             <Route path="/rh/configuracao" element={<RhConfiguracaoPage />} />
             <Route path="/rh/pessoas/:id" element={<RhPessoaPage />} />
@@ -185,6 +188,7 @@ export function App() {
             <Route path="/admin/usuarios/:id" element={<AdminUserEditPage />} />
             <Route path="/admin/configuracoes" element={<AdminSettingsPage />} />
             <Route path="/admin/logs" element={<AdminLogsPage />} />
+            <Route path="/admin/pedidos-de-exclusao" element={<PedidosDeExclusaoPage />} />
             <Route path="/admin/desempenho" element={<AdminDesempenhoPage />} />
             <Route path="/admin/sync" element={<AdminSyncPage />} />
             <Route path="/admin/anuncio-portal" element={<AdminPortalAnnouncementPage />} />

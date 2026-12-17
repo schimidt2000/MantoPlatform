@@ -11,7 +11,7 @@ import {
 
 type Estado = "parada" | "ligando" | "ligados" | "falhou";
 
-const RECADO_DE_FALHA = "Não foi possível ligar os avisos. Tente de novo.";
+const RECADO_DE_FALHA = "Não foi possível ligar os avisos. Tente novamente.";
 
 /** O que chega ao celular, pelo que a pessoa recebe. O artista nunca recebe aviso da equipe. */
 function oQueChega(para: AvisoPara[]): string {

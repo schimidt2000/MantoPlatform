@@ -577,12 +577,15 @@ const SECTIONS: NavSectionConfig[] = [
               !path.startsWith("/admin/catalogo") &&
               !path.startsWith("/admin/desempenho") &&
               !path.startsWith("/admin/logs") &&
-              !path.startsWith("/admin/sync"),
+              !path.startsWith("/admin/sync") &&
+              !path.startsWith("/admin/pedidos-de-exclusao"),
             isVisible: superadmin,
           },
           { key: "admin-desempenho", label: "Desempenho", href: "/admin/desempenho", isActive: comeca("/admin/desempenho"), isVisible: superadmin },
           { key: "admin-logs", label: "Logs", href: "/admin/logs", isActive: comeca("/admin/logs"), isVisible: superadmin },
           { key: "admin-sync", label: "Sincronização", href: "/admin/sync", isActive: comeca("/admin/sync"), isVisible: superadmin },
+          // Feature 386: exclusão de conta que as lojas exigem; só o Superadmin conclui.
+          { key: "admin-exclusao", label: "Pedidos de exclusão", href: "/admin/pedidos-de-exclusao", isActive: comeca("/admin/pedidos-de-exclusao"), isVisible: superadmin },
         ],
       },
     ],

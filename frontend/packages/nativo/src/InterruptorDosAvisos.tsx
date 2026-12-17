@@ -17,8 +17,8 @@ export interface InterruptorDosAvisosProps {
 }
 
 const RECADO_BLOQUEADO =
-  "As notificações do aplicativo estão bloqueadas. Libere nos ajustes do celular e tente de novo.";
-const RECADO_DE_FALHA = "Não foi possível mudar os avisos. Tente de novo.";
+  "As notificações do aplicativo estão bloqueadas. Libere nos ajustes do celular e tente novamente.";
+const RECADO_DE_FALHA = "Não foi possível alterar os avisos. Tente novamente.";
 
 /**
  * Liga e desliga os avisos deste celular para a conta logada (feature 386, Entrega 2), num painel

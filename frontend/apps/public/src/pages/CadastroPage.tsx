@@ -12,7 +12,14 @@ export function CadastroPage() {
         compartilhados e serão utilizados pela empresa apenas para seleção em eventos e envio de
         documentos quando necessário (liberação em eventos específicos e/ou compra de passagens).
         Os campos com <span className="text-red">*</span> são obrigatórios — e você envia as
-        fotos/documentos <strong>direto por aqui</strong>, sem precisar de espaço no Google Drive.
+        fotos/documentos <strong>direto por aqui</strong>, sem precisar de espaço no Google Drive.{" "}
+        {/* A política do Portal e do aplicativo cobre o artista (feature 386, FR-043); a
+            `/privacidade` deste site é a da cliente. */}
+        Como cuidamos dos seus dados:{" "}
+        <a href="/portal/privacidade" className="font-medium text-accent underline underline-offset-2">
+          política de privacidade
+        </a>
+        .
       </div>
       <CadastroForm />
     </div>
