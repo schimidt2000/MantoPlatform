@@ -46,3 +46,13 @@
 **Nunca** `url_for(_external=True)` para link de reset de senha: `ProxyFix(x_host=1)` deixa o
 atacante escolher o `Host` e receber um e-mail legítimo da Manto apontando para o servidor dele. A
 base sai sempre da config.
+
+## Exclusão de conta e avisos no celular (feature 386, na branch)
+
+O artista exclui a própria conta em "Minha conta" (`/portal/conta/excluir`), com a senha: o acesso acaba
+na hora, no navegador e em todo celular, e a Manto conclui em até 30 dias. Nome, CPF, chave Pix e cachês
+ficam guardados, e cachê devido continua sendo pago. Quem não consegue entrar pede em
+`/portal/excluir-conta`, sem login, e a página nunca diz se a conta existe. O Portal também traz a
+política de privacidade (`/portal/privacidade`) e o "Fale com a Manto". Os avisos no celular (convite,
+lembrete, evento alterado, escala atualizada) saem junto dos e-mails e não levam dado sensível.
+Fluxos, invariantes e armadilhas: [app de celular](app-celular.md), fluxos 8 a 11.

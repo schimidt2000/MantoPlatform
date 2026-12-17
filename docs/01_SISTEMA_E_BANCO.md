@@ -1042,10 +1042,11 @@ no cabeçalho deste documento. Datas em UTC. Regras e fluxos: [app de celular](r
 | Tabela | Model | O que guarda | Chaves e restrições |
 |---|---|---|---|
 | `app_aparelhos` | `AppAparelho` | uma instalação do aplicativo com alguém logado: `instalacao_id` (sorteado pelo app), `plataforma` (`android`·`ios`), `nome`, `versao_casca`. Entrada direta: `segredo_hash` e `segredo_anterior_hash` (SHA-256; o segredo nunca é guardado), `segredo_trocado_em`. Avisos (Entrega 2, colunas ainda sem uso): `aviso_token`, `aviso_tipo`, `aviso_token_em`, `ultimo_aviso_em`. `criado_em`, `ultimo_uso_em`, `revogado_em`, `revogado_motivo` (`saiu`·`senha`·`desativado`·`exclusao`·`reuso`·`novo_login`) | o dono é `user_id` **ou** `talent_id`, nunca os dois (CHECK `ck_app_aparelhos_um_dono`; os dois com `ON DELETE CASCADE`). Índices únicos parciais: `instalacao_id` entre as linhas ativas (`revogado_em IS NULL`), `segredo_hash` e `aviso_token` quando preenchidos. Linha revogada não é apagada (dívida 297) |
-| `pedidos_de_exclusao` | `PedidoDeExclusao` | pedido de exclusão de conta do artista (Entrega 3). A tabela nasce nesta migration e nenhuma rota escreve nela ainda | `specs/386-app-celular/data-model.md` |
+| `pedidos_de_exclusao` | `PedidoDeExclusao` | pedido de exclusão de conta (Entrega 3): do artista pelo Portal (`origem='app'`), da equipe pelo Sistema (`origem='app'`, com `user_id`) ou de qualquer pessoa pela página pública (`origem='pagina'`, só `identificacao`, sem dono até o Superadmin ligar). `nome`, `identificacao`, `situacao` (`aberto`·`concluido`·`recusado`), `prazo_em` (30 dias), `concluido_em`, `concluido_por_id`, `motivo_recusa` | `talent_id` e `user_id` com `ON DELETE SET NULL`; um pedido aberto por ficha e por identificação da página (índices únicos parciais). O que a conclusão apaga e guarda: `specs/386-app-celular/data-model.md` §5 |
 
 Coluna nova: `talents.acesso_bloqueado_em` (nula = liberado). Preenchida, `current_talent()` devolve `None` e o login do
-Portal responde como senha errada: corta o navegador e o app do artista de uma vez. Nada a preenche na Entrega 1.
+Portal responde como senha errada: corta o navegador e o app do artista de uma vez. Preenchida pelo pedido de exclusão do
+artista (Entrega 3); a recusa do pedido a limpa.
 
 Limites e prazos em `app/app_celular/constantes.py`: segredo de 43 a 128 caracteres, validade de 90 dias, senha recente de
 10 minutos para ligar, sessão destravada por 12 horas, `ultimo_uso_em` regravado no máximo a cada 60 minutos.
@@ -2777,6 +2778,22 @@ dois lados e nenhuma olha papel. Regras: [app de celular](regras-de-negocio/app-
   aparelho (`sessao.soltar()`), senão o segredo guardado reabriria a sessão.
 - `POST /api/portal/auth/change-password` aceita `senha_atual`, obrigatória quando `must_change_password` é falso.
 
+**Exclusão de conta — `conta_exclusao_write.py` (Entrega 3, na branch).** Núcleo em `app/app_celular/exclusao_ops.py`.
+Contrato completo, com o formato da lista e cada 409: `specs/386-app-celular/contracts/api.md` §3.
+
+- `POST /api/portal/conta/excluir` `{senha}` → 200 `{prazo_em}`. Artista logado (`current_talent()`, 401 sem ela),
+  `5 per minute` por artista. Confere a senha (400 `fields.senha`), grava o pedido, marca
+  `talents.acesso_bloqueado_em`, revoga os aparelhos (`exclusao`) e encerra a sessão.
+- `POST /api/conta/pedido-de-exclusao` → 200 `{prazo_em}`. Equipe logada, para a própria conta; repetir devolve o mesmo
+  pedido; o acesso continua até a conclusão.
+- `POST /api/publico/pedido-de-exclusao` `{identificacao}` → 200 `{recebido: true}` sempre. Público, `5 per minute`
+  por IP e teto de 30 pedidos da página em 24 h (429). CPF com dígitos conferidos ou e-mail (400
+  `fields.identificacao`). Nunca consulta fichas, nunca bloqueia nem liga o pedido a ninguém.
+- `GET /api/admin/pedidos-de-exclusao` → `{pedidos: [...]}`; `POST /api/admin/pedidos-de-exclusao/<id>/<acao>` com
+  `ligar` `{talent_id|user_id}`, `concluir` ou `recusar` `{motivo}` → 200 `{ok: true}`. Só o Superadmin real; nunca
+  conclui o próprio pedido; pedido sem dono não conclui (409). Cada ação grava `audit_logs`. A conclusão apaga os
+  dados e, depois do commit, os arquivos do disco (`app.storage.delete_file`).
+
 ### 3.14 Superfícies públicas (sem login)
 **Catálogo — item avulso × tema (fase 1, migration `c8f4d92e17ab`).** `catalog_items.figurino_sheet_id`
 guarda a ficha do item quando ele se contrata SOZINHO. INVARIANTE: item com elenco (um tema) tem
@@ -3152,6 +3169,8 @@ Gates por módulo (todos em `app/api/`):
 | `_CAN_ENSAIO_MATERIAL` (`app/calendar/routes.py:3627`) | materiais de ensaio | `ENSAIO`, `CASTING`, `SUPERADMIN` |
 | `portal_api_login_required` ⚠️ **exceção declarada à regra do decorator** | todos os `app/api/portal_*.py` | **nenhum papel** — o Portal do Artista não tem papéis. O modelo é "é o dono do recurso": o decorator só confere a sessão de talento (401 sem ela), e cada consulta parte do `talent_id` da sessão, nunca de um id vindo do cliente. Cada módulo declara isso no topo; `portal_figurino.py` era o único dos cinco sem a declaração e a ganhou na **302**. Onde o recurso é de outra pessoa, o portal recusa — a ficha de figurino de evento em que o talento não está escalado devolve **403**, e não o 404 que o Princípio XIII pediria (decisão registrada na 302, `docs/05`) |
 | `_dono_logado()` e `_aparelho_ou_recusa()` (feature 386, na branch) | `app_celular_write` (`GET /app/aparelhos/atual`; `POST` e `DELETE /app/aparelhos/atual/entrada-direta`; `PUT /app/aparelhos/atual/avisos`) | **nenhum papel** — vale a equipe com acesso **ou** o artista: é o dono da sessão. Só existe "o aparelho desta sessão"; nenhum id de aparelho ou de dono vem do cliente. Sem sessão → 401; sessão de navegador nas escritas → 409; ligar sem senha digitada nos últimos 10 minutos → 403 |
+| `_require_real_superadmin()` (feature 386, na branch) | `conta_exclusao_write` (`GET /admin/pedidos-de-exclusao`; `POST /admin/pedidos-de-exclusao/<id>/<acao>`) | só `SUPERADMIN` real ("Ver como" não conta); outro papel → 403. Ninguém conclui o próprio pedido (409) |
+| `api_login_required` + `current_talent()` (feature 386, na branch) | `conta_exclusao_write` (`POST /conta/pedido-de-exclusao`: qualquer usuário da equipe, para a própria conta; `POST /portal/conta/excluir`: o artista logado, com a senha) | **nenhum papel** — é o dono da conta pedindo por si. `POST /publico/pedido-de-exclusao` é público por desenho: não lê nem altera ficha nenhuma |
 | *(público, declarado no topo do módulo)* (feature 386, na branch) | `app_celular_write` (`POST /app/entrar`, `POST /app/sair`) | sem sessão por desenho. `entrar` troca o segredo do aparelho por sessão: `60 per minute` por IP e toda recusa responde o mesmo 401. `sair` sempre responde 204 |
 
 > **Terceiro padrão (feature 272): RBAC na emissão, escopo por dono na leitura.** `/api/notificacoes*`

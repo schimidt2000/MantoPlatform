@@ -3027,6 +3027,8 @@ conversa · dd/mm"** (o último envio) ao lado do nome da cliente. |
 | `/admin/anuncio-portal` | Anúncio do Portal | `SUPERADMIN` | mensagem exibida no Portal do Artista |
 | `/admin/migrar-arquivos` | Migrar Arquivos | `SUPERADMIN` | job de migração de storage com status |
 | `/admin/importar-catalogo` | Importar Catálogo | `SUPERADMIN` | importação do export WordPress (dedupe por `wp_product_id`) |
+| `/minha-conta` | Minha conta (`MinhaContaPage`, feature 386 Entrega 3, na branch) | qualquer usuário logado (link "Minha conta" no rodapé do menu, também no "Mais" do celular) | Três linhas: **Privacidade** (abre `/portal/privacidade` fora do Sistema, para não tirar a pessoa da tela), **Fale com a Manto** (folha com o e-mail, "Enviar e-mail", "Denunciar um conteúdo ou uma pessoa" e "Copiar e-mail") e **Solicitar exclusão da minha conta** (vermelha). O pedido confirma num `ConfirmDialog` que diz o prazo (30 dias), que o acesso continua até lá e o que sai e o que fica; enviado: "Pedido de exclusão enviado ao Superadmin, com prazo até DD/MM/AAAA." |
+| `/admin/pedidos-de-exclusao` | Pedidos de exclusão (`PedidosDeExclusaoPage`, feature 386 Entrega 3, na branch) | `SUPERADMIN` real (aba "Pedidos de exclusão" do módulo Administração); outro papel lê "Só o Superadmin vê os pedidos de exclusão." | Cartões **Em aberto (N)** (prazo mais perto em cima, "Prazo vencido" em vermelho) e **Concluídos e recusados**. Cada cartão: nome com link para a ficha, selo Artista · Equipe · Página pública, datas. Pedido da página sem dono lista as fichas com o mesmo CPF ou e-mail ("Ligar a esta ficha") e deixa "Concluir exclusão" apagado até ligar. **Concluir exclusão** confirma num diálogo destrutivo que diz o que sai e o que fica e "Não pode ser desfeito."; **Recusar** pede o motivo ("Informe o motivo da recusa.") e devolve o acesso do artista |
 
 ---
 
@@ -3104,7 +3106,9 @@ Todas as telas são **mobile-first** (Princípio VIII).
 > `basename` pela URL (`apps/public/src/App.tsx`). O upload copia cada arquivo para a memória na
 > escolha — imune ao `ERR_UPLOAD_FILE_CHANGED` do Chrome que custou um formulário inteiro.
 - **UX**: formulário público de candidatura; `GET /api/cadastro/check-cpf` valida duplicidade em
-  tempo real (estrangeiro grava `cpf = NULL`). Cria `Talent` com `status = "pending"`.
+  tempo real (estrangeiro grava `cpf = NULL`). Cria `Talent` com `status = "pending"`. O aviso do topo
+  termina com "Como cuidamos dos seus dados: política de privacidade.", link para `/portal/privacidade`
+  (feature 386, FR-043, na branch): a `/privacidade` da vitrine é a da cliente.
 - **Confirmação de email (feature 219)**: o campo de e-mail avisa "você quis dizer gmail.com?"
   quando o domínio é um engano conhecido (`hotmail.con` é caso real) — **avisa, não bloqueia**.
   Depois do envio, a tela de sucesso mostra o endereço para releitura e permite **corrigir só ele
@@ -3179,6 +3183,10 @@ segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaix
 | `/portal/fotos-documentos` | Foto de rosto, corpo inteiro, foto do documento (RG/CPF/CNH — card novo da feature 264) e CNH | Preview do arquivo atual antes de substituir (fotos); documento e CNH mostram sucesso apos envio |
 | `/portal/eventos/:id/figurino` | Ficha de figurino do papel no evento | **Nome e data do evento no topo** (302) — a ficha abria sem nenhuma referência, e quem tem duas escalações na semana não sabia qual estava vendo; só a data, sem hora, que está no card de onde a pessoa veio. Peças, orientações e fotos; foto vem de `/portal/photo/<file>` (mesma sessão). **Coordenador vê o elenco inteiro** com o nome de quem interpreta cada personagem (feature 227). **Feature 312**: de evento cancelado, "Este evento foi cancelado." no lugar da ficha (a frase é do servidor; quem não está escalado continua lendo "Você não está escalado neste evento.") |
 | `/portal/eventos/:id/avaliar` | Avaliar o evento | Etapa 1 nota geral (abaixo de 4 exige comentário); etapa 2 opcional por categoria e por pessoa; janela de 7 dias para avaliar, 30 para editar. Etapa 2 é o **destino padrão** da etapa 1 desde a 232 (rolagem até o bloco), com desvio explícito para quem só quer a nota geral. **Feature 303**: evento cancelado não entra no contador "a avaliar" e a nota é recusada com "Este evento foi cancelado e não recebe avaliação." |
+| `/portal/conta` | Minha conta | Trocar a senha; dentro do app, entrada pelo rosto ou digital e avisos deste celular (seção E). Desde a Entrega 3 da 386 (na branch): **Privacidade**, **Fale com a Manto** (folha com o e-mail, "Enviar e-mail", "Denunciar um conteúdo ou uma pessoa", "Copiar e-mail") e **Excluir minha conta** em vermelho; "Sair" fecha a tela |
+| `/portal/conta/excluir` | Excluir minha conta (386, Entrega 3, na branch) | Diz que o acesso acaba na hora, neste celular e em qualquer outro; "O que é apagado", "O que fica guardado" (por 5 anos: nome, CPF, chave Pix e cachês; cachê devido continua sendo pago) e "Prazo" (30 dias). Confirma com a senha ("Senha incorreta." no campo); confirmado, vai para `/portal/excluir-conta` com "Pedido de exclusão recebido" e a data, e "Fechar" sai do app (ou leva ao login no navegador) |
+| `/portal/excluir-conta` | Pedir a exclusão sem entrar (386, Entrega 3, **sem login**, endereço que as lojas pedem) | Explica o caminho de quem entra (Portal e Sistema) e, para quem não tem acesso, pede "CPF ou e-mail da conta" ("Informe um CPF ou um e-mail válido."). Resposta sempre igual: "Pedido recebido", "Se existir uma conta com esses dados…", sem dizer se a conta existe |
+| `/portal/privacidade` | Política de privacidade (386, Entrega 3, **sem login**; **rascunho até o dono aprovar**) | Portal, Sistema e aplicativo numa política só: quem cuida, para quem é (maiores de 18), o que se guarda do artista e da equipe, o que o app usa do celular, quem vê, com quem se divide, por quanto tempo, como excluir e os direitos. Botão "Voltar" |
 | `/portal/termos` | Reler o termo já aceito | Modo leitura, sem trava nem botão. Desde a 311 diz "Você aceitou este termo em 12 de junho de 2026." (`terms_accepted_at`, horário de São Paulo); a migração para React (191) tinha perdido a data que a Jinja da 091 mostrava |
 
 ### C.1 O Jinja do portal acabou — sobrou uma rota
@@ -3258,10 +3266,13 @@ Regras: [app de celular](regras-de-negocio/app-celular.md). Nada disto aparece n
 - **`InterruptorDosAvisos`** (Entrega 2) — "Avisos neste celular" / "Convites e mudanças na sua agenda" em "Minha
   conta" do Portal. Some quando o servidor não tem a credencial do serviço de avisos; com as notificações bloqueadas
   no celular, fica apagado com "As notificações do aplicativo estão bloqueadas. Libere nos ajustes do celular e tente
-  de novo."
+  novamente."
 - **Avisos da equipe** (Entrega 2) — "Avisos no celular" das Conversas e os lembretes do ponto ligam o aviso do
   aparelho, não o do navegador; bloqueado vira "As notificações do aplicativo estão bloqueadas. Libere nos ajustes
   do celular…" e casca sem o plugin, "Atualize o aplicativo para receber avisos." (ou "…lembretes.").
+- **`FaleComAManto`** (Entrega 3) — linha "Fale com a Manto" / "Dúvida, problema ou denúncia" em "Minha conta" do
+  Sistema e do Portal, no navegador também: folha com o e-mail, "Enviar e-mail", "Denunciar um conteúdo ou uma
+  pessoa" (e-mail com o assunto da denúncia) e "Copiar e-mail". O e-mail é provisório (decisão do dono).
 - **Toque no aviso** — abre a tela do aviso (conversa, ponto, convites ou agenda do Portal), depois da conferência
   do aparelho.
 - **Login** (Sistema e Portal) — ganha "Voltar para a escolha".

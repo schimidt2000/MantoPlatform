@@ -7,10 +7,12 @@
 > `specs/386-app-celular/quickstart.md` e `DEVELOPMENT.md`, "Publicar o app".
 >
 > **Situação**: as Entregas 1 e 2 (avisos no celular) estão prontas na branch `386-app-celular`, sem
-> publicação. As Entregas 3 (o que as lojas exigem) e 4 (envio às lojas) acrescentam seções aqui.
+> publicação. Da Entrega 3 (o que as lojas exigem), a exclusão de conta, a política e o "Fale com a Manto"
+> estão na branch; as contas de demonstração esperam a decisão do dono. A Entrega 4 (envio às lojas)
+> acrescenta seções aqui.
 
-**Onde mora.** Servidor: `app/app_celular/` (`aparelho_ops.py`, `sessao.py`, `constantes.py`) e
-`app/api/app_celular_write.py`. SPAs: `frontend/packages/nativo` (`@manto/nativo`), ligado nos
+**Onde mora.** Servidor: `app/app_celular/` (`aparelho_ops.py`, `sessao.py`, `exclusao_ops.py`,
+`constantes.py`), `app/api/app_celular_write.py` e `app/api/conta_exclusao_write.py`. SPAs: `frontend/packages/nativo` (`@manto/nativo`), ligado nos
 `main.tsx` do interno e do Portal por `ligarApp()` e pelo componente `PortaoDoApp`. Casca:
 `mobile/` (Capacitor 9, Android e iPhone), montada pela sessão do Mac.
 
@@ -50,6 +52,20 @@
    artista recebe quatro: "Novo convite", "Convite esperando resposta", "Evento alterado" e "Escala
    atualizada", disparados junto dos e-mails de hoje. O toque abre a tela do aviso, depois da
    conferência do aparelho.
+9. **Excluir a conta (Entrega 3).** São três portas, no app e no navegador:
+   - o **artista**, em "Minha conta" do Portal, confirma com a senha. Na hora: o pedido é gravado com prazo de
+     30 dias, `acesso_bloqueado_em` é preenchido, todos os aparelhos são revogados e a sessão acaba;
+   - a **equipe**, em "Minha conta" do Sistema, só pede. A conta é da empresa: o acesso continua até o
+     Superadmin concluir;
+   - **quem não consegue entrar** pede em `/portal/excluir-conta` com o CPF ou o e-mail. A página responde
+     sempre igual e não mexe em ficha nenhuma.
+10. **Concluir ou recusar.** O Superadmin vê os pedidos em Administração → "Pedidos de exclusão". Pedido da
+    página chega sem dono: ele confere com a pessoa e liga à ficha certa entre as que batem com o CPF ou o
+    e-mail. Concluir apaga e torna anônimo o que o `data-model.md` §5 manda, guarda o que a lei manda guardar
+    e apaga os arquivos do disco. Recusar exige motivo e devolve o acesso do artista.
+11. **Privacidade e contato.** A política é uma só para Portal, Sistema e app (`/portal/privacidade`, sem
+    login), com link na escolha da casca, em "Minha conta" dos dois lados e no cadastro público. "Fale com a
+    Manto" abre uma folha com o e-mail e "Denunciar um conteúdo ou uma pessoa".
 
 ## Invariantes
 
@@ -84,6 +100,14 @@
 - **Aviso do artista é neutro.** Sem valor, CPF, cliente, nome do evento, personagem nem endereço; só
   vai ao app, nunca ao navegador nem à equipe; artista bloqueado não recebe. Falha no aviso nunca
   impede o e-mail, e o aviso sai mesmo sem e-mail cadastrado.
+- **Pedido da página nunca age sozinho.** Qualquer um pode digitar o CPF de outra pessoa: o pedido sem login
+  não bloqueia, não liga a ficha, não diz se a conta existe e não se repete enquanto houver um aberto com a
+  mesma identificação. Acima de 30 pedidos da página em 24 h, a página recusa (429).
+- **Ninguém conclui o próprio pedido**, e só o Superadmin real conclui ("Ver como" não conta). Pedido sem
+  dono não conclui. Uma ficha tem no máximo um pedido aberto.
+- **Excluir não apaga o que paga.** Nome, CPF, chave Pix e cada cachê (com a situação do pagamento) ficam;
+  cachê devido continua sendo pago. Da equipe ficam nome, Pix, papéis, comissões, salários e ponto. A lista
+  exata está no `data-model.md` §5 da 386; o prazo de guarda (5 anos) espera o contador.
 - **Fora da produção nada sai.** A trava `WEB_PUSH_SUPPRESS` vale para os dois canais; sem o arquivo
   `fcm.json` no servidor, o canal do app fica desligado e as telas não oferecem ligar.
 
@@ -121,6 +145,12 @@
   desligada na casca). No Android, desligar ou sair apaga o token e desliga de novo; no iPhone, depois do
   primeiro registro a inicialização automática fica ligada até o app ser apagado (o plugin 9.0.2 não deixa
   a casca desfazer). O servidor não guarda o token de quem desligou, nos dois sistemas.
+- **A exclusão tem duas listas de campos que precisam andar juntas**: `_CAMPOS_DO_ARTISTA_APAGADOS` em
+  `exclusao_ops.py` e o `data-model.md` §5. Coluna nova com dado pessoal em `talents` entra nas duas, senão
+  sobrevive à exclusão sem ninguém perceber.
+- **Arquivo apagado só depois do commit.** Se o disco falha, o banco já está limpo e o arquivo fica órfão
+  para o `flask midia-orfa`; o contrário (arquivo apagado e banco revertido) deixaria a ficha apontando
+  para nada.
 - **Dois defeitos antigos corrigidos de passagem**, porque um segredo de 90 dias os tornaria graves:
   o artista agora informa a senha atual para trocar a senha, e `/portal/photo` respeita o bloqueio do
   artista.

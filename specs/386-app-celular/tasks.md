@@ -316,24 +316,24 @@ conclui ou recusa.
 **Verificação da história**: cenários 15 a 20 em PASS; telas conferidas.
 
 - [ ] T067 [US6] [DONO] Regra do que se apaga e do que se guarda confirmada (decisões b e c)
-- [ ] T068 [US6] `verify_386.py`: cenários 15 a 20, falhando
-- [ ] T069 [US6] `app/app_celular/exclusao_ops.py` e `app/api/conta_exclusao_write.py` (os sete endpoints
+- [X] T068 [US6] `verify_386.py`: cenários 15 a 20, falhando
+- [X] T069 [US6] `app/app_celular/exclusao_ops.py` e `app/api/conta_exclusao_write.py` (os sete endpoints
       do `contracts/api.md` §3; Superadmin real; pedido da página nunca bloqueia nem se liga sozinho a
       ficha); import em `app/api/__init__.py`
-- [ ] T070 [US6] Telas: "Excluir minha conta" em `PortalContaPage.tsx`; pedido de exclusão no menu do
+- [X] T070 [US6] Telas: "Excluir minha conta" em `PortalContaPage.tsx`; pedido de exclusão no menu do
       usuário do Sistema; lista de pedidos do Superadmin em
       `frontend/apps/internal/src/pages/PedidosDeExclusaoPage.tsx` (rota, navegação, RBAC)
-- [ ] T071 [US6] Cenários 15 a 20 em PASS; telas conferidas
+- [X] T071 [US6] Cenários 15 a 20 em PASS; telas conferidas
 
 ---
 
 ## Phase 10: História 7 — Privacidade e permissões como as lojas pedem (P2) — Entrega 3
 
 - [ ] T072 [US7] [DONO] Texto da política aprovado
-- [ ] T073 [US7] `frontend/apps/portal/src/pages/PrivacidadePage.tsx` e `ExcluirContaPage.tsx` (rotas sem
+- [X] T073 [US7] `frontend/apps/portal/src/pages/PrivacidadePage.tsx` e `ExcluirContaPage.tsx` (rotas sem
       login, 320 a 430 px); links na escolha (Mac), no menu do Sistema, no `/conta` do Portal e no
       cadastro público
-- [ ] T074 [US7] "Fale com a Manto" com "Denunciar um conteúdo ou uma pessoa" (FR-050 e FR-056) no menu do
+- [X] T074 [US7] "Fale com a Manto" com "Denunciar um conteúdo ou uma pessoa" (FR-050 e FR-056) no menu do
       Sistema e no `/conta` do Portal
 - [ ] T075 [US7] [MAC] Textos de permissão no `Info.plist` e no manifesto; `PrivacyInfo.xcprivacy`
 

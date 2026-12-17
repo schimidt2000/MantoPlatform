@@ -70,11 +70,22 @@ antes de criar o projeto do Firebase (item 4).
 | f | Quem responde à revisão das lojas | Você | A Apple e o Google escrevem e às vezes ligam |
 | g | O artista se cadastra pelo app? | Não: o app só tem entrar. O cadastro continua pelo link de sempre, que abre fora do app | A spec previa o cadastro dentro do app. A página pública carrega o pixel da Meta, e aberta dentro do app ela alcançaria as funções do celular; para liberar, é preciso uma página de cadastro sem script de terceiros |
 
+**Situação em 17/12 (exclusão e privacidade prontas na branch):**
+
+- **b**: a exclusão já funciona como eu assumi. A lista exata do que sai e do que fica está no `data-model.md`
+  §5; as telas dizem "por 5 anos" para nome, CPF, chave Pix e cachês. Falta o contador confirmar o prazo.
+- **c**: nenhum artista menor encontrado. Há 5 artistas ativos com data de nascimento deste ano (idade 0
+  no sistema): erro de cadastro. Vale corrigir as fichas antes do envio às lojas.
+- **Novo**: hoje nada avisa o Superadmin quando chega um pedido de exclusão (dívida 303). Sugiro um aviso no
+  sino para o Superadmin ao chegar o pedido e quando o prazo de 30 dias vencer. Me diga se quer.
+- **Política**: o rascunho está em `/portal/privacidade` (na branch). Leia e aprove, ou mande ajustes.
+
 ### 2.4 Canal do "Fale com a Manto" e da denúncia
 
 A tela de escolha do app tem "Fale com a Manto", com "Enviar e-mail" e "Denunciar um conteúdo ou uma
 pessoa". Hoje o endereço é provisório: `contato@mantoproducoes.com.br`. Me diga qual canal vale (e-mail,
-WhatsApp ou os dois). É o mesmo contato que vai aparecer na página do app no Google Play.
+WhatsApp ou os dois). É o mesmo contato que vai aparecer na página do app no Google Play. Desde 17/12 o mesmo
+"Fale com a Manto" está em "Minha conta" do Sistema e do Portal.
 
 ### 2.5 O que a casca pronta espera de você (15/12)
 

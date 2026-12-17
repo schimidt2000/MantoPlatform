@@ -397,6 +397,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **386-app-celular (Entrega 3, parte 1)** | *(PARTE 1 PRONTA NA BRANCH 17/12, sem push)* O que as lojas exigem: "Excluir minha conta" no Portal (com a senha, acesso cortado na hora), pedido da equipe no Sistema, página pública de pedido sem login, lista do Superadmin que liga, conclui ou recusa; política de privacidade (rascunho) e "Fale com a Manto" com denúncia | 2026-12-17 | — | (aqui) | — |
 | **386-app-celular (Entrega 2)** | *(ENTREGA 2 PRONTA NA BRANCH 16/12, sem push)* Avisos no celular pelo aplicativo: o aviso da equipe (Conversas e ponto) também vai ao app, pelo FCM, no mesmo público e sem chegar em dobro; o artista ganha quatro avisos neutros (convite, lembrete, evento alterado, remoção) junto dos e-mails; interruptor em "Minha conta" do Portal | 2026-12-16 | — | (aqui) | — |
 | **386-app-celular** | *(ENTREGA 1 PRONTA NA BRANCH 15/12, sem push)* A Manto vira aplicativo de celular: uma casca Capacitor (`mobile/`) carrega o Sistema ou o Portal, lembra o lado e entra pelo rosto ou digital; sessão do app presa ao aparelho (`app_aparelhos`), pacote `@manto/nativo`. Traz a 385 por merge | 2026-12-15 | `f386a1b2c3d4` | (aqui) | — |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
@@ -668,6 +669,52 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 386 — O que as lojas exigem: excluir a conta, privacidade e contato (Entrega 3 de 4, parte 1)   (386-app-celular · 2026-12-17 · sem migration nova)
+
+> **PARTE 1 PRONTA NA BRANCH 17/12, sem push** (`C:\tmp\mp386`). Sem migration: `pedidos_de_exclusao` e
+> `talents.acesso_bloqueado_em` vieram com a `f386a1b2c3d4` da Entrega 1. Verificação: `verify_386` **32/32** no
+> espelho `manto_386` (cenários 15 a 20 novos, com arquivo de verdade no disco e um cenário que deve falhar para
+> cada porta: senha errada, papel sem permissão, próprio pedido, pedido sem dono); typecheck das três SPAs e
+> `ruff check` nos tocados limpos. Telas abertas no Browser pane em 390×844: Portal (`/conta`, `/conta/excluir`
+> com senha errada e certa, `/excluir-conta` com identificação inválida e válida, `/privacidade`) e Sistema
+> (`/minha-conta` pela equipe; `/admin/pedidos-de-exclusao` com 403 para o COMERCIAL e, como Superadmin, ligar,
+> recusar sem e com motivo e concluir). **Falta nesta entrega**: as contas de demonstração (decisão d do dono),
+> os textos de permissão da casca (Mac) e a aprovação da política.
+
+**O pedido.** "Conferir as coisas que não deixariam esse app ser publicado" (dono, 12/12): Apple 5.1.1(v) e a
+regra de exclusão de conta do Google Play. Spec: histórias 6 e 7 (FR-038 a FR-043, FR-050, FR-056).
+
+**O que entrou.**
+
+- **Servidor**: `app/app_celular/exclusao_ops.py` e `app/api/conta_exclusao_write.py` (`docs/01` §3.13.8). O
+  artista pede com a senha e perde o acesso na hora (bloqueio, aparelhos revogados, sessão encerrada); a equipe
+  só pede; a página pública aceita CPF (dígitos conferidos) ou e-mail, responde sempre igual, não consulta
+  ficha e tem teto de 30 pedidos em 24 h. O Superadmin real liga o pedido da página a uma das fichas que batem,
+  conclui (nunca o próprio) ou recusa com motivo. A conclusão segue o `data-model.md` §5: apaga e torna anônimo
+  o dado pessoal, guarda nome, CPF, Pix e cachês, e apaga os arquivos do disco depois do commit.
+- **Portal**: "Privacidade", "Fale com a Manto" e "Excluir minha conta" em `/conta`; `/conta/excluir`; páginas
+  sem login `/excluir-conta` e `/privacidade` (o endereço que as lojas pedem).
+- **Sistema**: "Minha conta" no rodapé do menu (`/minha-conta`), com o pedido de exclusão; aba "Pedidos de
+  exclusão" na Administração (`/admin/pedidos-de-exclusao`).
+- **`@manto/nativo`**: `FaleComAManto` (e-mail, denúncia, copiar). Três textos trocaram "de novo" por
+  "novamente" (glossário).
+- **Cadastro público**: link para a política do artista (FR-043).
+
+**Decisão.** Nenhuma de arquitetura nova: a exclusão usa o bloqueio e a revogação da Entrega 1. A regra do que
+se apaga é premissa da decisão b, ainda com o dono. Regras: [app de celular](regras-de-negocio/app-celular.md),
+fluxos 9 a 11.
+
+**Pegadinhas.**
+
+- Coluna nova com dado pessoal em `talents` precisa entrar em `_CAMPOS_DO_ARTISTA_APAGADOS` e no
+  `data-model.md` §5, senão sobrevive à exclusão.
+- O pedido da página nunca age sozinho: qualquer um pode digitar o CPF de outra pessoa.
+- No espelho há 5 artistas ativos com data de nascimento deste ano (idade 0): erro de cadastro, não menor de
+  idade. Entra na decisão c (público maior de 18).
+
+**Antes de publicar.** Vai junto das Entregas 1 e 2. Dívidas criadas: **303, 304 e 305** (a 303, aviso ao
+Superadmin, deve ser decidida antes de publicar) — [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 386 — Avisos no celular pelo aplicativo (Entrega 2 de 4)   (386-app-celular · 2026-12-16 · sem migration nova)
 

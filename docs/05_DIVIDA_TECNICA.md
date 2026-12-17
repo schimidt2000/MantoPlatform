@@ -1248,3 +1248,14 @@ se outra feature publicar antes, renumerar no merge). A 292, do espelho, está n
 |---|---|---|---|---|
 | 301 | **P2** | 386, avisos no aplicativo (`app/push/fcm.py`, `@manto/nativo` `avisos.ts`) | o servidor ainda não mandou nenhum aviso do app: falta o Secret File `fcm.json` no Render e a publicação. A casca já tem o plugin e o Firebase, e um aviso mandado pelo console do Firebase chegou ao emulador Android em 17/12 (ícone, cor, canal `avisos`, app aberto e fechado). Falta: o canal criado pela página, o `PUT` de avisos da página ao servidor, o toque seguindo o `link` e tudo do iPhone (chave `.p8` da Apple, depois da conta de organização) | publicar a 386 com o `fcm.json`; roteiro de aparelho, passos 23 a 30 |
 | 302 | **P4** | 386, aviso com o app aberto | **Android provado em 17/12** (emulador, aviso pelo console do Firebase): com `banner` e `list` em `presentationOptions`, o aviso aparece por cima da tela com o app na frente, no canal `avisos`. Sem o canal, cai no canal reserva do FCM (prioridade 3: toca, mas não aparece por cima), por isso a página cria o canal antes de cada registro. **iPhone não provado** | provar no iPhone, no roteiro de aparelho, quando houver a chave `.p8` |
+
+## Baixa da Entrega 3 da feature 386-app-celular (2026-12-17, branch, parcial)
+
+**Criadas** as 303, 304 e 305 (números provisórios). **Colisão a resolver no merge**: a branch da 389 também
+criou uma 300 e uma 301; quem chegar por último à `main` renumera as suas.
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 303 | **P2** | 386, pedidos de exclusão (`app/app_celular/exclusao_ops.py`) | nada avisa o Superadmin quando chega um pedido nem quando o prazo de 30 dias está perto: o prazo que a tela promete depende de alguém abrir Administração → "Pedidos de exclusão" | notificação no sino para o Superadmin ao criar o pedido e quando ele passa do prazo (`notificacoes_ops`), ou rotina no resumo diário; decidir com o dono antes de publicar |
+| 304 | **P3** | 386, "Fale com a Manto" (`frontend/packages/nativo/src/contato.ts` e `mobile/src/destinos.ts`) | o e-mail de contato é provisório e está escrito em dois lugares (SPAs e casca) | o dono escolhe o canal; trocar nos dois, ou a casca passar a ler das SPAs |
+| 305 | **P2** | 386, textos legais (`frontend/apps/portal/src/pages/PortalPrivacidadePage.tsx`, `lib/exclusao.ts` `ANOS_DE_GUARDA`) | a política está em rascunho e o prazo de guarda (5 anos) é premissa, sem o contador confirmar: **bloqueia o envio às lojas** | aprovação do dono (T072) e do contador; trocar a data "Atualizado em" na publicação |
