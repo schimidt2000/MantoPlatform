@@ -710,7 +710,8 @@ Regras: [app de celular](regras-de-negocio/app-celular.md), fluxos 7 e 8.
 - O lembrete de convite (`invite_reminders`) só chama a função de e-mail para quem tem e-mail de contato: artista
   sem e-mail não recebe esse aviso. Os outros três saem mesmo sem e-mail.
 - App aberto: a casca configura o plugin para mostrar o aviso nos dois sistemas (`banner` e `list`; `alert`
-  não existe no plugin 9.0.2 do iPhone). Não provado em aparelho (dívida 302).
+  não existe no plugin 9.0.2 do iPhone). Provado no Android em 17/12, com um aviso mandado pelo dono pelo
+  console do Firebase ao emulador; no iPhone, não (dívida 302).
 - No iPhone o plugin recusa limpar os avisos entregues antes de um registro no mesmo processo: a renovação do
   identificador vem antes da limpeza (pedido da sessão do Mac, 16/12).
 - O identificador do Firebase só nasce quando a pessoa liga os avisos (a casca desliga a inicialização

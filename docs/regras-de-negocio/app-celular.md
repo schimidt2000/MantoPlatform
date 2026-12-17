@@ -111,7 +111,9 @@
   servidor apaga o registro, sem erro na tela.
 - **App aberto.** A casca pede ao plugin que mostre o aviso também com o app na frente
   (`presentationOptions`: `badge`, `sound`, `banner`, `list`; no plugin 9.0.2 do iPhone, `alert` não existe e
-  o aviso não apareceria). Não provado em aparelho: dívida 302.
+  o aviso não apareceria). Provado no Android em 17/12; no iPhone, não: dívida 302. Sem o canal `avisos`,
+  o Android usa o canal reserva do FCM, que toca mas não aparece por cima da tela: a página cria o canal
+  antes de cada registro.
 - **No iPhone, limpar os avisos entregues exige um registro antes, no mesmo processo.** O plugin recusa a
   limpeza até o `register()` responder (com sucesso ou falha). Por isso `renovarAvisos` registra primeiro e
   limpa depois; com os avisos desligados na conta, a limpeza não acontece no iPhone.
