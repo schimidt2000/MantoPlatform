@@ -155,6 +155,10 @@ Regras de Python, TypeScript e UI: constituição §II, §V, §X–§XII e §XV 
 Comentário explica o PORQUÊ, em pt-BR. Contrato de erro da API é o envelope de `json_error`
 (`docs/00` §5).
 
+**Diálogo que não rola no celular** (aconteceu várias vezes; a última na Hora extra, 374b): no
+Radix, quem rola tem de estar DENTRO do `Content` — o mouse rola um container de fora, o dedo não.
+O `DialogContent` do `@manto/ui` já resolve; não remende diálogo um a um. Regra: `docs/00` §6 item 16.
+
 **Antes de escrever qualquer texto que o usuário lê** (botão, rótulo, toast, estado vazio, e-mail,
 PDF, mensagem de erro da API), leia a constituição §XV. Ela traz o tom de cada superfície (interno
 operacional, público lúdico e claro, portal cordial), o glossário ("Inserir comprovante",
