@@ -12,6 +12,9 @@ SESSAO_DESTRAVADA_HORAS = 12
 # requisição.
 INTERVALO_DO_ULTIMO_USO_MIN = 60
 PRAZO_DA_EXCLUSAO_DIAS = 30
+# Teto de pedidos novos pela página pública de exclusão em 24 horas: a página não pede login, e sem
+# teto um robô enche a lista do Superadmin. Passou do teto, a página manda falar com a Manto.
+TETO_DIARIO_DA_PAGINA = 30
 
 # O app reenvia o identificador de aviso a cada abertura; parado há mais de 90 dias, o aparelho deixou
 # de ser usado e não recebe mais (research D8). O teto do identificador só barra lixo.

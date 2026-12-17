@@ -111,8 +111,7 @@ artista). `/portal/photo` (`app/talent_portal/routes.py`) lia o `talent_id` dire
 `current_talent()`. A coluna e a recusa entram na Entrega 1, porque a conferência por requisição depende
 delas; quem a preenche é a Entrega 3.
 
-O que a conclusão da exclusão apaga, torna anônimo e guarda na ficha do artista e nas tabelas ligadas a
-ela é definido na Entrega 3, depois da confirmação do dono (premissa da spec); entra aqui como seção 5.
+O que a conclusão da exclusão apaga, torna anônimo e guarda está na seção 5 (Entrega 3).
 
 ## 4. O que não muda
 
@@ -128,6 +127,40 @@ ela é definido na Entrega 3, depois da confirmação do dono (premissa da spec)
 | `app_em` | os mesmos | hora da última conferência; com a entrada direta ligada, vale 12 horas |
 
   As sessões do app são `permanent = True`. Os horários vão como inteiro (segundos desde 1970).
+
+## 5. O que a conclusão da exclusão faz (Entrega 3)
+
+Premissa da decisão b, ainda sem o parecer do contador ou do advogado: guarda-se o que prova um pagamento
+e o que a lei trabalhista manda guardar; o resto sai. A lista mora num lugar só, `exclusao_ops.py`
+(`_CAMPOS_DO_ARTISTA_APAGADOS`), para mudar sem caçar pelo código.
+
+**Artista** (`talents` e o que aponta para a ficha):
+
+| Fica | Sai |
+|---|---|
+| `full_name`, `cpf`, `is_foreigner`: quem recebeu | `artistic_name`, `phone`, `email_contact` e os campos de verificação de e-mail |
+| `pix_key`, `pix_key_secondary`, `pix_key_type`: o que a Manto ainda deve continua sendo pago | `birth_date`, `gender`, `race`, `languages`, `skills`, `tags`, medidas e tamanhos |
+| `terms_accepted_at`: prova do aceite | `rg`, passaporte e visto, CNH (arquivo e validade), carro |
+| vagas (`event_roles`) com cachê e situação de pagamento, alterações e diferenças de cachê, horas extras, elenco de cancelamento | fotos (`photo_face_path`, `photo_full_path`, `doc_photo_path`) e a galeria (`talent_media`): linha e arquivo |
+| `created_at`, `source` | `notes`, `warning_level`, `worked_before`, `how_found_us` |
+| | senha e tokens de redefinição; `email_bounces`; `app_aparelhos` |
+
+- Avaliações: a nota fica (entra nas médias); o comentário escrito pelo artista sai, e a avaliação feita
+  sobre ele perde o vínculo (`subject_talent_id = NULL`) e o comentário.
+- `virtual_campaigns.talent_id = NULL`: a automação deixa de pré-escalar a pessoa.
+- `status = 'excluido'`: some das listas de Talentos e do escalar, que filtram `active` e `pending`.
+  `acesso_bloqueado_em` fica preenchido (o pedido ligado pela página também bloqueia ao concluir).
+- Os arquivos saem do disco depois do `commit`, um a um; arquivo que falha fica para a varredura de mídia
+  órfã (`flask midia-orfa`), e a linha já não aponta para ele.
+
+**Equipe** (`users`): `is_active = false`, `has_access = false`, senha e e-mail apagados (o e-mail fica livre
+para outra conta), `birth_date` e `profile_photo` (linha e arquivo) apagados, aparelhos e assinaturas de aviso
+do navegador apagados. Ficam o nome, a chave Pix, os papéis, comissões, salários e o ponto (jornada,
+marcações, ausências e férias são registro trabalhista).
+
+**Quem conclui**: só o Superadmin real, e nunca o próprio pedido (sem outro Superadmin, a conta dele não
+sai pelo sistema: evita trancar a empresa fora). Pedido sem dono (da página, ainda não ligado) não
+conclui: 409.
 
 ## Constantes (`app/app_celular/constantes.py`)
 

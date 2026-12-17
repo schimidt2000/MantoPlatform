@@ -1,7 +1,7 @@
-"""Verificação da feature 386 — aplicativo de celular (Entregas 1 e 2: aparelho, sessão, entrada direta
-e avisos).
+"""Verificação da feature 386 — aplicativo de celular (Entregas 1 a 3: aparelho, sessão, entrada direta,
+avisos e exclusão de conta).
 
-Cenários (spec §Verificação; os de exclusão entram com a Entrega 3):
+Cenários (spec §Verificação):
  1. Login da equipe com `aparelho`, depois ligar a entrada direta: nasce a linha do aparelho; o banco
     guarda só o resumo do segredo.
  2. Entrar com o segredo (equipe): abre sessão da pessoa certa e o segredo gira.
@@ -24,8 +24,19 @@ Cenários (spec §Verificação; os de exclusão entram com a Entrega 3):
     navegador nem à equipe; artista bloqueado não recebe.                          (DEVE recusar)
 14. Aviso do artista não atrapalha o e-mail: com a trava, nada sai; com o aviso quebrado, a função
     de e-mail segue; artista sem app não gera envio.
-15. Para que servem os avisos: a situação do aparelho diz o que a pessoa recebe (Conversas, ponto
-    pela jornada vigente, Portal); quem não recebe nada ganha lista vazia e não vê a oferta.
+15. Excluir a conta com a senha errada: o campo aponta o erro e nada muda.         (DEVE recusar)
+16. Excluir com a senha certa: acesso bloqueado (API, navegador e foto do Portal), aparelhos e
+    avisos cancelados, pedido com prazo de 30 dias; repetir não cria outro.
+16b. Concluir o pedido do artista: sai o que a seção 5 do data-model manda, ficam nome, CPF, Pix e
+    nota das avaliações; arquivos saem do disco.
+17. Pedido da equipe: registrado, repetir devolve o mesmo, o acesso continua.
+17b. Concluir o pedido da equipe: conta desativada, e-mail e senha apagados, nome fica; o Superadmin
+    não conclui o próprio pedido.
+18. Lista, ligar, concluir e recusar por papel que não é Superadmin: 403.         (DEVE recusar)
+19. Página pública: mesma resposta exista a conta ou não; não bloqueia nem liga a ficha; não repete;
+    formato validado; teto diário e limite de tentativas.
+19b. Ligar o pedido da página à ficha (com candidatos na lista) e concluir; sem dono não conclui.
+20. Recusar exige motivo e desfaz o bloqueio; o artista volta a entrar.
 22. Sem sessão: ligar, desligar, consultar e ligar avisos respondem 401; sair responde 204.
                                                                                      (DEVE recusar)
 23. Sessão presa ao aparelho: depois de sair ou de o aparelho ser cancelado, o cookie antigo responde
@@ -36,6 +47,8 @@ Cenários (spec §Verificação; os de exclusão entram com a Entrega 3):
 27. Entrada direta ligada e 12 h sem conferir: o cookie sozinho responde 401; o segredo reabre.
 28. Novo login com senha na mesma instalação: a linha antiga é cancelada e a sessão dela cai.
 29. Limpeza.
+30. Para que servem os avisos: a situação do aparelho diz o que a pessoa recebe (Conversas, ponto
+    pela jornada vigente, Portal); quem não recebe nada ganha lista vazia e não vê a oferta.
 
 Nada aqui fala com Google, e-mail ou serviço de avisos: e-mail suprimido (conferido no início), e nos
 cenários 9 a 12 os dois remetentes de aviso (`fcm.enviar` e `webpush.enviar`) são trocados por
@@ -501,7 +514,7 @@ def c8_limite_de_tentativas() -> None:
         limiter.reset()
 
 
-def c15_para_que_servem_os_avisos() -> None:
+def c30_para_que_servem_os_avisos() -> None:
     """A oferta dos avisos depois do login (FR-027) só aparece a quem recebe algum, e o texto diz o
     quê: a situação do aparelho traz ``avisos_para``."""
 
@@ -510,11 +523,11 @@ def c15_para_que_servem_os_avisos() -> None:
         _garante("avisos_para" in situacao, f"a situação não traz avisos_para: {situacao}")
         return situacao["avisos_para"]
 
-    c, _ = _login_equipe("av1", "i15a")
+    c, _ = _login_equipe("av1", "i30a")
     _garante(para(c) == ["conversas"], f"atendente → {para(c)}")
-    c, _ = _login_artista("artav", "i15b")
+    c, _ = _login_artista("artav", "i30b")
     _garante(para(c) == ["portal"], f"artista → {para(c)}")
-    c, _ = _login_equipe("fig", "i15c")
+    c, _ = _login_equipe("fig", "i30c")
     _garante(para(c) == [], f"figurino sem jornada → {para(c)}")
     # Com jornada vigente hoje, o figurino recebe os lembretes do ponto.
     _escreve(
@@ -1080,6 +1093,356 @@ def c14_aviso_nao_atrapalha_o_email() -> None:
 # ── preparação e limpeza ─────────────────────────────────────────────────────
 
 
+# ── Entrega 3: exclusão de conta (cenários 15 a 20) ─────────────────────────
+
+_EXCLUIR = "/api/portal/conta/excluir"
+_PEDIDO_EQUIPE = "/api/conta/pedido-de-exclusao"
+_PEDIDO_PAGINA = "/api/publico/pedido-de-exclusao"
+_PEDIDOS = "/api/admin/pedidos-de-exclusao"
+
+
+def _cpf_valido() -> str:
+    """CPF com dígitos verificadores certos e que nenhuma ficha do espelho usa."""
+    while True:
+        base = [secrets.randbelow(10) for _ in range(9)]
+        if len(set(base)) == 1:
+            continue
+        for n in (9, 10):
+            soma = sum(d * (n + 1 - i) for i, d in enumerate(base))
+            base.append(soma * 10 % 11 % 10)
+        cpf = "".join(map(str, base))
+        usado = _no_banco(
+            "SELECT 1 FROM talents WHERE regexp_replace(coalesce(cpf, ''), '\\D', '', 'g') = :c",
+            c=cpf,
+        )
+        if not usado and cpf not in estado.get("cpfs", []):
+            estado.setdefault("cpfs", []).append(cpf)
+            return cpf
+
+
+def _pedidos(coluna: str, valor) -> list:
+    return _no_banco(
+        "SELECT id, origem, situacao, talent_id, user_id, nome, identificacao, criado_em, prazo_em, "
+        f"concluido_em, concluido_por_id, motivo_recusa FROM pedidos_de_exclusao WHERE {coluna} = :v "
+        "ORDER BY id",
+        v=valor,
+    )
+
+
+def _talento(tid: int):
+    return _no_banco("SELECT * FROM talents WHERE id = :t", t=tid)[0]._mapping
+
+
+def _usuario_no_banco(uid: int):
+    return _no_banco("SELECT * FROM users WHERE id = :u", u=uid)[0]._mapping
+
+
+def _arquivo_de_teste(nome: str) -> tuple[str, Path]:
+    """Cria um arquivo de verdade em ``uploads/talent_photos`` e devolve (caminho gravado, arquivo)."""
+    pasta = Path(app.config["UPLOAD_FOLDER"]) / "talent_photos"
+    pasta.mkdir(parents=True, exist_ok=True)
+    arquivo = pasta / f"{PREFIX}{nome}.jpg"
+    arquivo.write_bytes(b"\xff\xd8\xff\xe0verify386")
+    return f"/uploads/talent_photos/{arquivo.name}", arquivo
+
+
+def _erro_no_campo(r, campo: str) -> bool:
+    return campo in ((r.get_json() or {}).get("error") or {}).get("fields", {})
+
+
+def c15_excluir_com_senha_errada() -> None:
+    c, _ = _login_artista("ex1", "i15e")
+    r = c.post(_EXCLUIR, json={"senha": SENHA_NOVA})
+    _garante(r.status_code == 400, f"senha errada → {r.status_code}")
+    _garante(_erro_no_campo(r, "senha"), f"o erro não aponta o campo: {r.get_json()}")
+    _garante(_talento(estado["ex1"])["acesso_bloqueado_em"] is None, "senha errada bloqueou")
+    _garante(not _pedidos("talent_id", estado["ex1"]), "senha errada gravou pedido")
+    _garante(_linha("i15e").revogado_em is None, "senha errada cancelou o aparelho")
+    _garante(c.get("/api/portal/auth/me").status_code == 200, "senha errada derrubou a sessão")
+    r = c.post(_EXCLUIR, json={})
+    _garante(r.status_code == 400 and _erro_no_campo(r, "senha"), f"sem senha → {r.status_code}")
+    r = app.test_client().post(_EXCLUIR, json={"senha": SENHA})
+    _garante(r.status_code == 401, f"sem sessão → {r.status_code}")
+
+
+def c16_excluir_com_senha_certa() -> None:
+    from app.app_celular import exclusao_ops
+
+    caminho, arquivo = _arquivo_de_teste("foto16")
+    _escreve("UPDATE talents SET photo_face_path = :f WHERE id = :t", f=caminho, t=estado["ex1"])
+    estado["foto16"] = arquivo
+    c, _ = _login_artista("ex1", "i16a")
+    nav, _ = _login_artista("ex1")
+    url_da_foto = f"/portal/photo/talent_photos/{arquivo.name}"
+    _garante(nav.get(url_da_foto).status_code == 200, "a foto não abria antes do pedido")
+    _ligar_avisos(c, _token_de_aviso("ex16"))
+
+    r = c.post(_EXCLUIR, json={"senha": SENHA})
+    _garante(r.status_code == 200, f"excluir → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    corpo = r.get_json()
+    _garante(_talento(estado["ex1"])["acesso_bloqueado_em"] is not None, "acesso não bloqueado")
+    pedidos = _pedidos("talent_id", estado["ex1"])
+    _garante(len(pedidos) == 1, f"{len(pedidos)} pedido(s)")
+    p = pedidos[0]
+    _garante((p.origem, p.situacao) == ("app", "aberto"), f"pedido {p.origem}/{p.situacao}")
+    _garante(p.nome == f"{PREFIX}ex1", f"nome do pedido: {p.nome}")
+    dias = (p.prazo_em - p.criado_em).days
+    _garante(dias == 30, f"prazo de {dias} dias")
+    _garante(corpo.get("prazo_em") == p.prazo_em.date().isoformat(), f"prazo devolvido: {corpo}")
+    ativos = _no_banco(
+        "SELECT count(*) FROM app_aparelhos WHERE talent_id = :t AND revogado_em IS NULL",
+        t=estado["ex1"],
+    )[0][0]
+    _garante(ativos == 0, f"{ativos} aparelho(s) ainda ativo(s)")
+    linha = _no_banco(
+        "SELECT revogado_motivo, aviso_token FROM app_aparelhos WHERE instalacao_id = :i "
+        "ORDER BY id DESC LIMIT 1",
+        i=f"{PREFIX}i16a",
+    )[0]
+    _garante(linha.revogado_motivo == "exclusao", f"motivo: {linha.revogado_motivo}")
+    _garante(linha.aviso_token is None, "o identificador de aviso ficou")
+    _garante(c.get("/api/portal/auth/me").status_code == 401, "a sessão do app sobreviveu")
+    _garante(nav.get("/api/portal/auth/me").status_code == 401, "a sessão do navegador sobreviveu")
+    _garante(nav.get(url_da_foto).status_code != 200, "a foto do Portal ainda abre")
+    r = app.test_client().post(
+        "/api/portal/auth/login", json={"login": _email("ex1"), "password": SENHA}
+    )
+    _garante(r.status_code == 401, f"login depois do pedido → {r.status_code}")
+    # Repetir não cria outro pedido.
+    with app.app_context():
+        talento = db.session.get(Talent, estado["ex1"])
+        de_novo = exclusao_ops.excluir_conta_do_artista(talento, SENHA)
+        _garante(de_novo.id == p.id, "repetir criou outro pedido")
+    _garante(len(_pedidos("talent_id", estado["ex1"])) == 1, "repetir duplicou o pedido")
+
+
+def c16b_concluir_artista() -> None:
+    caminho, foto = _arquivo_de_teste("foto16b")
+    caminho_galeria, galeria = _arquivo_de_teste("galeria16b")
+    estado["arquivos16b"] = (foto, galeria)
+    cpf = _cpf_valido()
+    _escreve(
+        "UPDATE talents SET artistic_name = 'Artístico', phone = '11999999999', "
+        "birth_date = '1990-05-05', rg = '123', cpf = :cpf, pix_key = :cpf, pix_key_type = 'CPF', "
+        "notes = 'observação', photo_face_path = :foto, height_cm = 170 WHERE id = :t",
+        cpf=cpf,
+        foto=caminho,
+        t=estado["ex2"],
+    )
+    _escreve(
+        "INSERT INTO talent_media (talent_id, media_type, file_path, created_at) "
+        "VALUES (:t, 'photo', :f, now())",
+        t=estado["ex2"],
+        f=caminho_galeria.removeprefix("/uploads/"),
+    )
+    evento = _no_banco("SELECT id FROM calendar_events ORDER BY id DESC LIMIT 1")[0][0]
+    _escreve(
+        "INSERT INTO event_ratings (event_id, talent_id, score, comment, submitted_at, edit_count) "
+        "VALUES (:e, :t, 4, 'comentário do artista', now(), 0)",
+        e=evento,
+        t=estado["ex2"],
+    )
+    c, _ = _login_artista("ex2", "i16b")
+    _garante(c.post(_EXCLUIR, json={"senha": SENHA}).status_code == 200, "pedido do ex2")
+    pid = _pedidos("talent_id", estado["ex2"])[0].id
+
+    sa, _ = _login_equipe("sa")
+    r = sa.post(f"{_PEDIDOS}/{pid}/concluir", json={})
+    _garante(r.status_code == 200, f"concluir → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    t = _talento(estado["ex2"])
+    for campo, esperado in (
+        ("full_name", f"{PREFIX}ex2"),
+        ("cpf", cpf),
+        ("pix_key", cpf),
+        ("status", "excluido"),
+    ):
+        _garante(t[campo] == esperado, f"{campo} = {t[campo]!r}, esperado {esperado!r}")
+    for campo in (
+        "artistic_name",
+        "phone",
+        "email_contact",
+        "birth_date",
+        "rg",
+        "notes",
+        "photo_face_path",
+        "height_cm",
+        "password_hash",
+    ):
+        _garante(t[campo] is None, f"{campo} ficou: {t[campo]!r}")
+    _garante(t["acesso_bloqueado_em"] is not None, "o bloqueio saiu na conclusão")
+    _garante(not foto.exists() and not galeria.exists(), "arquivo ficou no disco")
+    _garante(
+        _no_banco("SELECT count(*) FROM talent_media WHERE talent_id = :t", t=estado["ex2"])[0][0]
+        == 0,
+        "a galeria ficou",
+    )
+    _garante(
+        _no_banco("SELECT count(*) FROM app_aparelhos WHERE talent_id = :t", t=estado["ex2"])[0][0]
+        == 0,
+        "os aparelhos ficaram",
+    )
+    nota = _no_banco(
+        "SELECT score, comment FROM event_ratings WHERE talent_id = :t", t=estado["ex2"]
+    )[0]
+    _garante((nota.score, nota.comment) == (4, None), f"avaliação: {tuple(nota)}")
+    p = _pedidos("talent_id", estado["ex2"])[0]
+    _garante(p.situacao == "concluido", f"pedido {p.situacao}")
+    _garante(p.concluido_por_id == estado["sa"] and p.concluido_em, "quem e quando não gravados")
+    r = sa.post(f"{_PEDIDOS}/{pid}/concluir", json={})
+    _garante(r.status_code == 409, f"concluir de novo → {r.status_code}")
+
+
+def c17_pedido_da_equipe() -> None:
+    c, _ = _login_equipe("exq", "i17")
+    r1 = c.post(_PEDIDO_EQUIPE, json={})
+    _garante(r1.status_code == 200, f"pedido → {r1.status_code} {r1.get_data(as_text=True)[:200]}")
+    r2 = c.post(_PEDIDO_EQUIPE, json={})
+    _garante(r2.status_code == 200, f"repetir → {r2.status_code}")
+    _garante(r1.get_json()["prazo_em"] == r2.get_json()["prazo_em"], "repetir mudou o prazo")
+    pedidos = _pedidos("user_id", estado["exq"])
+    _garante(len(pedidos) == 1, f"{len(pedidos)} pedido(s)")
+    _garante((pedidos[0].origem, pedidos[0].situacao) == ("app", "aberto"), "origem ou situação")
+    _garante(c.get("/api/auth/me").status_code == 200, "o pedido cortou o acesso da equipe")
+    _garante(_linha("i17").revogado_em is None, "o pedido cancelou o aparelho da equipe")
+    r = app.test_client().post(_PEDIDO_EQUIPE, json={})
+    _garante(r.status_code == 401, f"sem sessão → {r.status_code}")
+
+
+def c17b_concluir_equipe() -> None:
+    sa, _ = _login_equipe("sa")
+    pid = _pedidos("user_id", estado["exq"])[0].id
+    r = sa.post(f"{_PEDIDOS}/{pid}/concluir", json={})
+    _garante(r.status_code == 200, f"concluir → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    u = _usuario_no_banco(estado["exq"])
+    _garante(u["name"] == f"{PREFIX}exq", "o nome saiu")
+    _garante(not u["is_active"] and not u["has_access"], "a conta continua ativa")
+    _garante(u["email"] is None and u["password_hash"] is None, "e-mail ou senha ficaram")
+    _garante(
+        _no_banco("SELECT count(*) FROM app_aparelhos WHERE user_id = :u", u=estado["exq"])[0][0]
+        == 0,
+        "os aparelhos ficaram",
+    )
+    r = app.test_client().post(
+        "/api/auth/login", json={"email": _email("exq"), "password": SENHA}
+    )
+    _garante(r.status_code == 401, f"login depois de concluir → {r.status_code}")
+    # O Superadmin não conclui o próprio pedido.
+    _garante(sa.post(_PEDIDO_EQUIPE, json={}).status_code == 200, "pedido do Superadmin")
+    pid_sa = _pedidos("user_id", estado["sa"])[0].id
+    r = sa.post(f"{_PEDIDOS}/{pid_sa}/concluir", json={})
+    _garante(r.status_code == 409, f"concluir o próprio pedido → {r.status_code}")
+    _garante(_usuario_no_banco(estado["sa"])["is_active"], "o Superadmin se trancou fora")
+
+
+def c18_pedidos_so_superadmin() -> None:
+    _garante(app.test_client().get(_PEDIDOS).status_code == 401, "lista sem sessão")
+    pid = _pedidos("user_id", estado["sa"])[0].id
+    com, _ = _login_equipe("eq4")
+    tentativas = (
+        com.get(_PEDIDOS),
+        com.post(f"{_PEDIDOS}/{pid}/concluir", json={}),
+        com.post(f"{_PEDIDOS}/{pid}/recusar", json={"motivo": "teste"}),
+        com.post(f"{_PEDIDOS}/{pid}/ligar", json={"user_id": estado["eq4"]}),
+    )
+    codigos = [r.status_code for r in tentativas]
+    _garante(codigos == [403, 403, 403, 403], f"papel comercial → {codigos}")
+    _garante(_pedidos("user_id", estado["sa"])[0].situacao == "aberto", "o 403 mudou o pedido")
+    sa, _ = _login_equipe("sa")
+    r = sa.get(_PEDIDOS)
+    _garante(r.status_code == 200, f"Superadmin → {r.status_code}")
+    item = next((i for i in r.get_json()["pedidos"] if i["id"] == pid), None)
+    _garante(item is not None, "o pedido não aparece na lista")
+    for chave in ("quem", "nome", "criado_em", "prazo_em", "situacao", "origem"):
+        _garante(chave in item, f"a lista não traz {chave}")
+
+
+def c19_pagina_publica() -> None:
+    from app.app_celular import constantes as K
+
+    cpf = estado["cpf_pg"]
+    livre = _cpf_valido()
+    pub = app.test_client()
+    r1 = pub.post(
+        _PEDIDO_PAGINA, json={"identificacao": f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"}
+    )
+    r2 = pub.post(_PEDIDO_PAGINA, json={"identificacao": livre})
+    _garante((r1.status_code, r2.status_code) == (200, 200), f"→ {r1.status_code}/{r2.status_code}")
+    _garante(r1.get_json() == r2.get_json() == {"recebido": True}, "respostas diferentes")
+    for ident in (cpf, livre):
+        linhas = _pedidos("identificacao", ident)
+        _garante(len(linhas) == 1, f"{len(linhas)} pedido(s) para {ident[:3]}…")
+        p = linhas[0]
+        _garante(p.origem == "pagina" and p.talent_id is None and p.user_id is None, "ligou sozinho")
+    _garante(_talento(estado["pg1"])["acesso_bloqueado_em"] is None, "a página bloqueou alguém")
+    _login_artista("pg1")
+    r = pub.post(_PEDIDO_PAGINA, json={"identificacao": cpf})
+    _garante(r.status_code == 200 and len(_pedidos("identificacao", cpf)) == 1, "repetiu o pedido")
+    r = pub.post(_PEDIDO_PAGINA, json={"identificacao": f"  {_email('pg2').upper()} "})
+    _garante(r.status_code == 200, f"e-mail → {r.status_code}")
+    _garante(len(_pedidos("identificacao", _email("pg2"))) == 1, "e-mail não normalizado")
+    for ruim in ("123", "abc", "11111111111", ""):
+        r = pub.post(_PEDIDO_PAGINA, json={"identificacao": ruim})
+        _garante(
+            r.status_code == 400 and _erro_no_campo(r, "identificacao"), f"{ruim!r} → {r.status_code}"
+        )
+    # Teto diário: com o teto já alcançado, o pedido novo é recusado.
+    teto = K.TETO_DIARIO_DA_PAGINA
+    K.TETO_DIARIO_DA_PAGINA = 1
+    try:
+        r = pub.post(_PEDIDO_PAGINA, json={"identificacao": _cpf_valido()})
+        _garante(r.status_code == 429, f"acima do teto diário → {r.status_code}")
+    finally:
+        K.TETO_DIARIO_DA_PAGINA = teto
+    limiter.enabled = True
+    try:
+        codigos = [
+            app.test_client()
+            .post(_PEDIDO_PAGINA, json={"identificacao": livre})
+            .status_code
+            for _ in range(8)
+        ]
+        _garante(429 in codigos, f"8 pedidos seguidos e nenhum 429 ({set(codigos)})")
+    finally:
+        limiter.enabled = False
+        limiter.reset()
+
+
+def c19b_ligar_pedido_da_pagina() -> None:
+    sa, _ = _login_equipe("sa")
+    pid = _pedidos("identificacao", estado["cpf_pg"])[0].id
+    r = sa.post(f"{_PEDIDOS}/{pid}/concluir", json={})
+    _garante(r.status_code == 409, f"concluir pedido sem dono → {r.status_code}")
+    item = next(i for i in sa.get(_PEDIDOS).get_json()["pedidos"] if i["id"] == pid)
+    candidatos = {(c["tipo"], c["id"]) for c in item.get("candidatos", [])}
+    _garante(("artista", estado["pg1"]) in candidatos, f"candidatos: {item.get('candidatos')}")
+    r = sa.post(f"{_PEDIDOS}/{pid}/ligar", json={"talent_id": estado["pg1"]})
+    _garante(r.status_code == 200, f"ligar → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    p = _pedidos("identificacao", estado["cpf_pg"])[0]
+    _garante(p.talent_id == estado["pg1"] and p.nome == f"{PREFIX}pg1", "não ligou à ficha")
+    _garante(_talento(estado["pg1"])["acesso_bloqueado_em"] is None, "ligar bloqueou o acesso")
+    r = sa.post(f"{_PEDIDOS}/{pid}/ligar", json={"talent_id": estado["pg1"]})
+    _garante(r.status_code == 409, f"ligar de novo → {r.status_code}")
+    r = sa.post(f"{_PEDIDOS}/{pid}/concluir", json={})
+    _garante(r.status_code == 200, f"concluir → {r.status_code}")
+    t = _talento(estado["pg1"])
+    _garante(t["status"] == "excluido" and t["acesso_bloqueado_em"] is not None, "não concluiu")
+
+
+def c20_recusar() -> None:
+    sa, _ = _login_equipe("sa")
+    pid = _pedidos("talent_id", estado["ex1"])[0].id
+    r = sa.post(f"{_PEDIDOS}/{pid}/recusar", json={"motivo": "  "})
+    _garante(r.status_code == 400 and _erro_no_campo(r, "motivo"), f"sem motivo → {r.status_code}")
+    r = sa.post(f"{_PEDIDOS}/{pid}/recusar", json={"motivo": "Pedido feito por engano."})
+    _garante(r.status_code == 200, f"recusar → {r.status_code} {r.get_data(as_text=True)[:200]}")
+    p = _pedidos("talent_id", estado["ex1"])[0]
+    _garante(p.situacao == "recusado" and p.motivo_recusa == "Pedido feito por engano.", "situação")
+    _garante(_talento(estado["ex1"])["acesso_bloqueado_em"] is None, "o bloqueio ficou")
+    _login_artista("ex1")
+    r = sa.post(f"{_PEDIDOS}/{pid}/recusar", json={"motivo": "de novo"})
+    _garante(r.status_code == 409, f"recusar de novo → {r.status_code}")
+
+
 def limpar() -> None:
     db.session.rollback()
     db.session.execute(
@@ -1088,17 +1451,40 @@ def limpar() -> None:
     db.session.execute(
         text("DELETE FROM push_assinaturas WHERE endpoint LIKE :p"), {"p": f"%/{PREFIX}%"}
     )
+    # Pedido concluído pode ter perdido o vínculo; o da página só tem a identificação.
     db.session.execute(
-        text("DELETE FROM pedidos_de_exclusao WHERE nome LIKE :p OR identificacao LIKE :p"),
+        text(
+            "DELETE FROM pedidos_de_exclusao WHERE nome LIKE :p OR identificacao LIKE :p "
+            "OR identificacao = ANY(:cpfs) "
+            "OR talent_id IN (SELECT id FROM talents WHERE full_name LIKE :p) "
+            "OR user_id IN (SELECT id FROM users WHERE email LIKE :p OR name LIKE :p)"
+        ),
+        {"p": f"{PREFIX}%", "cpfs": estado.get("cpfs", [])},
+    )
+    teste = "(SELECT id FROM talents WHERE full_name LIKE :p)"
+    db.session.execute(
+        text(
+            "DELETE FROM event_sub_ratings WHERE rating_id IN "
+            f"(SELECT id FROM event_ratings WHERE talent_id IN {teste})"
+        ),
         {"p": f"{PREFIX}%"},
     )
+    for tabela in ("event_ratings", "talent_media", "app_aparelhos"):
+        db.session.execute(
+            text(f"DELETE FROM {tabela} WHERE talent_id IN {teste}"), {"p": f"{PREFIX}%"}
+        )
+    pasta = Path(app.config["UPLOAD_FOLDER"]) / "talent_photos"
+    for arquivo in pasta.glob(f"{PREFIX}*") if pasta.exists() else []:
+        arquivo.unlink(missing_ok=True)
     db.session.execute(
         text("DELETE FROM audit_logs WHERE actor_name LIKE :p OR entity_name LIKE :p"),
         {"p": f"{PREFIX}%"},
     )
     db.session.execute(text("DELETE FROM talents WHERE full_name LIKE :p"), {"p": f"{PREFIX}%"})
     db.session.commit()
-    for u in User.query.filter(User.email.like(f"{PREFIX}%")).all():
+    for u in User.query.filter(
+        db.or_(User.email.like(f"{PREFIX}%"), User.name.like(f"{PREFIX}%"))
+    ).all():
         db.session.execute(text("DELETE FROM notifications WHERE user_id = :u"), {"u": u.id})
         db.session.execute(text("DELETE FROM rh_jornadas WHERE user_id = :u"), {"u": u.id})
         u.roles.clear()
@@ -1114,15 +1500,17 @@ def preparar() -> None:
         )
         limpar()
         estado["sa"] = _usuario("sa", RoleName.SUPERADMIN)
-        for chave in ("eq1", "eq2", "eq3", "eq4", "conv", "av1", "av2", "av3", "av4"):
+        for chave in ("eq1", "eq2", "eq3", "eq4", "conv", "av1", "av2", "av3", "av4", "exq"):
             estado[chave] = _usuario(chave, RoleName.COMERCIAL)
         estado["fig"] = _usuario("fig", RoleName.FIGURINO)
-        for chave in ("art1", "art2", "art3", "artav"):
+        for chave in ("art1", "art2", "art3", "artav", "ex1", "ex2", "pg1"):
             estado[chave] = _artista(chave)
+        estado["cpf_pg"] = _cpf_valido()
+        _escreve("UPDATE talents SET cpf = :c WHERE id = :t", c=estado["cpf_pg"], t=estado["pg1"])
 
 
 def main() -> int:
-    print("verify_386 — aplicativo de celular (Entregas 1 e 2)")
+    print("verify_386 — aplicativo de celular (Entregas 1 a 3)")
     try:
         preparar()
         cenario("1  login com aparelho e liga a entrada direta", c1_login_e_liga)
@@ -1139,7 +1527,15 @@ def main() -> int:
         cenario("12 trava fora da produção", c12_trava_fora_da_producao)
         cenario("13 avisos do artista", c13_avisos_do_artista)
         cenario("14 aviso não atrapalha o e-mail", c14_aviso_nao_atrapalha_o_email)
-        cenario("15 para que servem os avisos", c15_para_que_servem_os_avisos)
+        cenario("15 excluir com a senha errada (400)", c15_excluir_com_senha_errada)
+        cenario("16 excluir com a senha certa", c16_excluir_com_senha_certa)
+        cenario("16b concluir o pedido do artista", c16b_concluir_artista)
+        cenario("17 pedido da equipe", c17_pedido_da_equipe)
+        cenario("17b concluir o pedido da equipe", c17b_concluir_equipe)
+        cenario("18 pedidos só para o Superadmin (403)", c18_pedidos_so_superadmin)
+        cenario("19 página pública de pedido", c19_pagina_publica)
+        cenario("19b ligar o pedido da página e concluir", c19b_ligar_pedido_da_pagina)
+        cenario("20 recusar desfaz o bloqueio", c20_recusar)
         cenario("22 sem sessão (401) e sair (204)", c22_sem_sessao)
         cenario("23 sessão presa ao aparelho", c23_sessao_presa)
         cenario("24 troca repetida", c24_troca_repetida)
@@ -1147,11 +1543,14 @@ def main() -> int:
         cenario("26 ligar pede senha recente (403)", c26_ligar_pede_senha_recente)
         cenario("27 doze horas sem conferir", c27_doze_horas)
         cenario("28 novo login na mesma instalação", c28_novo_login_na_instalacao)
+        cenario("30 para que servem os avisos", c30_para_que_servem_os_avisos)
     finally:
         with app.app_context():
             limpar()
         resto = (
-            _no_banco("SELECT count(*) FROM users WHERE email LIKE :p", p=f"{PREFIX}%")[0][0]
+            _no_banco(
+                "SELECT count(*) FROM users WHERE email LIKE :p OR name LIKE :p", p=f"{PREFIX}%"
+            )[0][0]
             + _no_banco("SELECT count(*) FROM talents WHERE full_name LIKE :p", p=f"{PREFIX}%")[0][
                 0
             ]

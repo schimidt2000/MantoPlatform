@@ -205,19 +205,32 @@ nem endereço. Os links são conferidos contra as rotas reais do Portal na Entre
 
 ### `POST /api/publico/pedido-de-exclusao`
 
-- **Quem**: público. `@limiter.limit("5 per minute")`, mais teto diário de pedidos abertos pela página.
-- **Corpo**: `{ "identificacao": "CPF ou e-mail" }`, com formato validado.
-- **200** sempre com o mesmo corpo `{ "recebido": true }`, exista a conta ou não, e com o mesmo trabalho
-  nos dois casos. **Não bloqueia acesso nenhum e não liga o pedido a ficha nenhuma**: qualquer um pode
-  digitar o CPF de outra pessoa. Pedido aberto com a mesma identificação não é repetido.
+- **Quem**: público. `@limiter.limit("5 per minute")`, mais teto diário de pedidos pela página
+  (`TETO_DIARIO_DA_PAGINA = 30` nas últimas 24 h; acima dele, **429**).
+- **Corpo**: `{ "identificacao": "CPF ou e-mail" }`. E-mail vai em minúsculas; CPF vai só com os dígitos e
+  com os dígitos verificadores conferidos. Fora disso, **400** com `fields.identificacao`.
+- **200** sempre com o mesmo corpo `{ "recebido": true }`, exista a conta ou não: o endpoint nunca consulta
+  as fichas. **Não bloqueia acesso nenhum e não liga o pedido a ficha nenhuma**: qualquer um pode digitar o
+  CPF de outra pessoa. Pedido aberto com a mesma identificação não é repetido.
 
 ### `GET /api/admin/pedidos-de-exclusao`, `POST …/<id>/ligar`, `…/<id>/concluir`, `…/<id>/recusar`
 
 - **Quem**: só SUPERADMIN real (`_require_real_superadmin`; "Ver como" não conta). Outro papel: 403.
+- `GET` devolve `{ "pedidos": [...] }`: os abertos, do prazo mais perto ao mais longe, e depois os 100
+  últimos fechados. Cada item: `id`, `quem` (`artista`, `equipe` ou `pagina`, este enquanto não tem dono),
+  `nome`, `identificacao`, `origem` (`app` ou `pagina`), `situacao` (`aberto`, `concluido`, `recusado`),
+  `talent_id`, `user_id`, `criado_em`, `prazo_em`, `atrasado`, `concluido_em`, `motivo_recusa`. O pedido
+  da página sem dono traz também `candidatos` (`[{ "tipo": "artista"|"equipe", "id", "nome" }]`):
+  artistas não excluídos com o mesmo CPF ou e-mail e usuários com o mesmo e-mail. A lista só sugere; quem
+  liga é o Superadmin.
 - `ligar` (`{ "talent_id": … }` ou `{ "user_id": … }`): o Superadmin confere e liga um pedido da página à
-  ficha certa.
-- `concluir`: só pedido com dono. Roda a limpeza definida na Entrega 3.
-- `recusar`: exige `motivo`; desfaz `acesso_bloqueado_em` do artista.
+  ficha certa. **409** se o pedido não é da página, já tem dono ou a ficha já tem pedido aberto; **400**
+  com `fields.ficha` sem ficha válida.
+- `concluir`: só pedido com dono (**409** sem dono) e nunca o próprio pedido de quem conclui (**409**).
+  Roda a limpeza do `data-model.md` §5 e apaga os arquivos do disco depois do commit.
+- `recusar`: exige `motivo` (**400** com `fields.motivo`); desfaz `acesso_bloqueado_em` do artista.
+- As três ações: **404** para pedido que não existe, **409** para pedido já concluído ou recusado; todas
+  gravam `audit_logs`; respondem `{ "ok": true }`.
 
 ## 4. Contrato entre a casca e as SPAs (`@manto/nativo`)
 
