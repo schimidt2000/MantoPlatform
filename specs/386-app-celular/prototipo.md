@@ -1427,3 +1427,30 @@ vai junto). Registrado nas regras do domínio e no `contracts/api.md`.
 com o app fechado e aberto. O canal `avisos` não existe no emulador (registro direto no plugin), então o
 aviso cai no canal reserva do FCM; e o toque abre o app no login da produção, que ainda não tem a 386 para
 seguir o `link`. Canal, toque e o caminho da página até o servidor ficam para depois da publicação.
+
+## Aviso de verdade com o dono — resposta do Mac (17/12/2026)
+
+Lida a "Resposta do Windows (Entrega 2, com os arquivos do Firebase)" (`5a3dd7f2`). Nada a mudar na casca.
+
+O dono mandou avisos de teste pelo console do Firebase ao token guardado na rodada anterior, no mesmo
+emulador (Android API 37) e com o mesmo APK de `entregas/` (SHA-256 `d98fa767…bbfc`). O app abre a produção,
+sem a 386. O que o sistema registrou em cada envio foi conferido na lista de avisos do Android, sem imprimir
+o token.
+
+| # | Situação | O que se viu |
+|---|---|---|
+| 1 | Três envios, sem o canal `avisos` criado (um deles com o app aberto, na escolha) | Os três chegaram e ficaram na bandeja, com o ícone `ic_stat_aviso` e a cor `#544596`. Caíram no canal reserva do FCM ("Miscellaneous", prioridade 3). O log do Firebase avisou que o canal do manifesto ainda não existia. O dono ouviu o som, mas o aviso não apareceu por cima da tela: prioridade 3 não faz isso. |
+| 2 | Canal `avisos` criado pela depuração da WebView com os mesmos valores do `prepararCanal` da página (`id avisos`, nome "Avisos", prioridade 4) | `listChannels` passou a trazer `avisos` com prioridade 4, ao lado do canal reserva. |
+| 3 | App minimizado, novo envio | O dono viu o aviso aparecer por cima da tela. Ele entrou no canal `avisos`, com prioridade 4, o ícone `ic_stat_aviso` e a cor `#544596`. |
+| 4 | App aberto, na frente, novo envio | O dono viu o aviso aparecer por cima da tela. Ele entrou no canal `avisos`, com prioridade 4. Isso fecha, para o Android, a dúvida da dívida 302: com `banner` e `list` em `presentationOptions`, o plugin 9.0.2 mostra o aviso com o app aberto, usando o mesmo montador do FCM e o mesmo canal. |
+| 5 | Toque no aviso, com o app minimizado | A bandeja mostrou os dois avisos ("Título Teste", "Isso é um teste"): `prototipo/casca-android-e2-aviso-bandeja.png`. O toque trouxe a Manto para a frente, na tela em que estava, e o aviso saiu da bandeja. |
+
+O que estes testes **não** provam, como o Windows escreveu:
+- O canal criado **pela página**. Aqui ele foi criado à mão, com os mesmos valores.
+- O toque seguindo o `link` até a tela certa: a produção ainda não tem o `aoTocarNoAviso`.
+- O caminho da página até o servidor (`PUT` de avisos).
+
+Os três ficam para depois de publicar a 386. Também ficam pendentes o iPhone e o roteiro B em aparelho.
+
+Nota para a declaração de privacidade: a cada aviso, o Firebase escreveu no log "Unable to log event:
+analytics library is missing". O app não leva o Analytics, e nenhum evento de aviso foi para ele.
