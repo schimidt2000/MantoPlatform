@@ -1523,3 +1523,21 @@ sistema. Por isso, no `AndroidManifest.xml` mudou só o comentário que explica 
    as páginas recolhem (nome, e-mail, telefone, documentos do cadastro, dados de pagamento do cachê),
    além de "modelo, sistema e versão do app". Se quiser, diga quais entram no manifesto também, que o Mac
    acrescenta.
+
+### T075, segunda parte: dados da conta no manifesto de privacidade (17/12/2026)
+
+A resposta do Windows (`45c93ba3`) pediu, para o pedido 4 acima, que o `PrivacyInfo.xcprivacy` declare
+também os dados que as páginas pedem. Acrescentados, todos ligados à conta, só para o app funcionar e sem
+rastreamento:
+- nome, e-mail e telefone;
+- dado sensível: raça, pedida no cadastro, declarada como acontece hoje (o assunto está com o dono e o
+  advogado);
+- outro dado financeiro: a chave Pix do cachê;
+- identificador da conta;
+- outros dados: modelo, sistema e versão do aparelho (segurança da sessão) e medidas e tamanhos
+  (figurino).
+
+Os documentos (RG, CPF, CNH, comprovantes) já estavam em "outro conteúdo do usuário". O manifesto agora
+declara 12 tipos. `plutil -lint` passou, e o `xcodebuild` genérico de simulador (Debug) também. O arquivo
+dentro do `.app` é igual ao do repositório. O rótulo final da App Store e o formulário do Google Play ficam
+para a Entrega 4, com o dono.
