@@ -708,8 +708,10 @@ na [nota de demais domínios](regras-de-negocio/demais-dominios.md) (linha "Orç
   horário, "Cliente não informou", duração extra, formato, durações e personalizado somem no modo. Resultado
   salvo e PDF leem o rótulo do servidor. Novo evento preenche fim, duração e descrição.
 
-**Premissas minhas, a confirmar com o dono** (na spec): P1 noturno pelo início do primeiro turno; P2 período até
-4h; P3 turno não atravessa a meia-noite; P4 técnico de som o período inteiro. Dívidas novas no `docs/05`.
+**Noturno** (dono, 18/12, depois da entrega): "Se um tiver turno noturno, melhor cobrar já o adicional por todos.
+Aí depois o casting vê se paga ou se fica como sobra" — algum turno às 19h ou depois liga o noturno de todos na venda
+e no limite das vagas. **Premissas minhas, a confirmar** (na spec): P2 período até 4h; P3 turno não atravessa a
+meia-noite; P4 técnico de som o período inteiro. Dívidas novas no `docs/05`.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 

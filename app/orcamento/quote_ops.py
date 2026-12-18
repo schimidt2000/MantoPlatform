@@ -394,7 +394,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     horario_nao_informado = payload.get("horario_nao_informado") is True
     # Feature 391: horários separados — cada personagem pelas horas do turno dele, o coordenador pelo período.
     # Sem `turnos` (ou com um só) nada abaixo muda. Os turnos têm horário, então vencem a caixa da 375, e o
-    # início do evento é o do primeiro turno (premissa P1: o noturno segue a regra de hoje por esse início).
+    # início do evento é o do primeiro turno. O noturno, porém, vale para todos se ALGUM turno for noturno.
     try:
         turnos = _turnos.ler(payload.get("turnos"))
         if turnos is not None:
@@ -410,6 +410,8 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     if horario_nao_informado:
         event_time = ""
     noturno = horario_nao_informado or _is_noturno(event_time)
+    if turnos is not None and turnos.tem_noturno:
+        noturno = True
     # Feature 307: a faixa de data especial (24 e 25/12 na tabela de preços) é resolvida UMA vez
     # pela data do evento e passada aos getters. Sem faixa (data vazia, chave ausente em snapshot
     # antigo, EducaManto) a conta é a de sempre, byte a byte.
@@ -681,6 +683,8 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             detalhe_noturno = f"{pessoas_noturno} pessoa(s) × {_fmt_brl(_ADICIONAL_NOTURNO)}"
             if horario_nao_informado:
                 detalhe_noturno += " · horário não informado pela cliente"
+            elif turnos is not None and not _is_noturno(event_time):
+                detalhe_noturno += " · um turno começa às 19h ou depois"
             _linha_fixa("Adicional noturno", adicional_noturno, "pos", detalhe_noturno)
 
     if event_has_show:

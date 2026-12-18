@@ -16,6 +16,9 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+# O noturno começa às 19h, como no resto da venda (`quote_ops._is_noturno`, `teto_ops.HORA_DO_NOTURNO`).
+_INICIO_DO_NOTURNO = 19 * 60
+
 # A tabela de cachês vai até 4h; período maior que isso fica com a régua de sempre (premissa P2 da spec).
 HORAS_MAXIMAS = 4
 
@@ -49,6 +52,15 @@ class Turnos:
     def periodo(self) -> Turno:
         """Do menor início ao maior fim: é o tempo do coordenador e do técnico."""
         return Turno(min(t.inicio for t in self.turnos), max(t.fim for t in self.turnos))
+
+    @property
+    def tem_noturno(self) -> bool:
+        """Algum turno começa às 19h ou depois.
+
+        Decisão do dono (18/12/2026): um turno noturno faz a cliente pagar o adicional de TODOS (elenco e
+        coordenação), e o limite de cada vaga leva o adicional; o Casting decide se paga ou se fica de sobra.
+        """
+        return any(t.inicio >= _INICIO_DO_NOTURNO for t in self.turnos)
 
     def horas_do(self, indice: int) -> int:
         return self.turnos[indice].horas

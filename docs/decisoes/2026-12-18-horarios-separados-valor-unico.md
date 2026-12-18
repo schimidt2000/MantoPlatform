@@ -43,8 +43,9 @@ quebrada conta a cheia de cima; um valor só na proposta; um evento só, com os 
 
 - Quem ler `total_Nh` de um orçamento com turnos não deve tratar a diferença entre colunas como "preço por hora":
   elas são iguais de propósito. A régua acima de 4h não vale para esses orçamentos.
-- O noturno segue a regra de antes pelo início do primeiro turno: quem entra às 19h num evento das 17h não leva o
-  noturno (premissa P1 da spec, pergunta aberta ao dono).
+- Noturno (dono, 18/12): se algum turno começa às 19h ou depois, a cliente paga o adicional de todos e o limite de
+  cada vaga o leva; o Casting decide se repassa ou se fica de sobra (`Turnos.tem_noturno`, usado pela venda e por
+  `teto_ops.noturno_do_teto`).
 - O horário de cada pessoa chega ao Casting no "perfil vendido" e na descrição do evento, não no convite.
 
 ## Fontes

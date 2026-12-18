@@ -30,6 +30,9 @@ personagem que não foram contratadas.
 - **D2 — Hora quebrada.** Conta a hora cheia de cima: 1h30 é 2h; 2h30 é 3h. Vale para o turno e para o período.
 - **D3 — Um valor só.** No modo "Horários separados" a proposta sai com um valor, sem a tabela de 1h a 4h.
 - **D4 — Agenda.** Um evento só, cobrindo o período inteiro; os turnos vão na descrição.
+- **D5 — Noturno** (depois da entrega): "Se um tiver turno noturno, melhor cobrar já o adicional por todos. Aí
+  depois o casting vê se paga ou se fica como sobra." Algum turno às 19h ou depois = noturno de todos, na venda e no
+  limite das vagas.
 
 ## Como funciona
 
@@ -51,7 +54,8 @@ personagem que não foram contratadas.
   O técnico segue com o markup de serviço de sempre.
 - Produtos de tabela (Visita Mágica), coral, maquiador, brinde, noturno, transporte, BGE, acréscimos, nota e
   desconto: **iguais a hoje** — nenhum deles depende da duração. A maquiagem continua contada por quantidade.
-- **Noturno**: pela regra de hoje, com o início do evento = início do primeiro turno (premissa P1).
+- **Noturno**: se algum turno começa às 19h ou depois, a cliente paga o adicional de todos (elenco e coordenação)
+  e o limite de cada vaga leva o adicional; o Casting decide se repassa ou se fica de sobra (D5, dono, 18/12).
 - O resultado é **um valor só** (D3): o mesmo número nas quatro colunas gravadas (`total_1h` … `total_4h`), com
   `valor_unico` ligado e o rótulo "Horários separados · 16h15 às 18h45".
 
@@ -87,8 +91,8 @@ personagem que não foram contratadas.
 
 ## Premissas
 
-- **P1** Noturno decidido pelo início do primeiro turno, como hoje pelo início do evento (uma pessoa que só entra
-  às 19h num evento das 17h não leva o noturno). Perguntar ao dono se quer o noturno por turno.
+- **P1** ~~Noturno pelo início do primeiro turno~~ — resolvida pelo dono em 18/12 (D5): um turno noturno dá o
+  noturno a todos, na venda e no limite.
 - **P2** Período de até 4h (a tabela de cachês vai até 4h). Acima disso, o modo recusa e a comercial usa a régua de
   sempre.
 - **P3** Turno que atravessa a meia-noite fica fora (raro; recusado com mensagem).

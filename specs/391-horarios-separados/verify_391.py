@@ -353,23 +353,34 @@ def cen_04_hora_quebrada_e_sobreposicao() -> None:
     _perto(_linha(q, "Príncipe")["valores"][0], ator[0], "príncipe a 1h")
 
 
-def cen_05_noturno_pelo_primeiro_turno() -> None:
-    """Premissa P1: o noturno segue o início do evento — aqui, o do primeiro turno (19h30)."""
+def cen_05_noturno_se_algum_turno_for_noturno() -> None:
+    """Decisão do dono (18/12): um turno às 19h ou depois dá o noturno a TODOS, na venda e no limite."""
+    from app.calendar.teto_ops import ADICIONAL_NOTURNO_DO_TETO, noturno_do_teto
+
+    # Só o segundo turno é noturno: os 4 personagens e o coordenador levam o adicional.
+    res = _ok(
+        _payload_1596(
+            turnos=[{"inicio": "17:00", "fim": "18:00"}, {"inicio": "19:00", "fim": "20:00"}]
+        )
+    )
+    linha = _linha(res["quote"], "Adicional noturno")
+    _perto(linha["valores"][0], 5 * 50, "noturno de 4 personagens + coordenador")
+    _garante("um turno começa às 19h" in (linha.get("detalhe") or ""), linha)
+    _garante(noturno_do_teto(res["snapshot"]) == ADICIONAL_NOTURNO_DO_TETO, "limite sem o noturno")
+    # Os dois turnos noturnos: o mesmo, sem a nota (o início do evento já é noturno).
     q = _ok(
         _payload_1596(
             turnos=[{"inicio": "19:30", "fim": "20:30"}, {"inicio": "20:30", "fim": "21:30"}]
         )
     )["quote"]
-    _perto(
-        _linha(q, "Adicional noturno")["valores"][0],
-        5 * 50,
-        "noturno de 4 personagens + coordenador",
-    )
-    q2 = estado["res_1596"]["quote"]
+    _perto(_linha(q, "Adicional noturno")["valores"][0], 5 * 50, "noturno às 19h30")
+    # Nenhum turno noturno (#1596, 16h15 e 17h45): sem adicional e limite sem ele.
+    res2 = estado["res_1596"]
     _garante(
-        not any(linha["label"] == "Adicional noturno" for linha in q2["memoria"]),
+        not any(linha["label"] == "Adicional noturno" for linha in res2["quote"]["memoria"]),
         "noturno às 16h15",
     )
+    _garante(noturno_do_teto(res2["snapshot"]) == 0, "noturno no limite do #1596")
 
 
 def cen_06_recusas() -> None:
@@ -646,7 +657,10 @@ def main() -> int:
         ("2. caso #1596: personagem a 1h, coordenador a 3h, um valor só", cen_02_caso_1596),
         ("3. Grinch + Papai Noel: coordenador a 2h", cen_03_grinch_e_noel),
         ("4. hora quebrada (2h30 → 3h) e turnos sobrepostos", cen_04_hora_quebrada_e_sobreposicao),
-        ("5. noturno pelo início do primeiro turno", cen_05_noturno_pelo_primeiro_turno),
+        (
+            "5. um turno noturno dá o noturno a todos (venda e limite)",
+            cen_05_noturno_se_algum_turno_for_noturno,
+        ),
         ("6. turnos que não fecham → 400 (DEVE falhar)", cen_06_recusas),
         ("7. um turno só = a conta de sempre", cen_07_um_turno_so_e_a_conta_de_sempre),
         ("8. salvar grava os turnos; o detalhe devolve", cen_08_salvar_e_reabrir),

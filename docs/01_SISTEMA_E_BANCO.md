@@ -2037,7 +2037,8 @@ comuns com os números em teste, sem gravar.
 `performers[].turno` (índice). Com dois turnos ou mais: cada personagem com o cachê e o markup das horas do turno;
 coordenador da fórmula e técnico de som com os do período (menor início → maior fim); hora quebrada = a cheia de cima;
 `event_time` = início do primeiro turno (a caixa da 375 é ignorada); `modo_duracao` "horas" e sem `duracao_custom`;
-as quatro colunas iguais. O `quote` ganha `valor_unico: true`, `rotulo_valor_unico` e `turnos: {turnos[{inicio, fim,
+as quatro colunas iguais; algum turno às 19h ou depois liga o noturno de todos, na venda e em
+`teto_ops.noturno_do_teto`. O `quote` ganha `valor_unico: true`, `rotulo_valor_unico` e `turnos: {turnos[{inicio, fim,
 horas}], inicio, fim, horas, rotulo}`; o `snapshot` ganha `turnos` (só com turnos; sem eles, byte a byte). Recusa 400
 no campo `turnos`: horário inválido, fim ≤ início, turno ou período acima de 4h, personagem avulso sem turno válido,
 `personalizado` junto. `preco_na_duracao` devolve `None` acima de 4h para esses orçamentos. **Prefill** ganha
