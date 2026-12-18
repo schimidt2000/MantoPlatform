@@ -1,5 +1,6 @@
 import { Button, Table, TableCell, TableRow } from "@manto/ui";
-import type { Performer } from "../../lib/orcamento";
+import type { Performer, TurnoInput } from "../../lib/orcamento";
+import { rotuloDoTurno } from "./TurnosCard";
 
 const INPUT = "h-10 w-full rounded-md border border-line bg-panel px-2 text-sm text-ink";
 
@@ -22,6 +23,7 @@ export function PerformersEditor({
   especiaisComShow,
   especiaisComCantor,
   coordenadoresInclusos = 0,
+  turnos = null,
 }: {
   performers: Performer[];
   onPerformersChange: (performers: Performer[]) => void;
@@ -36,6 +38,10 @@ export function PerformersEditor({
    * no produto". Opcional: o EducaManto não passa (neutro).
    */
   coordenadoresInclusos?: number;
+  /**
+   * Feature 391: com horários separados, cada personagem escolhe o turno dele. Opcional: o EducaManto não passa.
+   */
+  turnos?: TurnoInput[] | null;
 }) {
   // O total vendido nunca fica abaixo do que os produtos trazem — a mesma regra do servidor.
   const coordenadoresExibidos = Math.max(coordenadorQty, coordenadoresInclusos);
@@ -96,6 +102,7 @@ export function PerformersEditor({
               especiais={especiais}
               especiaisComShow={especiaisComShow}
               especiaisComCantor={especiaisComCantor}
+              turnos={turnos}
             />
           ))}
         </tbody>
@@ -127,6 +134,7 @@ function PerformerTableRow({
   especiais,
   especiaisComShow,
   especiaisComCantor,
+  turnos,
 }: {
   performer: Performer;
   onChange: (p: Performer) => void;
@@ -134,6 +142,7 @@ function PerformerTableRow({
   especiais: string[];
   especiaisComShow: string[];
   especiaisComCantor: string[];
+  turnos: TurnoInput[] | null;
 }) {
   const canShow =
     performer.type === "ator" ||
@@ -200,6 +209,23 @@ function PerformerTableRow({
           value={performer.nome ?? ""}
           onChange={(e) => onChange({ ...performer, nome: e.target.value })}
         />
+        {turnos && (
+          <select
+            className={`${INPUT} mt-1.5`}
+            aria-label="Turno"
+            value={performer.turno ?? ""}
+            onChange={(e) =>
+              onChange({ ...performer, turno: e.target.value === "" ? undefined : Number(e.target.value) })
+            }
+          >
+            <option value="">Escolha o turno…</option>
+            {turnos.map((t, i) => (
+              <option key={i} value={i}>
+                {rotuloDoTurno(t, i)}
+              </option>
+            ))}
+          </select>
+        )}
       </TableCell>
       <TableCell>
         <div className="flex flex-col gap-1">

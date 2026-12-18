@@ -25,6 +25,7 @@ import { CoralCard } from "../components/orcamento/CoralCard";
 import { PerformersEditor } from "../components/orcamento/PerformersEditor";
 import { ProdutoLinha } from "../components/orcamento/ProdutoLinha";
 import { ProdutosCard, type ProdutoSelecionado } from "../components/orcamento/ProdutosCard";
+import { TurnosCard } from "../components/orcamento/TurnosCard";
 import {
   useCalcularOrcamento,
   useDistancia,
@@ -41,6 +42,7 @@ import {
   type DuracaoDoDesconto,
   type Performer,
   type Quote,
+  type TurnoInput,
 } from "../lib/orcamento";
 import { linhasDoBv, pixDe, temBv } from "../lib/desconto";
 
@@ -53,8 +55,10 @@ function brl(v: number): string {
   return `R$ ${formatBRL(v)}`;
 }
 
-/** Valor único (309/362): "Preço de tabela" para a Visita; o coral sozinho é "uma apresentação". */
+/** Valor único (309/362/391): "Preço de tabela" para a Visita; o coral sozinho é "uma apresentação"; os horários
+ * separados trazem o rótulo do servidor ("Horários separados · 16h15 às 18h45"). */
 function rotuloDoValorUnico(q: Quote): string {
+  if (q.rotulo_valor_unico) return q.rotulo_valor_unico;
   return q.coral && !(q.produtos ?? []).length ? "Uma apresentação" : "Preço de tabela";
 }
 
@@ -81,6 +85,8 @@ const INITIAL_STATE = {
   eventTime: "",
   // Feature 375: "Cliente não informou o horário" — cobra o adicional noturno sem gravar horário.
   semHorario: false,
+  // Feature 391: horários separados (null = a duração de sempre).
+  turnos: null as TurnoInput[] | null,
   clientName: "",
   eventLocation: "",
   deslocamento: "sp" as Deslocamento,
@@ -245,6 +251,7 @@ export function OrcamentoCalculadoraPage() {
   const [eventDate, setEventDate] = useState(INITIAL_STATE.eventDate);
   const [eventTime, setEventTime] = useState(INITIAL_STATE.eventTime);
   const [semHorario, setSemHorario] = useState(INITIAL_STATE.semHorario);
+  const [turnos, setTurnos] = useState<TurnoInput[] | null>(INITIAL_STATE.turnos);
   const [clientName, setClientName] = useState(() => nomeDaConversa || INITIAL_STATE.clientName);
   const [eventLocation, setEventLocation] = useState(INITIAL_STATE.eventLocation);
   const [deslocamento, setDeslocamento] = useState<Deslocamento>(INITIAL_STATE.deslocamento);
@@ -330,6 +337,7 @@ export function OrcamentoCalculadoraPage() {
     setEventDate(snap.event_date ?? "");
     setEventTime(snap.event_time ?? "");
     setSemHorario(snap.horario_nao_informado === true);
+    setTurnos(snap.turnos && snap.turnos.length >= 2 ? snap.turnos : null);
     setClientName(snap.client_name ?? "");
     setEventLocation(snap.event_location ?? "");
     // Snapshot pré-feature não tem `deslocamento_responsavel` — fora de SP era sempre "manto".
@@ -373,6 +381,7 @@ export function OrcamentoCalculadoraPage() {
     setEventDate(INITIAL_STATE.eventDate);
     setEventTime(INITIAL_STATE.eventTime);
     setSemHorario(INITIAL_STATE.semHorario);
+    setTurnos(INITIAL_STATE.turnos);
     setClientName(INITIAL_STATE.clientName);
     setEventLocation(INITIAL_STATE.eventLocation);
     setDeslocamento(INITIAL_STATE.deslocamento);
@@ -406,15 +415,18 @@ export function OrcamentoCalculadoraPage() {
 
   const payload: CalcularOrcamentoInput = useMemo(
     () => ({
-      performers,
+      // Feature 391: sem horários separados o turno não vai (o orçamento sai como sempre, byte a byte).
+      performers: turnos ? performers : performers.map(({ turno: _turno, ...p }) => p),
+      turnos: turnos ?? undefined,
       produtos,
       coral: coral ?? undefined,
       coordenador_qty: coordenadorQty,
       event_date: eventDate,
       // Feature 375: com a caixa marcada o horário não vai (o servidor também o descarta) e a chave só
       // existe quando marcada — sem ela o corpo é o de sempre.
-      event_time: semHorario ? "" : eventTime,
-      horario_nao_informado: semHorario || undefined,
+      // Feature 391: com turnos o início é o do primeiro turno (o servidor decide); a caixa da 375 não vale.
+      event_time: turnos ? "" : semHorario ? "" : eventTime,
+      horario_nao_informado: (!turnos && semHorario) || undefined,
       client_name: clientName,
       event_location: eventLocation,
       fora_sp: deslocamento !== "sp",
@@ -425,11 +437,11 @@ export function OrcamentoCalculadoraPage() {
       num_carros: numCarros,
       num_colaboradores: numColaboradores || undefined,
       nota_fiscal: notaFiscal,
-      modo_duracao: modoDuracao,
-      duracao_custom: duracaoCustom || undefined,
+      modo_duracao: turnos ? "horas" : modoDuracao,
+      duracao_custom: (!turnos && duracaoCustom) || undefined,
       incluir_duracao: incluirDuracao,
       acrescimos,
-      personalizado: personalizadoAtivo,
+      personalizado: personalizadoAtivo && !turnos,
       personalizado_criterio: personalizadoAtivo ? personalizadoCriterio : undefined,
       cust_valor_1h: personalizadoAtivo && personalizadoCriterio === "valor_final" ? String(custValores["1h"]) : undefined,
       cust_valor_2h: personalizadoAtivo && personalizadoCriterio === "valor_final" ? String(custValores["2h"]) : undefined,
@@ -452,6 +464,7 @@ export function OrcamentoCalculadoraPage() {
       eventDate,
       eventTime,
       semHorario,
+      turnos,
       clientName,
       eventLocation,
       deslocamento,
@@ -704,16 +717,21 @@ export function OrcamentoCalculadoraPage() {
                     <label className={LABEL} htmlFor="orcamento-horario">
                       Horário
                     </label>
-                    <Input
-                      id="orcamento-horario"
-                      type="time"
-                      value={semHorario ? "" : eventTime}
-                      disabled={semHorario}
-                      onChange={(e) => setEventTime(e.target.value)}
-                    />
+                    {turnos ? (
+                      // Feature 391: o horário sai dos turnos (o início é o do primeiro).
+                      <p className="flex h-10 items-center text-sm text-muted">Nos horários separados</p>
+                    ) : (
+                      <Input
+                        id="orcamento-horario"
+                        type="time"
+                        value={semHorario ? "" : eventTime}
+                        disabled={semHorario}
+                        onChange={(e) => setEventTime(e.target.value)}
+                      />
+                    )}
                   </div>
                 </div>
-                <div>
+                <div className={turnos ? "hidden" : undefined}>
                   {/* min-h de 44px: área de toque no celular (a caixa é usada no meio do atendimento). */}
                   <label className="flex min-h-[44px] items-center gap-2 text-sm text-ink">
                     <input
@@ -887,12 +905,30 @@ export function OrcamentoCalculadoraPage() {
               />
             )}
 
+            <TurnosCard
+              turnos={turnos}
+              resumo={resultadoVivo ? result?.quote.turnos : undefined}
+              onChange={(novos, removido) => {
+                setTurnos(novos);
+                // O turno de cada personagem é um índice: tirar um turno solta quem estava nele e puxa os de depois.
+                setPerformers((atuais) =>
+                  atuais.map((p) => {
+                    if (novos === null) return { ...p, turno: undefined };
+                    if (removido === undefined || p.turno === undefined) return p;
+                    if (p.turno === removido) return { ...p, turno: undefined };
+                    return p.turno > removido ? { ...p, turno: p.turno - 1 } : p;
+                  }),
+                );
+              }}
+            />
+
             <Card>
               <CardHeader>
                 <CardTitle>Equipe</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <PerformersEditor
+                  turnos={turnos}
                   performers={performers}
                   onPerformersChange={setPerformers}
                   coordenadorQty={coordenadorQty}
@@ -934,7 +970,13 @@ export function OrcamentoCalculadoraPage() {
                   <Badge tone="green">0.84 — valores ajustados para NF</Badge>
                 </div>
 
-                <div>
+                {turnos && (
+                  <p className="text-xs text-muted">
+                    Com horários separados o orçamento sai com um valor só: duração extra, formato, durações e valores
+                    personalizados ficam de fora.
+                  </p>
+                )}
+                <div className={turnos ? "hidden" : undefined}>
                   <label className={LABEL}>Duração extra</label>
                   <Input
                     type="number"
@@ -957,7 +999,7 @@ export function OrcamentoCalculadoraPage() {
                   </p>
                 </div>
 
-                <div>
+                <div className={turnos ? "hidden" : undefined}>
                   <label className={LABEL}>Formato do orçamento</label>
                   <div className="flex gap-2">
                     <Button
@@ -977,7 +1019,7 @@ export function OrcamentoCalculadoraPage() {
                   </div>
                 </div>
 
-                <div>
+                <div className={turnos ? "hidden" : undefined}>
                   <label className={LABEL}>Incluir no orçamento</label>
                   <div className="flex flex-wrap gap-3">
                     {DURACOES.map((d) => (
@@ -989,7 +1031,7 @@ export function OrcamentoCalculadoraPage() {
                   </div>
                 </div>
 
-                <div className="rounded-md border border-line">
+                <div className={turnos ? "hidden" : "rounded-md border border-line"}>
                   <label className="flex items-center gap-2 p-3 text-sm font-medium text-ink">
                     <input
                       type="checkbox"

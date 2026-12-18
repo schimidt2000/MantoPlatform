@@ -23,6 +23,7 @@ from app.money import format_brl
 from . import coral as _coral
 from . import produtos as _produtos
 from . import settings as _cfg
+from . import turnos as _turnos
 from .pricing import (
     MARCA_CACHE_FAIXA,
     aplicar_markup,
@@ -54,6 +55,11 @@ class QuoteValidationError(Exception):
         self.field = field
         self.message = message
         self.extra = extra or {}
+
+
+def _fmt_mult(valor: float) -> str:
+    """Multiplicador com vírgula (``2,45``), para a memória de cálculo."""
+    return f"{valor:g}".replace(".", ",")
 
 
 def _fmt_brl(value: float) -> str:
@@ -206,6 +212,9 @@ def preco_na_duracao(snap: dict, horas: int) -> dict[str, Any] | None:
         da versão 2 ou não se sustenta (o chamador segue o caminho de antes).
     """
     if not isinstance(snap, dict) or snap.get("versao_conta") != VERSAO_CONTA:
+        return None
+    # Feature 391 (R8): horários separados valem até 4h; acima disso o orçamento não tem preço a sugerir.
+    if snap.get("turnos") and int(horas) > 4:
         return None
     try:
         brutos = snap.get("brutos") or {}
@@ -383,6 +392,21 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     # mesmo sem horário (decisão do dono, 06/12/2026) e nenhum horário é gravado: a caixa vence o campo,
     # para o evento não nascer às 19h de mentira. Só `True` liga; chave ausente = orçamento de sempre.
     horario_nao_informado = payload.get("horario_nao_informado") is True
+    # Feature 391: horários separados — cada personagem pelas horas do turno dele, o coordenador pelo período.
+    # Sem `turnos` (ou com um só) nada abaixo muda. Os turnos têm horário, então vencem a caixa da 375, e o
+    # início do evento é o do primeiro turno (premissa P1: o noturno segue a regra de hoje por esse início).
+    try:
+        turnos = _turnos.ler(payload.get("turnos"))
+        if turnos is not None:
+            if payload.get("personalizado"):
+                raise _turnos.TurnosInvalidos("O personalizado não funciona com horários separados.")
+            for p in performers:
+                _turnos.turno_do_performer(p, turnos)
+    except _turnos.TurnosInvalidos as exc:
+        raise QuoteValidationError("turnos", str(exc)) from exc
+    if turnos is not None:
+        horario_nao_informado = False
+        event_time = _turnos.hhmm(turnos.periodo.inicio)
     if horario_nao_informado:
         event_time = ""
     noturno = horario_nao_informado or _is_noturno(event_time)
@@ -441,6 +465,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     nota_fiscal = bool(payload.get("nota_fiscal"))
     modo_duracao = payload.get("modo_duracao") or "horas"
     duracao_custom = int(payload.get("duracao_custom") or 0)
+    if turnos is not None:
+        # Feature 391 (D3): um valor só — sem "Outra (h)" nem "entradas"; as horas saem dos turnos.
+        modo_duracao, duracao_custom = "horas", 0
 
     event_has_show, sosia_custom_add_per_artist = compute_show_pricing(performers, show_sosia_tipo)
     event_has_makeup = False
@@ -479,6 +506,11 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     def _linha_fixa(label: str, valor: float, tipo: str, detalhe: str = "") -> None:
         _linha(label, [valor] * 4, tipo, detalhe)
+
+    # Feature 391: com turnos o markup é de cada pessoa (as horas dela), então a soma depois do markup é feita
+    # linha a linha aqui, e não coluna a coluna em `aplicar_markup`.
+    markup_vig = markup_vigente(event_has_show, faixa, cfg_precos)
+    apos_markup_turnos = 0.0
 
     for p in performers:
         ptype = p.get("type", "")
@@ -545,6 +577,16 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         if marca:
             partes.append(marca)
 
+        if turnos is not None:
+            # Feature 391 (D1/D2): o cachê das horas do turno, igual nas quatro colunas; o markup é o dessas horas
+            # (o show customizado do artista vai junto, pelo mesmo markup).
+            indice = _turnos.turno_do_performer(p, turnos)
+            h = turnos.horas_do(indice)
+            prices = (prices[h - 1],) * 4
+            apos_markup_turnos += (prices[0] + sosia_custom_add_per_artist) * markup_vig[h - 1]
+            partes.append(f"turno {turnos.rotulo_do(indice)} · {h}h × {_fmt_mult(markup_vig[h - 1])}")
+            label = f"{label} — {turnos.rotulo_do(indice)}"
+
         team_lines.append(label)
         num_going += 1
         for i in range(4):
@@ -565,6 +607,13 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         )
 
     coord_prices = get_coordenador_prices(event_has_show, coord_formula, faixa=faixa)
+    detalhe_turnos = ""
+    if turnos is not None:
+        # Feature 391 (D1/D2): o coordenador fica o período inteiro — as horas dele e o markup dessas horas.
+        hp = turnos.periodo.horas
+        coord_prices = (coord_prices[hp - 1],) * 4
+        apos_markup_turnos += coord_prices[0] * markup_vig[hp - 1]
+        detalhe_turnos = f", período {turnos.periodo.rotulo} · {hp}h × {_fmt_mult(markup_vig[hp - 1])}"
     for i in range(4):
         cache_totals[i] += coord_prices[i]
     if not so_coral:
@@ -572,7 +621,8 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
             f"Coordenador(es) ({coordenador_qty})", coord_prices, "cache",
             ("com show" if event_has_show else "sem show")
             + (f", {MARCA_CACHE_FAIXA}" if faixa is not None else "")
-            + (f", {coord_inclusos} no produto" if coord_inclusos else ""),
+            + (f", {coord_inclusos} no produto" if coord_inclusos else "")
+            + detalhe_turnos,
         )
 
     cache_base = [round(v, 2) for v in cache_totals]
@@ -587,13 +637,20 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     _linha("Subtotal cachê", cache_base, "subtotal")
 
-    markup_aplicado = markup_vigente(event_has_show, faixa, cfg_precos)
-    totals = aplicar_markup(cache_totals, event_has_show, faixa=faixa, settings=cfg_precos)
-    _linha(
-        "× Markup", markup_aplicado, "markup",
+    markup_aplicado = markup_vig
+    rotulo_markup = (
         _rotulo_da_faixa(faixa, raw_date) if faixa is not None
-        else ("Show" if event_has_show else "Receptivo / Interativo"),
+        else ("Show" if event_has_show else "Receptivo / Interativo")
     )
+    if turnos is not None:
+        # Feature 391: o mesmo número nas quatro colunas (D3, valor único). O markup da memória é o efetivo —
+        # cada linha acima diz as horas e o markup dela.
+        totals = [round(apos_markup_turnos, 2)] * 4
+        efetivo = round(apos_markup_turnos / cache_base[0], 4) if cache_base[0] else 0.0
+        _linha("× Markup", [efetivo] * 4, "markup", f"{rotulo_markup} · cada um pelas próprias horas")
+    else:
+        totals = aplicar_markup(cache_totals, event_has_show, faixa=faixa, settings=cfg_precos)
+        _linha("× Markup", markup_aplicado, "markup", rotulo_markup)
     _linha("= Após markup", totals, "subtotal")
 
     # Feature 309: o produto entra DEPOIS do markup e ANTES de brinde/noturno/técnico/maquiador/
@@ -628,6 +685,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     if event_has_show:
         tecnico = get_tecnico_prices()
+        if turnos is not None:
+            # Feature 391 (premissa P4): o técnico fica o período inteiro, como o coordenador.
+            tecnico = (tecnico[turnos.periodo.horas - 1],) * 4
         tecnico_com_markup = [round(v * _MARKUP_SERVICE, 2) for v in tecnico]
         for i in range(4):
             totals[i] = round(totals[i] + tecnico_com_markup[i], 2)
@@ -807,7 +867,8 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     # Feature 313 (D3, Q1 = A, Q8 = B): o desconto negociado é o ÚLTIMO passo, sobre o total (apresentação,
     # transporte, acréscimos e nota). As durações que a proposta mostra são as que aceitam "fechar por R$".
-    so_produto_d = (bool(produtos) or bool(coral)) and not performers and coord_formula == 0
+    # Feature 391 (D3): horários separados também são um valor só.
+    so_produto_d = ((bool(produtos) or bool(coral)) and not performers and coord_formula == 0) or turnos is not None
     incluir_d = payload.get("incluir_duracao") or ["1h", "2h", "3h", "4h"]
     mostradas = ["1h"] if so_produto_d else [d for d in ("1h", "2h", "3h", "4h") if d in incluir_d]
     if total_custom and not so_produto_d:
@@ -930,7 +991,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
     # mesmo que 1. Com avulsos, o bloco do produto vem antes das durações.
     # Feature 362: o coral sozinho (uma apresentação) também é UM valor.
     so_produto = (bool(produtos) or bool(coral)) and not performers and coord_formula == 0
-    if so_produto:
+    # Feature 391 (D3): horários separados saem com um valor só, rotulado pelo período.
+    rotulo_turnos = f"Horários separados · {turnos.periodo.rotulo}" if turnos is not None else None
+    if so_produto or turnos is not None:
         show = [True, False, False, False]
         total_custom = None
         bruto_custom = pix_custom = bv_final_custom = bv_pix_custom = None
@@ -946,6 +1009,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
                 "✨ *Total*" if produtos and coral else ("🎶 *Total da apresentação*" if coral else "🎅 *Total da visita*")
             )
             investimento += f"\n\n{_dur_block(rotulo_total, totals[0], brutos[0])}"
+    elif turnos is not None:
+        investimento = _dur_block(f"⏱️ *Horários separados ({turnos.periodo.rotulo})*", totals[0], brutos[0])
+        if bloco_produto:
+            investimento = f"{bloco_produto}\n\n{investimento}"
     else:
         investimento = "\n\n".join(_dur_block(dur_labels[i], totals[i], brutos[i]) for i in range(4) if show[i])
         if bloco_produto:
@@ -960,7 +1027,7 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         investimento += f"\n\n{_dur_block(custom_label, total_custom, bruto_custom)}"
 
     pix_durs = [("1h", totals[0]), ("2h", totals[1]), ("3h", totals[2]), ("4h", totals[3])]
-    if so_produto:
+    if so_produto or turnos is not None:
         pix_vista = f"  • *{_fmt_brl(pix[0])}*"
     else:
         pix_vista = "\n".join(
@@ -997,6 +1064,9 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
 
     # Feature 375: sem horário informado, a linha some da proposta (o resto do texto não muda).
     linha_horario = "" if horario_nao_informado else f"• Horário: {fmt_time}\n"
+    if turnos is not None:
+        # Feature 391: o horário é o período; cada personagem leva o turno dele na lista do elenco.
+        linha_horario = f"• Horário: {turnos.periodo.rotulo} (horários separados)\n"
 
     message = (
         f"{saudacao} ✨ É um prazer preparar a proposta para o seu evento.\n\n"
@@ -1053,7 +1123,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         "avisos": _produtos.avisos_para(performers, produtos),
         # Converge 309: "um valor só" é decisão do servidor — a tela rotula "Preço de tabela" por ela,
         # não pelos `show_*` (produto + avulso com 2h–4h desmarcadas também mostra só 1h).
-        "valor_unico": so_produto,
+        "valor_unico": so_produto or turnos is not None,
+        # Feature 391: o rótulo do valor único dos horários separados (a tela e o PDF leem; sem turnos, ausente)
+        # e o resumo dos turnos e do período, para a tela e o evento.
+        **({"rotulo_valor_unico": rotulo_turnos, "turnos": turnos.resumo()} if turnos is not None else {}),
         "total_1h": totals[0],
         "total_2h": totals[1],
         "total_3h": totals[2],
@@ -1151,6 +1224,10 @@ def calculate_quote(payload: dict[str, Any]) -> dict[str, Any]:
         # Só quando marcada: orçamento sem a caixa segue byte a byte. O teto de cachê das vagas lê esta
         # chave para decidir o noturno pelo horário real do evento (`teto_ops.noturno_do_teto`).
         snapshot["horario_nao_informado"] = True
+    if turnos is not None:
+        # Feature 391: só com turnos (orçamento sem eles segue byte a byte). O teto das vagas, o pré-preenchimento do
+        # Novo evento e o "Recalcular" leem daqui; o turno de cada personagem já vai em `performers[].turno`.
+        snapshot["turnos"] = turnos.para_snapshot()
 
     return {"quote": quote, "snapshot": snapshot}
 

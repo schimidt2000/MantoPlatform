@@ -3187,6 +3187,20 @@ def _compute_performer_caches(
             transport_add = round(km_ida * 2 / afsp_divisor, 2)
 
     extra = int(horas_extra) if horas_extra and int(horas_extra) > 4 else None
+    # Feature 391: horários separados — cada vaga com as horas que trabalha (personagem pelo turno; coordenador e
+    # técnico pelo período), as mesmas nas quatro chaves; sem régua acima de 4h (o modo vai até 4h).
+    from app.orcamento import turnos as _turnos
+
+    turnos = _turnos.ler_do_snapshot(snapshot)
+    if turnos is not None:
+        extra = None
+
+    def _achatar(item: dict, horas: int, rotulo: str) -> None:
+        """As quatro chaves com o limite das ``horas`` da pessoa; a nota diz o horário dela."""
+        valor, nota = item[f"cache_{horas}h"], item["cap_notes"][f"cache_{horas}h"]
+        for h in (1, 2, 3, 4):
+            item[f"cache_{h}h"] = valor
+            item["cap_notes"][f"cache_{h}h"] = f"{nota} · {rotulo}"
 
     def _custom(base_4h: float, adicionais_fixos: float) -> int:
         """Régua >4h (feature 236): base de 4h ÷ 4 × horas + adicionais fixos, sem escalar."""
@@ -3309,6 +3323,13 @@ def _compute_performer_caches(
                 [("maquiagem", float(delta_make)), *adicionais_papel],
                 float(item["cache_custom"]),
             )
+        if turnos is not None:
+            indice = _turnos.indice_tolerante(p, turnos)
+            if indice is not None:
+                rotulo = turnos.rotulo_do(indice)
+                _achatar(item, turnos.horas_do(indice), f"turno {rotulo}")
+                # O Casting lê o perfil: o horário da vaga vai junto (o convite segue com o horário do evento).
+                item["perfil"] = f"{item['perfil']} · {rotulo}" if item.get("perfil") else rotulo
         result.append(item)
 
     # Coordenadores — os dos produtos primeiro (pela tabela na data, sem show), depois os da fórmula.
@@ -3349,6 +3370,8 @@ def _compute_performer_caches(
                 coord_adicionais,
                 float(item["cache_custom"]),
             )
+        if turnos is not None:
+            _achatar(item, turnos.periodo.horas, f"período {turnos.periodo.rotulo}")
         result.append(item)
 
     # Técnico de som (se houver show) — apenas regra do >500km afeta o técnico, não os adicionais por pessoa
@@ -3379,6 +3402,8 @@ def _compute_performer_caches(
                 [],
                 float(item["cache_custom"]),
             )
+        if turnos is not None:
+            _achatar(item, turnos.periodo.horas, f"período {turnos.periodo.rotulo}")
         result.append(item)
 
     # Maquiador (se necessário) — UMA vaga por evento: as makes dos produtos (feature 309) somam às dos
@@ -3628,6 +3653,40 @@ def _build_orcamento_prefill(orcamento_id: int | None) -> dict:
         # Feature 375: a cliente não informou o horário — o início sai vazio (o snapshot não grava horário)
         # e a tela orienta quem cria o evento. Sem a marca, a chave não vem.
         **({MARCA_SEM_HORARIO: True} if sem_horario_informado(snap) else {}),
+        # Feature 391 (D4): horários separados — o evento nasce cobrindo o período, com os turnos na descrição.
+        **_turnos_do_prefill(snap),
+    }
+
+
+def _nome_do_performer(p: dict) -> str:
+    """O nome que a proposta deu ao personagem: o digitado, o especial ou o tipo (o mesmo rótulo da calculadora)."""
+    nome = (p.get("nome") or "").strip() or (p.get("personagem") or "").strip()
+    if nome:
+        return nome
+    if p.get("type") == "cantor" or p.get("subtipo") == "cantor":
+        return "Cantor"
+    return "Boneco" if p.get("subtipo") == "boneco" else "Ator"
+
+
+def _turnos_do_prefill(snap: dict) -> dict:
+    """Início, fim, duração e o texto dos turnos para o Novo evento; ``{}`` sem turnos (feature 391)."""
+    from app.orcamento import turnos as _turnos
+
+    turnos = _turnos.ler_do_snapshot(snap)
+    if turnos is None:
+        return {}
+    nomes: list[list[str]] = [[] for _ in turnos.turnos]
+    for p in snap.get("performers") or []:
+        indice = _turnos.indice_tolerante(p, turnos)
+        if indice is not None:
+            nomes[indice].append(_nome_do_performer(p))
+    resumo = turnos.resumo()
+    return {
+        "turnos": resumo,
+        "start_time": resumo["inicio"],
+        "end_time": resumo["fim"],
+        "duracao_turnos": resumo["horas"],
+        "descricao_turnos": _turnos.texto_da_descricao(turnos, nomes),
     }
 
 
