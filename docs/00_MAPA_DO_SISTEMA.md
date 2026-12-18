@@ -272,7 +272,14 @@ As que quebram em silêncio. Leia esta seção inteira uma vez.
     start (`startCommand` do `render.yaml`); **papéis novos vêm por `seed.py`, não por
     migration**.
 16. **`Dialog` centraliza por flex, nunca por `translate`** (`packages/ui/src/components/dialog.tsx:45-58`)
-    — o Framer Motion escreve `transform` inline e vence a classe.
+    — o Framer Motion escreve `transform` inline e vence a classe. **E quem rola é o PAINEL, nunca um
+    container em volta dele** (374b): o Radix trava a página com `react-remove-scroll`, que só deixa o
+    DEDO rolar um elemento que esteja dentro do `DialogPrimitive.Content`. Rolagem num container de
+    fora funciona no mouse e morre no celular — o fim do diálogo (total, botão de confirmar) fica
+    inalcançável. Desde a 374b o `DialogContent` já nasce com `max-h-[calc(100dvh-2rem)]
+    overflow-y-auto`: diálogo novo não precisa (nem deve) remendar `max-h-[85vh]`; quem monta painel
+    próprio sobre o Radix (`Dialog`, `Sheet`, `Popover`) põe o `overflow-y-auto` num elemento DENTRO
+    do `Content`. Conferir diálogo alto = viewport mobile com toque, não roda do mouse.
 17. **`BACKEND_URL` precisa do esquema** (`https://manto-backend.onrender.com`); sem ele o `http-proxy`
     estoura `TypeError` síncrono e mata o processo. É envVar `sync: false` do `manto-frontend`
     (`render.yaml`). Backend vivo se prova por um endpoint `/api/` — nunca pelo `/health` público,

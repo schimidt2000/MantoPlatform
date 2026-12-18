@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **374b-dialogo-rola-no-celular** | *(PRONTA NA BRANCH 17/12, sem push)* Diálogo alto não rolava no celular (Hora extra no dia do evento): o `DialogContent` do `@manto/ui` passa a rolar o próprio painel. Só front-end | 2026-12-17 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 374b — Diálogo alto não rolava no celular   (374b-dialogo-rola-no-celular · 2026-12-17 · sem migration)
+
+> **PRONTA NA BRANCH 17/12, sem push** (`C:\tmp\mp374b`). Nível 2, hotfix da 374, só `@manto/ui`: sobe só o
+> `manto-frontend`, sem queda. Spec: `specs/374b-dialogo-rola-no-celular/spec.md`.
+
+**O pedido.** Print do dono no celular: a "Hora extra no dia do evento" não descia até o total e o botão de
+confirmar. "Isso já aconteceu algumas vezes antes" — e pediu a solução registrada nos documentos sempre lidos.
+
+**Pegadinha.** O Radix Dialog trava a página com `react-remove-scroll`, que só deixa o TOQUE rolar um elemento
+dentro do `DialogPrimitive.Content`. O `DialogContent` (212) rolava um container de fora: no mouse funcionava,
+no dedo não. Os casos anteriores foram remendados um a um com `max-h-[85vh] overflow-y-auto`.
+
+**O que mudou.** O painel do `DialogContent` nasce com `max-h-[calc(100dvh-2rem)] overflow-y-auto
+overscroll-contain` — todo diálogo dos três SPAs. Regra em `docs/00` §6 item 16, ponteiro no `CLAUDE.md` §5.
+
+**Verificação.** Página temporária com o `Dialog` real, iPhone 13 com toque emulado (eventos de toque do CDP):
+formato antigo prende o botão do fim em y = 1541 numa tela de 664 (reproduz); formato novo o traz a y = 583.
+Typecheck das três SPAs limpo. Não conferido: a tela da Hora extra num iPhone de verdade.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 
