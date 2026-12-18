@@ -24,6 +24,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.money import format_brl
+from app.orcamento import turnos as _turnos
 
 #: Tipos de performer cujo preço muda com o "show" na tabela. O "cantor" avulso é sempre show
 #: (`_compute_performer_caches` força `show=True`), então não entra.
@@ -50,6 +51,8 @@ def noturno_do_teto(snapshot: dict, inicio_evento: datetime | None = None) -> in
       horário; o artista só o recebe se o evento de fato começar às 19h ou depois. Sem início conhecido
       (prefill do "Novo evento", evento sem `start_at`) o limite sai sem o adicional.
     - Orçamento **sem** a caixa: a regra de sempre, pelo horário gravado no orçamento.
+    - Horários separados (feature 391): algum turno noturno dá o adicional a todas as vagas, porque a cliente
+      pagou o de todos; o Casting decide se repassa.
 
     Args:
         snapshot: O `form_snapshot` do orçamento.
@@ -62,6 +65,9 @@ def noturno_do_teto(snapshot: dict, inicio_evento: datetime | None = None) -> in
         if inicio_evento is not None and inicio_evento.hour >= HORA_DO_NOTURNO:
             return ADICIONAL_NOTURNO_DO_TETO
         return 0
+    turnos = _turnos.ler_do_snapshot(snapshot)
+    if turnos is not None and turnos.tem_noturno:
+        return ADICIONAL_NOTURNO_DO_TETO
     horario = (snapshot.get("event_time") or "").strip()
     try:
         if horario and int(horario.split(":")[0]) >= HORA_DO_NOTURNO:

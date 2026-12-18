@@ -212,6 +212,23 @@ export interface Performer {
   cantor?: boolean;
   bge_subtipo?: "dinossauro" | "transformers" | "outro" | "";
   bge_outro_nome?: string;
+  /** Feature 391: o índice do turno do personagem (só com horários separados). */
+  turno?: number;
+}
+
+/** Feature 391: um turno dos horários separados, em `HH:MM`. */
+export interface TurnoInput {
+  inicio: string;
+  fim: string;
+}
+
+/** Feature 391: o que o servidor devolve dos turnos — com as horas cobradas (hora quebrada = a cheia de cima). */
+export interface TurnosResumo {
+  turnos: (TurnoInput & { horas: number })[];
+  inicio: string;
+  fim: string;
+  horas: number;
+  rotulo: string;
 }
 
 export interface Acrescimo {
@@ -236,6 +253,8 @@ export interface CalcularOrcamentoInput {
   event_time?: string;
   /** Feature 375: "Cliente não informou o horário" — cobra o adicional noturno sem horário. Só vai quando marcada. */
   horario_nao_informado?: boolean;
+  /** Feature 391: horários separados (dois turnos ou mais); cada personagem diz o seu em `performers[].turno`. */
+  turnos?: TurnoInput[];
   acrescimos?: Acrescimo[];
   show_sosia_tipo?: "predefinido" | "customizado";
   nota_fiscal?: boolean;
@@ -345,6 +364,9 @@ export interface Quote {
   fmt_time: string;
   /** Feature 375: o servidor aplicou "Cliente não informou o horário" (ausente = não marcada, ou servidor antigo). */
   horario_nao_informado?: boolean;
+  /** Feature 391: com horários separados, o rótulo do valor único e o resumo dos turnos (ausentes sem turnos). */
+  rotulo_valor_unico?: string;
+  turnos?: TurnosResumo;
   event_location: string;
   team_lines: string[];
   nota_fiscal: boolean;
@@ -592,6 +614,8 @@ export interface OrcamentoFormSnapshot {
   event_time: string;
   /** Feature 375: presente (true) só no orçamento feito com a caixa "Cliente não informou o horário". */
   horario_nao_informado?: boolean;
+  /** Feature 391: presente só no orçamento com horários separados. */
+  turnos?: TurnoInput[];
   client_name: string;
   event_location: string;
   acrescimos: Acrescimo[];

@@ -82,6 +82,13 @@ export interface OrcamentoPrefill {
   acrescimos_do_orcamento?: AcrescimosDoOrcamento;
   with_invoice?: boolean;
   caches?: OrcamentoCache[];
+  /**
+   * Feature 391: orçamento com horários separados. O evento nasce cobrindo o período (do primeiro início ao
+   * último fim), com a duração cobrada do período e os turnos no começo da descrição. Ausentes sem turnos.
+   */
+  end_time?: string;
+  duracao_turnos?: number;
+  descricao_turnos?: string;
 }
 
 /** Feature 305 — `acrescimos_do_orcamento` do prefill. Nenhuma conta de dinheiro no navegador. */

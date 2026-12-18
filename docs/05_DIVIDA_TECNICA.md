@@ -1214,3 +1214,13 @@ renumerar no merge).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 293 | **P4** | 388, `PagamentoBlock.tsx` (criação e "Editar tudo") e a troca de forma no `VendaForm` | o "Editar tudo" não oferece "Parcelado (datas)" nem "Pagamento futuro": não foi conferido se salvar por lá apaga a forma desses eventos; e trocar de "Parcelado (datas)" para outra forma deixa o cronograma, que segue mandando no vencimento do saldo | conferir o "Editar tudo" com um evento `parcelado_datas`; perguntar ao dono se trocar de forma apaga o cronograma |
+
+## Baixa da feature 391-horarios-separados (2026-12-18, branch)
+
+**Nada quitado.** **Criadas** a 307 e a 308 (a 306, noturno por turno, o dono decidiu no mesmo dia; até a 305 estão reservadas por branches sem push: 386, 389,
+390; se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
+| 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |

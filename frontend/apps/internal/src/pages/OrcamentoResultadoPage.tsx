@@ -51,7 +51,7 @@ function duracoesVisiveis(quote: Quote): LinhaDoResumo[] {
     ((quote.produtos?.length ?? 0) > 0 && quote.show_1h && !quote.show_2h && !quote.show_3h && !quote.show_4h);
   const linhas: LinhaDoResumo[] = (
     [
-      { label: valorUnico ? "Preço de tabela" : "1 hora", total: quote.total_1h, coluna: "1h", mostrar: quote.show_1h },
+      { label: valorUnico ? (quote.rotulo_valor_unico ?? "Preço de tabela") : "1 hora", total: quote.total_1h, coluna: "1h", mostrar: quote.show_1h },
       { label: "2 horas", total: quote.total_2h, coluna: "2h", mostrar: quote.show_2h },
       { label: "3 horas", total: quote.total_3h, coluna: "3h", mostrar: quote.show_3h },
       { label: "4 horas", total: quote.total_4h, coluna: "4h", mostrar: quote.show_4h },

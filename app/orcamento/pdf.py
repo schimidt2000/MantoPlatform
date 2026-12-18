@@ -223,7 +223,7 @@ def gerar_orcamento_pdf(quote: dict[str, Any]) -> bytes:
     for i, total in enumerate(totals):
         if not show[i]:
             continue
-        rotulo = "Preço de tabela" if valor_unico and i == 0 else _dur_label(i)
+        rotulo = (quote.get("rotulo_valor_unico") or "Preço de tabela") if valor_unico and i == 0 else _dur_label(i)
         y = _price_row(c, y, rotulo, _valor(total, quote.get(f"bruto_{i + 1}h")), highlight=(i == 3))
         y -= 2
 

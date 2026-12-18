@@ -290,9 +290,12 @@ export function EventCreatePage() {
     if (p.date && livre("date")) setValue("date", p.date);
     if (p.start_time && livre("start")) setValue("start", p.start_time);
     if (p.location && livre("location")) setValue("location", p.location);
+    // Feature 391 (D4): horários separados — o fim do período, a duração cobrada dele e os turnos na descrição.
+    if (p.end_time && livre("end")) setValue("end", p.end_time);
+    if (p.descricao_turnos && livre("description")) setValue("description", p.descricao_turnos);
     // Duração acima de 4h gravada no orçamento (feature 236) já nasce escolhida.
     const custom = p.duracao_custom && p.duracao_custom > 4 ? p.duracao_custom : null;
-    setDuracao(custom ? String(custom) : "1");
+    setDuracao(custom ? String(custom) : p.duracao_turnos ? String(p.duracao_turnos) : "1");
     setDuracaoExtra(custom ? String(custom) : "");
     if (livre("sale_value") && livre("sale_value_gross")) {
       // Feature 313: o cheio e o final separados (orçamento de antes: os dois são o total).
