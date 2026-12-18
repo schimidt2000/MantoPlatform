@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **394-luminaria-abertura-e-videos-recolhidos** | *(PRONTA NA BRANCH 18/12)* Abertura da luminária toca no iPhone (`play()` dentro do toque, plano B "Tocar o vídeo"/"Ativar o som"); na aba Vídeos de `/3d/tags`, o que está pronto recolhe numa lista por evento. Só front-end | 2026-12-18 | — | (aqui) | ver Registro |
 | **393-vaga-fantasma-caixa** | *(PRONTA NA BRANCH 18/12)* O sync da agenda comparava o nome da vaga com o título diferenciando maiúsculas: a vaga "Fanti" não batia com "FANTI" e uma vaga vazia "FANTI" voltava a cada rodada (evento 1407). Agora compara pela chave do `titulo_ops` | 2026-12-18 | — | (aqui) | ver Registro |
 | **374b-dialogo-rola-no-celular** | *(PRONTA NA BRANCH 17/12, sem push)* Diálogo alto não rolava no celular (Hora extra no dia do evento): o `DialogContent` do `@manto/ui` passa a rolar o próprio painel. Só front-end | 2026-12-17 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
@@ -675,6 +676,26 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 394 — A abertura da luminária toca no iPhone; vídeos prontos recolhem   (394-luminaria-abertura-e-videos-recolhidos · 2026-12-18 · sem migration)
+
+> **PRONTA NA BRANCH 18/12, sem push** (`C:\tmp\mp394`). Nível 2, só front-end (sobe só o `manto-frontend`,
+> sem queda). Detalhe e verificação na [spec](../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md).
+
+**O pedido.** Clientes encostavam o celular na luminária e não viam o vídeo de abertura; e a aba Vídeos de
+`/3d/tags` virou uma parede de players.
+
+**Causa.** O `play()` da abertura rodava ~220 ms depois do toque (depois da saída animada da capa), fora do
+gesto: o Safari do iPhone recusa vídeo com som assim, e a recusa era engolida. Falha de carregamento ainda
+marcava a abertura como vista para sempre.
+
+**O que mudou.** `NfcPage.tsx`: o `<video>` existe desde a capa e toca dentro do toque; recusa com som → toca
+mudo com "Ativar o som"; recusa total → botão "Tocar o vídeo"; erro volta ao menu sem marcar como vista.
+`NfcVideosPanel.tsx`: tag com vídeo pronto e recados lidos vai para "Prontos", recolhida por evento
+(`AccordionRow`); a busca abre o que achou.
+
+**Pegadinha.** Vídeo com som no iPhone só toca se o `play()` sair no mesmo tique do toque — nada de esperar
+animação, efeito ou callback ref. Falta conferir num iPhone de verdade.
 
 ### 393 — A vaga vazia "FANTI" voltava a cada sincronização   (393-vaga-fantasma-caixa · 2026-12-18 · sem migration)
 

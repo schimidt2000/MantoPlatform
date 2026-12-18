@@ -282,17 +282,50 @@ export function NfcPage() {
   }, [resolution.isPending, resolution.data, code]);
 
   /**
-   * O `<video>` da abertura só monta DEPOIS que a capa termina de sair (`mode="wait"`), então um
-   * efeito preso à troca de cena ainda encontraria `null` aqui. O callback ref roda no instante
-   * do mount, ainda dentro da janela de ativação aberta pelo toque — que é o que libera o ÁUDIO,
-   * já que o `autoPlay` sozinho não basta em parte dos navegadores de celular.
+   * Correção 394: o `<video>` da abertura já existe (escondido) enquanto a capa está na tela, e o
+   * `play()` sai DENTRO do toque em "Tocar para abrir".
    *
-   * A recusa é engolida de propósito: os controles estão visíveis e a cliente toca de novo. Um
-   * aviso de erro aqui só assustaria quem está com a luminária na mão.
+   * Antes ele só montava depois que a capa terminava de sair (`mode="wait"`, ~220ms) e o `play()`
+   * rodava num callback ref, fora do gesto. O Chrome perdoa (a ativação dura 5s); o Safari do
+   * iPhone não: recusava o vídeo com som, a recusa era engolida, e a cliente via um quadro parado.
    */
-  const tocarAbertura = useCallback((video: HTMLVideoElement | null) => {
-    video?.play().catch(() => undefined);
+  const aberturaRef = useRef<HTMLVideoElement | null>(null);
+  /** Safari recusou até o vídeo mudo (modo de economia de energia): precisa de um toque no vídeo. */
+  const [aberturaParada, setAberturaParada] = useState(false);
+  /** Tocou, mas só sem som — oferece "Ativar o som" em vez de deixar a abertura muda. */
+  const [aberturaMuda, setAberturaMuda] = useState(false);
+
+  /** Tenta tocar com som; se o navegador recusar, tenta mudo; se recusar de novo, pede o toque. */
+  const tocarAbertura = useCallback(() => {
+    const video = aberturaRef.current;
+    if (!video) return;
+    video.muted = false;
+    video
+      .play()
+      .then(() => {
+        setAberturaParada(false);
+        setAberturaMuda(false);
+      })
+      .catch(() => {
+        video.muted = true;
+        video
+          .play()
+          .then(() => {
+            setAberturaParada(false);
+            setAberturaMuda(true);
+          })
+          .catch(() => setAberturaParada(true));
+      });
   }, []);
+
+  function ativarSom() {
+    const video = aberturaRef.current;
+    if (!video) return;
+    // Também dentro do toque: desmutar fora do gesto é recusado do mesmo jeito.
+    video.muted = false;
+    setAberturaMuda(false);
+    if (video.paused) video.play().catch(() => setAberturaParada(true));
+  }
 
   // Conteúdo textual sobe em fases, depois que a estrela acendeu (~0.8s).
   const enter = (delay: number) =>
@@ -316,10 +349,23 @@ export function NfcPage() {
   }
 
   function encerrarAbertura() {
-    // Vale para o fim, para o "Pular" e para a falha do arquivo: o aparelho já teve sua chance de
-    // ver a abertura, e uma abertura quebrada não pode prender a cliente numa capa eterna.
+    // Fim do vídeo ou "Pular": o aparelho viu (ou recusou) a abertura, que não volta mais.
+    aberturaRef.current?.pause();
     marcarAberturaVista();
     irPara("menu");
+  }
+
+  function abrirPortal() {
+    // A ordem importa: `play()` primeiro, ainda no gesto; a troca de cena vem depois.
+    tocarAbertura();
+    irPara("abertura");
+  }
+
+  function aberturaFalhou() {
+    // Arquivo que não abre não prende ninguém na capa — mas também NÃO marca a abertura como
+    // vista (antes marcava): uma falha de rede no primeiro toque apagava a abertura para sempre
+    // naquele aparelho. Na próxima visita ela tenta de novo.
+    if (cena === "capa" || cena === "abertura") irPara("menu");
   }
 
   function voltarAoMenu() {
@@ -354,9 +400,84 @@ export function NfcPage() {
 
   let corpo: ReactNode = null;
 
-  if (cenaVisivel === "capa") {
+  // Capa e abertura são UMA cena para a `AnimatePresence`: o `<video>` precisa sobreviver à troca
+  // de uma para a outra, senão o `play()` do toque não teria em quem tocar (correção 394).
+  const emPortal = (cenaVisivel === "capa" || cenaVisivel === "abertura") && Boolean(introUrl);
+  const naAbertura = cenaVisivel === "abertura";
+
+  const videoDaAbertura = emPortal && introUrl && (
+    // Na capa o vídeo existe mas não aparece (`sr-only` ainda deixa tocar): `display: none`
+    // arriscaria o Safari recusar o `play()`.
+    <motion.div
+      key="abertura-video"
+      aria-hidden={naAbertura ? undefined : true}
+      initial={false}
+      animate={{ opacity: naAbertura ? 1 : 0 }}
+      transition={{ duration: reducedMotion ? 0 : 0.3, ease: "easeOut" }}
+      className={naAbertura ? "relative w-full" : "sr-only"}
+    >
+      <video
+        ref={aberturaRef}
+        src={assetUrl(introUrl)}
+        playsInline
+        controls={naAbertura}
+        controlsList="nodownload noplaybackrate noremoteplayback"
+        disablePictureInPicture
+        preload="auto"
+        tabIndex={naAbertura ? undefined : -1}
+        onEnded={encerrarAbertura}
+        onError={aberturaFalhou}
+        onPlaying={() => setAberturaParada(false)}
+        className="max-h-[60vh] w-full rounded-xl border border-lamp-cloud/20 bg-ink object-contain shadow-lg"
+      />
+      {naAbertura && aberturaParada && (
+        // O navegador não deixou tocar sozinho: um botão grande no meio do vídeo, em vez do
+        // quadro parado que a cliente via antes.
+        <button
+          type="button"
+          onClick={tocarAbertura}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl bg-ink/60 text-on-color focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gold text-ink shadow-lg">
+            <IconePlay />
+          </span>
+          <span className="text-base font-bold">Tocar o vídeo</span>
+        </button>
+      )}
+      {naAbertura && aberturaMuda && !aberturaParada && (
+        <button
+          type="button"
+          onClick={ativarSom}
+          className={`${BOTAO_BASE} absolute left-1/2 top-3 -translate-x-1/2 bg-gold px-5 text-sm text-ink shadow-lg hover:bg-gold/90`}
+        >
+          Ativar o som
+        </button>
+      )}
+    </motion.div>
+  );
+
+  if (emPortal && naAbertura) {
     corpo = (
       <>
+        {/* Primeiro filho nas duas cenas, com a mesma `key`: é o mesmo `<video>`, não um novo. */}
+        {videoDaAbertura}
+        <h1 className="sr-only">Abertura da Manto Produções</h1>
+        {/* "Pular" sempre visível: ninguém fica refém de um vídeo que já viu. */}
+        <motion.button
+          {...enter(atraso(1))}
+          type="button"
+          onClick={encerrarAbertura}
+          whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+          className={BOTAO_SECUNDARIO}
+        >
+          Pular abertura
+        </motion.button>
+      </>
+    );
+  } else if (cenaVisivel === "capa") {
+    corpo = (
+      <>
+        {videoDaAbertura}
         <motion.p
           {...enter(atraso(0))}
           className="text-xs font-bold uppercase tracking-[0.3em] text-gold"
@@ -373,42 +494,12 @@ export function NfcPage() {
         <motion.button
           {...enter(atraso(3))}
           type="button"
-          onClick={() => irPara("abertura")}
+          onClick={abrirPortal}
           whileTap={reducedMotion ? undefined : { scale: 0.97 }}
           className={`${BOTAO_PRIMARIO} mt-2`}
         >
           <IconePlay />
           Tocar para abrir
-        </motion.button>
-      </>
-    );
-  } else if (cenaVisivel === "abertura" && introUrl) {
-    corpo = (
-      <>
-        <h1 className="sr-only">Abertura da Manto Produções</h1>
-        <motion.video
-          {...enter(atraso(0))}
-          ref={tocarAbertura}
-          src={assetUrl(introUrl)}
-          autoPlay
-          playsInline
-          controls
-          controlsList="nodownload noplaybackrate noremoteplayback"
-          disablePictureInPicture
-          preload="auto"
-          onEnded={encerrarAbertura}
-          onError={encerrarAbertura}
-          className="max-h-[60vh] w-full rounded-xl border border-lamp-cloud/20 bg-ink object-contain shadow-lg"
-        />
-        {/* "Pular" sempre visível: ninguém fica refém de um vídeo que já viu. */}
-        <motion.button
-          {...enter(atraso(1))}
-          type="button"
-          onClick={encerrarAbertura}
-          whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-          className={BOTAO_SECUNDARIO}
-        >
-          Pular abertura
         </motion.button>
       </>
     );
@@ -722,7 +813,7 @@ export function NfcPage() {
         <AnimatePresence mode="wait">
           {cenaVisivel && (
             <motion.section
-              key={cenaVisivel}
+              key={emPortal ? "portal" : cenaVisivel}
               className="flex w-full flex-col items-center gap-5"
               initial={reducedMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
