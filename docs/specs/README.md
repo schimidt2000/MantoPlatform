@@ -14,11 +14,16 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (313 pastas, da mais nova para a mais antiga)
+## Specs numeradas (319 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`394-luminaria-abertura-e-videos-recolhidos`](../../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md) | A abertura da luminária toca no iPhone; vídeos prontos recolhem | 2026-12-18 |
 | [`393-vaga-fantasma-caixa`](../../specs/393-vaga-fantasma-caixa/spec.md) | Correção 393 — a vaga vazia "FANTI" voltava a cada sincronização da agenda | 2026-12-18 |
+| [`392-avisar-grupo`](../../specs/392-avisar-grupo/spec.md) | Avisar grupo: uma imagem do evento para colar no WhatsApp da equipe | 2026-12-18 |
+| [`391-horarios-separados`](../../specs/391-horarios-separados/spec.md) | Horários separados na calculadora de orçamento | 2026-12-18 |
+| [`390-mesmo-personagem`](../../specs/390-mesmo-personagem/spec.md) | "É o mesmo personagem": a vaga acompanha o nome novo do título | 2026-12-16 |
+| [`389-fotos-da-luminaria`](../../specs/389-fotos-da-luminaria/spec.md) | Fotos da festa na luminária: a galeria abre na página, as fotos moram no Drive | 2026-12-14 |
 | [`388-datas-das-parcelas`](../../specs/388-datas-das-parcelas/spec.md) | Correção 388 — "Parcelado (datas)" não deixa pôr as datas das parcelas | 2026-12-14 |
 | [`387-checkbox-bv-recorrente`](../../specs/387-checkbox-bv-recorrente/spec.md) | Correção 387 — BV e conta recorrente sem caixa de seleção na Planilha de Pagamentos | 2026-12-14 |
 | [`385-barra-inferior-celular`](../../specs/385-barra-inferior-celular/spec.md) | No celular, o menu vira uma barra de ícones embaixo | 2026-12-10 |
