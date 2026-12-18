@@ -1,6 +1,7 @@
 import { Button } from "@manto/ui";
 import { formatBRL } from "@manto/money";
 import type { AvisoDoEvento, RoleItem } from "../../lib/agenda";
+import { MesmoPersonagem } from "./MesmoPersonagem";
 
 /** `dd/mm` a partir de um ISO de parede de São Paulo — recorte, nunca `Date` (docs/00 §6 item 1). */
 function diaMes(iso: string | null): string {
@@ -57,6 +58,10 @@ export interface AvisosDoEventoProps {
   enviando: number | null;
   /** Aviso cujo "Ciente" falhou. */
   falhou: number | null;
+  /** Feature 390 — o evento, para o "É o mesmo personagem" da vaga a mais. */
+  eventId: number;
+  /** Feature 390 — Casting e Superadmin (a mesma `show_casting`), fora da tela de consulta. */
+  podeTrocarPersonagem: boolean;
 }
 
 /**
@@ -65,7 +70,15 @@ export interface AvisosDoEventoProps {
  * escalados é a do elenco atual (viva, não a congelada no aviso), e o cachê só aparece para quem já o
  * vê no elenco: o Ensaio lê os nomes.
  */
-export function AvisosDoEvento({ avisos, elenco, onCiente, enviando, falhou }: AvisosDoEventoProps) {
+export function AvisosDoEvento({
+  avisos,
+  elenco,
+  onCiente,
+  enviando,
+  falhou,
+  eventId,
+  podeTrocarPersonagem,
+}: AvisosDoEventoProps) {
   if (!avisos.length) return null;
   const escalados = elenco.filter((r) => r.talent && !r.is_presence);
   return (
@@ -94,6 +107,14 @@ export function AvisosDoEvento({ avisos, elenco, onCiente, enviando, falhou }: A
               </ul>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2">
+              {podeTrocarPersonagem && aviso.dados.vaga_id != null && (
+                <MesmoPersonagem
+                  eventId={eventId}
+                  roleId={aviso.dados.vaga_id}
+                  artista={aviso.dados.artista}
+                  nomes={aviso.dados.nomes_novos ?? []}
+                />
+              )}
               <Button
                 size="sm"
                 variant="outline"

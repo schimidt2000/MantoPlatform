@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **390-mesmo-personagem** | *(PRONTA NA BRANCH 16/12, sem push)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
 | **389-fotos-da-luminaria** | *(PRONTA NA BRANCH 16/12, sem push)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
 | **394-luminaria-abertura-e-videos-recolhidos** | *(PRONTA NA BRANCH 18/12)* Abertura da luminária toca no iPhone (`play()` dentro do toque, plano B "Tocar o vídeo"/"Ativar o som"); na aba Vídeos de `/3d/tags`, o que está pronto recolhe numa lista por evento. Só front-end | 2026-12-18 | — | (aqui) | ver Registro |
 | **393-vaga-fantasma-caixa** | *(PRONTA NA BRANCH 18/12)* O sync da agenda comparava o nome da vaga com o título diferenciando maiúsculas: a vaga "Fanti" não batia com "FANTI" e uma vaga vazia "FANTI" voltava a cada rodada (evento 1407). Agora compara pela chave do `titulo_ops` | 2026-12-18 | — | (aqui) | ver Registro |
@@ -677,6 +678,36 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 390 — "É o mesmo personagem": a vaga acompanha o nome novo do título   (390-mesmo-personagem · 2026-12-16 · sem migration)
+
+> **PRONTA NA BRANCH 16/12, sem push** (`C:\tmp\mp390`). Nível 1 (endpoint novo + tela), backend + frontend, sem
+> migration. Verificação no espelho `manto_390` (dump de 16/12; o `manto_local` está atrás da `main`):
+> `verify_390` **9/9** (o 7, Comercial → 403, DEVE falhar e falha), `verify_339` **37/37** (rodado de novo por
+> causa da faixa), typecheck das três SPAs e `ruff check` limpos. Telas abertas no Browser pane com backend e
+> Vite da worktree, Casting em 390×844: faixa → confirmação → faixa some e a vaga muda de nome; card com três
+> nomes novos e a escolha. Não conferido: o evento #1574 de verdade (só depois do push).
+
+**O pedido.** Evento #1574 (17/12): o Kauan estava escalado em PATO DONALD; uma edição no Google em 16/12 trocou
+o título para PATO DONALD NATAL e a 339 marcou a vaga ("Vaga a mais"). Dono: "falar que esse novo Pato Donald
+Natal é a pessoa que está lá […] para não precisar ter que excluir a pessoa".
+
+**O que mudou.**
+- `titulo_ops`: `nomes_novos_do_titulo`, `nomes_novos_da_vaga` e `assumir_nome_do_titulo` (regra no
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), item 10b).
+- `POST /api/roles/<id>/mesmo-personagem` (Casting e Superadmin; 409 com o motivo) — [docs/01](01_SISTEMA_E_BANCO.md) §4.3.
+- Payload do evento: `dados.nomes_novos`, `dados.vaga_id` e `dados.artista` na faixa; `sobrando.nomes_novos`
+  no card — as chaves só aparecem quando há o que oferecer.
+- Tela: `MesmoPersonagem.tsx` na faixa e no card — [docs/02](02_MAPA_DE_PAGINAS_E_UX.md).
+
+**Pegadinhas.**
+- `resolver_sobra` sai cedo quando o nome antigo não tem mais vaga marcada, que é justamente o caso de uma vaga
+  só; por isso o encerramento do aviso é direto (`encerrar_vaga_sobrando`) quando não sobra marca.
+- A primeira versão oferecia o nome de qualquer vaga vazia também quando o título só diminuía a contagem
+  (STORMTROOPERS 2 → 1 oferecia LUKE). O `verify_339` pegou: o botão ficou restrito ao personagem que saiu
+  do título.
+- Conta de "nome novo" por vaga **ocupada**: em evento do Google a vaga vazia do nome novo já existe e não pode
+  esconder a opção.
 
 ### 389 — Fotos da festa na luminária, lidas de uma pasta do Drive; Marketing nas Tags NFC   (389-fotos-da-luminaria · 2026-12-16 · sem migration)
 

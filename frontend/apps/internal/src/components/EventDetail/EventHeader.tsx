@@ -525,6 +525,8 @@ export function EventHeader({ data }: EventHeaderProps) {
         onCiente={(id) => ciente.mutate(id)}
         enviando={ciente.isPending ? (ciente.variables ?? null) : null}
         falhou={ciente.isError ? (ciente.variables ?? null) : null}
+        eventId={event.id}
+        podeTrocarPersonagem={Boolean(data.flags.show_casting) && !data.flags.somente_consulta}
       />
 
       {/* Antes do pedido de cancelamento: quando os dois existem, o sumiço é o que explica o resto. */}

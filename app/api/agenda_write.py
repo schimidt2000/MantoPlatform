@@ -348,6 +348,41 @@ def api_delete_role(role_id: int) -> Any:
     return _event_detail_json(event, avisos)
 
 
+@api_bp.route("/roles/<int:role_id>/mesmo-personagem", methods=["POST"])
+@api_login_required
+def api_mesmo_personagem(role_id: int) -> Any:
+    """A vaga marcada como sobrando assume um nome novo do título (feature 390).
+
+    RBAC = `_can_casting()` (Casting e Superadmin): os mesmos que recebem o aviso de vaga a mais.
+    Corpo: `{"nome": "<nome como no título>"}`. Recusa da regra → 409 com o motivo.
+    """
+    role = EventRole.query.get(role_id)
+    if role is None:
+        return json_error("Cargo não encontrado", 404)
+    if not _can_casting():
+        return json_error("Sem permissão", 403)
+    event = CalendarEvent.query.get(role.event_id)
+    negado = trava_do_cancelado(event)
+    if negado:
+        return negado
+    nome = ((request.get_json(silent=True) or {}).get("nome") or "").strip()
+    if not nome:
+        return json_error("Escolha o personagem.", 400)
+
+    from app.calendar import titulo_ops
+    from app.constants import now_sp
+
+    try:
+        titulo_ops.assumir_nome_do_titulo(
+            event, role, nome, autor_nome=current_user.name, autor_papel="Casting", agora=now_sp()
+        )
+    except titulo_ops.RecusaMesmoPersonagem as exc:
+        db.session.rollback()
+        return json_error(str(exc), 409)
+    db.session.commit()
+    return _event_detail_json(event)
+
+
 @api_bp.route("/roles/<int:role_id>/invite", methods=["POST"])
 @api_login_required
 def api_send_invite(role_id: int) -> Any:

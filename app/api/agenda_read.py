@@ -536,21 +536,36 @@ def _dados_vivos_do_aviso(n: Any, event: CalendarEvent) -> dict[str, Any]:
         dados["personagem"] = vagas[0].character_name
         dados["pedido"] = contar_personagens(event.title).get(chave, 0)
         dados["vagas"] = sum(1 for r in vagas if r.talent_id)
+        # Feature 390: a faixa oferece "É o mesmo personagem" para a primeira vaga marcada. As
+        # chaves só existem quando há o que oferecer — a faixa da 339 segue com o formato dela.
+        marcadas = sorted((r for r in vagas if r.sobrando_desde and r.talent_id), key=lambda r: r.id)
+        if marcadas:
+            from app.calendar.titulo_ops import nomes_novos_da_vaga
+
+            nomes = nomes_novos_da_vaga(event, marcadas[0])
+            if nomes:
+                dados["nomes_novos"] = nomes
+                dados["vaga_id"] = marcadas[0].id
+                dados["artista"] = marcadas[0].talent.full_name if marcadas[0].talent else None
     return dados
 
 
-def _sobra_da_vaga(role: Any) -> dict[str, int] | None:
-    """`{pedido, vagas}` da vaga marcada como sobrando (339), ou `None`."""
+def _sobra_da_vaga(role: Any) -> dict[str, Any] | None:
+    """`{pedido, vagas, nomes_novos}` da vaga marcada como sobrando (339; nomes novos da 390), ou `None`."""
     if role.sobrando_desde is None or role.role_type == "extra":
         return None
-    from app.calendar.titulo_ops import chave_do_nome, contar_personagens
+    from app.calendar.titulo_ops import chave_do_nome, contar_personagens, nomes_novos_da_vaga
 
     evento = role.event
     chave = chave_do_nome(role.character_name)
     vagas = sum(
         1 for r in evento.roles if r.role_type != "extra" and chave_do_nome(r.character_name) == chave
     )
-    return {"pedido": contar_personagens(evento.title).get(chave, 0), "vagas": vagas}
+    sobra: dict[str, Any] = {"pedido": contar_personagens(evento.title).get(chave, 0), "vagas": vagas}
+    nomes = nomes_novos_da_vaga(evento, role)
+    if nomes:
+        sobra["nomes_novos"] = nomes
+    return sobra
 
 
 def _compute_kpi(event: CalendarEvent) -> dict[str, Any]:

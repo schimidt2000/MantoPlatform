@@ -359,6 +359,14 @@ pela duração nova, por cima da hora extra (dívida 287, [docs/05](../05_DIVIDA
     de novo. Toda mudança de título dá "🟧 ENSAIO — <título>" aos ensaios futuros não cancelados.
     Google depois do commit; falha vira aviso, nunca desfaz. A "Editar" completa manda no título do
     formulário (sem ajuste automático).
+    **"É o mesmo personagem" (feature 390, `titulo_ops.assumir_nome_do_titulo`).** A vaga ocupada e
+    marcada de um personagem que **saiu** do título (o título pede 0) pode assumir um nome do título que
+    tem mais ocorrências que vagas **ocupadas** (`nomes_novos_do_titulo`): troca só o nome — pessoa,
+    cachê, limite, pagamento e convite ficam —, a vaga vazia desse nome sai (evento do Google, onde o
+    sync já a criou), a ficha de figurino do nome novo entra se existir (e o figurino volta a pendente),
+    a marca sai e o aviso do nome antigo fecha para todos. Título, Google e e-mail não mudam. Título que
+    só diminuiu a contagem (2 → 1) não oferece nada: lá o caminho segue sendo tirar alguém da escala.
+    Ação manual, Casting e Superadmin; o sistema nunca adivinha que dois nomes são o mesmo personagem.
 11. **O que o orçamento diz sobre o evento entra por um lugar só** (feature 273):
     `app/calendar/orcamento_evento_ops.py` — fora de SP + quilometragem, equipe vendida com teto
     (coordenadores × quantidade, Técnico de Som, Maquiador, maquiagem/cantor por personagem casado

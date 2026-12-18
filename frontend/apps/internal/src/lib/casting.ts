@@ -121,6 +121,24 @@ export function useDeleteRole(eventId: number, onAvisos?: (avisos: string[]) => 
   });
 }
 
+/**
+ * Feature 390 — "É o mesmo personagem": a vaga marcada como sobrando assume um nome novo do título,
+ * com a mesma pessoa, cachê e convite. Recusa (409) chega como `Error` com o motivo do servidor.
+ */
+export function useMesmoPersonagem(eventId: number) {
+  const queryClient = useQueryClient();
+  return useMutation<EventoDetalhe, Error, { roleId: number; nome: string }>({
+    mutationFn: ({ roleId, nome }) =>
+      apiFetch<EventoDetalhe>(`/api/roles/${roleId}/mesmo-personagem`, {
+        method: "POST",
+        body: JSON.stringify({ nome }),
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["event", eventId], updated);
+    },
+  });
+}
+
 /** Ação simples sobre um cargo (POST sem corpo) que devolve o evento atualizado. */
 function useRoleAction(eventId: number, path: (roleId: number) => string) {
   const queryClient = useQueryClient();
