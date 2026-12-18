@@ -16,6 +16,7 @@ import { LogisticaSection } from "../components/EventDetail/LogisticaSection";
 import { Presente3DSection } from "../components/EventDetail/Presente3DSection";
 import { PedidoVirtualSection } from "../components/EventDetail/PedidoVirtualSection";
 import { DadosEventoPanel, PendenciasStrip } from "../components/EventDetail/ResumoSection";
+import { AvisoParaEquipe } from "../components/EventDetail/AvisoParaEquipe";
 import {
   LogsSection,
   ObservacoesSection,
@@ -91,6 +92,8 @@ function montarAbas(data: EventoDetalhe, irPara: (tab: string) => void): AbaDef[
       render: () => (
         <>
           <PendenciasStrip data={data} onNavigate={irPara} />
+          {/* Feature 392: o último aviso aos grupos do WhatsApp é a primeira coisa que se vê. */}
+          <AvisoParaEquipe data={data} className="mb-4" />
           <div className={DUAS_COLUNAS}>
             <div className="space-y-4">
               <DadosEventoPanel data={data} />
@@ -108,6 +111,8 @@ function montarAbas(data: EventoDetalhe, irPara: (tab: string) => void): AbaDef[
       label: "Produção",
       render: () => (
         <div className="space-y-4">
+          {/* Casting e Figurino trabalham nesta aba: o aviso aparece aqui também. */}
+          <AvisoParaEquipe data={data} />
           <div className={DUAS_COLUNAS}>
             <div className="space-y-4">
               <CastingSection data={data} />
