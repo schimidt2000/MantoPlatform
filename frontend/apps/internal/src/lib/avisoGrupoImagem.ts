@@ -199,10 +199,16 @@ function desenhar(p: Pincel, c: ConteudoDoAviso, fotos: FotosCarregadas): number
   // Cabeçalho roxo: marca + título.
   const medir: Pincel = { ctx: p.ctx, pintar: false };
   const alturaTitulo = texto(medir, c.titulo, MARGEM, 0, largura, `800 58px ${FONTE}`, COR.fundo, 68);
-  const alturaCabecalho = 48 + 30 + 16 + alturaTitulo + 48;
+  // O nome do evento na agenda ("(SHOW) TURMA DISNEY…") responde "é show?" sem pergunta de volta.
+  const evento = (c.evento_titulo ?? "").trim();
+  const alturaEvento = evento ? 12 + texto(medir, evento, MARGEM, 0, largura, `700 30px ${FONTE}`, COR.dourado, 40) : 0;
+  const alturaCabecalho = 48 + 30 + 16 + alturaTitulo + alturaEvento + 48;
   retangulo(p, 0, 0, LARGURA, alturaCabecalho, 0, COR.roxoEscuro);
   texto(p, "MANTO PRODUÇÕES · AVISO PARA A EQUIPE", MARGEM, 48, largura, `800 22px ${FONTE}`, COR.dourado, 30);
   texto(p, c.titulo, MARGEM, 48 + 30 + 16, largura, `800 58px ${FONTE}`, COR.fundo, 68);
+  if (evento) {
+    texto(p, evento, MARGEM, 48 + 30 + 16 + alturaTitulo + 12, largura, `700 30px ${FONTE}`, COR.dourado, 40);
+  }
 
   let y = alturaCabecalho + 44;
   const secao = (h: number) => {

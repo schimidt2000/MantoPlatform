@@ -100,6 +100,7 @@ function conteudoInicial(op: OpcoesDoAviso): ConteudoDoAviso {
     sobre: ultimo ? ultimo.sobre : op.sobre_padrao,
     observacao: ultimo?.observacao ?? "",
     data_texto: op.data_texto,
+    evento_titulo: op.evento_titulo,
     local_texto: op.local_texto,
     personagens: op.personagens.map((p) => {
       const antes = anteriores.get(normalizar(p.nome));
@@ -453,12 +454,29 @@ const ORIGEM: Record<string, string> = {
   parecido: "Parecida",
 };
 
+/**
+ * Miniatura de 320 px; se a variante não existir, o original; se nem ele, o quadro "Foto
+ * indisponível" (no lugar do ícone de imagem quebrada, que parecia defeito da tela).
+ */
+function FotoComReserva({ url, alt, className }: { url: string; alt: string; className: string }) {
+  const [tentativa, setTentativa] = useState(0);
+  if (tentativa >= 2) {
+    return (
+      <span className={cn(className, "flex items-center justify-center p-1 text-center text-[10px] text-muted")}>
+        Foto indisponível
+      </span>
+    );
+  }
+  const src = tentativa === 0 ? assetUrl(url, { largura: 320 }) : assetUrl(url);
+  return <img src={src} alt={alt} loading="lazy" className={className} onError={() => setTentativa((t) => t + 1)} />;
+}
+
 function Miniatura(props: { url: string; nome: string; detalhe?: string; marcada: boolean; onEscolher: () => void; onAmpliar: () => void }) {
   const { url, nome, detalhe, marcada, onEscolher, onAmpliar } = props;
   return (
     <div className={cn("w-28 shrink-0 rounded-md border p-1", marcada ? "border-accent ring-2 ring-accent" : "border-line")}>
       <button type="button" onClick={onEscolher} aria-pressed={marcada} className="block w-full text-left">
-        <img src={assetUrl(url, { largura: 320 })} alt={nome} loading="lazy" className="h-28 w-full rounded bg-surface-2 object-contain" />
+        <FotoComReserva url={url} alt={nome} className="h-28 w-full rounded bg-surface-2 object-contain" />
         <span className="mt-1 line-clamp-2 block text-[11px] leading-tight text-ink">{nome}</span>
         {detalhe && <span className="block text-[10px] text-muted">{detalhe}</span>}
       </button>
@@ -502,7 +520,7 @@ function PersonagemEditor(props: {
       <div className="flex items-start gap-3">
         {comFigurino && p.fonte !== "nenhuma" && p.foto_url ? (
           <button type="button" onClick={() => onAmpliar(assetUrl(p.foto_url) ?? (p.foto_url as string), p.ficha_nome ?? p.nome)} className="shrink-0" aria-label={`Ver grande a foto de ${p.nome}`}>
-            <img src={assetUrl(p.foto_url, { largura: 320 })} alt="" className="h-24 w-20 rounded bg-surface-2 object-contain sm:h-32 sm:w-28" />
+            <FotoComReserva url={p.foto_url} alt="" className="h-24 w-20 rounded bg-surface-2 object-contain sm:h-32 sm:w-28" />
           </button>
         ) : null}
         <div className="min-w-0 flex-1 space-y-2">

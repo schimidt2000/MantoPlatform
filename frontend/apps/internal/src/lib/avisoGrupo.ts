@@ -48,6 +48,8 @@ export interface ConteudoDoAviso {
   sobre: string;
   observacao: string;
   data_texto: string;
+  /** Título do evento como está na agenda ("(SHOW) TURMA DISNEY…"). */
+  evento_titulo: string;
   local_texto: string;
   personagens: PersonagemDoAviso[];
 }
@@ -61,6 +63,7 @@ export interface AvisoGravado extends ConteudoDoAviso {
 export interface OpcoesDoAviso {
   titulo_padrao: string;
   data_texto: string;
+  evento_titulo: string;
   local_texto: string;
   sobre_padrao: string;
   cancelado: boolean;

@@ -321,6 +321,8 @@ def opcoes_do_aviso(event: CalendarEvent) -> dict[str, Any]:
     )
     return {
         "titulo_padrao": TITULO_PADRAO,
+        # O título do evento ("(SHOW) TURMA DISNEY…") responde "é show?" no próprio aviso.
+        "evento_titulo": event.title or "",
         "data_texto": data_texto(event.start_at, event.end_at),
         "local_texto": local_legivel(event.location),
         "sobre_padrao": limpar_descricao(event.description),
@@ -359,6 +361,7 @@ def validar_payload(dados: Any) -> dict[str, Any]:
     sobre = _texto(dados.get("sobre"), SOBRE_MAX, "sobre", erros)
     observacao = _texto(dados.get("observacao"), OBSERVACAO_MAX, "observacao", erros)
     data_txt = _texto(dados.get("data_texto"), 120, "data_texto", erros)
+    evento_titulo = _texto(dados.get("evento_titulo"), 500, "evento_titulo", erros)
     local_txt = _texto(dados.get("local_texto"), 500, "local_texto", erros)
 
     blocos_in = dados.get("blocos") if isinstance(dados.get("blocos"), dict) else {}
@@ -408,6 +411,7 @@ def validar_payload(dados: Any) -> dict[str, Any]:
         "sobre": sobre,
         "observacao": observacao,
         "data_texto": data_txt,
+        "evento_titulo": evento_titulo,
         "local_texto": local_txt,
         "personagens": personagens,
     }
