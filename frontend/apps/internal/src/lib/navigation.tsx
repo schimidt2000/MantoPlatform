@@ -125,6 +125,10 @@ const financeiro: Visivel = (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN");
 const superadmin: Visivel = (user) => hasRole(user, "SUPERADMIN");
 const artista3d: Visivel = (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN");
 const marketing: Visivel = (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN");
+// Feature 389: as tags NFC da luminária são também do Marketing (grava vídeo, tira foto, muda a
+// campanha); fila e acervo 3D seguem só com o Artista 3D.
+const tagsNfc: Visivel = (user) =>
+  notRevendedor(user) && hasRole(user, "ARTISTA_3D", "MARKETING", "SUPERADMIN");
 const educamantoUso: Visivel = (user) =>
   hasRole(user, "COMERCIAL", "SUPERADMIN", "ENSAIO", "REVENDEDOR_EDUCAMANTO");
 /** Feature 363: `pode_gerir_rh` é do papel REAL (atestado é dado de saúde; o "Ver como" não o fecha). */
@@ -423,7 +427,7 @@ const SECTIONS: NavSectionConfig[] = [
           { key: "3d-fila", label: "Fila", href: "/3d/fila", isActive: exato("/3d/fila"), isVisible: artista3d },
           { key: "3d-acervo", label: "Acervo", href: "/3d/acervo", isActive: exato("/3d/acervo"), isVisible: artista3d },
           // Feature 255 — as tags NFC embutidas nas peças entregues (luminárias).
-          { key: "3d-tags", label: "Tags NFC", href: "/3d/tags", isActive: exato("/3d/tags"), isVisible: artista3d },
+          { key: "3d-tags", label: "Tags NFC", href: "/3d/tags", isActive: exato("/3d/tags"), isVisible: tagsNfc },
         ],
       },
     ],

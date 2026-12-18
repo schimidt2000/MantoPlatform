@@ -27,13 +27,14 @@ from app import db
 from app.constants import (
     NFC_DELIVERY_VIDEO_EXTENSIONS,
     NFC_DELIVERY_VIDEO_MAX_BYTES,
+    NFC_FOTOS_KIND,
     NFC_MAX_CODE_ATTEMPTS,
     NFC_MOLDURA_EXTENSOES,
     NFC_PROCESSAMENTO_PRESO_MINUTOS,
     NFC_SUFFIX_ALPHABET,
     NFC_SUFFIX_LENGTH,
 )
-from app.impressoes3d import video_ops
+from app.impressoes3d import fotos_drive_ops, video_ops
 from app.models import (
     Acervo3DItem,
     CalendarEvent,
@@ -51,8 +52,9 @@ logger = logging.getLogger(__name__)
 MAX_NFC_BATCH_QUANTITY = 999
 NFC_PREFIX_MAX_LENGTH = 10
 
-#: Únicas espécies de entrega aceitas hoje (feature 261). A tabela é extensível; a allowlist de
-#: `kind` é intencionalmente rígida — a "extensibilidade" é o schema, não a validação.
+#: Únicas espécies de entrega aceitas pelo UPLOAD (feature 261). A tabela é extensível; a allowlist
+#: de `kind` é intencionalmente rígida — a "extensibilidade" é o schema, não a validação. A pasta de
+#: fotos da 389 (`NFC_FOTOS_KIND`) é outra espécie, mas não sobe arquivo: entra por `salvar_fotos`.
 NFC_DELIVERY_KINDS = frozenset({"video"})
 
 
@@ -222,15 +224,20 @@ def resolve_code(raw_code: str) -> dict[str, Any]:
     code = (raw_code or "").strip().upper()
     tag = NfcTag.query.filter_by(code=code).first() if code else None
     if tag is None or not tag.is_active:
-        return {"product": None, "campaign": None, "deliveries": []}
+        return {"product": None, "campaign": None, "deliveries": [], "tem_fotos": False}
 
+    # A pasta de fotos (389) fica FORA de `deliveries`: o array é de mídia servida daqui, com
+    # `media_url`, e a página procura o vídeo nele. Ela vira só a bandeira `tem_fotos`, que sai do
+    # banco — a abertura da luminária não espera o Drive.
     deliveries = sorted(
-        (d for d in tag.deliveries if entrega_pronta(d)), key=lambda d: (d.sort_order, d.id)
+        (d for d in tag.deliveries if entrega_pronta(d) and d.kind != NFC_FOTOS_KIND),
+        key=lambda d: (d.sort_order, d.id),
     )
     payload: dict[str, Any] = {
         "product": {"name": tag.item.name, "photo_url": tag.item.photo_url},
         "campaign": None,
         "deliveries": [_serialize_public_delivery(tag.code, d) for d in deliveries],
+        "tem_fotos": fotos_delivery(tag) is not None,
     }
     try:
         tag.access_count = (tag.access_count or 0) + 1
@@ -391,6 +398,8 @@ def serialize_tag(tag: NfcTag) -> dict[str, Any]:
         # Entrega de vídeo ativa (feature 261) para a tela `/3d/tags` mostrar "tem vídeo" e
         # oferecer Substituir/Remover. `None` quando não há entrega — a tela mostra "Enviar".
         "video_delivery": _serialize_admin_video_delivery(tag),
+        # Feature 389: a pasta de fotos da festa e a situação dela, lida do cache (nunca força o Drive).
+        "fotos": _serialize_admin_fotos(tag),
     }
 
 
@@ -425,6 +434,117 @@ def _serialize_admin_video_delivery(tag: NfcTag) -> dict[str, Any] | None:
         "height": delivery.height,
         "has_frame": bool(delivery.has_frame),
     }
+
+
+# ── Fotos da festa (feature 389) ─────────────────────────────────────────────
+
+
+def fotos_delivery(tag: NfcTag) -> NfcTagDelivery | None:
+    """A entrega de fotos ativa da tag, se houver (no máximo uma)."""
+    return next(
+        (d for d in tag.deliveries if d.kind == NFC_FOTOS_KIND and d.is_active), None
+    )
+
+
+def _serialize_admin_fotos(tag: NfcTag) -> dict[str, Any] | None:
+    """A pasta de fotos para o card do ERP: link, situação e total. `None` sem pasta."""
+    delivery = fotos_delivery(tag)
+    if delivery is None:
+        return None
+    situacao, total = fotos_drive_ops.situacao_da_pasta(
+        fotos_drive_ops.folder_id_do_link(delivery.link_url)
+    )
+    return {
+        "id": delivery.id,
+        "link": delivery.link_url,
+        "situacao": situacao,
+        "total": total,
+        "created_at": delivery.created_at.isoformat() if delivery.created_at else None,
+    }
+
+
+def salvar_fotos(tag: NfcTag, link: Any) -> NfcTagDelivery:
+    """Liga (ou troca) a pasta do Drive com as fotos da festa desta tag.
+
+    Confere a pasta antes de gravar — existe, tem foto, está pública por link — para a cliente nunca
+    encontrar uma galeria vazia. Guarda só o link canônico; nenhuma foto é copiada.
+
+    Raises:
+        fotos_drive_ops.FotosValidationError: link ou pasta recusados (mensagem pronta para o campo).
+    """
+    folder_id, total = fotos_drive_ops.conferir_pasta_para_salvar(link)
+    delivery = fotos_delivery(tag)
+    trocou = delivery is not None
+    if delivery is None:
+        delivery = NfcTagDelivery(tag_id=tag.id, kind=NFC_FOTOS_KIND, processing_status="pronto")
+        db.session.add(delivery)
+        tag.deliveries.append(delivery)
+    delivery.link_url = fotos_drive_ops.link_canonico(folder_id)
+    audit(
+        "edit", "NfcTag", tag.id, tag.code,
+        f"Fotos da festa {'trocadas' if trocou else 'ligadas'} na tag NFC nº {tag.sequence} ({total} fotos)",
+    )
+    db.session.commit()
+    return delivery
+
+
+def remover_fotos(tag: NfcTag) -> None:
+    """Desliga a pasta de fotos da tag. Apaga só a linha: a pasta no Drive fica intacta."""
+    delivery = fotos_delivery(tag)
+    if delivery is None:
+        return
+    tag.deliveries.remove(delivery)
+    db.session.delete(delivery)
+    audit("edit", "NfcTag", tag.id, tag.code, f"Fotos da festa removidas da tag NFC nº {tag.sequence}")
+    db.session.commit()
+
+
+def _tag_publica(raw_code: str) -> NfcTag | None:
+    """A tag ativa do código, ou `None` — o mesmo `None` para inexistente e desativada (SC-006)."""
+    code = (raw_code or "").strip().upper()
+    tag = NfcTag.query.filter_by(code=code).first() if code else None
+    return tag if tag is not None and tag.is_active else None
+
+
+def _fotos_da_tag(tag: NfcTag | None) -> list[fotos_drive_ops.Foto]:
+    delivery = fotos_delivery(tag) if tag is not None else None
+    if delivery is None:
+        return []
+    return fotos_drive_ops.fotos_ou_vazio(fotos_drive_ops.folder_id_do_link(delivery.link_url))
+
+
+def fotos_publicas(raw_code: str) -> list[dict[str, Any]]:
+    """A galeria da página pública. Sem tag, sem pasta ou com a pasta falhando: lista vazia.
+
+    Nunca devolve o link nem o id da pasta — só o que a página mostra e por onde ela baixa.
+    """
+    tag = _tag_publica(raw_code)
+    if tag is None:
+        return []
+    return [
+        {
+            "id": f.id,
+            "name": f.name,
+            "width": f.width,
+            "height": f.height,
+            "thumb_url": fotos_drive_ops.url_miniatura(f.id, 480),
+            "preview_url": fotos_drive_ops.url_miniatura(f.id, 1600),
+            "download_url": f"/api/nfc/{tag.code}/fotos/{f.id}",
+        }
+        for f in _fotos_da_tag(tag)
+    ]
+
+
+def foto_para_download(raw_code: str, file_id: str) -> fotos_drive_ops.Foto | None:
+    """A foto pedida, SE ela estiver na pasta desta tag ativa; senão `None`.
+
+    É a trava que impede a rota de download de virar um repasse de qualquer arquivo que a conta de
+    serviço lê (o backup do banco mora no mesmo Drive).
+    """
+    tag = _tag_publica(raw_code)
+    if tag is None:
+        return None
+    return next((f for f in _fotos_da_tag(tag) if f.id == file_id), None)
 
 
 # ── Entregas (US — feature 261) ───────────────────────────────────────────────

@@ -1203,6 +1203,8 @@ renumerar no merge).
 |---|---|---|---|---|
 | 290 | **P4** | 383, `cancel_ops.cache_pago_do_evento` | a régua do "cachê já pago" no cancelamento soma o `cache_value` das vagas No banco/Pagas: com uma diferença aberta, conta como pago o que ainda não saiu (o cachê novo), e uma diferença paga de vaga Não paga não conta | ler `diferenca_cache_ops.recebido_da_vaga` por vaga, como o portal |
 | 291 | **P5** | 383, a Planilha Jinja (`app/financeiro/routes.py`, não servida em produção) | a página antiga mostra o item de cachê pelo valor lançado mas não traz as linhas de diferença nem o selo de aprovação | some com a remoção do Jinja (pausada); até lá, não usar aquela página |
+| 300 | **P3** | 389, `AssociarDialog` (Tags NFC) chama `/api/clientes/search` | a busca de cliente do "Vincular" usa o gate de vendas (`COMERCIAL`/`FINANCEIRO`/`SUPERADMIN`): Artista 3D já levava 403 ali e Marketing, que entrou nas Tags NFC na 389, leva também — vincular cliente direta segue só pelo Superadmin | abrir uma busca enxuta (id + nome, sem telefone) para quem tem `require_nfc_access`, ou mover o vínculo de cliente para a Comercial; não ampliar o gate de clientes (PII) |
+| 301 | **P3** | 389, `fotos_drive_ops` | a leitura da pasta pela conta de serviço (`files.list` numa pasta alheia só "qualquer pessoa com o link") e a miniatura anônima foram provadas só com o Drive simulado do `verify_389`; Android e iPhone reais também não foram testados | o dono cola uma pasta real de teste em `/3d/tags` (quickstart §3) e baixa por um Android e um iPhone; se a conta de serviço não enxergar, compartilhar a pasta com o e-mail dela |
 
 ## Baixa da correção 388-datas-das-parcelas (2026-12-14, branch)
 

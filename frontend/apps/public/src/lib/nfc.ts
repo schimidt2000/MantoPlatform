@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiFetch, ApiRequestError } from "@manto/api-client";
+import { apiFetch, ApiRequestError, assetUrl } from "@manto/api-client";
 import { fieldErrorsFrom } from "./virtuais";
 
 /** Produto (item do Acervo 3D) da tag — `null` quando o código não resolve. */
@@ -57,6 +57,12 @@ export interface NfcResolution {
   intro_video_url: string | null;
   /** Liga a cena da mensagem — sem isso a página não oferece o formulário de recado. */
   aceita_recado: boolean;
+  /**
+   * Feature 389: a tag tem uma pasta de fotos da festa ligada. Sai do banco (a abertura não espera
+   * o Drive); o botão só aparece quando `useNfcFotos` confirma ao menos uma foto. Código
+   * inexistente e tag desativada mandam `false`, como tudo o mais.
+   */
+  tem_fotos: boolean;
 }
 
 /** Resolve o código no servidor — é o servidor quem decide TODO o conteúdo da página. */
@@ -192,4 +198,94 @@ export function useEnviarRecado(code: string): EnviarRecado {
     camposComErro,
     limpar: mutation.reset,
   };
+}
+
+/* ------------------------------------------------------------------ *
+ * Fotos da festa (feature 389)
+ * ------------------------------------------------------------------ */
+
+/**
+ * Uma foto da galeria. `thumb_url` e `preview_url` são do próprio Google (o navegador busca direto,
+ * sem passar pelo servidor); `download_url` é do servidor, que repassa o arquivo original em fluxo.
+ * O link da pasta nunca chega aqui.
+ */
+export interface FotoDaFesta {
+  id: string;
+  name: string;
+  width: number | null;
+  height: number | null;
+  thumb_url: string;
+  preview_url: string;
+  download_url: string;
+}
+
+/** Galeria da tag. Sem pasta, pasta falhando ou código errado: `fotos: []` — nunca erro. */
+export function useNfcFotos(code: string, ligado: boolean) {
+  return useQuery<{ fotos: FotoDaFesta[] }>({
+    queryKey: ["nfc", code, "fotos"],
+    queryFn: () => apiFetch<{ fotos: FotoDaFesta[] }>(`/api/nfc/${encodeURIComponent(code)}/fotos`),
+    enabled: ligado,
+    retry: false,
+    // O servidor guarda a lista por 10 minutos; pedir de novo antes disso não traz nada novo.
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * iPhone e iPad (o iPad moderno se apresenta como Mac, mas tem toque).
+ *
+ * No iPhone o download vai para o app Arquivos, que pouca gente encontra; a folha de compartilhar
+ * tem "Salvar imagem", que põe a foto na galeria de Fotos. Por isso o caminho muda por aparelho.
+ */
+export function ehIphone(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+/** Baixa o arquivo original de uma foto (mesmo domínio: é o que permite contar as que falharam). */
+export async function buscarFoto(foto: FotoDaFesta, signal?: AbortSignal): Promise<File> {
+  const url = assetUrl(foto.download_url) ?? foto.download_url;
+  const resposta = await fetch(url, { signal, credentials: "same-origin" });
+  if (!resposta.ok) throw new Error(`download ${resposta.status}`);
+  const blob = await resposta.blob();
+  return new File([blob], foto.name, { type: blob.type || "image/jpeg" });
+}
+
+/** Entrega o arquivo ao aparelho como download (Android e computador). */
+export function salvarComoDownload(arquivo: File): void {
+  const url = URL.createObjectURL(arquivo);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = arquivo.name;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // O navegador já pegou o arquivo quando o clique volta; um respiro antes de soltar a memória.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** A folha de compartilhar aceita estes arquivos? (iPhone com iOS 15+ aceita imagens.) */
+export function podeCompartilhar(arquivos: File[]): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: arquivos })
+  );
+}
+
+/**
+ * Abre a folha de compartilhar com as fotos — tem de ser chamada direto do toque da cliente, senão o
+ * Safari recusa. Devolve `false` se ela fechou a folha sem salvar (não é erro).
+ */
+export async function compartilharFotos(arquivos: File[]): Promise<boolean> {
+  try {
+    await navigator.share({ files: arquivos });
+    return true;
+  } catch {
+    return false;
+  }
 }

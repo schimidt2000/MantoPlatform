@@ -7,8 +7,11 @@ Dois mundos no mesmo arquivo, de propósito separados pelo gate:
   encosta o celular na luminária. A resolução tem SEMPRE o mesmo shape — código inexistente é
   indistinguível de tag desativada; a mídia responde 404 idêntico para código errado, tag
   desativada e entrega inexistente/inativa — nada aqui pode confirmar existência.
-- `GET /api/3d/nfc` é a lista de gestão do ERP. Gate: `ARTISTA_3D` ou `SUPERADMIN`
-  (reusa `require_3d_access` da feature 200).
+- `GET /api/3d/nfc` é a lista de gestão do ERP. Gate: `ARTISTA_3D`, `MARKETING` ou `SUPERADMIN`
+  (`require_nfc_access`, feature 389 — antes era o `require_3d_access` da feature 200; o Marketing
+  grava os vídeos, tira as fotos e muda as campanhas, e entrou em toda a área das tags).
+- `GET /api/nfc/<code>/fotos` e `GET /api/nfc/<code>/fotos/<id>` (feature 389) são **públicos**: a
+  galeria da festa e o download de cada foto, repassado do Drive em fluxo, sem gravar em disco.
 - `GET /api/3d/nfc/<tag_id>/entregas/<id>/media` (feature 265) é o espelho ADMIN da mídia:
   mesmo gate da lista, serve inclusive tag desativada e NUNCA toca `access_count` — é como a
   equipe revisa um vídeo sem inflar a métrica de acessos das clientes.
@@ -16,17 +19,34 @@ Dois mundos no mesmo arquivo, de propósito separados pelo gate:
 
 import os
 from typing import Any
+from urllib.parse import quote
 
-from flask import jsonify, send_file
+from flask import Response, jsonify, send_file, stream_with_context
+from flask_login import current_user
 
 from app import limiter
 from app.api import api_bp
 from app.api.agenda_read import client_of_event
-from app.api.impressoes3d_read import require_3d_access
 from app.api_utils import api_login_required, json_error
-from app.constants import MANTO_INSTAGRAM_URL, MANTO_SPOTIFY_URL
-from app.impressoes3d import nfc_ops, nfc_recados_ops
+from app.constants import MANTO_INSTAGRAM_URL, MANTO_SPOTIFY_URL, RoleName
+from app.impressoes3d import fotos_drive_ops, nfc_ops, nfc_recados_ops
 from app.models import NfcTag, NfcTagDelivery
+
+#: Quem cuida das tags NFC (feature 389): o Artista 3D, o Marketing e o Superadmin. É mais largo que o
+#: módulo 3D (`has_3d_access`): fila de impressão e acervo seguem só com o Artista 3D.
+_PAPEIS_NFC = {RoleName.ARTISTA_3D, RoleName.MARKETING, RoleName.SUPERADMIN}
+
+
+def has_nfc_access(user: Any) -> bool:
+    """True se o usuário pode ver e gerir as tags NFC da luminária."""
+    return any(r.name.upper() in _PAPEIS_NFC for r in user.roles)
+
+
+def require_nfc_access() -> Any:
+    """Devolve a resposta 403 quando o usuário não cuida das tags NFC, ou `None`."""
+    if not has_nfc_access(current_user):
+        return json_error("Sem permissão", 403)
+    return None
 
 
 @api_bp.route("/nfc/<code>")
@@ -70,8 +90,8 @@ def api_nfc_abertura_video() -> Any:
 @api_bp.route("/3d/nfc/moldura")
 @api_login_required
 def api_3d_nfc_moldura() -> Any:
-    """Serve a moldura PNG para a PRÉVIA no ERP (feature 297). Gate ARTISTA_3D/SUPERADMIN."""
-    denied = require_3d_access()
+    """Serve a moldura PNG para a PRÉVIA no ERP (feature 297). Gate ARTISTA_3D/MARKETING/SUPERADMIN."""
+    denied = require_nfc_access()
     if denied:
         return denied
     caminho = nfc_ops.moldura_path()
@@ -122,6 +142,43 @@ def api_nfc_delivery_media(code: str, delivery_id: int) -> Any:
     )
 
 
+@api_bp.route("/nfc/<code>/fotos")
+@limiter.limit("60 per minute")
+def api_nfc_fotos(code: str) -> Any:
+    """Galeria das fotos da festa (feature 389) — pública, sem login.
+
+    Código errado, tag desativada, tag sem pasta e pasta que falhou no Drive devolvem o MESMO
+    `{"fotos": []}` com 200: a página só esconde o botão, e nada aqui confirma que um código existe.
+    """
+    return jsonify({"fotos": nfc_ops.fotos_publicas(code)})
+
+
+@api_bp.route("/nfc/<code>/fotos/<file_id>")
+@limiter.limit("300 per hour")
+def api_nfc_foto_download(code: str, file_id: str) -> Any:
+    """Baixa uma foto da festa, repassada do Drive em fluxo (feature 389) — pública, sem login.
+
+    Só sai uma foto que está na pasta DESTA tag ativa; qualquer outra coisa (código errado, tag
+    desativada, id de fora da pasta, arquivo acima do teto, Drive falhando) é o mesmo 404 genérico.
+    Os bytes passam em pedaços e nunca tocam o disco. Mesmo domínio da página é o que deixa o
+    celular salvar sem abrir a tela do Google (research R2).
+    """
+    foto = nfc_ops.foto_para_download(code, file_id)
+    if foto is None:
+        return json_error("Arquivo não encontrado", 404)
+    try:
+        pedacos, tamanho = fotos_drive_ops.abrir_download(foto)
+    except (fotos_drive_ops.PastaInacessivel, fotos_drive_ops.DriveIndisponivel):
+        return json_error("Arquivo não encontrado", 404)
+    cabecalhos = {
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(foto.name)}",
+        "Cache-Control": "private, max-age=3600",
+    }
+    if tamanho is not None:
+        cabecalhos["Content-Length"] = str(tamanho)
+    return Response(stream_with_context(pedacos), mimetype=foto.mime_type, headers=cabecalhos)
+
+
 @api_bp.route("/3d/nfc/<int:tag_id>/entregas/<int:delivery_id>/media")
 @api_login_required
 def api_3d_nfc_delivery_media(tag_id: int, delivery_id: int) -> Any:
@@ -129,12 +186,12 @@ def api_3d_nfc_delivery_media(tag_id: int, delivery_id: int) -> Any:
 
     Existe porque revisar pelo link público (`/nfc/<code>`) incrementava a métrica de acesso
     das clientes (o contador mora em `resolve_code`, que a página pública sempre chama).
-    Diferenças do endpoint público: gate ARTISTA_3D/SUPERADMIN, busca por `tag_id` (não por
+    Diferenças do endpoint público: gate ARTISTA_3D/MARKETING/SUPERADMIN, busca por `tag_id` (não por
     código) e serve MESMO com a tag desativada — tag inativa com vídeo continua auditável por
     dentro. `max_age`/`conditional` pelo mesmo motivo do público: substituir o vídeo cria uma
     entrega nova (URL nova), então cache velho não existe, e `Range` deixa arrastar a barra.
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
 
@@ -182,7 +239,7 @@ def _serialize_admin_tag(tag: NfcTag, contagens: dict[int, dict[str, int]] | Non
 @api_login_required
 def api_3d_nfc_list() -> Any:
     """Lista de tags NFC para a tela de gestão (`/3d/tags`), ordenada por item + nº."""
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     contagens = nfc_recados_ops.contagens_por_tag()
@@ -196,10 +253,10 @@ def api_3d_nfc_list() -> Any:
 def api_3d_nfc_recados(tag_id: int) -> Any:
     """Recados que as clientes escreveram na página desta tag (feature 297).
 
-    Conteúdo privado de quem recebeu a luminária: gate ARTISTA_3D/SUPERADMIN, os mesmos papéis que
+    Conteúdo privado de quem recebeu a luminária: gate ARTISTA_3D/MARKETING/SUPERADMIN, os mesmos papéis que
     o sino avisa.
     """
-    denied = require_3d_access()
+    denied = require_nfc_access()
     if denied:
         return denied
     tag = NfcTag.query.get(tag_id)
