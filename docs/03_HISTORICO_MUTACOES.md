@@ -4,7 +4,24 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-16** · Estado do repositório: pós-**deploy de 16/12/2026 ~02h35**, a pedido do dono
+> Última atualização: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
+> de expediente, a pedido do dono ("Pode publicar agora, por gentileza, porque eu já quero mandar pro pessoal"):
+> `lote-1812` → `main` (avanço direto, ponta `a1251884`), merges **374b-dialogo-rola-no-celular** (`ce246db2`),
+> **393-vaga-fantasma-caixa** (`18ff00c2`), **394-luminaria-abertura-e-videos-recolhidos** (`8e8e2043`),
+> **389-fotos-da-luminaria** (`7ff4ec17`), **390-mesmo-personagem** (`c315c99a`), **391-horarios-separados**
+> (`873fe657`) e **392-avisar-grupo** (`515dd4e2`). Backend + frontend, migration aditiva; head **`f392a1b2c3d4`**.
+> O git juntou tudo sem conflito de código (só `docs/03`, `docs/decisoes/README.md`, índice de specs e
+> `.specify/feature.json`), mas a junção 389 × 394 não compilava: a 389 levou as classes de botão da página da
+> luminária para `components/nfc/estilo.ts` e a 394 usa `BOTAO_BASE` no botão "Ativar o som" — o `tsc` do public
+> parava (TS2304) e o build do `manto-frontend` cairia; consertado com um import (`a1251884`). No lote mesclado, no
+> espelho `manto_lote1812`: `verify_389` 17/17, `verify_390` 9/9, `verify_391` 13/13, `verify_392` 9/9, `verify_393`
+> 7/7, `verify_339` 37/37, `verify_374` 27/27, `verify_385` 39/39; typecheck e build das três SPAs limpos; `ruff`
+> sem aviso novo; telas conferidas em 390 px (evento, calculadora, `/3d/tags` e os quatro estados da `/nfc/<code>`,
+> com vídeo de teste e Drive simulado). Sondas: `/api/formularios/comum/schema` 502 de ~16h32m10 a ~16h33m25 e JSON
+> desde 16h33m30; `GET /api/events/1/aviso-grupo` 401 em JSON (antes 404: rota nova no ar); pacote novo do frontend
+> (`index-CJElKKWl.js`); `manto-avisos` `/health/banco` 200. Falta: remover a vaga 5195 do evento 1407, pasta real
+> de fotos na luminária num Android e num iPhone (dívida 301), abertura num iPhone de verdade.
+> Antes: pós-**deploy de 16/12/2026 ~02h35**, a pedido do dono
 > ("Podemos publicar a 385"): merge `c77f7861` (`publica-385` → `main`), **385-barra-inferior-celular em produção**.
 > Só frontend, sem migration e sem queda; head segue **`f383a1b2c3d4`**. Conflito só em docs (`docs/03`, `docs/05`,
 > índice de specs regerado) e no `.specify/feature.json`. No resultado mesclado: `verify_385` verde e typecheck das
@@ -404,13 +421,13 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **392-avisar-grupo** | *(PRONTA NA BRANCH 18/12, sem push)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
-| **391-horarios-separados** | *(PRONTA NA BRANCH 18/12, sem push)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
-| **390-mesmo-personagem** | *(PRONTA NA BRANCH 16/12, sem push)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
-| **389-fotos-da-luminaria** | *(PRONTA NA BRANCH 16/12, sem push)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
-| **394-luminaria-abertura-e-videos-recolhidos** | *(PRONTA NA BRANCH 18/12)* Abertura da luminária toca no iPhone (`play()` dentro do toque, plano B "Tocar o vídeo"/"Ativar o som"); na aba Vídeos de `/3d/tags`, o que está pronto recolhe numa lista por evento. Só front-end | 2026-12-18 | — | (aqui) | ver Registro |
-| **393-vaga-fantasma-caixa** | *(PRONTA NA BRANCH 18/12)* O sync da agenda comparava o nome da vaga com o título diferenciando maiúsculas: a vaga "Fanti" não batia com "FANTI" e uma vaga vazia "FANTI" voltava a cada rodada (evento 1407). Agora compara pela chave do `titulo_ops` | 2026-12-18 | — | (aqui) | ver Registro |
-| **374b-dialogo-rola-no-celular** | *(PRONTA NA BRANCH 17/12, sem push)* Diálogo alto não rolava no celular (Hora extra no dia do evento): o `DialogContent` do `@manto/ui` passa a rolar o próprio painel. Só front-end | 2026-12-17 | — | (aqui) | ver Registro |
+| **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
+| **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
+| **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
+| **389-fotos-da-luminaria** | *(EM PRODUÇÃO 18/12 ~16h33)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
+| **394-luminaria-abertura-e-videos-recolhidos** | *(EM PRODUÇÃO 18/12 ~16h33)* Abertura da luminária toca no iPhone (`play()` dentro do toque, plano B "Tocar o vídeo"/"Ativar o som"); na aba Vídeos de `/3d/tags`, o que está pronto recolhe numa lista por evento. Só front-end | 2026-12-18 | — | (aqui) | ver Registro |
+| **393-vaga-fantasma-caixa** | *(EM PRODUÇÃO 18/12 ~16h33)* O sync da agenda comparava o nome da vaga com o título diferenciando maiúsculas: a vaga "Fanti" não batia com "FANTI" e uma vaga vazia "FANTI" voltava a cada rodada (evento 1407). Agora compara pela chave do `titulo_ops` | 2026-12-18 | — | (aqui) | ver Registro |
+| **374b-dialogo-rola-no-celular** | *(EM PRODUÇÃO 18/12 ~16h33)* Diálogo alto não rolava no celular (Hora extra no dia do evento): o `DialogContent` do `@manto/ui` passa a rolar o próprio painel. Só front-end | 2026-12-17 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
