@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (312 pastas, da mais nova para a mais antiga)
+## Specs numeradas (313 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`392-avisar-grupo`](../../specs/392-avisar-grupo/spec.md) | Avisar grupo: uma imagem do evento para colar no WhatsApp da equipe | 2026-12-18 |
 | [`388-datas-das-parcelas`](../../specs/388-datas-das-parcelas/spec.md) | Correção 388 — "Parcelado (datas)" não deixa pôr as datas das parcelas | 2026-12-14 |
 | [`387-checkbox-bv-recorrente`](../../specs/387-checkbox-bv-recorrente/spec.md) | Correção 387 — BV e conta recorrente sem caixa de seleção na Planilha de Pagamentos | 2026-12-14 |
 | [`385-barra-inferior-celular`](../../specs/385-barra-inferior-celular/spec.md) | No celular, o menu vira uma barra de ícones embaixo | 2026-12-10 |

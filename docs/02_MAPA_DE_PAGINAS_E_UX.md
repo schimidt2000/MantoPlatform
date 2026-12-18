@@ -664,6 +664,16 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
 - **Objetivo**: painel operacional completo do evento.
 - **Acesso**: todos os autenticados; **ações** gateadas por papel. **O que existe na tela é o
   que o servidor serializa** — nenhum bloco é escondido por CSS.
+- **Avisar grupo (feature 392)**: botão no cabeçalho para quem edita o evento (some no cancelado).
+  Abre a janela `AvisarGrupoDialog`: título (atalhos "Entrou evento", "Mudança no evento",
+  "Lembrete"), caixas do que vai na imagem (Personagens, Data e horário, Local, Sobre o evento e
+  Observação geral ligados; Figurino com foto desligado), campos editáveis e, por personagem, a
+  observação e a foto escolhida nas abas Ficha / Catálogo / Outra ficha / Sem foto, cada miniatura
+  com "Ver grande". Prévia da imagem ao vivo à direita (embaixo no celular). "Copiar imagem" e
+  "Compartilhar" gravam o aviso no evento e põem o PNG na área de transferência (ou abrem o
+  compartilhar do celular); "Salvar aviso" só grava. Reabrir parte do último aviso salvo. O
+  último aviso aparece no painel **"Aviso para a equipe"** no topo das abas Resumo e Produção; os
+  anteriores ficam num acordeão.
 - **Layout (feature 215 — substitui o mural de duas colunas da 190)**: **quatro abas**
   (`Tabs` do design system) com a aba ativa na URL (`?aba=resumo|producao|comercial|historico`),
   para deep-link e F5 caírem no mesmo lugar. A régua de abas é **sticky no topo** e rola na

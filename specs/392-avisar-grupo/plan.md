@@ -101,4 +101,7 @@ catálogo; por isso o ops mora em `app/calendar/` e o endpoint num módulo próp
 
 ## Rastreamento de complexidade
 
-Sem violação a justificar.
+| Desvio | Por quê | Alternativa mais simples descartada |
+|---|---|---|
+| `aviso_grupo_ops` importa `parse_characters` de `app/calendar/routes.py` dentro da função (import tardio) | evento sem vagas ainda precisa dos personagens do título; `routes.py` importa muita coisa e um import no topo criaria ciclo | copiar o parser para o ops — duas regras de "título split por +" divergiriam |
+| Ficha "parecida" (todas as palavras do nome contidas no nome da ficha, até 8) | conferência de tela: "Mickey" não tem ficha de nome igual, só "Mickey Tradicional (Novo)" | só nome exato — a maioria dos personagens ficaria sem foto |

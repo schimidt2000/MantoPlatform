@@ -297,6 +297,23 @@ Regra do dono (06 e 07/12/2026), nascida de um show vendido com 2h que virou 4h 
 **Armadilha.** Depois de o término ser estendido, reaplicar o orçamento ou trocar o tipo do evento recalcula
 pela duração nova, por cima da hora extra (dívida 287, [docs/05](../05_DIVIDA_TECNICA.md)).
 
+### Aviso para a equipe (feature 392)
+
+Quem edita o evento monta, no botão "Avisar grupo", uma imagem para colar nos grupos de WhatsApp
+(Casting, Figurino, Manto Produções) e o aviso fica salvo no evento.
+
+- **Entra por padrão**: personagens com quantidade, data e horário, local legível e o "Sobre o
+  evento". Figurino com foto é opcional. Observação geral e uma observação por personagem ("tem
+  que ser o Dornelles", "esse figurino, mas com saia") são texto livre.
+- **Nunca entra**: valor, preço, cachê, situação de pagamento e dado da cliente. O "Sobre" nasce
+  da descrição do evento já limpa: o formulário de pré-contrato é cortado (sobram tema,
+  aniversariante, idade e convidados) e linhas com CPF, e-mail, telefone ou "R$" saem. Se a pessoa
+  digitar "R$", a janela avisa, mas não bloqueia.
+- **Foto do personagem**: primeiro a ficha ligada à vaga; depois a ficha de mesmo nome; depois a
+  foto do catálogo; por fim uma ficha de nome parecido. Escolher outra foto não muda a ficha da vaga.
+- O aviso salvo é uma fotografia do que foi mandado: não se edita nem se apaga; um aviso novo
+  fica por cima. Evento cancelado não recebe aviso (409). Excluir o evento apaga os avisos.
+
 ### Invariantes
 
 1. **O título do evento no Google é a fonte de verdade do elenco.** `parse_characters`

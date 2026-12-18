@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **392-avisar-grupo** | *(PRONTA NA BRANCH 18/12, sem push)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,33 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
+
+**Motivação.** Nos grupos Casting, Figurino e Manto Produções, a Comercial avisa "entrou evento"
+com captura da tela inteira — que mostra pagamento e dados da cliente — e logo vêm as perguntas
+("qual figurino?", "qual Papai Noel vai?", "é show?"). O dono pediu um botão que ponha na área de
+transferência uma imagem explicando tudo, com o figurino por personagem e observações livres
+("tem que ser o Dornelles", "esse figurino, mas com mudança"), e que o aviso fique salvo no evento.
+
+**O que mudou.**
+- Tabela `event_group_notices` (migration aditiva `f392a1b2c3d4`, sobre `f383a1b2c3d4`);
+  `app/calendar/aviso_grupo_ops.py`; `GET`/`POST /api/events/<id>/aviso-grupo`
+  (`app/api/agenda_aviso_grupo.py`); `avisos_grupo` no detalhe do evento ([docs/01](01_SISTEMA_E_BANCO.md)).
+- Tela: botão no cabeçalho, janela com prévia ao vivo, painel "Aviso para a equipe" nas abas
+  Resumo e Produção ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regras do que entra e do que nunca entra: [agenda e eventos](regras-de-negocio/agenda-e-eventos.md).
+- Decisão: [a imagem é desenhada no navegador](decisoes/2026-12-18-imagem-do-aviso-no-navegador.md).
+
+**Verificação.** `verify_392` 9/9 no espelho `manto_392` (inclui 403 do Ensaio e 409 do cancelado);
+typecheck das três SPAs e `ruff check` limpos; tela aberta no evento 1573 (desktop e 390 px):
+cópia da imagem, gravação e painel conferidos.
+
+**Pegadinhas.**
+- A branch 386 também desce de `f383a1b2c3d4`: quem entrar na `main` depois reencadeia a migration.
+- Fotos de fora da mesma origem sujam o canvas: só `/uploads/` e `/catalogo/midia/` no payload.
+- Na cópia local muitas fotos de ficha não existem: a miniatura cai para o original e depois para
+  "Foto indisponível".
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 

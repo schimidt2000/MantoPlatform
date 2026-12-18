@@ -1,6 +1,6 @@
 # Feature 392 — Avisar grupo: uma imagem do evento para colar no WhatsApp da equipe
 
-**Branch**: `392-avisar-grupo` (da `main`) · **Created**: 2026-12-18 · **Status**: Rascunho ·
+**Branch**: `392-avisar-grupo` (da `main`) · **Created**: 2026-12-18 · **Status**: Pronta na branch (18/12), sem push ·
 **Migration**: uma tabela nova (aditiva) · **Nível**: 1 (feature) — constituição, Princípio VI
 
 **Input**: pedido do dono: "Botão 'Avisar grupo' no evento: monta uma imagem para copiar e colar no
@@ -191,7 +191,8 @@ não estava no grupo (ou chegou depois) encontra no evento.
 - **FR-012**: Copiar ou compartilhar DEVE gravar o aviso no evento (autor, data e conteúdo);
   **Salvar aviso** grava sem copiar.
 - **FR-013**: O detalhe do evento DEVE mostrar a todos que abrem o evento o painel **Aviso para a
-  equipe** no topo da aba Resumo, com o último aviso e os anteriores recolhidos.
+  equipe** no topo das abas Resumo e Produção (onde o Casting e o Figurino trabalham), com o último
+  aviso e os anteriores recolhidos. A imagem traz também o nome do evento, abaixo do título.
 - **FR-014**: Reabrir Avisar grupo DEVE começar do último aviso salvo, com os personagens atuais do
   evento.
 - **FR-015**: Excluir o evento DEVE apagar os avisos junto (tabela sem cascade —
