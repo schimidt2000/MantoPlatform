@@ -66,6 +66,9 @@ Para cada item, quatro caminhos:
    `EventRole` existentes, renomeando com prefixo antigo para preservar casting/figurino; o
    personagem que sumiu do título só tem a vaga apagada se ela estiver **vazia** — desde a 339 o
    sync nunca apaga vaga com artista nem manda e-mail de remoção (quem tira da escala é o Casting).
+   Desde a 393, vaga e personagem do título se comparam pela chave de `titulo_ops.chave_do_nome`
+   (sem prefixo, acento ou caixa), como no resto do `titulo_ops`. A vaga "Fanti" criada pelo
+   sistema e o "FANTI" do título são a mesma vaga, e o sync não cria uma vaga vazia a cada rodada.
 
 Ao final, `_mark_talents_worked()`. Em seguida vem a **limpeza** (`_cleanup_stale_events`, hoje uma
 delegação de uma linha para `sumico_ops.limpar_mes` — feature 303), que só roda quando a lista do

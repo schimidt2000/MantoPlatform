@@ -2578,10 +2578,20 @@ def sync_events(items: list[dict]) -> None:
             norm = strip_role_prefix(name)
             existing_norm[norm] = (name, role)
 
+        # Feature 393: a vaga criada pelo sistema guarda o nome como foi digitado ("Fanti"), mas o
+        # título recebe o nome em maiúsculas ("FANTI", `titulo_ops.acrescentar_personagem`). A
+        # comparação exata não achava a vaga e criava uma vaga vazia "FANTI" a cada rodada; o
+        # Casting removia e ela voltava (evento 1407). Daí a comparação pela mesma chave do
+        # `titulo_ops` (sem prefixo, sem acento, sem caixa).
+        from app.calendar.titulo_ops import chave_do_nome
+
+        chaves_existentes = {chave_do_nome(name) for name in existing}
+        chaves_do_titulo = {chave_do_nome(c) for c in characters}
+
         # Apaga roles que não existem mais (mesmo após normalização)
         for name, role in list(existing.items()):
             nome_limpo = strip_role_prefix(name)
-            if nome_limpo in characters:
+            if nome_limpo in characters or chave_do_nome(name) in chaves_do_titulo:
                 continue
             # Equipe (Coordenador/Técnico de Som/Maquiador) nunca é personagem (feature 239,
             # decisão 6): esses nomes saem do título pela denylist, não porque alguém tirou a
@@ -2613,6 +2623,10 @@ def sync_events(items: list[dict]) -> None:
                 # existe mas com prefixo antigo → renomeia preservando assignment
                 _, role = existing_norm[char]
                 role.character_name = char
+            elif chave_do_nome(char) in chaves_existentes:
+                # Feature 393: a vaga já existe, só com outra caixa ou acento. O nome dela fica
+                # como está: a escala, o cachê e o pagamento não mudam por causa do sync.
+                pass
             else:
                 db.session.add(EventRole(event_id=event.id, character_name=char))
 

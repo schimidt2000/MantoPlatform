@@ -18,6 +18,7 @@
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`393-vaga-fantasma-caixa`](../../specs/393-vaga-fantasma-caixa/spec.md) | Correção 393 — a vaga vazia "FANTI" voltava a cada sincronização da agenda | 2026-12-18 |
 | [`388-datas-das-parcelas`](../../specs/388-datas-das-parcelas/spec.md) | Correção 388 — "Parcelado (datas)" não deixa pôr as datas das parcelas | 2026-12-14 |
 | [`387-checkbox-bv-recorrente`](../../specs/387-checkbox-bv-recorrente/spec.md) | Correção 387 — BV e conta recorrente sem caixa de seleção na Planilha de Pagamentos | 2026-12-14 |
 | [`385-barra-inferior-celular`](../../specs/385-barra-inferior-celular/spec.md) | No celular, o menu vira uma barra de ícones embaixo | 2026-12-10 |
