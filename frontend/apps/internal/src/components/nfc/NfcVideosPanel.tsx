@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Frame } from "lucide-react";
 import {
+  AccordionRow,
   Badge,
   Button,
   Card,
@@ -37,6 +38,63 @@ interface VideoGroup {
 
 /** Entrega que ainda não virou vídeo entregável — o que o KPI "Preparando" conta (feature 297). */
 const STATUS_PREPARANDO: readonly NfcProcessingStatus[] = ["pendente", "processando"];
+
+/**
+ * Tag que não pede mais nada da equipe (correção 394): o vídeo está pronto e os recados da
+ * cliente foram lidos. Ela sai da grade de players e vai para a lista recolhida "Prontos" — a
+ * tela crescia um player por luminária entregue e ninguém achava o que ainda faltava.
+ */
+function estaConcluida(tag: NfcTag): boolean {
+  return tag.video_delivery?.processing_status === "pronto" && tag.messages_unread === 0;
+}
+
+/** Agrupa por evento (mais recente primeiro) → clientes diretas → estoque. */
+function agrupar(tags: NfcTag[]): VideoGroup[] {
+  const porEvento = new Map<number, VideoGroup>();
+  const diretas: NfcTag[] = [];
+  const estoque: NfcTag[] = [];
+  for (const tag of tags) {
+    if (tag.event) {
+      const grupo = porEvento.get(tag.event.id);
+      if (grupo) {
+        grupo.tags.push(tag);
+      } else {
+        porEvento.set(tag.event.id, {
+          key: `evento-${tag.event.id}`,
+          title: tag.event.title,
+          subtitle: tag.event.start_at ? formatShortDate(tag.event.start_at) : undefined,
+          tags: [tag],
+        });
+      }
+    } else if (tag.client) {
+      diretas.push(tag);
+    } else {
+      estoque.push(tag);
+    }
+  }
+
+  const dataDe = (grupo: VideoGroup) => grupo.tags[0]?.event?.start_at ?? null;
+  // Eventos mais recentes primeiro (é neles que a revisão acontece); sem data por último.
+  const resultado = [...porEvento.values()].sort((a, b) => {
+    const dataA = dataDe(a);
+    const dataB = dataDe(b);
+    if (dataA === dataB) return 0;
+    if (dataA === null) return 1;
+    if (dataB === null) return -1;
+    return dataA < dataB ? 1 : -1;
+  });
+  if (diretas.length > 0) {
+    resultado.push({ key: "diretas", title: "Clientes diretas (sem show)", tags: diretas });
+  }
+  if (estoque.length > 0) {
+    resultado.push({ key: "estoque", title: "Estoque", tags: estoque });
+  }
+  return resultado;
+}
+
+function contaVideos(n: number): string {
+  return n === 1 ? "1 vídeo" : `${n} vídeos`;
+}
 
 function normaliza(texto: string): string {
   return texto.toLowerCase();
@@ -119,62 +177,36 @@ export function NfcVideosPanel({ tags, onManage, onShowInTable }: NfcVideosPanel
     });
   }
 
-  const { grupos, semVideo } = useMemo(() => {
+  const { atencao, prontos, semVideo } = useMemo(() => {
     const visiveis = tags.filter((t) => combinaBusca(t, busca));
     const comVideo = visiveis.filter((t) => t.video_delivery);
-
-    const porEvento = new Map<number, VideoGroup>();
-    const diretas: NfcTag[] = [];
-    const estoque: NfcTag[] = [];
-    for (const tag of comVideo) {
-      if (tag.event) {
-        const grupo = porEvento.get(tag.event.id);
-        if (grupo) {
-          grupo.tags.push(tag);
-        } else {
-          porEvento.set(tag.event.id, {
-            key: `evento-${tag.event.id}`,
-            title: tag.event.title,
-            subtitle: tag.event.start_at ? formatShortDate(tag.event.start_at) : undefined,
-            tags: [tag],
-          });
-        }
-      } else if (tag.client) {
-        diretas.push(tag);
-      } else {
-        estoque.push(tag);
-      }
-    }
-
-    // Eventos mais recentes primeiro (é neles que a revisão acontece); sem data por último.
-    const eventos = [...porEvento.values()].sort((a, b) => {
-      const dataA = startAtDe(a);
-      const dataB = startAtDe(b);
-      if (dataA === dataB) return 0;
-      if (dataA === null) return 1;
-      if (dataB === null) return -1;
-      return dataA < dataB ? 1 : -1;
-    });
-
-    const resultado: VideoGroup[] = [...eventos];
-    if (diretas.length > 0) {
-      resultado.push({ key: "diretas", title: "Clientes diretas (sem show)", tags: diretas });
-    }
-    if (estoque.length > 0) {
-      resultado.push({ key: "estoque", title: "Estoque", tags: estoque });
-    }
-
     return {
-      grupos: resultado,
+      atencao: agrupar(comVideo.filter((t) => !estaConcluida(t))),
+      prontos: agrupar(comVideo.filter(estaConcluida)),
       semVideo: visiveis.filter((t) => t.is_active && !t.video_delivery),
     };
-
-    function startAtDe(grupo: VideoGroup): string | null {
-      return grupo.tags[0]?.event?.start_at ?? null;
-    }
   }, [tags, busca]);
 
-  const nadaComVideo = grupos.length === 0;
+  const totalProntos = prontos.reduce((soma, grupo) => soma + grupo.tags.length, 0);
+
+  /** A grade de players de um grupo — a mesma aberta em cima e dentro da linha recolhida. */
+  function grade(lista: NfcTag[]) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {lista.map((tag) => (
+          <NfcVideoCard
+            key={tag.id}
+            tag={tag}
+            onManage={onManage}
+            onShowInTable={onShowInTable}
+            onVerRecados={abrirRecados}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const nadaComVideo = atencao.length === 0 && prontos.length === 0;
 
   return (
     <div className="space-y-4">
@@ -211,26 +243,15 @@ export function NfcVideosPanel({ tags, onManage, onShowInTable }: NfcVideosPanel
           </p>
         )}
 
-        {grupos.map((grupo) => (
+        {/* O que ainda pede alguém: vídeo preparando ou que falhou, recado não lido. Fica aberto. */}
+        {atencao.map((grupo) => (
           <section key={grupo.key} aria-label={grupo.title}>
             <div className="mb-2 flex flex-wrap items-baseline gap-2">
               <h3 className="text-sm font-semibold text-ink">{grupo.title}</h3>
               {grupo.subtitle && <span className="text-xs text-muted">{grupo.subtitle}</span>}
-              <Badge tone="blue">
-                {grupo.tags.length === 1 ? "1 vídeo" : `${grupo.tags.length} vídeos`}
-              </Badge>
+              <Badge tone="blue">{contaVideos(grupo.tags.length)}</Badge>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {grupo.tags.map((tag) => (
-                <NfcVideoCard
-                  key={tag.id}
-                  tag={tag}
-                  onManage={onManage}
-                  onShowInTable={onShowInTable}
-                  onVerRecados={abrirRecados}
-                />
-              ))}
-            </div>
+            {grade(grupo.tags)}
           </section>
         ))}
 
@@ -293,6 +314,50 @@ export function NfcVideosPanel({ tags, onManage, onShowInTable }: NfcVideosPanel
             </Card>
           )}
         </section>
+
+        {/* Correção 394: o que já está resolvido recolhe numa lista, um evento por linha. A
+            busca abre os grupos que ela achou — procurar e ainda ter de clicar seria dobrar o
+            trabalho (a `key` com a busca remonta a linha com o novo `defaultOpen`). */}
+        {prontos.length > 0 && (
+          <section aria-label="Vídeos prontos">
+            <div className="mb-2 flex flex-wrap items-baseline gap-2">
+              <h3 className="text-sm font-semibold text-ink">Prontos</h3>
+              <span className="text-xs text-muted">vídeo pronto e recados lidos</span>
+              <Badge tone="green">{contaVideos(totalProntos)}</Badge>
+            </div>
+            <Card>
+              <CardContent className="px-4 py-1">
+                {prontos.map((grupo) => {
+                  const acessos = grupo.tags.reduce((soma, t) => soma + t.access_count, 0);
+                  return (
+                    <AccordionRow
+                      key={`${grupo.key}-${busca ? "busca" : "todos"}`}
+                      defaultOpen={Boolean(busca)}
+                      className="py-1"
+                      contentClassName="pt-2"
+                      summary={
+                        <span className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-semibold text-ink">{grupo.title}</span>
+                          {grupo.subtitle && (
+                            <span className="text-xs text-muted">{grupo.subtitle}</span>
+                          )}
+                          <span className="ml-auto flex items-center gap-2">
+                            <span className="text-xs text-muted">
+                              {acessos === 1 ? "1 acesso" : `${acessos} acessos`}
+                            </span>
+                            <Badge tone="green">{contaVideos(grupo.tags.length)}</Badge>
+                          </span>
+                        </span>
+                      }
+                    >
+                      {grade(grupo.tags)}
+                    </AccordionRow>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          </section>
+        )}
       </motion.div>
 
       {/* Montado só com tag escolhida: é o `tagId` que liga a query de recados (`useRecadosDaTag`). */}

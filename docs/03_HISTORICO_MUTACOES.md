@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **394-luminaria-abertura-e-videos-recolhidos** | *(PRONTA NA BRANCH 18/12)* Abertura da luminária toca no iPhone (`play()` dentro do toque, plano B "Tocar o vídeo"/"Ativar o som"); na aba Vídeos de `/3d/tags`, o que está pronto recolhe numa lista por evento. Só front-end | 2026-12-18 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,26 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 394 — A abertura da luminária toca no iPhone; vídeos prontos recolhem   (394-luminaria-abertura-e-videos-recolhidos · 2026-12-18 · sem migration)
+
+> **PRONTA NA BRANCH 18/12, sem push** (`C:\tmp\mp394`). Nível 2, só front-end (sobe só o `manto-frontend`,
+> sem queda). Detalhe e verificação na [spec](../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md).
+
+**O pedido.** Clientes encostavam o celular na luminária e não viam o vídeo de abertura; e a aba Vídeos de
+`/3d/tags` virou uma parede de players.
+
+**Causa.** O `play()` da abertura rodava ~220 ms depois do toque (depois da saída animada da capa), fora do
+gesto: o Safari do iPhone recusa vídeo com som assim, e a recusa era engolida. Falha de carregamento ainda
+marcava a abertura como vista para sempre.
+
+**O que mudou.** `NfcPage.tsx`: o `<video>` existe desde a capa e toca dentro do toque; recusa com som → toca
+mudo com "Ativar o som"; recusa total → botão "Tocar o vídeo"; erro volta ao menu sem marcar como vista.
+`NfcVideosPanel.tsx`: tag com vídeo pronto e recados lidos vai para "Prontos", recolhida por evento
+(`AccordionRow`); a busca abre o que achou.
+
+**Pegadinha.** Vídeo com som no iPhone só toca se o `play()` sair no mesmo tique do toque — nada de esperar
+animação, efeito ou callback ref. Falta conferir num iPhone de verdade.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 
