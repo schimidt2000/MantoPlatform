@@ -1212,3 +1212,14 @@ renumerar no merge).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 293 | **P4** | 388, `PagamentoBlock.tsx` (criação e "Editar tudo") e a troca de forma no `VendaForm` | o "Editar tudo" não oferece "Parcelado (datas)" nem "Pagamento futuro": não foi conferido se salvar por lá apaga a forma desses eventos; e trocar de "Parcelado (datas)" para outra forma deixa o cronograma, que segue mandando no vencimento do saldo | conferir o "Editar tudo" com um evento `parcelado_datas`; perguntar ao dono se trocar de forma apaga o cronograma |
+
+## Baixa da feature 391-horarios-separados (2026-12-18, branch)
+
+**Nada quitado.** **Criadas** a 306, a 307 e a 308 (até a 305 estão reservadas por branches sem push: 386, 389,
+390; se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 306 | **P3** | 391, `quote_ops.calculate_quote` (noturno) e `teto_ops.noturno_do_teto` | com horários separados o noturno segue o início do primeiro turno: quem entra às 19h num evento das 17h não leva os R$ 50 na venda nem no limite (premissa P1) | perguntar ao dono se o noturno passa a ser por turno; se sim, a venda e o limite mudam juntos (a regra mora em dois lugares, dívida da 375) |
+| 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
+| 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |

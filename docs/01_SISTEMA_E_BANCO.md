@@ -7,7 +7,9 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-10** · **383-diferenca-cache-pago** (EM PRODUÇÃO 10/12 ~13h30; head **`f383a1b2c3d4`**): migration
+> Última atualização: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH, sem migration; `turnos` no corpo,
+> no `quote` e no `snapshot` de `/orcamento/calcular` e no prefill do Novo evento — §3.13, "Feature 391").
+> Antes: **2026-12-10** · **383-diferenca-cache-pago** (EM PRODUÇÃO 10/12 ~13h30; head **`f383a1b2c3d4`**): migration
 > **`f383a1b2c3d4`** (aditiva, sobre `f374a1b2c3d4`): coluna `event_roles.cache_lancado` e tabela
 > `diferencas_de_cache` (§2.2); campos novos de `GET /api/financeiro/pagamentos` e do portal, e
 > `POST /api/financeiro/diferencas-de-cache/<id>/aprovar` (§3); gate no §4.3.
@@ -2031,6 +2033,17 @@ configuração antiga). `POST /api/orcamento/settings` aceita o bloco e valida p
 a 3,0; `hora_extra.markup` de 1,0 a 3,0): fora da faixa, 400 e nada é salvo. `POST /api/orcamento/hora-extra/previa`
 (Superadmin; corpo `{ajuste, markup}`) devolve `linhas[{funcao, valor_hora, cliente_hora}]` das seis funções mais
 comuns com os números em teste, sem gravar.
+**Feature 391 (sem migration) — Horários separados.** `POST /calcular` aceita `turnos: [{inicio, fim}]` (`HH:MM`) e
+`performers[].turno` (índice). Com dois turnos ou mais: cada personagem com o cachê e o markup das horas do turno;
+coordenador da fórmula e técnico de som com os do período (menor início → maior fim); hora quebrada = a cheia de cima;
+`event_time` = início do primeiro turno (a caixa da 375 é ignorada); `modo_duracao` "horas" e sem `duracao_custom`;
+as quatro colunas iguais. O `quote` ganha `valor_unico: true`, `rotulo_valor_unico` e `turnos: {turnos[{inicio, fim,
+horas}], inicio, fim, horas, rotulo}`; o `snapshot` ganha `turnos` (só com turnos; sem eles, byte a byte). Recusa 400
+no campo `turnos`: horário inválido, fim ≤ início, turno ou período acima de 4h, personagem avulso sem turno válido,
+`personalizado` junto. `preco_na_duracao` devolve `None` acima de 4h para esses orçamentos. **Prefill** ganha
+`turnos`, `start_time`/`end_time` do período, `duracao_turnos` e `descricao_turnos`. **Teto das vagas**:
+`_compute_performer_caches` repete nas quatro chaves o limite das horas de cada pessoa (nota com o turno; `perfil`
+com o horário). Leitura em `app/orcamento/turnos.py`.
 **Feature 375 (sem migration) — "Cliente não informou o horário".** `POST /calcular` aceita
 `horario_nao_informado` (só `true` liga; ausente, `false` ou outro tipo = a conta de sempre). Com a marca o servidor
 descarta o `event_time` enviado junto, cobra o adicional noturno como às 19h (mesma regra de quem soma: avulso,

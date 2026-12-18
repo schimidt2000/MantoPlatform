@@ -62,6 +62,7 @@
 | [O link de cartão da venda usa a caixa de avisos e a fila da loja, roteado pelo identificador](2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) | financeiro | 2026-12-09 | vigente |
 | [O pagamento do link de cartão entra pela porta do comprovante, pelo valor do link e sem arquivo](2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md) | financeiro | 2026-12-09 | vigente |
 | [No celular, a navegação é uma barra de ícones embaixo, com um atalho por papel](2026-12-10-barra-inferior-no-celular.md) | arquitetura | 2026-12-10 | vigente |
+| [Horários separados viram um valor só, igual nas quatro colunas, e cada vaga leva o limite das horas dela](2026-12-18-horarios-separados-valor-unico.md) | agenda | 2026-12-18 | vigente |
 
 ## De onde vieram
 

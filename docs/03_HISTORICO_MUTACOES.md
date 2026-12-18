@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **391-horarios-separados** | *(PRONTA NA BRANCH 18/12, sem push)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,42 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 391 — Horários separados na calculadora de orçamento   (391-horarios-separados · 2026-12-18 · sem migration)
+
+> **PRONTA NA BRANCH 18/12, sem push** (`C:\tmp\mp391`, da `main` `a0a91452`). Nível 1: backend + frontend, sem
+> migration (o deploy derruba o backend ~1 min). Verificação: `verify_391` **13/13** no espelho `manto_391` (dump
+> de 18/12), com paridade contra o código da `main` em 400 orçamentos reais (venda e limite das vagas idênticos sem
+> turnos) e duas recusas que DEVEM falhar (turnos que não fecham → 400; Casting → 403). Typecheck das três SPAs
+> limpo; `ruff check` limpo nos arquivos novos (o `I001` de `app/calendar/routes.py` já existia na `main`).
+> Tela aberta no Browser pane com backend e Vite da worktree: calculadora com dois turnos (17h–18h e 18h–19h30,
+> cobra 1h e 2h; coordenador 17h às 19h30, cobra 3h; R$ 1.941,25 conferido à mão), aviso de turno faltando,
+> "Gerar orçamento", memória e Novo evento (17:00 às 19:30, turnos na descrição).
+
+**O pedido.** Dono, 18/12: "o cliente contrata 1 hora de Grinch, depois 1 hora de Papai Noel […] só que o
+coordenador fica as 2 horas". Antes da spec, a consulta (leitura) à produção achou o caso do evento **#1596**
+(17/12, coordenação do Matheus): vendido pela coluna de 1 hora, agenda só com a primeira entrada, coordenador com
+2h30 de trabalho e limite de 1 hora. Também o **#1534/#1535** (partido em dois eventos, dois coordenadores) e o
+**#1307** (sem orçamento). Decisões do dono no mesmo dia: markup de cada um pelas próprias horas; hora quebrada =
+a de cima; um valor só; um evento só com os turnos na descrição.
+
+**O que mudou.** Por que foi assim na [decisão](decisoes/2026-12-18-horarios-separados-valor-unico.md); regra
+na [nota de demais domínios](regras-de-negocio/demais-dominios.md) (linha "Orçamento — Horários separados").
+
+- `app/orcamento/turnos.py` (novo, puro): leitura e validação dos turnos, horas cobradas, período, texto da
+  descrição. Fonte única para a venda, o limite e o pré-preenchimento.
+- `quote_ops.calculate_quote`: com `turnos` (dois ou mais) cada personagem entra com o cachê e o markup das horas
+  do turno; coordenador e técnico, das horas do período; as quatro colunas iguais; `valor_unico`,
+  `rotulo_valor_unico` e `turnos` no quote; `turnos` no snapshot; a mensagem lista o turno de cada personagem e o
+  período no "Horário". `preco_na_duracao` não sugere preço acima de 4h para esses orçamentos.
+- `calendar/routes.py`: `_compute_performer_caches` achata as quatro chaves nas horas de cada pessoa (nota do
+  limite com o turno; "perfil vendido" com o horário); o pré-preenchimento traz início, fim, duração e a descrição.
+- Calculadora: card "Horários separados" (`TurnosCard`), escolha de turno por personagem (`PerformersEditor`);
+  horário, "Cliente não informou", duração extra, formato, durações e personalizado somem no modo. Resultado
+  salvo e PDF leem o rótulo do servidor. Novo evento preenche fim, duração e descrição.
+
+**Premissas minhas, a confirmar com o dono** (na spec): P1 noturno pelo início do primeiro turno; P2 período até
+4h; P3 turno não atravessa a meia-noite; P4 técnico de som o período inteiro. Dívidas novas no `docs/05`.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 
