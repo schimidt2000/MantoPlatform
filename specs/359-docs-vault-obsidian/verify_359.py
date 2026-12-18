@@ -164,8 +164,10 @@ def _regras() -> None:
     linhas_notas = set(notas.splitlines())
     # Linhas da tabela do §6 que features posteriores à base reescreveram na `main` (317c e 363); o
     # lote de 01/12 levou a versão nova para a nota. A linha nova tem de existir no lugar da antiga.
+    # A 389 (lote de 18/12) reescreveu a de Impressões 3D direto na nota do domínio.
     reescritas = {
         "| **Contratos da ClickSign** (feature 317) |": "| **Contratos da ClickSign** (feature 317) |",
+        "| **Impressões 3D** |": "| **Impressões 3D** |",
         "| **RH** | `app/rh/routes.py`": "| **RH: jornada, ponto, ausência e férias** (feature 363) |",
     }
     for nova in reescritas.values():

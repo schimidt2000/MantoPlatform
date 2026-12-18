@@ -6,6 +6,7 @@ import { assetUrl } from "@manto/api-client";
 import { AnuncioPapaiNoel } from "../components/nfc/AnuncioPapaiNoel";
 import { FotosDaFesta } from "../components/nfc/FotosDaFesta";
 import {
+  BOTAO_BASE,
   BOTAO_PRIMARIO,
   BOTAO_SECUNDARIO,
   BOTAO_VOLTAR,
