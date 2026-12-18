@@ -1141,6 +1141,31 @@ class EventObservation(db.Model):
     created_at   = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
 
+class EventGroupNotice(db.Model):
+    """Aviso que a equipe copia como imagem e cola no WhatsApp (feature 392).
+
+    É o registro do que foi enviado aos grupos (Casting, Figurino, Manto Produções): título,
+    personagens, figurino escolhido e observações, num `payload` JSON validado em
+    `app/calendar/aviso_grupo_ops.py`. Nunca carrega dinheiro. Fica no evento para quem não estava
+    no grupo encontrar o último aviso no painel "Aviso para a equipe".
+    """
+
+    __tablename__ = "event_group_notices"
+    __table_args__ = (db.Index("ix_event_group_notices_event_id", "event_id"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), nullable=False
+    )
+    payload = db.Column(db.JSON, nullable=False)
+    created_by_user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    # Nome no momento do aviso: o painel continua dizendo quem avisou se o usuário sair.
+    created_by_name = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
 class TalentMedia(db.Model):
     """Foto de atuação ou link de apresentação do talento (até 3 fotos + links ilimitados)."""
     __tablename__ = "talent_media"

@@ -5,6 +5,7 @@ import type { DadosDaNotaDoEvento } from "./notaFiscal";
 import type { HoraExtraDoEvento } from "./horaExtra";
 import type { Event3DGift } from "./impressoes3d";
 import type { AvisoFalho } from "./virtuais";
+import type { AvisoGravado } from "./avisoGrupo";
 import type { LinkDoPagamento, LinksCartao } from "./linkCartao";
 
 /**
@@ -717,6 +718,8 @@ export interface EventoDetalhe {
     label: string | null;
     image_url?: string | null;
   }[];
+  /** Avisos que foram aos grupos do WhatsApp (feature 392), mais novo primeiro; até 10. */
+  avisos_grupo?: AvisoGravado[];
   venda?: {
     sale_value: number | null;
     sale_value_gross: number | null;

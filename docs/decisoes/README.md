@@ -13,6 +13,7 @@
 
 | Decisão | Data | Situação |
 |---|---|---|
+| [A imagem do "Avisar grupo" é desenhada no navegador](2026-12-18-imagem-do-aviso-no-navegador.md) | 2026-12-18 | vigente |
 | [Produção no Render; o Railway está banido](2026-08-28-producao-no-render.md) | 2026-08-28 | vigente |
 | [Registro da contingência Railway → Render](CONTINGENCIA_RENDER.md) (documento anterior ao formato) | 2026-08-28 | histórico |
 | [Arquivos no disco do backend; armazenamento externo só depois do Natal](2026-06-24-arquivos-no-disco-do-backend.md) | 2026-06-24 | provisória |

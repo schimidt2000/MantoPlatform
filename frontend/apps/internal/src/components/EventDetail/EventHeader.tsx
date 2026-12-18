@@ -30,6 +30,7 @@ import {
 } from "../../lib/eventOps";
 import { useMarcarCiente } from "../../lib/notificacoes";
 import { KebabMenu, type KebabMenuItem } from "../KebabMenu";
+import { AvisarGrupoDialog } from "./AvisarGrupoDialog";
 import { AvisosDoEvento } from "./AvisosDoEvento";
 import { EditarMotivoDialog } from "./EditarMotivoDialog";
 import { ExcluirEventoDialog } from "./ExcluirEventoDialog";
@@ -243,6 +244,7 @@ export function EventHeader({ data }: EventHeaderProps) {
   // Feature 339: o "Ciente" da faixa mora aqui pelo mesmo motivo — a faixa some no sucesso.
   const ciente = useMarcarCiente(event.id);
   const [exportOpen, setExportOpen] = useState(false);
+  const [avisarOpen, setAvisarOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [solicitarOpen, setSolicitarOpen] = useState(false);
   const [recusarOpen, setRecusarOpen] = useState(false);
@@ -291,6 +293,8 @@ export function EventHeader({ data }: EventHeaderProps) {
   const canComercial = Boolean(data.flags.can_confirm);
   const canCasting = Boolean(data.flags.show_casting);
   const canDelete = Boolean(data.flags.can_delete);
+  // Mesmo gate do endpoint (`_can_edit_event`); no cancelado o servidor recusa (409).
+  const podeAvisarGrupo = Boolean(data.flags.can_edit_event) && !cancelado;
   const reembolsosPendentes = data.reembolsos_pendentes_total ?? 0;
   const cobrancaLiberada = Boolean(data.cobranca?.enabled);
   // Feature 299: no outro evento do grupo a mensagem sairia com os personagens e a data DESTE
@@ -465,6 +469,12 @@ export function EventHeader({ data }: EventHeaderProps) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {pendente && <span className="text-sm text-muted">Salvando…</span>}
+          {/* Feature 392: no lugar da captura da tela (que levava valor e dado da cliente). */}
+          {podeAvisarGrupo && (
+            <Button size="sm" onClick={() => setAvisarOpen(true)}>
+              Avisar grupo
+            </Button>
+          )}
           {items.length > 0 && (
             <KebabMenu items={items} label="Ferramentas do evento" triggerLabel="Ferramentas" />
           )}
@@ -590,6 +600,9 @@ export function EventHeader({ data }: EventHeaderProps) {
       )}
 
       <ExportElencoDialog data={data} open={exportOpen} onOpenChange={setExportOpen} />
+      {podeAvisarGrupo && (
+        <AvisarGrupoDialog eventId={event.id} open={avisarOpen} onOpenChange={setAvisarOpen} />
+      )}
 
       <DevolverAoGoogleDialog
         title={event.title}

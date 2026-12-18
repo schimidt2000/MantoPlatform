@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **392-avisar-grupo** | *(PRONTA NA BRANCH 18/12, sem push)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(PRONTA NA BRANCH 18/12, sem push)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(PRONTA NA BRANCH 16/12, sem push)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
 | **389-fotos-da-luminaria** | *(PRONTA NA BRANCH 16/12, sem push)* Fotos da festa na página da luminária: a pasta do Drive é colada em `/3d/tags`, a cliente vê, escolhe e baixa as fotos na própria página sem abrir o Drive; nada vai para o disco do servidor. Marketing passa a ter as Tags NFC inteiras | 2026-12-16 | — | (aqui) | — |
@@ -679,6 +680,33 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
+
+**Motivação.** Nos grupos Casting, Figurino e Manto Produções, a Comercial avisa "entrou evento"
+com captura da tela inteira — que mostra pagamento e dados da cliente — e logo vêm as perguntas
+("qual figurino?", "qual Papai Noel vai?", "é show?"). O dono pediu um botão que ponha na área de
+transferência uma imagem explicando tudo, com o figurino por personagem e observações livres
+("tem que ser o Dornelles", "esse figurino, mas com mudança"), e que o aviso fique salvo no evento.
+
+**O que mudou.**
+- Tabela `event_group_notices` (migration aditiva `f392a1b2c3d4`, sobre `f383a1b2c3d4`);
+  `app/calendar/aviso_grupo_ops.py`; `GET`/`POST /api/events/<id>/aviso-grupo`
+  (`app/api/agenda_aviso_grupo.py`); `avisos_grupo` no detalhe do evento ([docs/01](01_SISTEMA_E_BANCO.md)).
+- Tela: botão no cabeçalho, janela com prévia ao vivo, painel "Aviso para a equipe" nas abas
+  Resumo e Produção ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regras do que entra e do que nunca entra: [agenda e eventos](regras-de-negocio/agenda-e-eventos.md).
+- Decisão: [a imagem é desenhada no navegador](decisoes/2026-12-18-imagem-do-aviso-no-navegador.md).
+
+**Verificação.** `verify_392` 9/9 no espelho `manto_392` (inclui 403 do Ensaio e 409 do cancelado);
+typecheck das três SPAs e `ruff check` limpos; tela aberta no evento 1573 (desktop e 390 px):
+cópia da imagem, gravação e painel conferidos.
+
+**Pegadinhas.**
+- A branch 386 também desce de `f383a1b2c3d4`: quem entrar na `main` depois reencadeia a migration.
+- Fotos de fora da mesma origem sujam o canvas: só `/uploads/` e `/catalogo/midia/` no payload.
+- Na cópia local muitas fotos de ficha não existem: a miniatura cai para o original e depois para
+  "Foto indisponível".
 
 ### 391 — Horários separados na calculadora de orçamento   (391-horarios-separados · 2026-12-18 · sem migration)
 
