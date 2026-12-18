@@ -404,6 +404,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **393-vaga-fantasma-caixa** | *(PRONTA NA BRANCH 18/12)* O sync da agenda comparava o nome da vaga com o título diferenciando maiúsculas: a vaga "Fanti" não batia com "FANTI" e uma vaga vazia "FANTI" voltava a cada rodada (evento 1407). Agora compara pela chave do `titulo_ops` | 2026-12-18 | — | (aqui) | ver Registro |
 | **385-barra-inferior-celular** | *(EM PRODUÇÃO 16/12 ~02h36)* No celular, a barra lateral vira uma barra de ícones embaixo: Início, Agenda, o atalho do papel, Buscar e Mais (folha de baixo com o menu inteiro). Portal do Artista com a mesma barra. Só front-end | 2026-12-10 | — | (aqui) | ver Registro |
 | **388-datas-das-parcelas** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* "Parcelado (datas)" na edição da venda ganha as linhas vencimento + valor (cronograma da 065, que só o Jinja editava); a opção passa a gravar `parcelado_datas` | 2026-12-14 | — | (aqui) | ver Registro |
 | **387-checkbox-bv-recorrente** | *(EM PRODUÇÃO 15/12 ~10h20, lote)* Toda linha da Planilha de Pagamentos tem caixa de seleção: BV e conta recorrente entram no lote (situação e Cora) | 2026-12-14 | — | (aqui) | — |
@@ -673,6 +674,27 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 393 — A vaga vazia "FANTI" voltava a cada sincronização   (393-vaga-fantasma-caixa · 2026-12-18 · sem migration)
+
+**Motivação.** No evento 1407, o Casting removeu a vaga "FANTI" quatro vezes entre 16 e 18/12, e ela sempre voltou.
+Em 18/12 o Matheus foi escalado nela com R$ 0, que apareceu na Planilha, embora o Fanti de R$ 300 já estivesse
+pago (vaga 5168, paga em 17/12).
+
+**Causa.** `casting_ops.create_role` grava o nome digitado ("Fanti"), e a 339 põe no título o nome em maiúsculas
+("FANTI"). O `sync_events` comparava os nomes exatos e criava uma vaga vazia "FANTI" a cada rodada.
+
+**O que mudou.** Em `app/calendar/routes.py::sync_events`, a vaga conta como existente quando
+`titulo_ops.chave_do_nome` (sem prefixo, acento ou caixa) bate com um personagem do título. Nesse caso a função
+não cria outra vaga e não apaga a vaga vazia. O nome da vaga não é reescrito.
+
+**Pegadinha.** Antes, uma vaga vazia com outra caixa ("mario" × "MÁRIO") era apagada e recriada com o nome do
+título. Agora fica com o nome que tem.
+
+**Verificação.** `verify_393` 7/7 no espelho `manto_393` (dump de 18/12). Com o `routes.py` da `main`, o mesmo
+verify falha nos itens 1 e 4, o que reproduz o bug. Spec: [393](../specs/393-vaga-fantasma-caixa/spec.md).
+
+**Dado pendente.** A vaga 5195 do 1407 ("FANTI", R$ 0) é duplicata e pode ser removida depois do deploy.
 
 ### 385 — No celular, o menu vira uma barra de ícones embaixo   (385-barra-inferior-celular · 2026-12-10 · sem migration)
 
