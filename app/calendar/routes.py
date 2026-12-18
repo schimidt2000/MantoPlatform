@@ -291,6 +291,11 @@ def _clear_event_side_tables(event_id: int) -> None:
     EventRating.query.filter_by(event_id=event_id).delete()
     ClientFeedback.query.filter_by(event_id=event_id).delete()
     EventReimbursement.query.filter_by(event_id=event_id).delete()
+    # Feature 392: o aviso ao grupo é registro do evento e morre com ele (o `ON DELETE CASCADE` do
+    # banco é só rede: a sessão do SQLAlchemy não sabe dele).
+    from app.models import EventGroupNotice
+
+    EventGroupNotice.query.filter_by(event_id=event_id).delete()
     SpecialExpense.query.filter_by(event_id=event_id).update({"event_id": None})
     # Feature 383: a diferença de cachê ainda não paga morre com o evento; a No banco/Paga é caixa que
     # saiu e fica (o `SET NULL` do banco solta o vínculo).

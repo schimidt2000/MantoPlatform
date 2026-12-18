@@ -1237,6 +1237,11 @@ def serialize_event_detail(
         }
         for o in event.observations
     ]
+    # Feature 392: o aviso que foi aos grupos do WhatsApp fica no evento para todos que o abrem.
+    # Nunca tem dinheiro (validado em `aviso_grupo_ops`), por isso não há gate de papel aqui.
+    from app.calendar.aviso_grupo_ops import avisos_do_evento
+
+    data["avisos_grupo"] = avisos_do_evento(event.id)
 
     payments = (
         EventPayment.query.filter_by(event_id=event.id)

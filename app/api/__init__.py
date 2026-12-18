@@ -94,3 +94,4 @@ from app.api import conversas_venda as _conversas_venda  # noqa: E402,F401
 from app.api import origem_public as _origem_public  # noqa: E402,F401
 from app.api import hora_extra_read as _hora_extra_read  # noqa: E402,F401
 from app.api import hora_extra_write as _hora_extra_write  # noqa: E402,F401
+from app.api import agenda_aviso_grupo as _agenda_aviso_grupo  # noqa: E402,F401

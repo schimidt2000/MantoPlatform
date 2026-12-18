@@ -22,7 +22,7 @@ inexistente; 403 sem papel.
 }
 ```
 
-`fichas[].origem`: `vaga` (ligada à vaga) ou `nome` (mesmo nome). Nenhuma chave de dinheiro.
+`fichas[].origem`: `vaga` (ligada à vaga), `nome` (mesmo nome) ou `parecido` (todas as palavras do personagem no nome da ficha: "Mickey" → "Mickey Tradicional (Novo)"; até 8, "Tradicional" primeiro). Nenhuma chave de dinheiro.
 
 ## `POST /api/events/<id>/aviso-grupo`
 
