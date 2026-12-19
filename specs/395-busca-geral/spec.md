@@ -231,7 +231,7 @@ sem o grupo.
 - **FR-003**: No computador, Ctrl+K / ⌘K e o campo da barra lateral DEVEM abrir a mesma busca geral,
   sobre a tela atual, sem sair dela.
 - **FR-004**: A busca DEVE fechar com Esc, com o botão de fechar e ao abrir um resultado. Fechar sem
-  escolher devolve a pessoa à tela em que estava, no mesmo ponto.
+  escolher devolve a pessoa à tela em que estava, no mesmo ponto, com o foco no que a abriu.
 
 **O que se encontra**
 
@@ -291,8 +291,10 @@ sem o grupo.
 - **FR-020**: Termo que é um número, com ou sem "#", DEVE encontrar o evento com esse número, que vem
   antes de qualquer outro resultado.
 - **FR-021**: Termo em forma de data ("22/08", "22/08/2026", "22-08") DEVE encontrar os eventos desse
-  dia.
-- **FR-022**: O mínimo para consultar é de 2 caracteres ("#" seguido de um dígito também consulta).
+  dia e os pré-contratos com essa data de evento, e SÓ por data: não é comparado como texto nem como
+  telefone, e os tipos sem data não respondem a ele (o grupo Telas responde normalmente).
+- **FR-022**: O mínimo para consultar é de 2 caracteres ("#" seguido de um dígito também consulta). O
+  que passar de 200 caracteres é ignorado.
 
 **Ordem e quantidade**
 
@@ -313,14 +315,15 @@ sem o grupo.
   o marcador padrão; foto que falha vira o marcador, nunca imagem quebrada.
 - **FR-027**: A linha do evento DEVE mostrar título, dia da semana, data e hora, local resumido e o
   número do evento ("#1574"); o selo "Cancelado" quando for o caso; o nome da cliente só para quem a
-  vê.
+  vê (a primeira cliente do evento; havendo outras, "e mais N").
 - **FR-028**: O trecho que casou com o termo DEVE aparecer destacado no título ou na segunda linha.
 - **FR-029**: Selos de situação usam as palavras que o módulo já usa ("Cancelado", "Inativo",
   "Arquivado").
 
 **Experiência**
 
-- **FR-030**: Os resultados aparecem enquanto a pessoa digita, sem botão de buscar. Enquanto a
+- **FR-030**: Os resultados aparecem enquanto a pessoa digita, sem botão de buscar, com uma consulta
+  por pausa na digitação, nunca uma por tecla. Enquanto a
   resposta nova não chega, os resultados anteriores ficam na tela com sinal de carregamento; na
   primeira busca, aparece o esqueleto das linhas.
 - **FR-031**: No teclado: setas sobem e descem pelos resultados de todos os grupos, Enter abre o
@@ -333,7 +336,8 @@ sem o grupo.
   linha do que ela pode buscar.
 - **FR-034**: Sair do sistema DEVE apagar os Recentes daquele usuário no aparelho.
 - **FR-035**: Tudo cabe em 390 px sem rolagem lateral; toda linha tocável tem ao menos 44 px de
-  altura; a busca respeita as áreas seguras do iPhone e a preferência de movimento reduzido.
+  altura; a busca respeita as áreas seguras do iPhone e a preferência de movimento reduzido. O campo, o botão de
+  fechar e cada resultado têm nome acessível, e o resultado em foco pelo teclado é anunciado.
 - **FR-036**: Os textos seguem o tom do app interno (constituição, Princípio XV) e o vocabulário de
   domínio: "Talentos", "Figurinos", "Pré-contratos", "a cliente".
 
