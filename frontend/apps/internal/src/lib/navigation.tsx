@@ -760,16 +760,40 @@ export function normalizarBusca(texto: string): string {
     .trim();
 }
 
+/** Uma tela achada pela busca, com a qualidade do acerto (0 igual … 3 contém; menor é melhor). */
+export interface TelaAchada extends LinhaDoMenu {
+  qualidade: number;
+}
+
 /**
- * Busca "Ir para…": procura o termo no nome de itens e abas que a pessoa vê. Quem começa com o
- * termo vem antes de quem só o contém. Termo vazio não devolve nada (o menu volta aos grupos).
+ * O grupo "Telas" da busca geral (feature 395): procura o termo no nome de itens e abas que a
+ * pessoa vê. Todas as palavras têm de aparecer, em qualquer ordem ("ponto meu" encontra "Meu
+ * ponto"). A qualidade usa a MESMA escala do servidor (`app/busca/texto.py`), para os grupos do
+ * navegador e do servidor se ordenarem juntos: 0 igual, 1 começa com, 2 uma palavra começa com,
+ * 3 contém. Termo vazio não devolve nada.
  */
+export function buscarTelas(user: AuthUser, termo: string): TelaAchada[] {
+  const palavras = normalizarBusca(termo).split(/\s+/).filter(Boolean);
+  if (palavras.length === 0) return [];
+  const frase = palavras.join(" ");
+  const achadas: TelaAchada[] = [];
+  for (const linha of linhasDoMenu(user)) {
+    const cheio = normalizarBusca(linha.label);
+    if (!palavras.every((palavra) => cheio.includes(palavra))) continue;
+    const curto = normalizarBusca(linha.rotulo);
+    let qualidade = 3;
+    if (curto === frase || cheio === frase) qualidade = 0;
+    else if (curto.startsWith(frase)) qualidade = 1;
+    else if (cheio.split(/[\s›]+/).some((parte) => parte.startsWith(palavras[0]))) qualidade = 2;
+    achadas.push({ ...linha, qualidade });
+  }
+  // `sort` é estável: no empate vale a ordem do menu.
+  return achadas.sort((a, b) => a.qualidade - b.qualidade);
+}
+
+/** A busca de telas sem a qualidade (nome da 367, mantido para quem já a usava). */
 export function buscarNoMenu(user: AuthUser, termo: string): LinhaDoMenu[] {
-  const alvo = normalizarBusca(termo);
-  if (!alvo) return [];
-  const achadas = linhasDoMenu(user).filter((linha) => normalizarBusca(linha.label).includes(alvo));
-  const comecam = achadas.filter((linha) => normalizarBusca(linha.rotulo).startsWith(alvo));
-  return [...comecam, ...achadas.filter((linha) => !comecam.includes(linha))];
+  return buscarTelas(user, termo);
 }
 
 // ---------------------------------------------------------------------------------------------

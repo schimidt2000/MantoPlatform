@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -72,15 +73,24 @@ export interface AppLayoutProps {
    */
   collapseStorageKey?: string;
   /**
-   * Espaço fixo acima dos grupos, fora da rolagem (feature 367: a busca "Ir para…" e o botão "Novo
-   * evento"). Recebe o `onNavigate` que fecha a gaveta do celular. Desenhado duas vezes, como o
-   * rodapé: o app guarda o estado fora daqui.
+   * Espaço fixo acima dos grupos, fora da rolagem (feature 367: o atalho da Agenda e o botão "Novo
+   * evento"; feature 395: o botão que abre a busca geral). Recebe o `onNavigate` que fecha a gaveta
+   * do celular e o `abrirBusca` da camada "Buscar". Desenhado duas vezes, como o rodapé: o app
+   * guarda o estado fora daqui.
    */
-  navHeader?: (onNavigate: () => void) => ReactNode;
+  navHeader?: (onNavigate: () => void, abrirBusca: () => void) => ReactNode;
+  /**
+   * Feature 395: o conteúdo da busca geral. Com a prop, a camada "Buscar" desenha isto no lugar do
+   * menu e passa a existir também no computador (painel no centro, aberto por Ctrl+K ou pelo
+   * `abrirBusca` do `navHeader`). O conteúdo fica SEMPRE montado e precisa ter um `<input>`: é nele
+   * que o foco cai dentro do toque (o iOS só abre o teclado assim). Sem a prop, a camada segue como
+   * na 385: o `navHeader` e o menu em tela cheia, só no celular.
+   */
+  busca?: (acoes: { aberta: boolean; fechar: () => void }) => ReactNode;
   /**
    * Feature 385: os itens da barra de ícones do celular. Com eles, abaixo de `lg` somem o ☰ e a
-   * gaveta lateral; o conteúdo da gaveta passa a abrir numa folha de baixo ("Mais") e a busca do
-   * `navHeader` ganha uma camada de tela cheia ("Buscar"). Sem a prop, tudo como antes.
+   * gaveta lateral; o conteúdo da gaveta passa a abrir numa folha de baixo ("Mais") e a busca
+   * ganha uma camada de tela cheia ("Buscar", ver `busca`). Sem a prop, tudo como antes.
    */
   barraInferior?: (acoes: { abrirMais: () => void; abrirBusca: () => void }) => ItemDaBarra[];
   /** Chamado quando a folha, a busca ou a gaveta fecham (o app limpa o texto da busca). */
@@ -233,6 +243,7 @@ function AppLayout({
   headerActions,
   collapseStorageKey,
   navHeader,
+  busca,
   barraInferior,
   onMenuFechado,
   children,
@@ -242,6 +253,9 @@ function AppLayout({
   const [maisAberto, setMaisAberto] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
   const camadaDaBusca = useRef<HTMLDivElement>(null);
+  // Quem tinha o foco quando a busca abriu (o botão da barra, o da lateral): é para onde ele volta.
+  const voltarFoco = useRef<HTMLElement | null>(null);
+  const temBusca = Boolean(busca);
   const tecladoAberto = useTecladoAberto();
   const reduceMotion = useReducedMotion();
   const menuAberto = drawerOpen || maisAberto || buscaAberta;
@@ -250,6 +264,8 @@ function AppLayout({
     setDrawerOpen(false);
     setMaisAberto(false);
     setBuscaAberta(false);
+    voltarFoco.current?.focus({ preventScroll: true });
+    voltarFoco.current = null;
     onMenuFechado?.();
   }, [onMenuFechado]);
   const abrirMais = useCallback(() => setMaisAberto(true), []);
@@ -258,10 +274,68 @@ function AppLayout({
   // (inerte e transparente) e só se revela.
   const abrirBusca = useCallback(() => {
     const camada = camadaDaBusca.current;
-    camada?.removeAttribute("inert");
-    camada?.querySelector<HTMLInputElement>("input")?.focus();
+    if (!camada) return;
+    const comFoco = document.activeElement;
+    if (comFoco instanceof HTMLElement && !camada.contains(comFoco)) voltarFoco.current = comFoco;
+    camada.removeAttribute("inert");
+    const campo = camada.querySelector<HTMLInputElement>("input");
+    campo?.focus();
+    campo?.select();
     setBuscaAberta(true);
   }, []);
+
+  // Ctrl+K / ⌘K abre a busca geral de qualquer tela (feature 395).
+  useEffect(() => {
+    if (!temBusca) return;
+    const aoTeclar = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      abrirBusca();
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [temBusca, abrirBusca]);
+
+  // No iPhone o teclado cobre o pé da tela sem encolher a página. A camada da busca acompanha a
+  // área visível, para o último resultado não ficar atrás do teclado.
+  useEffect(() => {
+    const camada = camadaDaBusca.current;
+    const vv = window.visualViewport;
+    if (!buscaAberta || !camada || !vv) return;
+    const ajustar = () => {
+      camada.style.height = `${vv.height}px`;
+      camada.style.top = `${vv.offsetTop}px`;
+    };
+    ajustar();
+    vv.addEventListener("resize", ajustar);
+    vv.addEventListener("scroll", ajustar);
+    return () => {
+      vv.removeEventListener("resize", ajustar);
+      vv.removeEventListener("scroll", ajustar);
+      camada.style.height = "";
+      camada.style.top = "";
+    };
+  }, [buscaAberta]);
+
+  // A busca é um diálogo: o Tab dá a volta dentro dela em vez de ir para a página de trás.
+  const prenderTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== "Tab") return;
+    const focaveis = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+    if (focaveis.length === 0) return;
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (event.shiftKey && document.activeElement === primeiro) {
+      event.preventDefault();
+      ultimo.focus();
+    } else if (!event.shiftKey && document.activeElement === ultimo) {
+      event.preventDefault();
+      primeiro.focus();
+    }
+  };
 
   // Grupos recolhidos: um estado só para a sidebar e a gaveta. A chave muda quando outra pessoa
   // entra no mesmo navegador, então relê.
@@ -292,7 +366,12 @@ function AppLayout({
     };
     const desktop = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
-      if (desktop.matches) closeDrawer();
+      if (!desktop.matches) return;
+      // A gaveta e a folha são só do celular; a busca geral (395) existe nos dois tamanhos.
+      if (temBusca) {
+        setDrawerOpen(false);
+        setMaisAberto(false);
+      } else closeDrawer();
     };
     window.addEventListener("keydown", onKeyDown);
     desktop.addEventListener("change", onChange);
@@ -300,7 +379,7 @@ function AppLayout({
       window.removeEventListener("keydown", onKeyDown);
       desktop.removeEventListener("change", onChange);
     };
-  }, [menuAberto, closeDrawer]);
+  }, [menuAberto, closeDrawer, temBusca]);
 
   // `comAcoes` só na sidebar do desktop: no drawer do mobile as ações já estão na barra superior,
   // e uma terceira cópia dentro do drawer apareceria junto com a da barra.
@@ -313,7 +392,7 @@ function AppLayout({
         {comAcoes && headerActions}
       </div>
       {navHeader && (
-        <div className="space-y-2 border-b border-white/10 px-3 py-3">{navHeader(closeDrawer)}</div>
+        <div className="space-y-2 border-b border-white/10 px-3 py-3">{navHeader(closeDrawer, abrirBusca)}</div>
       )}
       <SidebarNav
         sections={sections}
@@ -327,6 +406,69 @@ function AppLayout({
   );
 
   const itensDaBarra = barraInferior?.({ abrirMais, abrirBusca });
+
+  // "Buscar". Montada sempre (ver `abrirBusca`), inerte e transparente enquanto fechada. Com a
+  // prop `busca` (395) é a busca geral: tela cheia no celular, painel no centro no computador.
+  // Sem ela, é a camada da 385: o topo do menu e os grupos em tela cheia, só no celular.
+  const camadaBuscar = (
+    <div
+      ref={camadaDaBusca}
+      role="dialog"
+      aria-modal={buscaAberta || undefined}
+      aria-label="Buscar no sistema"
+      aria-hidden={!buscaAberta || undefined}
+      {...(buscaAberta ? {} : { inert: "" })}
+      onKeyDown={prenderTab}
+      // No computador, clicar no véu (fora do painel) fecha.
+      onMouseDown={
+        busca
+          ? (event) => {
+              if (event.target !== event.currentTarget) return;
+              // Sem isto o clique no véu leva o foco para a página, e ele não volta a quem abriu.
+              event.preventDefault();
+              closeDrawer();
+            }
+          : undefined
+      }
+      className={cn(
+        "fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform]",
+        busca
+          ? "bg-panel lg:items-center lg:bg-black/45 lg:px-4 lg:pb-6 lg:pt-24"
+          : "bg-sidebar-bg lg:hidden",
+        reduceMotion ? "duration-0" : "duration-200",
+        buscaAberta ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0 lg:translate-y-0",
+      )}
+    >
+      {busca ? (
+        <div className="flex min-h-0 w-full flex-1 flex-col bg-panel lg:max-w-2xl lg:flex-initial lg:overflow-hidden lg:rounded-xl lg:border lg:border-line lg:shadow-2xl">
+          {busca({ aberta: buscaAberta, fechar: closeDrawer })}
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start gap-2 border-b border-white/10 px-3 py-3">
+            <div className="min-w-0 flex-1 space-y-2">{navHeader?.(closeDrawer, abrirBusca)}</div>
+            <button
+              type="button"
+              onClick={closeDrawer}
+              aria-label="Fechar busca"
+              title="Fechar busca"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          <SidebarNav
+            sections={sections}
+            renderLink={renderLink}
+            onNavigate={closeDrawer}
+            recolhidos={collapseStorageKey ? recolhidos : null}
+            onAlternar={alternarGrupo}
+          />
+        </>
+      )}
+    </div>
+  );
+
 
   return (
     <div
@@ -399,43 +541,10 @@ function AppLayout({
             {sidebarInner(false)}
           </FolhaDeBaixo>
 
-          {/* "Buscar": a busca do menu em tela cheia. Montada sempre (ver `abrirBusca`), inerte
-              e transparente enquanto fechada. */}
-          <div
-            ref={camadaDaBusca}
-            role="dialog"
-            aria-modal={buscaAberta || undefined}
-            aria-label="Buscar no sistema"
-            aria-hidden={!buscaAberta || undefined}
-            {...(buscaAberta ? {} : { inert: "" })}
-            className={cn(
-              "fixed inset-0 z-50 flex flex-col bg-sidebar-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform] lg:hidden",
-              reduceMotion ? "duration-0" : "duration-200",
-              buscaAberta ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
-            )}
-          >
-            <div className="flex items-start gap-2 border-b border-white/10 px-3 py-3">
-              <div className="min-w-0 flex-1 space-y-2">{navHeader?.(closeDrawer)}</div>
-              <button
-                type="button"
-                onClick={closeDrawer}
-                aria-label="Fechar busca"
-                title="Fechar busca"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" aria-hidden />
-              </button>
-            </div>
-            <SidebarNav
-              sections={sections}
-              renderLink={renderLink}
-              onNavigate={closeDrawer}
-              recolhidos={collapseStorageKey ? recolhidos : null}
-              onAlternar={alternarGrupo}
-            />
-          </div>
+          {!busca && camadaBuscar}
         </>
       )}
+      {busca && camadaBuscar}
 
       {/* Drawer — mobile */}
       <AnimatePresence>

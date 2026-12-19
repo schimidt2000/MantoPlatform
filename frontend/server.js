@@ -149,9 +149,14 @@ function ipDoCliente(req) {
   return xff.length ? xff[xff.length - 1] : req.socket?.remoteAddress ?? "";
 }
 
-/** Segredo do aviso de pagamento fora dos logs (feature 310, R-13). */
+/**
+ * O que não vai para o log: o segredo do aviso de pagamento (feature 310, R-13) e o termo da busca
+ * geral (feature 395: quem busca digita nome, telefone e CPF de cliente).
+ */
 function mascararUrl(url) {
-  return String(url ?? "").replace(/(\/webhooks\/infinitepay\/)[^/?#\s]+/g, "$1***");
+  return String(url ?? "")
+    .replace(/(\/webhooks\/infinitepay\/)[^/?#\s]+/g, "$1***")
+    .replace(/(\/api\/busca)\?[^#\s]*/g, "$1?***");
 }
 
 const SEGREDO_DO_PROXY = (process.env.MANTO_PROXY_SECRET ?? "").trim();
