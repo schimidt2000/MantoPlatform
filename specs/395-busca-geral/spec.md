@@ -243,10 +243,10 @@ sem o grupo.
   |---|---|---|---|
   | Telas | todos, conforme o menu de cada um | nome da tela e da aba | a tela |
   | Eventos | toda pessoa com acesso ao sistema | título, número, data, local; nome e telefone da cliente só para quem vê cliente | o evento |
-  | Clientes | Comercial, Financeiro, Superadmin | nome, telefone, e-mail, CPF/CNPJ | a ficha da cliente |
+  | Clientes | Comercial, Financeiro, Superadmin | nome, telefone, e-mail, empresa, CPF/CNPJ | a ficha da cliente |
   | Talentos | todo papel interno (menos quem só é Revendedor) | nome, nome artístico, telefone; CPF só para Casting e Superadmin | a ficha do talento |
   | Figurinos | todo papel interno (menos quem só é Revendedor) | personagem e tags da ficha | a ficha, para quem edita; a lista filtrada, para os demais |
-  | Orçamentos | Comercial, Superadmin | nome da cliente, local, número do orçamento | o resultado do orçamento |
+  | Orçamentos | Comercial, Superadmin | nome da cliente, local | o resultado do orçamento |
   | Pré-contratos | Comercial, Financeiro, Superadmin | nome e telefone do contato, data do evento | a resposta, em Formulários |
   | Conversas | quem usa a tela de Conversas | nome do perfil, nome da cliente, telefone | a conversa |
   | Temas | quem tem a tela do catálogo no menu | nome do tema e dos personagens | o tema |
