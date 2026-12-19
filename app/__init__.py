@@ -82,7 +82,15 @@ _REVENDEDOR_ALLOWED = ("/agenda", "/events/", "/educamanto", "/auth", "/uploads"
 # como o front recebe o HTML da SPA com status 200 no lugar do JSON, o app inteiro morria em
 # silêncio para esse perfil (a calculadora EducaManto entre outras coisas). Não amplia acesso:
 # é o espelho exato do que ele já podia abrir quando as telas eram Jinja.
-_REVENDEDOR_ALLOWED_API = ("/api/auth", "/api/agenda", "/api/events", "/api/educamanto")
+# `/api/busca` (feature 395): a busca geral está na barra de todo mundo. Para quem só é revendedor
+# ela devolve apenas Eventos, que ele já lê pela Agenda (`Leitor.interno` em `app/busca/acesso.py`).
+_REVENDEDOR_ALLOWED_API = (
+    "/api/auth",
+    "/api/agenda",
+    "/api/events",
+    "/api/educamanto",
+    "/api/busca",
+)
 
 
 # ── Autorização por subpasta de `/uploads` ────────────────────────────────────

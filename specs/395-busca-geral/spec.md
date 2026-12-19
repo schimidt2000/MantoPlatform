@@ -298,10 +298,13 @@ sem o grupo.
 
 **Ordem e quantidade**
 
-- **FR-023**: Dentro de um grupo, a ordem é: igual ao termo, depois começa com o termo, depois uma
-  palavra começa com o termo, depois contém. No empate, Eventos mostram o próximo mais perto de hoje,
-  depois o passado mais recente, e o cancelado por último; os outros tipos, o ativo antes do inativo
-  e depois ordem alfabética (Orçamentos, Pré-contratos e Conversas: o mais recente primeiro).
+- **FR-023**: Dentro de um grupo, o que está de pé vem antes do que não está (evento e pedido
+  cancelados, talento pendente, tema e usuário inativos, fornecedor arquivado ficam por último):
+  com cinco lugares por grupo, o cancelado não tira o lugar de um registro vivo. Depois, a ordem é:
+  igual ao termo, começa com o termo, uma palavra começa com o termo, contém. No empate, Eventos
+  mostram o próximo mais perto de hoje e depois o passado mais recente; os outros tipos, ordem
+  alfabética (Orçamentos, Pré-contratos, Conversas e Pedidos: o mais recente primeiro). O evento
+  encontrado pelo número exato (FR-020) vem antes de tudo, mesmo cancelado.
 - **FR-024**: Os grupos aparecem pela qualidade do melhor resultado de cada um; no empate, na ordem da
   tabela do FR-006.
 - **FR-025**: Cada grupo mostra até 5 resultados. Havendo mais, mostra a linha "Ver todos em
