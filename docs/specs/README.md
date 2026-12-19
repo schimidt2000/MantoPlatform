@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (319 pastas, da mais nova para a mais antiga)
+## Specs numeradas (320 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`395-busca-geral`](../../specs/395-busca-geral/spec.md) | Busca geral: um campo que encontra evento, cliente, talento, figurino e tela, conforme o papel de cada um | 2026-12-18 |
 | [`394-luminaria-abertura-e-videos-recolhidos`](../../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md) | A abertura da luminária toca no iPhone; vídeos prontos recolhem | 2026-12-18 |
 | [`393-vaga-fantasma-caixa`](../../specs/393-vaga-fantasma-caixa/spec.md) | Correção 393 — a vaga vazia "FANTI" voltava a cada sincronização da agenda | 2026-12-18 |
 | [`392-avisar-grupo`](../../specs/392-avisar-grupo/spec.md) | Avisar grupo: uma imagem do evento para colar no WhatsApp da equipe | 2026-12-18 |
