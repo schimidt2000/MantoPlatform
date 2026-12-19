@@ -46,7 +46,8 @@ local, ordem (próximos antes de passados, cancelado por último) e teto por gru
 1. **Dado** um evento "Aniversário da Júlia — Frozen" no sábado, **Quando** alguém digita "julia
    froz", **Então** o evento aparece no grupo Eventos com título, dia e hora, local resumido e o
    número ("#1574").
-2. **Dado** o evento de número 1574, **Quando** alguém digita "#1574" ou "1574", **Então** ele é o
+2. **Dado** o evento de número 1574, **Quando** alguém digita "#1574" ou "1574" (com o "#", só o
+   evento é procurado: nada de cliente com 1574 no telefone ou no CPF), **Então** ele é o
    primeiro resultado da busca inteira.
 3. **Dado** eventos em 22/08, **Quando** alguém digita "22/08", **Então** aparecem os eventos desse
    dia, o do ano corrente primeiro.
@@ -379,7 +380,7 @@ confere escrita, confere que **nada** foi gravado (contagem de `audit_logs` igua
 | # | Cenário | O que prova | Deve falhar? |
 |---|---|---|---|
 | 1 | Evento por pedaço do título, sem acento e com maiúsculas trocadas | FR-016 | não |
-| 2 | Evento por "#N" e por "N" | FR-020: é o primeiro da resposta inteira | não |
+| 2 | Evento por "#N" e por "N" | FR-020: é o primeiro da resposta inteira; com "#", é o único | não |
 | 3 | Evento por data ("dd/mm" e "dd/mm/aaaa") | FR-021 | não |
 | 4 | Evento por local e por duas palavras em campos diferentes | FR-018 | não |
 | 5 | Ordem: próximo, passado, cancelado com selo | FR-023, FR-027 | não |

@@ -100,7 +100,9 @@ specs/395-busca-geral/
 app/busca/__init__.py
 app/busca/texto.py            # regra única: Termo, tokens, dígitos, número, data, condição SQL, ordem
 app/busca/acesso.py           # Leitor: papéis efetivos e o que eles deixam ver
-app/busca/fontes.py           # Fonte (dataclass) + registro FONTES, na ordem do FR-006
+app/busca/base.py             # Fonte (dataclass), linha(), colher(), POR_GRUPO (saiu de fontes.py
+                              # na implementação: as fontes_* importam daqui, sem ciclo)
+app/busca/fontes.py           # só o registro FONTES, na ordem do FR-006
 app/busca/fontes_eventos.py   # eventos
 app/busca/fontes_pessoas.py   # clientes, talentos, usuários
 app/busca/fontes_venda.py     # orçamentos, pré-contratos, conversas
@@ -114,7 +116,8 @@ frontend/packages/ui/src/components/app-layout.tsx   # prop `busca`; camada úni
 frontend/apps/internal/src/lib/busca.ts              # tipos, useBuscaGeral, texto (tokens, destaque)
 frontend/apps/internal/src/lib/buscaRecentes.ts      # Recentes em localStorage
 frontend/apps/internal/src/lib/navigation.tsx        # buscarNoMenu: várias palavras, nota de casamento
-frontend/apps/internal/src/components/BuscaGeral.tsx # campo, grupos, linhas, estados, teclado
+frontend/apps/internal/src/components/busca/BuscaGeral.tsx # campo, grupos, linhas, estados, teclado
+frontend/server.js                                   # mascara a query de /api/busca no log do proxy
 frontend/apps/internal/src/components/AppShell.tsx   # liga a busca; navHeader sem o "Ir para…"
 frontend/apps/internal/src/lib/useAuth.ts            # logout apaga os Recentes
 frontend/apps/internal/src/pages/ClientsListPage.tsx # lê ?q= do endereço ("Ver todos")
@@ -179,6 +182,8 @@ class Fonte:
     pode: Callable[[Leitor], bool]              # portão do tipo
     buscar: Callable[[Termo, Leitor, int], Achados]   # (linhas, total)
     ver_todos: Callable[[Termo, Leitor], str | None]  # endereço da lista filtrada, se houver
+    aceita_data: bool = False                   # tem um dia: responde a "22/08"
+    tem_numero: bool = False                    # tem "#N": com o "#", só ela é consultada
 ```
 
 `FONTES` é uma tupla na ordem do FR-006. Tipo novo = uma entrada nova.
@@ -187,7 +192,8 @@ class Fonte:
 
 1. `tipos` = os tipos cujo `pode(leitor)` é verdadeiro (vai na resposta mesmo com termo vazio).
 2. Termo não consultável → `{q, tipos, grupos: []}`.
-3. Para cada fonte permitida: `buscar(termo, leitor, POR_GRUPO + 1)` dentro de um savepoint
+3. Para cada fonte permitida: `buscar(termo, leitor, POR_GRUPO)` dentro de um savepoint (a
+   fonte devolve as linhas e o total, contado na mesma consulta por `count(*) over ()`)
    (`db.session.begin_nested()`); exceção → `logger.warning` e o grupo é omitido.
 4. Grupo vazio não entra. Ordena os grupos por `melhor` (a menor qualidade entre as linhas) e, no
    empate, pela ordem do registro. Evento de número exato leva qualidade −1.

@@ -63,6 +63,7 @@
 | [O link de cartão da venda usa a caixa de avisos e a fila da loja, roteado pelo identificador](2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) | financeiro | 2026-12-09 | vigente |
 | [O pagamento do link de cartão entra pela porta do comprovante, pelo valor do link e sem arquivo](2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md) | financeiro | 2026-12-09 | vigente |
 | [No celular, a navegação é uma barra de ícones embaixo, com um atalho por papel](2026-12-10-barra-inferior-no-celular.md) | arquitetura | 2026-12-10 | vigente |
+| [Busca geral: uma fonte por tipo, o servidor decide, e só casa pelo campo que a pessoa vê](2026-12-18-busca-geral-uma-fonte-por-tipo.md) | arquitetura | 2026-12-18 | vigente |
 | [Horários separados viram um valor só, igual nas quatro colunas, e cada vaga leva o limite das horas dela](2026-12-18-horarios-separados-valor-unico.md) | agenda | 2026-12-18 | vigente |
 | [As fotos da luminária moram no Drive da Manto; a plataforma guarda só o link e repassa o download em fluxo](2026-12-16-fotos-da-luminaria-no-drive.md) | arquitetura | 2026-12-16 | vigente |
 

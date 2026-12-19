@@ -73,7 +73,11 @@ Regras que valem para todas as linhas:
 - O evento só traz o nome da cliente (dentro de `contexto`) quando `ve_cliente`.
 - Registro inativo (talento que não é `active`, fornecedor arquivado, tema inativo, usuário inativo)
   vem depois dos ativos, com o selo da situação.
-- Evento cancelado vem por último, com o selo "Cancelado".
+- Evento cancelado vem por último, com o selo "Cancelado": dentro do grupo a ordem é o que está de
+  pé, depois a qualidade, depois o desempate do tipo (FR-023). O número exato do evento vem primeiro
+  mesmo cancelado.
+- `#N` consulta só a fonte que tem número (eventos) e casa só pelo número; `N` sem o "#" também casa
+  título, telefone e documento.
 
 ## Erros
 

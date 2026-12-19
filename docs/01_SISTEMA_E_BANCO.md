@@ -1191,6 +1191,34 @@ o frontend sempre usa `credentials:"include"` via `apiFetch`. Erros seguem o env
 > bloco continua significando "sem permissão". `formularios` ganhou `para_agir`. Contrato:
 > `specs/299-sem-valor-cobrancas/contracts/dashboard-comercial.md`.
 
+### 3.2.1 Busca geral — `busca_read.py` (feature 395)
+
+`GET /api/busca?q=<termo>` — um endpoint, só leitura, sem tabela nova. Núcleo em `app/busca/`:
+`texto.py` (a regra de texto), `acesso.py` (o `Leitor`, papel efetivo), `base.py` (`Fonte`, `linha`,
+`colher`), `fontes_*.py` (uma fonte por tipo), `fontes.py` (o registro `FONTES`) e `busca_ops.buscar`.
+Contrato completo: `specs/395-busca-geral/contracts/busca.md`.
+
+- **Resposta** `{q, minimo, tipos, grupos}`. `tipos` são os tipos que a pessoa recebe (vem mesmo com o
+  termo vazio; a tela usa para a dica e para filtrar os Recentes). Cada grupo: `{tipo, rotulo, melhor,
+  total, ver_todos, itens}`, com até **5** itens e o `total` real. Cada item tem o mesmo formato em
+  todos os tipos: `{tipo, id, titulo, contexto, quando, numero, selos, miniatura:{forma,url}, motivo,
+  href, qualidade}`.
+- **Termo**: mínimo de 2 caracteres úteis (ou um número, ou uma data); cortado em 200; até 6 palavras.
+  Sem acento nem caixa; palavras em qualquer ordem e em campos diferentes; número de 4+ dígitos também
+  casa telefone, CPF e CNPJ só pelos dígitos; `1574` encontra o evento 1574 (primeiro da resposta) e o
+  que mais contiver 1574; **`#1574` é só o evento**; `22/08` e `22/08/2027` buscam por dia e só nos
+  tipos que têm dia (eventos e pré-contratos).
+- **Ordem**: grupos pelo melhor acerto (0 igual, 1 começa com, 2 uma palavra começa com, 3 contém; −1
+  é o número exato do evento); dentro do grupo, o que está de pé antes do cancelado ou inativo, depois
+  a qualidade, depois o desempate do tipo (evento: o próximo mais perto de hoje, depois o passado mais
+  recente).
+- **Nunca 403**: sem sessão, 401; tipo que a pessoa não recebe fica fora de `tipos` e de `grupos`. Uma
+  fonte que estoura é omitida (savepoint por fonte, `logger.warning` sem o termo) e as outras respondem.
+- **Não grava nada** (nem `audit_logs`), e o termo não vai para log: o gunicorn registra só o caminho e
+  o `server.js` mascara a query de `/api/busca` na linha de erro do proxy.
+- Quem tem só `REVENDEDOR_EDUCAMANTO` passa pelo guard (`/api/busca` em `_REVENDEDOR_ALLOWED_API`) e
+  recebe só eventos, sem dado de cliente.
+
 ### 3.3 Agenda e Eventos — `agenda.py` (leitura) / `agenda_write.py` (escrita)
 | Método | Rota |
 |---|---|
@@ -3030,7 +3058,8 @@ sendo fonte única — agora com um consumidor só, `/api/dashboard`.
 `before_request` e vale só para quem tem **apenas** esse papel (multi-perfil não é restrito). Duas
 respostas diferentes por superfície:
 - **`/api/*`** → passa nos prefixos `/api/auth`, `/api/agenda`, `/api/events`, `/api/educamanto`
-  (o espelho exato das páginas permitidas); fora deles devolve **403 JSON**. Nunca redirect: um
+  (o espelho exato das páginas permitidas) e, desde a 395, `/api/busca` (que para ele só devolve
+  eventos); fora deles devolve **403 JSON**. Nunca redirect: um
   302 para HTML chega no `apiFetch` como 200 + `index.html` e explode no `JSON.parse` — foi o que
   derrubou o app inteiro para esse perfil depois da migração 206.
 - **demais caminhos** → allowlist de páginas (`/agenda`, `/events/`, `/educamanto`, `/auth`,
@@ -3058,6 +3087,7 @@ Gates por módulo (todos em `app/api/`):
 | `_require_superadmin()` | `admin_catalogo_*` (desde a 360, também `admin_catalogo_conferencia_*`, que importam o gate de `admin_catalogo_read`), `admin_config_*`, `orcamento_read` (`GET /orcamento/settings`), `orcamento_write` (`POST /orcamento/settings` — desde a 307 com o bloco `datas_especiais`, desde a 309 com `produtos`/`produtos_estimativa`, desde a 382 com `cartao` —, `POST`/`DELETE /orcamento/settings/especiais*`) | `SUPERADMIN` |
 | `_pode_cotar()` (feature 382) | `cartao_read` (`GET /cartao/cotacao`) | `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` — papel real; não reusa o `_require_vendas` do orçamento porque o Financeiro também cota na página do evento |
 | `_require_users_access()` | `admin_users_*` | `SUPERADMIN`, `FINANCEIRO` |
+| `acesso.ler_leitor()` + `Fonte.pode(leitor)` (feature 395) | `busca_read`: `GET /api/busca` | qualquer logado, **papel efetivo** (segue o "Ver como"), nunca 403. Por tipo: **eventos** todos (nome e telefone da cliente só pesquisáveis e mostrados a `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN`); **talentos**, **figurinos** e **pedidos de figurino** todo papel interno (não o revendedor-só; CPF do talento só pesquisável por `CASTING`, `SUPERADMIN`); **clientes** e **pré-contratos** `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN`; **orçamentos** `COMERCIAL`, `SUPERADMIN`; **conversas** `COMERCIAL`, `SUPERADMIN` com canal ligado; **fornecedores** `FINANCEIRO`, `SUPERADMIN`; **usuários** `SUPERADMIN`, `FINANCEIRO`; **temas** `SUPERADMIN`. A matriz é provada linha a linha pelo `verify_395` (cenário 7) |
 | `_tem_papel(*_PODEM_CALCULAR)` (feature 374) | `hora_extra_read`: `POST /api/events/<id>/hora-extra/calcular` | `CASTING`, `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` (papel real) → 403 nos demais. O que cada um recebe segue `_role_flags` e o "Ver como": sem `show_comercial` a resposta não tem valor de função nem o bloco `cliente` |
 | `_tem_papel(*_PODEM_CONFIRMAR_ELENCO)` (feature 374) | `hora_extra_write`: `POST /api/events/<id>/hora-extra/elenco-confirmado` | `CASTING`, `SUPERADMIN` (papel real) |
 | `_tem_papel(*_PODEM_APLICAR)` (feature 374) | `hora_extra_write`: `POST /api/events/<id>/hora-extra/aplicar`, `POST /api/horas-extras/<id>/descartar` e `/desfazer` | `COMERCIAL`, `SUPERADMIN` (papel real). O Casting calcula e confirma o elenco, mas não aplica: 403 |

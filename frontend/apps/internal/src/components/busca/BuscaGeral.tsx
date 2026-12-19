@@ -423,7 +423,10 @@ export function BuscaGeral({ user, aberta, fechar }: BuscaGeralProps) {
       {/* Um fio de progresso: a lista anterior fica na tela enquanto a nova não chega. */}
       <div
         aria-hidden
-        className={cn("h-0.5 bg-accent/60", esperando ? "animate-pulse opacity-100" : "opacity-0")}
+        className={cn(
+          "h-0.5 bg-accent/60 motion-reduce:animate-none",
+          esperando ? "animate-pulse opacity-100" : "opacity-0",
+        )}
       />
 
       <div
