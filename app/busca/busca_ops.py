@@ -39,6 +39,8 @@ def buscar(bruto: str | None, leitor: Leitor) -> dict[str, Any]:
         # Termo em forma de data só consulta quem tem um dia: "22/08" não é nome nem telefone.
         if termo.data and not fonte.aceita_data:
             continue
+        if termo.so_evento and not fonte.tem_numero:
+            continue
         try:
             # Savepoint: a consulta de uma fonte que estoura não derruba a transação das outras.
             with db.session.begin_nested():

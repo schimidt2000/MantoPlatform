@@ -17,6 +17,9 @@ prova, em ordem de importância:
     $env:DATABASE_URL = (Get-Content .local-db-url -Raw).Trim(); $env:FLASK_ENV = 'development'
     $env:MANTO_SEM_THREADS = '1'; $env:PYTHONUTF8 = '1'
     python specs\\395-busca-geral\\verify_395.py
+
+`--manter` só cria os registros (um usuário por papel, senha em `SENHA`) e sai, para conferir a tela;
+`--limpar` os apaga.
 """
 
 from __future__ import annotations
@@ -413,6 +416,10 @@ def c2_numero() -> None:
         _garante(primeiro["tipo"] == "eventos", f"{termo}: primeiro grupo é {primeiro['tipo']}")
         _garante(primeiro["itens"][0]["id"] == n, f"{termo}: primeiro item não é o evento")
         _garante(primeiro["itens"][0]["numero"] == f"#{n}", "numero ausente na linha")
+    # Com o "#" é só o evento: nada de cliente cujo CPF ou telefone contém aqueles dígitos.
+    corpo = busca(RoleName.SUPERADMIN, f"#{n}")
+    _garante([g["tipo"] for g in corpo["grupos"]] == ["eventos"], f"#N trouxe {corpo['grupos']}")
+    _garante(ids(corpo, "eventos") == [n], f"#N trouxe {ids(corpo, 'eventos')}")
 
 
 def c3_data() -> None:
@@ -701,10 +708,13 @@ def _telas() -> list[dict]:
 def c20_telas_encontradas() -> None:
     for p in _telas():
         _garante(p["perdidas"] == [], f"{p['nome']}: telas que a busca perdeu: {p['perdidas']}")
+        # As MESMAS telas da regra antiga (a ordem mudou: agora vem a melhor primeiro). Com mais de
+        # uma palavra a regra nova acha tudo o que a antiga achava e pode achar mais.
         for termo in ("pagam", "agenda", "talent", "figur", "log", "meu ponto", "conv"):
+            novas, antigas = set(p["busca"][termo]), set(p["antiga"][termo])
             _garante(
-                p["busca"][termo] == p["antiga"][termo],
-                f"{p['nome']} q={termo!r}: {p['busca'][termo]} != {p['antiga'][termo]}",
+                antigas <= novas if " " in termo else antigas == novas,
+                f"{p['nome']} q={termo!r}: {sorted(novas)} != {sorted(antigas)}",
             )
         # Palavras fora de ordem: a regra nova encontra o que a antiga não encontrava.
         _garante(
@@ -913,6 +923,15 @@ def c0_nada_gravado(antes: int) -> Callable[[], None]:
 
 def main() -> int:
     print("verify_395 — Busca geral")
+    if "--limpar" in sys.argv:
+        _limpar()
+        print("  registros de teste apagados")
+        return 0
+    if "--manter" in sys.argv:
+        _preparar()
+        print(f"  registros criados; entre com {_email(RoleName.SUPERADMIN)} (um por papel)")
+        print("  apague com --limpar")
+        return 0
     try:
         _preparar()
         for papel in list(ESPERADO) + ["duplo"]:

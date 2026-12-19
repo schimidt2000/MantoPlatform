@@ -44,6 +44,8 @@ class Termo:
     digitos: str
     so_numeros: bool
     numero: int | None
+    # "#1574", com o jogo da velha: a pessoa quer O evento, não quem tem 1574 no telefone ou no CPF.
+    so_evento: bool
     data: tuple[int, int, int | None] | None
     consultavel: bool
 
@@ -72,6 +74,7 @@ def ler_termo(bruto: str | None) -> Termo:
         digitos=_so_digitos(limpo),
         so_numeros=bool(palavras) and not any(ch.isalpha() for ch in normal),
         numero=numero,
+        so_evento=numero is not None and limpo.startswith("#"),
         data=data,
         consultavel=numero is not None or data is not None or uteis >= MINIMO,
     )

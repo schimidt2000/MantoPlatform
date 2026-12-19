@@ -84,7 +84,9 @@ def _buscar(termo: Termo, leitor: Leitor, limite: int) -> Achados:
         qualidade = texto.ordem(termo, CalendarEvent.title)
         if termo.numero is not None:
             e_o_numero = CalendarEvent.id == termo.numero
-            condicao = or_(e_o_numero, condicao)
+            # Com o "#" é só o evento daquele número; sem ele, "1574" também pode ser um trecho
+            # do título ou do telefone.
+            condicao = e_o_numero if termo.so_evento else or_(e_o_numero, condicao)
             qualidade = case((e_o_numero, texto.NUMERO_EXATO), else_=qualidade)
             ordem.append(case((e_o_numero, 0), else_=1))
 
@@ -134,4 +136,5 @@ EVENTOS = Fonte(
     buscar=_buscar,
     ver_todos=lista_com_termo("/agenda"),
     aceita_data=True,
+    tem_numero=True,
 )

@@ -11,6 +11,7 @@ from app.busca import texto
 from app.busca.acesso import Leitor
 from app.busca.base import Achados, Fonte, colher, juntar, linha, lista_com_termo
 from app.busca.texto import Termo
+from app.conversas.leitura_ops import telefone_legivel
 from app.models import Client, Talent, User
 
 # ── Clientes ──────────────────────────────────────────────────────────────────
@@ -53,7 +54,7 @@ def _linha_cliente(cliente: Client, qualidade: int, termo: Termo) -> dict[str, A
         href=f"/clientes/{cliente.id}",
         qualidade=qualidade,
         contexto=juntar(
-            cliente.phone_display or cliente.phone,
+            cliente.phone_display or telefone_legivel(cliente.phone),
             cliente.email if pelo_email else cliente.company,
         ),
         forma="redonda",

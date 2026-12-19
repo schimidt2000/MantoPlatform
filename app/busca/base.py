@@ -30,6 +30,7 @@ class Fonte:
     ``pode`` é o portão do tipo, sobre o leitor (papel efetivo). ``buscar`` recebe o termo, o leitor
     e o teto de linhas, e monta a consulta só com as colunas que aquele leitor pode ver.
     ``aceita_data`` marca os tipos que têm um dia: termo em forma de data não consulta os outros.
+    ``tem_numero`` marca o tipo que se encontra por "#N" (o evento): com o "#", só ele é consultado.
     """
 
     tipo: str
@@ -38,6 +39,7 @@ class Fonte:
     buscar: Callable[[Termo, Leitor, int], Achados]
     ver_todos: Callable[[Termo, Leitor], str | None] = _sem_lista
     aceita_data: bool = False
+    tem_numero: bool = False
 
 
 def linha(

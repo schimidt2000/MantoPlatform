@@ -87,7 +87,7 @@ def _pre_contratos(termo: Termo, _leitor: Leitor, limite: int) -> Achados:
             qualidade=a.qualidade,
             contexto=juntar(
                 tipo_rotulo(a[0].form_type),
-                a[0].contact_phone_display or a[0].contact_phone,
+                a[0].contact_phone_display or telefone_legivel(a[0].contact_phone),
             ),
             quando=a[0].event_date.isoformat() if a[0].event_date else None,
         )
