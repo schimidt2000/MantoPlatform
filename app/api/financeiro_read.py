@@ -337,6 +337,13 @@ def api_financeiro_dashboard() -> Any:
         .group_by(EventPayment.event_id)
         .all()
     )
+    # Feature 397: o ISS que a cliente reteve não é pendência dela — conta como coberto no "a
+    # receber" e na situação de cada evento. Sem retenção no período o dict é o mesmo de antes.
+    from app.financeiro import iss_retido_ops
+
+    _recebido_por_evento = iss_retido_ops.cobertos(
+        _recebido_por_evento, [e.id for e in eventos_com_venda]
+    )
     a_receber_clientes = sum(
         max(float(e.sale_value) - float(_recebido_por_evento.get(e.id, 0)), 0)
         for e in eventos_com_venda

@@ -212,6 +212,9 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     o BV que conta no CPV e a comissão do retido nas comissões. A condição é a **quantidade**, não
     o valor: somar `Decimal("0.00")` muda o expoente e a DRE de um mês sem cancelado deixaria de
     sair idêntica à de hoje. `retido_cancelamentos` e `n_cancelados` saem sempre.
+
+    Feature 397: `iss_retido` (o ISS que o tomador reteve nas vendas do conjunto, pela data do
+    evento) sai sempre; os `impostos` só crescem na venda cujo ISS retido passa da provisão dela.
     """
     houve = bool(cancelamentos and cancelamentos["quantidade"])
     tax_rate = _get_tax_rate(settings)
@@ -230,6 +233,32 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     if houve:
         # O imposto do cancelado é o informado no ato (D32), nunca alíquota × retido.
         impostos += cancelamentos["imposto"]
+    # Feature 397: o ISS que o tomador reteve é imposto já recolhido. Não soma por cima da provisão
+    # (a alíquota é a carga total e já o inclui): o imposto de cada venda é a provisão ou o ISS
+    # retido dela, o que for maior — na venda sem a marca "com nota", é o próprio ISS retido. A
+    # receita continua cheia. Só mexe no número quando há excesso (somar zero muda o expoente).
+    from app.financeiro import iss_retido_ops
+
+    iss_retido = Decimal("0")
+    iss_por_venda = iss_retido_ops.por_venda([e.id for e in normais])
+    if iss_por_venda:
+        excesso = Decimal("0")
+        for e in normais:
+            retido = iss_por_venda.get(e.id)
+            if not retido:
+                continue
+            iss_retido += retido
+            provisao = (
+                (Decimal(e.sale_value or 0) * tax_rate / Decimal("100")).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                if e.with_invoice
+                else Decimal("0")
+            )
+            if retido > provisao:
+                excesso += retido - provisao
+        if excesso:
+            impostos += excesso
     receita_liquida = receita_bruta - impostos
 
     # BV é repasse a terceiros: entra como custo (não é lucro da Manto) — feature 099.
@@ -275,6 +304,8 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
         "n_permutas": len(permutas),
         "retido_cancelamentos": cancelamentos["retido"] if houve else Decimal("0"),
         "n_cancelados": cancelamentos["quantidade"] if houve else 0,
+        # Feature 397: quanto dos impostos a cliente já recolheu (ISS retido pelo tomador).
+        "iss_retido": iss_retido,
     }
 
 
@@ -379,6 +410,12 @@ def dashboard():
         .filter(EventPayment.event_id.in_([e.id for e in eventos_com_venda] or [0]))
         .group_by(EventPayment.event_id)
         .all()
+    )
+    # Feature 397: o ISS retido pelo tomador conta como coberto (mesma regra da API).
+    from app.financeiro import iss_retido_ops
+
+    _recebido_por_evento = iss_retido_ops.cobertos(
+        _recebido_por_evento, [e.id for e in eventos_com_venda]
     )
     a_receber_clientes = sum(
         max(float(e.sale_value) - float(_recebido_por_evento.get(e.id, 0)), 0)
