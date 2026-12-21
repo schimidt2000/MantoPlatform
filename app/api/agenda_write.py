@@ -2428,8 +2428,12 @@ def api_add_payment(event_id: int) -> Any:
     # Feature 306 (decisão (c)): o núcleo trava o grupo, recusa o cancelado antes de salvar o
     # arquivo, grava e refaz o principal cancelado pelo pago do grupo. Feature 318: sob a mesma
     # trava, devolve 409 `possivel_duplicata` se um PIX de mesmo valor já entrou (`checar_pix`).
+    # Feature 397: o ISS que o tomador reteve neste pagamento (campo opcional; vazio = sem
+    # retenção). O núcleo normaliza e valida sob a trava do grupo, antes de salvar o arquivo.
+    from app.financeiro import iss_retido_ops
+
     try:
-        gravar_comprovante_no_grupo(
+        pagamento = gravar_comprovante_no_grupo(
             event,
             "adicionar",
             actor=current_user,
@@ -2437,13 +2441,18 @@ def api_add_payment(event_id: int) -> Any:
             arquivo=file_storage,
             conta_id=conta_id,
             checar_pix=request.form.get("forcar_novo") != "1",
+            iss_retido=request.form.get("iss_retido"),
         )
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
     except DBAPIError as exc:
         return _recusa_do_banco(exc)
-    _log_anexo(event.id, f"Adicionou pagamento recebido de R$ {amount}")
+    _log_anexo(
+        event.id,
+        f"Adicionou pagamento recebido de R$ {amount}"
+        + iss_retido_ops.trecho_do_historico(pagamento.iss_retido),
+    )
     # `_add_payment_record` só faz `db.session.add` — quem commitava era o dispatcher do Jinja.
     # Sem esta linha o INSERT é desfeito no fim do request e o comprovante some no refresh
     # (a resposta ainda o mostrava por causa do autoflush do serializador).
@@ -2455,7 +2464,12 @@ def api_add_payment(event_id: int) -> Any:
 @api_login_required
 def api_edit_payment(payment_id: int) -> Any:
     """Corrige o valor de um comprovante de pagamento (feature 153). RBAC: só superadmin
-    (paridade com `_handle_edit_payment`)."""
+    (paridade com `_handle_edit_payment`).
+
+    Feature 397: a chave `iss_retido` informa, altera ou retira (`null`/zero) o ISS retido do
+    comprovante; **ausente**, o gravado fica como está (a tela antiga manda só `amount`). Com ela,
+    `amount` deixa de ser obrigatório.
+    """
     payment = EventPayment.query.get(payment_id)
     if payment is None:
         return json_error("Comprovante não encontrado", 404)
@@ -2469,18 +2483,39 @@ def api_edit_payment(payment_id: int) -> Any:
     from sqlalchemy.exc import DBAPIError
 
     from app.calendar.cancel_ops import CancelValidationError, gravar_comprovante_no_grupo
+    from app.financeiro import iss_retido_ops
+    from app.money import format_brl
 
     valor_anterior = payment.amount or 0
+    iss_anterior = payment.iss_retido
     try:
         gravar_comprovante_no_grupo(
-            event, "editar", actor=current_user, valor=amount, comprovante=payment
+            event,
+            "editar",
+            actor=current_user,
+            valor=amount,
+            comprovante=payment,
+            iss_retido=body["iss_retido"] if "iss_retido" in body else iss_retido_ops.MANTER,
         )
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
     except DBAPIError as exc:
         return _recusa_do_banco(exc)
-    _log_anexo(payment.event_id, f"Corrigiu valor de comprovante: R$ {valor_anterior} → R$ {amount}")
+    if amount is not None:
+        _log_anexo(
+            payment.event_id, f"Corrigiu valor de comprovante: R$ {valor_anterior} → R$ {amount}"
+        )
+    if payment.iss_retido != iss_anterior:
+        de, para = (
+            format_brl(v, prefix=True) if v else "sem retenção"
+            for v in (iss_anterior, payment.iss_retido)
+        )
+        _log_anexo(
+            payment.event_id,
+            f"Corrigiu o ISS retido do comprovante de {format_brl(payment.amount, prefix=True)}: "
+            f"{de} → {para}",
+        )
     db.session.commit()
     return _event_detail_json(event)
 

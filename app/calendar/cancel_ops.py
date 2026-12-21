@@ -3137,6 +3137,7 @@ def gravar_comprovante_no_grupo(
     origem: str | None = None,
     conta_id: int | None = None,
     checar_pix: bool = False,
+    iss_retido: Any = ...,
 ) -> EventPayment | None:
     """O núcleo das três portas de comprovante (decisão (c); contracts §9). Não faz commit.
 
@@ -3150,11 +3151,16 @@ def gravar_comprovante_no_grupo(
     que recebeu; a ação "anexar" põe o arquivo num pagamento de PIX que ainda não tinha. Feature 382:
     `origem="link_cartao"` também grava sem arquivo (a prova é a reconsulta à operadora).
 
+    Feature 397: `iss_retido` é o ISS que o tomador reteve neste pagamento. O padrão (`...`, que é
+    `iss_retido_ops.MANTER`) quer dizer "não informado": nasce sem retenção no "adicionar" e deixa o
+    gravado como está no "editar"; `None` ou zero retira. O valor é validado aqui, sob a trava do
+    grupo e antes de salvar o arquivo: o teto é uma soma sobre os comprovantes da venda.
+
     Args:
         acao: "adicionar", "editar", "excluir" ou "anexar".
 
     Raises:
-        CancelValidationError: 409 `cancelado`; 400 com `fields` (valor/arquivo); 409
+        CancelValidationError: 409 `cancelado`; 400 com `fields` (valor/arquivo/iss_retido); 409
             `pago_abaixo_do_devolvido`.
     """
     from app.calendar.routes import (
@@ -3162,10 +3168,29 @@ def gravar_comprovante_no_grupo(
         _delete_payment_record,
         _edit_payment_amount,
     )
+    from app.financeiro import iss_retido_ops
 
     travar_grupo(event)
     if acao == "adicionar" and event.is_cancelled and not pode_editar_venda_do_cancelado(actor):
         raise EventoCanceladoError()
+    manter_iss = iss_retido is iss_retido_ops.MANTER
+    iss = None
+    if acao in ("adicionar", "editar") and not manter_iss:
+        try:
+            iss = iss_retido_ops.normalizar(iss_retido)
+        except iss_retido_ops.IssRetidoInvalido as exc:
+            raise CancelValidationError(str(exc), field=iss_retido_ops.CAMPO) from exc
+        if iss is not None:
+            from app.financeiro import cobranca_ops
+
+            motivo = iss_retido_ops.motivo_da_recusa(
+                cobranca_ops.resumo_da_venda_do_evento(event),
+                event,
+                iss,
+                ignorar_pagamento_id=comprovante.id if acao == "editar" else None,
+            )
+            if motivo:
+                raise CancelValidationError(motivo, field=iss_retido_ops.CAMPO)
     if acao == "anexar":
         from app.calendar.routes import _attach_payment_file
 
@@ -3209,6 +3234,7 @@ def gravar_comprovante_no_grupo(
             file_storage=arquivo,
             sem_arquivo=sem_arquivo,
             conta_id=conta_id,
+            iss_retido=iss,
             **({"origem": origem} if sem_arquivo else {}),
         )
         if comprovante is None:
@@ -3217,10 +3243,15 @@ def gravar_comprovante_no_grupo(
                 fields={"amount": "Obrigatório", "file": "Obrigatório"},
             )
     elif acao == "editar":
-        if not _edit_payment_amount(comprovante, amount=valor):
+        # Feature 397: a correção pode trazer só o ISS retido; aí o valor fica como está. Sem os
+        # dois, continua a recusa de hoje ("informe um valor").
+        so_o_iss = valor is None and not manter_iss
+        if not so_o_iss and not _edit_payment_amount(comprovante, amount=valor):
             raise CancelValidationError(
                 "Informe um valor válido para o comprovante", fields={"amount": "Obrigatório"}
             )
+        if not manter_iss:
+            comprovante.iss_retido = iss
     else:
         _delete_payment_record(comprovante)
     try:
