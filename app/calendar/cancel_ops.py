@@ -3174,23 +3174,29 @@ def gravar_comprovante_no_grupo(
     if acao == "adicionar" and event.is_cancelled and not pode_editar_venda_do_cancelado(actor):
         raise EventoCanceladoError()
     manter_iss = iss_retido is iss_retido_ops.MANTER
-    iss = None
-    if acao in ("adicionar", "editar") and not manter_iss:
+
+    def iss_validado() -> Decimal | None:
+        """O ISS retido informado, normalizado e conferido contra a venda (feature 397)."""
+        if manter_iss:
+            return None
         try:
-            iss = iss_retido_ops.normalizar(iss_retido)
+            informado = iss_retido_ops.normalizar(iss_retido)
         except iss_retido_ops.IssRetidoInvalido as exc:
             raise CancelValidationError(str(exc), field=iss_retido_ops.CAMPO) from exc
-        if iss is not None:
-            from app.financeiro import cobranca_ops
+        if informado is None:
+            return None
+        from app.financeiro import cobranca_ops
 
-            motivo = iss_retido_ops.motivo_da_recusa(
-                cobranca_ops.resumo_da_venda_do_evento(event),
-                event,
-                iss,
-                ignorar_pagamento_id=comprovante.id if acao == "editar" else None,
-            )
-            if motivo:
-                raise CancelValidationError(motivo, field=iss_retido_ops.CAMPO)
+        motivo = iss_retido_ops.motivo_da_recusa(
+            cobranca_ops.resumo_da_venda_do_evento(event),
+            event,
+            informado,
+            ignorar_pagamento_id=comprovante.id if comprovante is not None else None,
+        )
+        if motivo:
+            raise CancelValidationError(motivo, field=iss_retido_ops.CAMPO)
+        return informado
+
     if acao == "anexar":
         from app.calendar.routes import _attach_payment_file
 
@@ -3203,14 +3209,20 @@ def gravar_comprovante_no_grupo(
             raise CancelValidationError(
                 "Esse pagamento mudou agora. Recarregue a página.", status=409, codigo="estado_mudou"
             )
+        iss = iss_validado()
         if not _attach_payment_file(comprovante, file_storage=arquivo):
             raise CancelValidationError(
                 "Insira o arquivo do comprovante.", fields={"file": "Obrigatório"}
             )
+        # Feature 397: quem anexa o comprovante de um PIX que já entrou pode informar o ISS retido
+        # junto (é o único caminho de quem não corrige comprovante). Vazio não apaga o que havia.
+        if iss is not None:
+            comprovante.iss_retido = iss
         from app.financeiro import pix_ops
 
         pix_ops.comprovante_incluido(comprovante)  # a tarefa "incluir o comprovante" some do sino
         return comprovante
+    iss = iss_validado() if acao in ("adicionar", "editar") else None
     if acao == "adicionar" and checar_pix and valor:
         # Feature 318: sob a trava do grupo (a thread do PIX grava sob a mesma trava), um comprovante
         # do mesmo valor de um PIX que já entrou é devolvido como possível duplicata.

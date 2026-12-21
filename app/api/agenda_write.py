@@ -2410,16 +2410,33 @@ def api_add_payment(event_id: int) -> Any:
         pagamento = db.session.get(EventPayment, anexar_a)
         if pagamento is None or not _pagamento_de_pix_sem_arquivo_do_grupo(event, pagamento):
             return json_error("Esse pagamento não aceita anexo.", 400, fields={"anexar_a": "Inválido"})
+        from app.financeiro import iss_retido_ops
+
+        iss_antes = pagamento.iss_retido
         try:
+            # Feature 397: o ISS retido digitado junto vai para o pagamento que já existia.
             gravar_comprovante_no_grupo(
-                event, "anexar", actor=current_user, arquivo=file_storage, comprovante=pagamento
+                event,
+                "anexar",
+                actor=current_user,
+                arquivo=file_storage,
+                comprovante=pagamento,
+                iss_retido=request.form.get("iss_retido"),
             )
         except CancelValidationError as exc:
             db.session.rollback()
             return _recusa_do_cancelado(exc)
         except DBAPIError as exc:
             return _recusa_do_banco(exc)
-        _log_anexo(event.id, f"Anexou o comprovante ao pagamento de PIX de R$ {pagamento.amount}")
+        _log_anexo(
+            event.id,
+            f"Anexou o comprovante ao pagamento de PIX de R$ {pagamento.amount}"
+            + (
+                iss_retido_ops.trecho_do_historico(pagamento.iss_retido)
+                if pagamento.iss_retido != iss_antes
+                else ""
+            ),
+        )
         db.session.commit()
         return _event_detail_json(event), 200
     if conta_id is not None and db.session.get(ContaRecebimento, conta_id) is None:

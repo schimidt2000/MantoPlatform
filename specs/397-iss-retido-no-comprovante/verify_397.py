@@ -16,7 +16,9 @@ Cenários (os da spec):
  7. Venda com parcelas: a parcela paga com retenção fica coberta; o vencimento passa à próxima.
  8. Painel Financeiro e Dashboard Comercial: "a receber" cai o ISS retido; situação "Pago total";
     receita cheia; ISS retido do período na DRE; imposto só sobe na venda sem nota.
- 9. Limpeza.
+ 9. Anexar o comprovante a um PIX que já entrou: o ISS retido digitado junto vai para o mesmo
+    pagamento (não nasce outro) e quita a venda; acima do teto → 400 e nada é gravado. (DEVE falhar)
+10. Limpeza.
 
 Escreve só em eventos e usuários descartáveis (prefixo `__v397_`), em meses isolados de 2051.
 Requisições FORA do `app_context`; toda escrita é conferida por conexão separada.
@@ -52,7 +54,7 @@ if "localhost" not in os.environ["DATABASE_URL"] and "127.0.0.1" not in os.envir
     sys.exit("Recuso rodar fora de um banco local.")
 
 from app import create_app, db, limiter  # noqa: E402
-from app.constants import RoleName  # noqa: E402
+from app.constants import EVENT_PAYMENT_ORIGEM_PIX, RoleName  # noqa: E402
 from app.models import (  # noqa: E402
     CalendarEvent,
     EventInstallment,
@@ -177,13 +179,17 @@ def _evento(
         return ev.id
 
 
-def _comprovante(rotulo: str, evento: str, valor: str) -> int:
-    """Comprovante semeado sem ISS retido (o que já existe em produção)."""
+def _comprovante(rotulo: str, evento: str, valor: str, *, pix: bool = False) -> int:
+    """Comprovante semeado sem ISS retido (o que já existe em produção).
+
+    Com `pix=True`, o pagamento que o aviso do banco criou: sem arquivo, à espera do comprovante.
+    """
     with app.app_context():
         p = EventPayment(
             event_id=estado["eventos"][evento],
-            file_path=f"{PREFIX}{rotulo}.pdf",
+            file_path=None if pix else f"{PREFIX}{rotulo}.pdf",
             amount=Decimal(valor),
+            **({"origem": EVENT_PAYMENT_ORIGEM_PIX} if pix else {}),
         )
         db.session.add(p)
         db.session.commit()
@@ -243,6 +249,10 @@ def _preparar() -> None:
     _evento("sem_valor", ret.replace(day=14), venda=None)
     _evento("cortesia", ret.replace(day=15), venda="1000.00", cortesia=True)
     _evento("cancelado", ret.replace(day=16), venda="5000.00", cancelado=True)
+    _evento("pix", ret.replace(day=17), venda="10000.00")
+    _comprovante("pix1", "pix", "9750.00", pix=True)
+    _evento("pix_teto", ret.replace(day=18), venda="10000.00")
+    _comprovante("pix2", "pix_teto", "9000.00", pix=True)
 
 
 # ── chamadas ───────────────────────────────────────────────────────────────────────────────────
@@ -257,6 +267,22 @@ def _cliente(apelido: str):
 
 def _inserir(apelido: str, evento: str, valor: str, iss: str | None = None):
     dados = {"amount": valor, "file": (io.BytesIO(PDF), "comprovante.pdf"), "forcar_novo": "1"}
+    if iss is not None:
+        dados["iss_retido"] = iss
+    return _cliente(apelido).post(
+        f"/api/events/{estado['eventos'][evento]}/payments",
+        data=dados,
+        content_type="multipart/form-data",
+    )
+
+
+def _anexar(apelido: str, evento: str, pagamento: str, valor: str, iss: str | None = None):
+    """O "Sim, anexar" da tela: o arquivo vai para o pagamento de PIX que já existe."""
+    dados = {
+        "amount": valor,
+        "file": (io.BytesIO(PDF), "comprovante.pdf"),
+        "anexar_a": str(estado["pagamentos"][pagamento]),
+    }
     if iss is not None:
         dados["iss_retido"] = iss
     return _cliente(apelido).post(
@@ -581,6 +607,51 @@ def c8_painel_financeiro() -> None:
     )
 
 
+def c9_anexar_ao_pix() -> None:
+    evento_id = estado["eventos"]["pix"]
+    pagamento_id = estado["pagamentos"]["pix1"]
+    resp = _anexar("com", "pix", "pix1", "9750.00", "250.00")
+    _garante(
+        resp.status_code == 200, f"POST {resp.status_code} {resp.get_data(as_text=True)[:300]}"
+    )
+    valor, iss = _pagamento_no_banco(pagamento_id)
+    _igual(valor, "9750.00", "o valor do PIX não muda")
+    _igual(iss, "250.00", "ISS retido no pagamento de PIX")
+    arquivo, quantos = _sql(
+        "SELECT max(file_path), count(*) FROM event_payments WHERE event_id = %s", evento_id
+    )[0]
+    _garante(bool(arquivo), "o arquivo não foi anexado ao PIX")
+    _garante(quantos == 1, f"anexar criou outro pagamento ({quantos})")
+    cobranca = _detalhe("pix")["cobranca"]
+    _garante(cobranca["quitado"] is True, f"a venda do PIX não quitou ({cobranca})")
+    _igual(cobranca["recebido"], "9750.00", "recebido (só o dinheiro)")
+    historico = _sql(
+        "SELECT count(*) FROM event_logs WHERE event_id = %s AND message LIKE %s",
+        evento_id,
+        "%ISS retido R$ 250,00%",
+    )[0][0]
+    _garante(historico == 1, "o histórico não cita o ISS retido informado no anexo")
+
+    # DEVE falhar: acima de 5% da venda. Nada é gravado — nem o arquivo, nem o ISS.
+    recusa = _anexar("com", "pix_teto", "pix2", "9000.00", "600.00")
+    _campo_recusado(recusa, "anexar acima do teto")
+    arquivo, iss = _sql(
+        "SELECT file_path, iss_retido FROM event_payments WHERE id = %s",
+        estado["pagamentos"]["pix2"],
+    )[0]
+    _garante(arquivo is None, "a recusa deixou o arquivo anexado")
+    _garante(iss is None, "a recusa gravou o ISS retido")
+    # Anexar sem o campo segue como antes: arquivo no pagamento, sem ISS retido.
+    resp = _anexar("com", "pix_teto", "pix2", "9000.00")
+    _garante(resp.status_code == 200, f"anexar sem ISS: {resp.status_code}")
+    arquivo, iss = _sql(
+        "SELECT file_path, iss_retido FROM event_payments WHERE id = %s",
+        estado["pagamentos"]["pix2"],
+    )[0]
+    _garante(bool(arquivo) and iss is None, "anexar sem ISS mudou o ISS retido")
+    _garante(_detalhe("pix_teto")["cobranca"]["quitado"] is False, "quitou sem retenção")
+
+
 print("verify_397 — ISS retido no comprovante")
 cenario("0. Preparo (usuários e eventos em 2051)", _preparar)
 if "cancelado" in estado["eventos"]:
@@ -594,7 +665,8 @@ if "cancelado" in estado["eventos"]:
     cenario("6. Comercial barrado e valores inválidos (DEVE falhar → 403/400)", c6_recusas)
     cenario("7. Parcela paga com retenção fica coberta", c7_parcelas)
     cenario("8. Painel Financeiro, DRE e Dashboard Comercial", c8_painel_financeiro)
-cenario("9. Limpeza", _limpar)
+    cenario("9. Anexar ao PIX que já entrou leva o ISS retido junto", c9_anexar_ao_pix)
+cenario("10. Limpeza", _limpar)
 
 falhas = [r for r in resultados if not r[1]]
 print(f"\n{len(resultados) - len(falhas)}/{len(resultados)} cenários OK")
