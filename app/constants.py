@@ -462,6 +462,21 @@ FORM_TIPO_ROTULOS = {"comum": "Festa", "corporativo": "Corporativo"}
 VALOR_MINIMO_DE_VENDA = Decimal("1.00")
 FOLGA_COBRANCA = Decimal("1.00")
 
+# ── ISS retido pelo tomador (feature 397) ─────────────────────────────────────────────────────
+# Teto do ISS retido de uma venda, em % do valor dela, somando os comprovantes do grupo. 5% é a
+# alíquota máxima do ISS (LC 116/2003, art. 8º, II); o limite pega erro de digitação (R$ 11.660,00
+# no lugar de R$ 1.166,00 quitaria uma venda que ainda deve), não confere a nota. É pela venda e
+# não pelo comprovante porque a cliente às vezes desconta numa parcela a retenção de várias.
+ISS_ALIQUOTA_MAXIMA = Decimal("5")
+MSG_ISS_RETIDO_INVALIDO = "Informe um valor de ISS retido válido."
+MSG_ISS_RETIDO_ACIMA_DO_TETO = (
+    "O ISS retido desta venda passaria de {pct}% do valor dela ({teto}). "
+    "Confira o valor na nota fiscal."
+)
+MSG_ISS_RETIDO_SEM_VENDA = "Defina o valor da venda antes de informar o ISS retido."
+MSG_ISS_RETIDO_EM_CORTESIA = "Cortesia ou permuta não tem valor a receber: não há ISS retido a informar."
+MSG_ISS_RETIDO_NO_CANCELADO = "Evento cancelado não recebe ISS retido."
+
 # Política comercial: o saldo final vence 2 dias antes do evento, salvo data combinada.
 SALDO_VENCE_DIAS_ANTES = 2
 

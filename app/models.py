@@ -1037,6 +1037,11 @@ class EventPayment(db.Model):
     origem = db.Column(
         db.String(20), nullable=False, default="comprovante", server_default="comprovante"
     )
+    # Feature 397: ISS que o tomador reteve NESTE pagamento (shopping paga a nota já sem o imposto
+    # e o recolhe). NULL = sem retenção; nunca zero nem negativo. Não é dinheiro que entrou: fica
+    # fora do `amount` e conta só para o saldo da venda (`cobranca_ops.VendaResumo.coberto`). O
+    # cancelado não lê esta coluna.
+    iss_retido = db.Column(db.Numeric(12, 2), nullable=True)
 
     event = db.relationship("CalendarEvent", lazy=True)
     conta = db.relationship("ContaRecebimento", lazy=True)
