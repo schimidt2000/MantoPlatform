@@ -25,6 +25,14 @@ const CAMPO =
   "h-11 w-full rounded-md border border-line-strong bg-panel px-3 text-sm text-ink " +
   "placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+/** A lista sobe o que espera alguém: aprovar primeiro, receber depois; o encerrado fica embaixo. */
+const ORDEM_DA_SITUACAO: Record<SituacaoCobranca, number> = {
+  aguardando_aprovacao: 0,
+  em_aberto: 1,
+  quitada: 2,
+  cancelada: 3,
+};
+
 function plural(n: number, um: string, varios: string): string {
   return n === 1 ? `1 ${um}` : `${n} ${varios}`;
 }
@@ -136,12 +144,14 @@ export function CobrancasMaterialPage() {
   };
 
   const itens = useMemo(() => {
-    const todos = consulta.data?.items ?? [];
     const termo = normalizeSearch(busca.trim());
-    if (!termo) return todos;
-    return todos.filter((c) =>
-      normalizeSearch(`${c.talento_nome} ${c.material} ${c.evento_titulo ?? ""}`).includes(termo),
+    const todos = (consulta.data?.items ?? []).filter(
+      (c) =>
+        !termo || normalizeSearch(`${c.talento_nome} ${c.material} ${c.evento_titulo ?? ""}`).includes(termo),
     );
+    // O que pede ação vem primeiro. O `sort` é estável: dentro de cada situação fica a ordem do
+    // servidor (a mais recente no alto).
+    return todos.sort((a, b) => ORDEM_DA_SITUACAO[a.situacao] - ORDEM_DA_SITUACAO[b.situacao]);
   }, [consulta.data, busca]);
 
   const pode = consulta.data?.pode;

@@ -381,15 +381,15 @@ export function CobrancaDetalheDialog({
 
             <div className="grid grid-cols-3 gap-2 rounded-md border border-line bg-surface-2 p-3 text-center">
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted">Valor</div>
+                <div className="text-xs uppercase tracking-wide text-muted">Valor</div>
                 <div className="text-sm font-bold tabular-nums text-ink">{brl(c.valor)}</div>
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted">Quitado</div>
+                <div className="text-xs uppercase tracking-wide text-muted">Quitado</div>
                 <div className="text-sm font-bold tabular-nums text-green">{brl(c.quitado)}</div>
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-muted">Falta</div>
+                <div className="text-xs uppercase tracking-wide text-muted">Falta</div>
                 <div className="text-sm font-bold tabular-nums text-ink">{brl(c.saldo)}</div>
               </div>
             </div>

@@ -11,20 +11,38 @@ import type { PortalRole } from "../lib/portalAgenda";
  * cobranças. Sem desconto, nada aparece. Os campos são opcionais porque backend e bundle sobem
  * como serviços separados.
  */
-export function DescontoDeMaterial({ role, className }: { role: PortalRole; className?: string }) {
+export function descontoDoCache(role: PortalRole): { valor: number; previsto: boolean; liquido: number } {
   const descontado = role.cache_descontado ?? 0;
   const previsto = role.cache_desconto_previsto ?? 0;
   const valor = descontado > 0 ? descontado : previsto;
+  return { valor, previsto: descontado <= 0, liquido: Math.max(role.cache_total - valor, 0) };
+}
+
+export function DescontoDeMaterial({
+  role,
+  abatido = false,
+  className,
+}: {
+  role: PortalRole;
+  /**
+   * O número ao lado já é o líquido (o "Você recebe" do convite). A linha então explica de onde
+   * ele veio, em vez de repetir "você recebe" com outro valor.
+   */
+  abatido?: boolean;
+  className?: string;
+}) {
+  const { valor, previsto, liquido } = descontoDoCache(role);
   if (valor <= 0) return null;
 
-  const liquido = Math.max(role.cache_total - valor, 0);
   const pago = role.payment_status === "pago";
-  const texto =
-    descontado > 0
-      ? `Desconto de R$ ${formatBRL(valor)} por cobrança de material. ${
+  const desconto = `${previsto ? "desconto previsto" : "desconto"} de R$ ${formatBRL(valor)} por cobrança de material`;
+  const texto = abatido
+    ? `Já com o ${desconto}. O valor combinado é de R$ ${formatBRL(role.cache_total)}.`
+    : previsto
+      ? `Desconto previsto de R$ ${formatBRL(valor)} por cobrança de material. Você recebe R$ ${formatBRL(liquido)}.`
+      : `Desconto de R$ ${formatBRL(valor)} por cobrança de material. ${
           pago ? "Você recebeu" : "Você recebe"
-        } R$ ${formatBRL(pago ? (role.cache_recebido ?? liquido) : liquido)}.`
-      : `Desconto previsto de R$ ${formatBRL(valor)} por cobrança de material. Você recebe R$ ${formatBRL(liquido)}.`;
+        } R$ ${formatBRL(pago ? (role.cache_recebido ?? liquido) : liquido)}.`;
 
   return (
     <Link

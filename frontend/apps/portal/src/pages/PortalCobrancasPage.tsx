@@ -53,15 +53,15 @@ function Cobranca({ cobranca }: { cobranca: PortalCobranca }) {
 
         <dl className="grid grid-cols-3 gap-2 rounded-lg border border-line bg-surface-2 p-3 text-center">
           <div>
-            <dt className="text-[11px] text-muted">Valor</dt>
+            <dt className="text-xs text-muted">Valor</dt>
             <dd className="text-sm font-semibold tabular-nums text-ink">{brl(cobranca.valor)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] text-muted">Já quitado</dt>
+            <dt className="text-xs text-muted">Já quitado</dt>
             <dd className="text-sm font-semibold tabular-nums text-green">{brl(cobranca.quitado)}</dd>
           </div>
           <div>
-            <dt className="text-[11px] text-muted">Falta</dt>
+            <dt className="text-xs text-muted">Falta</dt>
             <dd className="text-sm font-semibold tabular-nums text-ink">{brl(cobranca.saldo)}</dd>
           </div>
         </dl>
