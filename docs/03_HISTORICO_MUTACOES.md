@@ -4,7 +4,9 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
+> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** PRONTA NA BRANCH, **sem push** (migration
+> `f397a1b2c3d4` sobre `f392a1b2c3d4`; entrada no topo do Registro). A produção segue como abaixo.
+> Antes: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
 > de expediente, a pedido do dono ("Pode publicar agora, por gentileza, porque eu já quero mandar pro pessoal"):
 > `lote-1812` → `main` (avanço direto, ponta `a1251884`), merges **374b-dialogo-rola-no-celular** (`ce246db2`),
 > **393-vaga-fantasma-caixa** (`18ff00c2`), **394-luminaria-abertura-e-videos-recolhidos** (`8e8e2043`),
@@ -421,6 +423,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **397-iss-retido-no-comprovante** | *(PRONTA NA BRANCH, sem push)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +700,53 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 397 — ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto   (397-iss-retido-no-comprovante · 2026-12-21 · migration `f397a1b2c3d4` · PRONTA NA BRANCH, sem push)
+
+**Motivação.** No fechamento de 2026 o dono viu que shopping e associação de lojistas pagam a nota já
+sem o ISS (2,5%, "retido pelo tomador"). O sistema guardava a venda cheia e somava só o que entrou: o
+evento dizia "falta R$ X" para sempre, ficava nas Cobranças da Home e inflava o "a receber". Eram dez
+vendas e R$ 13.888,10 em 21/12/2026. Pedido: "arrumar essa questão do ISS retido. Como podemos
+resolver isso no sistema?"
+
+**O que mudou.**
+- Coluna `event_payments.iss_retido` (migration aditiva `f397a1b2c3d4`, sobre `f392a1b2c3d4`); núcleo
+  `app/financeiro/iss_retido_ops.py`; `iss_retido` no `POST /api/events/<id>/payments` (inclusive ao
+  anexar o arquivo a um PIX) e no `PATCH /api/payments/<id>`; chaves novas no detalhe do evento, na
+  Home, no Painel Financeiro e no Dashboard Comercial ([docs/01](01_SISTEMA_E_BANCO.md), "Feature 397").
+- A conta do que falta passou a ser venda − (recebido − devolvido + ISS retido), numa fonte só
+  (`cobranca_ops.VendaResumo.coberto`); a DRE mantém a receita cheia e usa, por venda, o maior entre a
+  provisão e o ISS retido: [financeiro](regras-de-negocio/financeiro.md), "ISS retido pela cliente", e
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), item 12.
+- Tela: campo "ISS retido (opcional)" ao inserir o comprovante, correção com os dois valores, resumo
+  "Recebido X + ISS retido Y de Z", linha das Cobranças e linha "ISS retido pelas clientes" na DRE
+  ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md), "Feature 397").
+- Decisão: [o ISS retido mora no comprovante](decisoes/2026-12-21-iss-retido-mora-no-comprovante.md)
+  (e não num campo único da venda).
+- O que preencher em produção depois do deploy, comprovante a comprovante:
+  [dados-2026](../specs/397-iss-retido-no-comprovante/dados-2026.md). Dívidas 315 a 320 no
+  [docs/05](05_DIVIDA_TECNICA.md).
+
+**Verificação.** `verify_397` 11/11 no espelho `manto_397` (venda simples sem mudança, venda com
+retenção quitada, grupo, o caso que DEVE seguir em aberto, 403 do Comercial na correção, recusas com
+o campo apontado, parcela, painel e DRE, anexo ao PIX); escrito antes do núcleo (2/10). Typecheck das
+três SPAs limpo; `ruff check` sem aviso novo (7 anteriores, em arquivos antigos); tela aberta com
+dados descartáveis (desktop e 390 px): inserir com retenção, recusa acima de 5%, correção do
+Superadmin, Cobranças e DRE.
+
+**Pegadinhas.**
+- **Nada foi preenchido em produção.** Depois do deploy as vendas continuam "em aberto" até alguém
+  informar o ISS retido pela tela (lista em `dados-2026.md`).
+- `recebido` nunca inclui o ISS retido: quem precisar do que cobre a venda lê `coberto`. Somar os dois
+  num relatório de caixa infla a entrada.
+- No `PATCH`, chave `iss_retido` ausente **mantém** o gravado (sentinela `MANTER`): o bundle velho, que
+  manda só `amount`, não apaga retenção. O mesmo no anexo ao PIX: campo vazio não apaga.
+- A soma só entra na DRE quando há retenção: somar `Decimal("0.00")` mudaria o expoente e a DRE dos
+  meses sem retenção deixaria de sair idêntica.
+- O teto de 5% é pela **venda inteira** (grupo), não por comprovante: no #1326 e no #1504 a retenção
+  de mais de uma parcela veio descontada num pagamento só.
+- O sim/não "ISS retido" dos dados da nota (342) é outro campo e não entra na conta (dívida 317).
+- O alocador do Spec Kit devolveu 395 (já usado): a pasta e a branch 397 foram feitas à mão.
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

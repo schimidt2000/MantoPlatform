@@ -7,7 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH, sem migration; `turnos` no corpo,
+> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH; migration
+> **`f397a1b2c3d4`**, aditiva, sobre `f392a1b2c3d4`): coluna `event_payments.iss_retido` (§2); `iss_retido` no
+> `POST /api/events/<id>/payments` e no `PATCH /api/payments/<id>`, e as chaves novas do detalhe do evento, da
+> Home, do Painel Financeiro e do Dashboard Comercial (§3, "Feature 397"); gates sem mudança (§4.3).
+> Antes: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH, sem migration; `turnos` no corpo,
 > no `quote` e no `snapshot` de `/orcamento/calcular` e no prefill do Novo evento — §3.13, "Feature 391").
 > Antes: **2026-12-10** · **383-diferenca-cache-pago** (EM PRODUÇÃO 10/12 ~13h30; head **`f383a1b2c3d4`**): migration
 > **`f383a1b2c3d4`** (aditiva, sobre `f374a1b2c3d4`): coluna `event_roles.cache_lancado` e tabela
@@ -318,7 +322,7 @@ cada feature. Confira com `grep -c __tablename__ app/models.py`.*
 | `event_observations` | `EventObservation` | observações de evento (texto/foto) | `event_id` |
 | `event_group_notices` | `EventGroupNotice` | **Feature 392** (migration `f392a1b2c3d4`, aditiva, sobre `f383a1b2c3d4`) — aviso à equipe ("Avisar grupo"): `payload` (JSON com `titulo`, `evento_titulo`, `blocos`, `data_texto`, `local_texto`, `sobre`, `observacao` e `personagens[{nome, quantidade, ficha_nome, foto_url, foto_fonte, observacao}]`), `created_by_name` (cópia), `created_at` (SP). Nunca guarda valor nem dado da cliente. Índice `ix_event_group_notices_event_id`. Núcleo: `app/calendar/aviso_grupo_ops.py`; apagado em `_clear_event_side_tables` | `event_id` (CASCADE), `created_by_user_id`→`users` (SET NULL) |
 | `event_contracts` | `EventContract` | arquivo + flag assinado | `event_id` |
-| `event_payments` | `EventPayment` | comprovantes de pagamento com valor. Feature 318: `origem` (`comprovante` \| `pix_email`; desde a **382**, também `link_cartao`), `conta_id` (conta que recebeu, opcional) e `file_path` **NULL só nas origens `pix_email` e `link_cartao`** (CHECK `ck_event_payments_arquivo_ou_aviso`, que na 382 substituiu o `ck_event_payments_arquivo_ou_pix`): o pagamento criado pelo aviso do banco ou pelo link de cartão nasce sem arquivo | `event_id`, `conta_id` |
+| `event_payments` | `EventPayment` | comprovantes de pagamento com valor. Feature 318: `origem` (`comprovante` \| `pix_email`; desde a **382**, também `link_cartao`), `conta_id` (conta que recebeu, opcional) e `file_path` **NULL só nas origens `pix_email` e `link_cartao`** (CHECK `ck_event_payments_arquivo_ou_aviso`, que na 382 substituiu o `ck_event_payments_arquivo_ou_pix`): o pagamento criado pelo aviso do banco ou pelo link de cartão nasce sem arquivo. **Feature 397** (migration `f397a1b2c3d4`, aditiva): `iss_retido` `Numeric(12,2)` NULL — o ISS que a cliente reteve **naquele pagamento** (NULL = sem retenção; nunca zero nem negativo). Não é dinheiro: `amount` segue sendo só o que entrou | `event_id`, `conta_id` |
 | `event_installments` | `EventInstallment` | parcelas (`due_date`) | `event_id` |
 | `event_invoices` | `EventInvoice` | notas fiscais (`issue_date`). Feature 323: `pedida_por_id` (FK `users`, `SET NULL`), `pedida_em` e `aviso_enviado_em` (os dois em `now_sp()`); o aviso é reivindicado por UPDATE condicional (`aviso_enviado_em IS NULL`) — uma nota, um e-mail; nota sem `pedida_por_id` (legado) nunca avisa. Os dados da nota moram na venda: `calendar_events.nota_tomador_doc` (só dígitos, 11/14; vazio = o do cliente contratante), `nota_iss_retido`, `nota_municipio`, `nota_referencia`, `nota_observacoes` | `event_id`, `pedida_por_id` |
 | `event_acrescimos` | `EventAcrescimo` | acréscimos tipados (`BV`, `Taxa de urgência`, `Outro`…) | `event_id` |
@@ -1703,6 +1707,29 @@ arquivo) e `forcar_novo`; sem eles, comprovante do mesmo valor de um PIX que já
 `possivel_duplicata`** (checado no núcleo, sob a trava do grupo). `DELETE /api/payments/<id>` recusa com **409
 `pagamento_de_pix`** o pagamento ligado a PIX (sai pelo "Desfazer"; o Jinja recusa com flash). `GET /api/events/<id>`
 traz `pagamentos.items[].origem/conta_id/conta/pix` e `pagamentos.contas`. `/api/dashboard` → `comercial.pix_para_conferir`.
+
+**Feature 397 — ISS retido no comprovante** (núcleo `app/financeiro/iss_retido_ops.py`; regra em
+[financeiro](regras-de-negocio/financeiro.md), "ISS retido pela cliente"). Tudo aditivo e opcional:
+
+- `POST /api/events/<id>/payments` (multipart) aceita `iss_retido` (decimal com ponto; vazio, ausente ou zero =
+  sem retenção). Vale também com `anexar_a`: o valor vai para o pagamento de PIX que já existia, e campo
+  vazio não apaga o que havia.
+- `PATCH /api/payments/<id>` aceita `iss_retido` no corpo JSON, junto de `amount` ou sozinho. **Chave ausente
+  = mantém o gravado** (bundle em cache não apaga retenção); `null`, `""` ou `0` retiram.
+- Recusas, todas **400** com `error.fields.iss_retido` e nada gravado (nem o arquivo): valor inválido ou
+  negativo; evento cancelado; cortesia ou permuta; venda sem valor; soma do ISS retido da venda (grupo
+  inteiro) acima de `ISS_ALIQUOTA_MAXIMA` (5%) do valor dela. Mensagens em `app/constants.py`
+  (`MSG_ISS_RETIDO_*`).
+- `GET /api/events/<id>`: `cobranca.iss_retido` (o da venda, grupo inteiro), `pagamentos.items[].iss_retido`
+  e `pagamentos.iss_retido_total` (os deste evento). `cobranca.recebido` segue sendo só dinheiro;
+  `cobranca.outstanding`, `quitado`, `sinal_pendente` e o vencimento já contam o ISS retido.
+- `GET /api/dashboard`: cada linha de `comercial.pending_payments[]` ganha `iss_retido`; `saldo` já o desconta
+  e `received` não o inclui. Venda coberta por recebido + ISS retido sai da lista.
+- `GET /api/financeiro/dashboard`: `paineis.a_receber_clientes` e a situação de cada evento contam o ISS
+  retido como coberto; `dre.{realizado,projetado,total}.iss_retido` sempre (zero sem retenção) e `impostos`
+  pela regra do maior (provisão × ISS retido, por venda).
+- `GET /api/vendas/pipeline`: `payment_status` conta o ISS retido como coberto (o payload não leva o recebido).
+- O histórico do evento cita o ISS retido ao inserir, anexar e corrigir.
 
 **Thread `pix-email`** (`app/__init__.py`, 900 s): claim em `import_state` (`key='pix_email'`), lê por IMAP só
 leitura a caixa `MAIL_USERNAME` (`fetch_messages`, `FROM no-reply@inter.co SUBJECT "Pix recebido"`, 3 dias),

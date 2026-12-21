@@ -1,6 +1,6 @@
 # Feature 397 — ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto
 
-**Branch**: `397-iss-retido-no-comprovante` (da `main`) · **Created**: 2026-12-21 · **Status**: Rascunho ·
+**Branch**: `397-iss-retido-no-comprovante` (da `main`) · **Created**: 2026-12-21 · **Status**: Pronta na branch, sem push ·
 **Migration**: `f397a1b2c3d4` (aditiva: uma coluna opcional) · **Nível**: 1 (feature) — constituição, Princípio VI
 
 **Input**: pedido do dono, no fechamento financeiro de 2026: "arrumar essa questão do ISS retido. Como
@@ -143,8 +143,11 @@ período sai na DRE; no mês sem retenção a DRE sai idêntica à de antes (cen
 - **Evento cancelado.** O cancelado tem conta própria (o que a Manto reteve = pago − devolvido) e
   não lê o ISS retido. Informar ISS retido num evento cancelado é recusado; o que já estava
   informado antes do cancelamento fica guardado e não entra em conta nenhuma.
-- **Pagamento que entrou sozinho** (PIX lido do banco, link de cartão). Nasce sem ISS retido; o
-  Superadmin informa depois, pela correção do comprovante.
+- **Pagamento que entrou sozinho** (PIX lido do banco, link de cartão). Nasce sem ISS retido. No
+  PIX ainda sem arquivo, quem anexa o comprovante informa o ISS retido no mesmo ato ("Sim, anexar"):
+  o valor vai para o pagamento que já existia, e campo vazio não apaga o que havia. Fora isso, o
+  Superadmin informa pela correção do comprovante. (Achado na convergência: sem isso, o Comercial
+  não teria como informar a retenção de um PIX que o sistema já lançou.)
 - **Tela antiga na janela de deploy.** A tela que ainda não conhece o campo continua inserindo e
   corrigindo comprovantes; o ISS retido já gravado não se perde quando ela corrige só o valor.
 - **Venda sem valor, cortesia ou permuta.** Não há venda para abater: informar ISS retido é recusado.
@@ -223,7 +226,8 @@ Arquivo: `specs/397-iss-retido-no-comprovante/verify_397.py`, contra o espelho d
 | 6 | Quem não pode, e valor inválido | Comercial corrigindo → 403 e nada muda; negativo, acima de 5% da venda, venda sem valor e evento cancelado → recusa com o campo apontado | **sim** |
 | 7 | Venda com parcelas | Parcela paga com retenção fica coberta; o vencimento passa à próxima | não |
 | 8 | Painel Financeiro e Dashboard Comercial | "A receber" cai o ISS retido; situação "Pago total"; receita da DRE cheia; ISS retido do período na DRE; imposto da venda sem nota = ISS retido; com nota, a provisão não aumenta | não |
-| 9 | Limpeza | Eventos, comprovantes e usuários descartáveis apagados (`roles.clear()` antes do usuário) | — |
+| 9 | Anexar o comprovante a um PIX que já entrou | O ISS retido digitado vai para o mesmo pagamento (não nasce outro), quita a venda e entra no histórico; acima de 5% → recusa sem gravar arquivo nem valor; anexar sem o campo não muda o ISS retido | **sim** |
+| 10 | Limpeza | Eventos, comprovantes e usuários descartáveis apagados (`roles.clear()` antes do usuário) | — |
 
 Conferência de tela: aba Comercial de um evento (inserir com ISS retido, corrigir, ver o resumo e o
 "Quitado"), em desktop e em 390 px; lista de cobranças da Home; Painel Financeiro (linha de impostos
