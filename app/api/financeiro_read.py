@@ -666,6 +666,11 @@ def _serialize_pagamento_item(item: dict) -> dict:
         out["pago_a_mais"] = item.get("pago_a_mais")
     if item.get("diferenca"):
         out["diferenca"] = item["diferenca"]
+    # Feature 399: cachê com desconto de material — `amount` já é o valor a pagar; o cheio vai ao
+    # lado, como o salário com adiantamento. Item sem desconto sai como sempre saiu.
+    if item.get("desconto_material"):
+        out["cache_cheio"] = float(item["cache_cheio"])
+        out["desconto_material"] = item["desconto_material"]
     if item["type"] == "salary":
         out["gross_amount"] = float(item.get("gross_amount") or 0)
         out["advance_amount"] = float(item.get("advance_amount") or 0)
@@ -782,6 +787,11 @@ def api_financeiro_pagamentos() -> Any:
     alteracao_cache_ops.anotar_itens(items, pendentes)
     # Feature 383: o cachê atual e o "pago a mais" das vagas que mudaram depois do banco.
     pago_a_mais = diferenca_cache_ops.anotar_itens(items)
+    # Feature 399: o desconto de material entra por último (depois dos atrasados e do valor lançado
+    # da 383) e ANTES dos totais, que somam `amount` e por isso já saem líquidos.
+    from app.financeiro import cobranca_material_ops
+
+    desconto_material = cobranca_material_ops.anotar_itens(items)
 
     def _amt(item: dict) -> Decimal:
         v = item["amount"]
@@ -805,6 +815,8 @@ def api_financeiro_pagamentos() -> Any:
             sum(_amt(i) for i in anteriores if i["status"] != diferenca_cache_ops.STATUS_AGUARDANDO)
         ),
         "aguardando": float(sum(_amt(i) for i in aguardando)),
+        # 399: quanto os cachês desta Planilha levam de desconto de material (já fora dos totais).
+        "desconto_material": float(desconto_material),
     }
 
     alteracoes = []

@@ -1079,7 +1079,21 @@ def _handle_set_payment_status(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
     _VALID  = {"nao_pago", "pago", "no_banco", "fora_do_banco"}
     role = EventRole.query.filter_by(id=role_id, event_id=event.id).first()
     if role and status in _VALID:
-        role.payment_status = status
+        # Feature 399: mesma função das outras portas — o cachê com desconto de material previsto
+        # não sai de Não pago por esta tela, e voltar a Não pago desfaz o desconto gravado.
+        from app.financeiro import cobranca_material_ops
+
+        marcacao = cobranca_material_ops.marcar_caches(
+            [role.id],
+            status,
+            esperados=None,
+            autor_id=current_user.id,
+            autor_nome=current_user.name,
+        ).get(role.id)
+        if marcacao is not None and marcacao.recusa:
+            db.session.rollback()
+            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            return
         db.session.commit()
 
 

@@ -114,6 +114,9 @@ KIND_HORA_EXTRA_DECIDIDA = "evento.hora_extra_decidida"
 # (depois de cancelado ou vencido, em evento cancelado, acima do que faltava, valor divergente).
 KIND_CARTAO_LINK_PAGO = "cartao.link_pago"
 KIND_CARTAO_LINK_A_CONFERIR = "cartao.link_a_conferir"
+# Feature 399: a equipe registrou uma cobrança de material e ela espera a aprovação de um Superadmin
+# (nada é descontado antes). O autor fica de fora — vai explícito pelo produtor.
+KIND_COBRANCA_MATERIAL_AGUARDANDO = "cobranca_material.aguardando"
 
 #: Quem é avisado de cada fato. Nenhum `kind` endereça "todo mundo": a decisão 5 da 266 vale para a
 #: caixa — aviso que vira ruído deixa de avisar.
@@ -176,6 +179,8 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     # conferência vai a quem cuida do dinheiro e a quem corrige a venda do cancelado.
     KIND_CARTAO_LINK_PAGO: (RoleName.COMERCIAL, RoleName.FINANCEIRO),
     KIND_CARTAO_LINK_A_CONFERIR: (RoleName.FINANCEIRO, RoleName.SUPERADMIN),
+    # Feature 399: só o Superadmin aprova a cobrança de material (decisão do dono, 21/12/2026).
+    KIND_COBRANCA_MATERIAL_AGUARDANDO: (RoleName.SUPERADMIN,),
 }
 
 SEVERIDADES = ("info", "urgent")
@@ -1072,4 +1077,25 @@ def notificar_cache_alterado_depois_do_banco(
         dedupe_key=f"{KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO}:{alteracao.id}",
         severity="urgent" if urgente else "info",
         destinatarios=_sem_o_autor(KIND_CACHE_ALTERADO_DEPOIS_DO_BANCO, alteracao.autor_id),
+    )
+
+
+def notificar_cobranca_de_material_aguardando(cobranca) -> int:
+    """Cobrança de material registrada pela equipe → SUPERADMIN, menos o autor (feature 399).
+
+    Regime A, sem commit: roda na transação do registro. Uma linha por cobrança e por pessoa; a
+    aprovação, o cancelamento e a exclusão dão baixa (`marcar_lidas_por_entidade`).
+    """
+    _garante_id(cobranca)
+    return emitir(
+        KIND_COBRANCA_MATERIAL_AGUARDANDO,
+        title=f"Cobrança de material aguardando aprovação: {cobranca.talento_nome}",
+        body=(
+            f"{cobranca.material} · {format_brl(cobranca.valor, prefix=True)}. "
+            f"Registrada por {cobranca.autor_nome}."
+        ),
+        link_path=f"/financeiro/cobrancas-de-material?cobranca={cobranca.id}",
+        entidade=("cobranca_de_material", cobranca.id),
+        dedupe_key=f"{KIND_COBRANCA_MATERIAL_AGUARDANDO}:{cobranca.id}",
+        destinatarios=_sem_o_autor(KIND_COBRANCA_MATERIAL_AGUARDANDO, cobranca.autor_id),
     )

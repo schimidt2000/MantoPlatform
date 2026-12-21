@@ -7,20 +7,20 @@ US4 Portal · US5 alterar e cancelar.
 
 ## Fase 1 — Setup
 
-- [ ] T001 Preparar o worktree `C:\tmp\mp399`: junções `.venv` e `frontend/node_modules` para o
+- [x] T001 Preparar o worktree `C:\tmp\mp399`: junções `.venv` e `frontend/node_modules` para o
   checkout principal; `.local-db-url` apontando para o espelho `manto_399` (dump de 21/12, head
   `f392a1b2c3d4`).
-- [ ] T002 Migration à mão `migrations/versions/f399a1b2c3d4_cobrancas_de_material.py`
+- [x] T002 Migration à mão `migrations/versions/f399a1b2c3d4_cobrancas_de_material.py`
   (`down_revision = "f392a1b2c3d4"`): tabelas `cobrancas_de_material` e
   `cobranca_material_lancamentos` com CHECKs, índices e o único parcial (data-model.md); `downgrade`
   apaga as duas.
-- [ ] T003 `app/models.py`: `CobrancaDeMaterial` (com `fotos_list` tolerante) e
+- [x] T003 `app/models.py`: `CobrancaDeMaterial` (com `fotos_list` tolerante) e
   `CobrancaMaterialLancamento`, com as mesmas restrições da migration.
-- [ ] T004 `flask db upgrade` no `manto_399`; conferir o head `f399a1b2c3d4`.
+- [x] T004 `flask db upgrade` no `manto_399`; conferir o head `f399a1b2c3d4`.
 
 ## Fase 2 — Foundational: verify antes do núcleo (Princípio VIII)
 
-- [ ] T005 `specs/399-cobranca-de-material/verify_399.py` com os 18 cenários da spec, no esqueleto do
+- [x] T005 `specs/399-cobranca-de-material/verify_399.py` com os 18 cenários da spec, no esqueleto do
   `verify_383.py`: usuários `__v399_` (Figurino, Casting, Financeiro, Superadmin, Comercial), dois
   talentos descartáveis com senha de portal, eventos descartáveis da plataforma com as vagas do
   próprio título (como a 368 e a 383), leitura por conexão separada, `--manter` para a conferência
@@ -30,7 +30,7 @@ US4 Portal · US5 alterar e cancelar.
 
 Critério: cenários 1, 2, 3 e 17 do verify verdes.
 
-- [ ] T006 [US1] `app/financeiro/cobranca_material_ops.py` (novo, puro): constantes (tipos, formas,
+- [x] T006 [US1] `app/financeiro/cobranca_material_ops.py` (novo, puro): constantes (tipos, formas,
   situações, limite de fotos), exceções tipadas com `.status`/`.codigo`/`.fields`, `saldo`/`quitado`/
   `situacao`, `criar`, `alterar`, `excluir`, `aprovar`, `listar` (filtros e totais), `detalhar`,
   `serializar` (lançamentos só quando `ver_lancamentos`), `buscar_pessoas`, `eventos_da_pessoa`,
@@ -38,13 +38,13 @@ Critério: cenários 1, 2, 3 e 17 do verify verdes.
   `prever`). A auditoria (FR-006) é gravada no endpoint por `app.utils.audit` (o ator vem do
   `current_user`): criar, alterar valor ou forma, aprovar, cancelar, excluir, pagamento e exclusão
   de pagamento.
-- [ ] T007 [P] [US1] `app/notificacoes/notificacoes_ops.py`: `KIND_COBRANCA_MATERIAL_AGUARDANDO`
+- [x] T007 [P] [US1] `app/notificacoes/notificacoes_ops.py`: `KIND_COBRANCA_MATERIAL_AGUARDANDO`
   (Superadmin, menos o autor), entrada em `DESTINATARIOS_POR_KIND` e
   `notificar_cobranca_de_material_aguardando`.
-- [ ] T008 [P] [US1] `app/__init__.py`: pastas `cobrancas_material` (Figurino, Casting, Financeiro,
+- [x] T008 [P] [US1] `app/__init__.py`: pastas `cobrancas_material` (Figurino, Casting, Financeiro,
   Superadmin) e `cobrancas_material_comprovantes` (Financeiro, Superadmin) em
   `UPLOADS_ROLE_BY_SUBFOLDER`.
-- [ ] T009 [US1] `app/api/cobrancas_material_read.py` (lista, detalhe, pessoas, eventos da pessoa) e
+- [x] T009 [US1] `app/api/cobrancas_material_read.py` (lista, detalhe, pessoas, eventos da pessoa) e
   `app/api/cobrancas_material_write.py` (criar, alterar, excluir, aprovar, fotos), com docstring de
   topo declarando o RBAC; importar os dois em `app/api/__init__.py`.
 - [ ] T010 [P] [US1] `frontend/apps/internal/src/lib/cobrancasMaterial.ts`: tipos, rótulos de
@@ -63,20 +63,20 @@ Critério: cenários 1, 2, 3 e 17 do verify verdes.
 Critério: cenários 4 a 9, 13, 15 e 16 do verify verdes; `verify_383.py` e `verify_368.py` seguem
 verdes.
 
-- [ ] T013 [US2] `app/financeiro/cobranca_material_ops.py`: `prever(talento_ids)` (R3),
+- [x] T013 [US2] `app/financeiro/cobranca_material_ops.py`: `prever(talento_ids)` (R3),
   `descontos_gravados(role_ids)`, `anotar_itens(items)` (R4), `marcar_caches(role_ids, status,
   esperados, autor)` com as travas por id e a releitura (R5, R6), `vaga_tem_desconto`,
   `soltar_da_vaga` (R7).
-- [ ] T014 [US2] `app/api/financeiro_read.py`: `anotar_itens` depois dos atrasados e antes dos totais;
+- [x] T014 [US2] `app/api/financeiro_read.py`: `anotar_itens` depois dos atrasados e antes dos totais;
   `cache_cheio` e `desconto_material` no `_serialize_pagamento_item`; `totals.desconto_material`.
-- [ ] T015 [US2] `app/api/financeiro_write.py`: ramo do cachê do `set-status` e laço de vagas do
+- [x] T015 [US2] `app/api/financeiro_write.py`: ramo do cachê do `set-status` e laço de vagas do
   `bulk-action` por `marcar_caches` (`desconto_esperado`, `role_descontos`, `skipped`); `Valor`
   líquido e coluna final "Desconto de material" no CSV.
-- [ ] T016 [P] [US2] `app/calendar/event_ops.py` (`set_payment_status` delega a `marcar_caches`) e
+- [x] T016 [P] [US2] `app/calendar/event_ops.py` (`set_payment_status` delega a `marcar_caches`) e
   `app/api/agenda_write.py` (409 `desconto_material` na página do evento).
-- [ ] T017 [P] [US2] `app/financeiro/alteracao_cache_ops.py`: `registrar` chama `soltar_da_vaga` na
+- [x] T017 [P] [US2] `app/financeiro/alteracao_cache_ops.py`: `registrar` chama `soltar_da_vaga` na
   troca, na tirada e na exclusão.
-- [ ] T018 [P] [US2] Portas Jinja `app/financeiro/routes.py` (linha e lote) e
+- [x] T018 [P] [US2] Portas Jinja `app/financeiro/routes.py` (linha e lote) e
   `app/calendar/routes.py`: recusar a vaga com desconto (`vaga_tem_desconto`), sem regra nova.
 - [ ] T019 [US2] `frontend/apps/internal/src/lib/financeiro.ts` (tipos, `desconto_esperado`,
   `role_descontos`), `lib/coraCsv.ts` (motivo "todo descontado" para a linha a pagar R$ 0,00),
@@ -88,9 +88,9 @@ verdes.
 
 Critério: cenários 10 e 11 do verify verdes.
 
-- [ ] T020 [US3] `app/financeiro/cobranca_material_ops.py`: `registrar_pagamento` (trava a cobrança,
+- [x] T020 [US3] `app/financeiro/cobranca_material_ops.py`: `registrar_pagamento` (trava a cobrança,
   valor ≤ saldo) e `excluir_pagamento`.
-- [ ] T021 [US3] `app/api/cobrancas_material_write.py`: `POST …/pagamentos` (multipart, comprovante
+- [x] T021 [US3] `app/api/cobrancas_material_write.py`: `POST …/pagamentos` (multipart, comprovante
   obrigatório, allowlist de extensão) e `DELETE …/pagamentos/<pid>`.
 - [ ] T022 [US3] `frontend/apps/internal/src/components/CobrancasMaterial/RegistrarPagamentoDialog.tsx`
   e o histórico de lançamentos no `CobrancaDetalheDialog.tsx` (comprovante por `LinkDeArquivo`,
@@ -100,7 +100,7 @@ Critério: cenários 10 e 11 do verify verdes.
 
 Critério: cenário 12 do verify verde.
 
-- [ ] T023 [US5] `app/financeiro/cobranca_material_ops.py`: `alterar` em aberto (forma e valor por
+- [x] T023 [US5] `app/financeiro/cobranca_material_ops.py`: `alterar` em aberto (forma e valor por
   cachê para o Financeiro; valor total ≥ quitado só para o Superadmin) e `cancelar` (motivo
   obrigatório); `app/api/cobrancas_material_write.py`: `POST …/cancelar`.
 - [ ] T024 [US5] `frontend/apps/internal/src/components/CobrancasMaterial/CancelarCobrancaDialog.tsx`
@@ -110,13 +110,13 @@ Critério: cenário 12 do verify verde.
 
 Critério: cenário 14 do verify verde.
 
-- [ ] T025 [US4] `app/financeiro/cobranca_material_ops.py`: `do_portal(talento_id)`,
+- [x] T025 [US4] `app/financeiro/cobranca_material_ops.py`: `do_portal(talento_id)`,
   `dar_ciencia(talento_id, cobranca_id)`, `descontos_do_talento(talento_id)` (R8);
   `app/api/portal_cobrancas.py` (lista e ciente; dono do recurso) importado em `app/api/__init__.py`.
-- [ ] T026 [US4] `app/talent_portal/portal_ops.py`: `_role_summary` recebe `descontos`;
+- [x] T026 [US4] `app/talent_portal/portal_ops.py`: `_role_summary` recebe `descontos`;
   `get_agenda` e `get_historico` passam o lote; `cache_descontado`, `cache_desconto_previsto`,
   recebido e a receber líquidos do gravado.
-- [ ] T027 [P] [US4] `app/email_service.py`: `send_cobranca_material_email`; chamada depois do commit
+- [x] T027 [P] [US4] `app/email_service.py`: `send_cobranca_material_email`; chamada depois do commit
   da aprovação e da criação por Superadmin (que nasce aprovada) em
   `app/api/cobrancas_material_write.py` (best-effort, com log).
 - [ ] T028 [US4] Portal: `frontend/apps/portal/src/lib/portalCobrancas.ts`,

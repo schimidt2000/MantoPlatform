@@ -247,7 +247,9 @@ def _set_status(nome: str, status: str, esperado: float | None = None, chave: st
 
 def _marca(nome: str, status: str, esperado: float | None = None) -> None:
     r = _set_status(nome, status, esperado)
-    _garante(r.status_code == 200, f"{nome} → {status}: {r.status_code} {r.get_data(as_text=True)[:200]}")
+    _garante(
+        r.status_code == 200, f"{nome} → {status}: {r.status_code} {r.get_data(as_text=True)[:200]}"
+    )
     _garante(_vaga(nome).payment_status == status, f"{nome} não ficou {status}")
 
 
@@ -388,7 +390,9 @@ def c1_figurino_registra() -> None:
     _garante(lista["totais"]["aguardando"] >= 600.0, f"totais {lista['totais']}")
     _garante(lista["pode"]["aprovar"] is False, "Figurino aparece podendo aprovar")
     item = _item("Moana")
-    _garante(item["amount"] == 400.0 and not item.get("desconto_material"), f"Planilha tocada {item}")
+    _garante(
+        item["amount"] == 400.0 and not item.get("desconto_material"), f"Planilha tocada {item}"
+    )
     avisos = _no_banco(
         "SELECT user_id FROM notifications WHERE entity_type = 'cobranca_de_material' "
         "AND entity_id = :i",
@@ -410,7 +414,9 @@ def c1_figurino_registra() -> None:
     _garante(r.status_code == 403, f"quem não é autor alterou → {r.status_code}")
 
     r = _cliente("fig").post(
-        f"{BASE}/{cid}/fotos", data={"foto": (_png(), "capa.png")}, content_type="multipart/form-data"
+        f"{BASE}/{cid}/fotos",
+        data={"foto": (_png(), "capa.png")},
+        content_type="multipart/form-data",
     )
     _garante(r.status_code == 200, f"foto → {r.status_code} {r.get_data(as_text=True)[:200]}")
     fotos = r.get_json()["fotos"]
@@ -418,7 +424,9 @@ def c1_figurino_registra() -> None:
     _garante(_cliente("fig").get(fotos[0]).status_code == 200, "Figurino não abre a foto")
     _garante(_cliente("com").get(fotos[0]).status_code != 200, "Comercial abriu a foto")
     r = _cliente("fig").delete(f"{BASE}/{cid}/fotos", json={"url": fotos[0]})
-    _garante(r.status_code == 200 and r.get_json()["fotos"] == [], f"remover foto → {r.status_code}")
+    _garante(
+        r.status_code == 200 and r.get_json()["fotos"] == [], f"remover foto → {r.status_code}"
+    )
 
 
 def c2_so_superadmin_aprova() -> None:
@@ -438,7 +446,9 @@ def c3_superadmin_aprova() -> None:
     linha = _cobranca(cid)
     _garante(linha.valor == Decimal("500.00") and linha.aprovada_por == estado["sa"], "banco")
     r = _cliente("sa").post(f"{BASE}/{cid}/aprovar", json={"valor": 500})
-    _garante(r.status_code == 409 and _codigo(r) == "ja_aprovada", f"2ª aprovação → {r.status_code}")
+    _garante(
+        r.status_code == 409 and _codigo(r) == "ja_aprovada", f"2ª aprovação → {r.status_code}"
+    )
     r = _cliente("sa").delete(f"{BASE}/{cid}")
     _garante(r.status_code == 409, f"excluiu aprovada → {r.status_code}")
 
@@ -510,7 +520,9 @@ def c5_marcar_no_banco() -> None:
     _garante(_vaga("Moana").cache_value == Decimal("400.00"), "o cachê da vaga mudou")
     item = _item("Moana")
     _garante(item["status"] == "no_banco" and item["amount"] == 250.0, f"item {item}")
-    _garante((item["desconto_material"] or {}).get("previsto") is False, "gravado veio como previsto")
+    _garante(
+        (item["desconto_material"] or {}).get("previsto") is False, "gravado veio como previsto"
+    )
     # Custo é o cachê cheio: a DRE é a mesma de quando a vaga foi ao banco sem cobrança nenhuma.
     _garante(_dre() == estado["dre_no_banco"], "a DRE mudou com o desconto")
 
@@ -518,9 +530,14 @@ def c5_marcar_no_banco() -> None:
 def c6_desconto_mudou() -> None:
     antes = len(_lancamentos(estado["c1"]))
     r = _set_status("Tiana", "no_banco", 100)
-    _garante(r.status_code == 409 and _codigo(r) == "desconto_mudou", f"esperado errado → {r.status_code}")
+    _garante(
+        r.status_code == 409 and _codigo(r) == "desconto_mudou",
+        f"esperado errado → {r.status_code}",
+    )
     r = _set_status("Tiana", "no_banco")  # tela antiga: sem o campo
-    _garante(r.status_code == 409 and _codigo(r) == "desconto_mudou", f"sem o campo → {r.status_code}")
+    _garante(
+        r.status_code == 409 and _codigo(r) == "desconto_mudou", f"sem o campo → {r.status_code}"
+    )
     r = _cliente("sa").post(
         f"/api/roles/{_vaga('Tiana').id}/payment-status", json={"payment_status": "pago"}
     )
@@ -557,7 +574,9 @@ def c8_saldo_menor_que_dois_descontos() -> None:
     r = _cliente("sa").patch(f"{BASE}/{cid}", json={"valor": 100})
     _garante(r.status_code == 400 and "valor" in _campos(r), f"abaixo do quitado → {r.status_code}")
     r = _cliente("sa").patch(f"{BASE}/{cid}", json={"valor": 350})
-    _garante(r.status_code == 200 and r.get_json()["saldo"] == 200.0, f"novo valor → {r.status_code}")
+    _garante(
+        r.status_code == 200 and r.get_json()["saldo"] == 200.0, f"novo valor → {r.status_code}"
+    )
     _garante(_desconto(_item("Tiana")) == 150.0, "primeiro: 150")
     _garante(_desconto(_item("Rapunzel")) == 50.0, "segundo: 50")
     _garante(_desconto(_item("Bela")) == 0.0 and _item("Bela")["amount"] == 100.0, "terceiro: zero")
@@ -573,7 +592,9 @@ def c8_saldo_menor_que_dois_descontos() -> None:
     _garante(_detalhe(cid)["situacao"] == "em_aberto", "quitou cedo")
     _marca("Rapunzel", "pago", 50)
     det = _detalhe(cid)
-    _garante(det["situacao"] == "quitada" and det["saldo"] == 0.0, f"{det['situacao']} {det['saldo']}")
+    _garante(
+        det["situacao"] == "quitada" and det["saldo"] == 0.0, f"{det['situacao']} {det['saldo']}"
+    )
     _garante(_quitado(cid) == Decimal("350.00"), f"quitado {_quitado(cid)}")
     _garante(not _item("Bela").get("desconto_material"), "quitada ainda desconta")
 
@@ -601,7 +622,9 @@ def c10_pagamento_direto() -> None:
     det = r.get_json()
     _garante(det["situacao"] == "quitada" and det["saldo"] == 0.0, f"{det['situacao']}")
     pagamento = next(linha for linha in _lancamentos(cid) if linha.tipo == "pagamento")
-    _garante(pagamento.valor == Decimal("150.00") and pagamento.event_role_id is None, f"{pagamento}")
+    _garante(
+        pagamento.valor == Decimal("150.00") and pagamento.event_role_id is None, f"{pagamento}"
+    )
     url = pagamento.comprovante
     _garante(url and url.startswith("/uploads/cobrancas_material_comprovantes/"), f"{url}")
     with app.app_context():
@@ -612,13 +635,17 @@ def c10_pagamento_direto() -> None:
 
     desconto = next(linha for linha in _lancamentos(cid) if linha.tipo == "desconto")
     r = _cliente("fin").delete(f"{BASE}/{cid}/pagamentos/{desconto.id}")
-    _garante(r.status_code == 409 and _codigo(r) == "e_desconto", f"excluiu desconto → {r.status_code}")
+    _garante(
+        r.status_code == 409 and _codigo(r) == "e_desconto", f"excluiu desconto → {r.status_code}"
+    )
     r = _cliente("fig").delete(f"{BASE}/{cid}/pagamentos/{pagamento.id}")
     _garante(r.status_code == 403, f"Figurino excluiu pagamento → {r.status_code}")
     r = _cliente("fin").delete(f"{BASE}/{cid}/pagamentos/{pagamento.id}")
     _garante(r.status_code == 200, f"excluir pagamento → {r.status_code}")
     det = r.get_json()
-    _garante(det["situacao"] == "em_aberto" and det["saldo"] == 150.0, f"não reabriu: {det['saldo']}")
+    _garante(
+        det["situacao"] == "em_aberto" and det["saldo"] == 150.0, f"não reabriu: {det['saldo']}"
+    )
     _garante(_desconto(_item("Ariel")) == 150.0, "o previsto não voltou")
 
 
@@ -628,7 +655,9 @@ def c11_pagamento_recusado() -> None:
     r = _pagar(cid, "200,00")
     _garante(r.status_code == 400 and "valor" in _campos(r), f"acima do saldo → {r.status_code}")
     r = _pagar(cid, "50,00", com_comprovante=False)
-    _garante(r.status_code == 400 and "comprovante" in _campos(r), f"sem comprovante → {r.status_code}")
+    _garante(
+        r.status_code == 400 and "comprovante" in _campos(r), f"sem comprovante → {r.status_code}"
+    )
     r = _pagar(cid, "50,00", chave="fig")
     _garante(r.status_code == 403, f"Figurino registrou pagamento → {r.status_code}")
     _garante(len(_lancamentos(cid)) == antes, "gravou lançamento na recusa")
@@ -696,7 +725,9 @@ def c12_cancelar() -> None:
     r = _cliente("sa").post(f"{BASE}/{cid}/cancelar", json={"motivo": "De novo."})
     _garante(r.status_code == 409 and _codigo(r) == "encerrada", f"cancelar 2× → {r.status_code}")
     portal = _portal("ana").get("/api/portal/cobrancas-de-material").get_json()
-    _garante(any(i["id"] == cid and i["situacao"] == "cancelada" for i in portal["items"]), "portal")
+    _garante(
+        any(i["id"] == cid and i["situacao"] == "cancelada" for i in portal["items"]), "portal"
+    )
     r = _cliente("sa").post(f"{BASE}/{estado['aguardando']}/cancelar", json={"motivo": "Engano."})
     _garante(r.status_code == 200, f"cancelar aguardando → {r.status_code}")
     portal = _portal("ana").get("/api/portal/cobrancas-de-material").get_json()
@@ -714,7 +745,9 @@ def c13_lote() -> None:
     _garante(_detalhe(cid)["situacao"] == "em_aberto", "a quitada não reabriu")
     resp = _lote("pago", [("Tiana", 150), ("Rapunzel", 150)])  # a Rapunzel hoje desconta 50
     _garante(resp["changed"] == 1, f"lote com divergência: {resp}")
-    _garante(any("desconto de material" in s for s in resp["skipped"]), f"skipped {resp['skipped']}")
+    _garante(
+        any("desconto de material" in s for s in resp["skipped"]), f"skipped {resp['skipped']}"
+    )
     _garante(_vaga("Tiana").payment_status == "pago", "a certa não foi marcada")
     _garante(_vaga("Rapunzel").payment_status == "nao_pago", "a divergente foi marcada")
     resp = _lote("pago", [("Rapunzel", 50)])
@@ -776,7 +809,9 @@ def c16_troca_e_exclusao() -> None:
     _garante(len(solto) == 1 and solto[0].event_role_id is None, f"lançamento da troca: {solto}")
     _garante(bool(solto[0].evento_titulo), "evento não ficou guardado")
     item = _item("Tiana")
-    _garante(item["amount"] == 400.0 and not item.get("desconto_material"), f"quem entrou herdou: {item}")
+    _garante(
+        item["amount"] == 400.0 and not item.get("desconto_material"), f"quem entrou herdou: {item}"
+    )
 
     rapunzel = _vaga("Rapunzel")
     r = _cliente("sa").delete(f"/api/roles/{rapunzel.id}")
@@ -918,7 +953,9 @@ def main() -> int:
         cenario("5  No banco grava o desconto; custo igual", c5_marcar_no_banco)
         cenario("6  desconto mudou: 409, nada gravado", c6_desconto_mudou)
         cenario("7  volta a Não pago: desconto desfeito", c7_volta_a_nao_pago)
-        cenario("8  saldo menor que dois descontos: 150, 50 e zero", c8_saldo_menor_que_dois_descontos)
+        cenario(
+            "8  saldo menor que dois descontos: 150, 50 e zero", c8_saldo_menor_que_dois_descontos
+        )
         cenario("9  o cachê inteiro: a pagar R$ 0,00", c9_cache_inteiro)
         cenario("10 pagamento direto com comprovante; excluir reabre", c10_pagamento_direto)
         cenario("11 pagamento acima do saldo e sem comprovante (400)", c11_pagamento_recusado)
