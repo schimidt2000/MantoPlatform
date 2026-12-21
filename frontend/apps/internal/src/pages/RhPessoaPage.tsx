@@ -24,6 +24,7 @@ import {
   ROTULO_FORA_DO_HORARIO,
   textoDaRevista,
 } from "../components/Rh/JustificativasDaBatida";
+import { LancarFolga } from "../components/Rh/LancarFolga";
 import { LancarMarcacaoModal } from "../components/Rh/LancarMarcacaoModal";
 import { hojeYmd } from "../lib/horaLocal";
 import { erroDoCampo, mensagemDoErro, type Ausencia, type Marcacao } from "../lib/ponto";
@@ -318,20 +319,23 @@ function AbaAusencias({ pessoaId }: { pessoaId: number }) {
   const query = useAusenciasDaPessoa(pessoaId);
   const lista = query.data?.ausencias ?? [];
   return (
-    <section className="rounded-xl border border-line bg-panel" aria-label="Ausências">
-      {query.isLoading && <Skeleton className="m-3 h-20" />}
-      {query.isError && (
-        <p className="p-3 text-sm text-red" role="alert">Não foi possível carregar as ausências. Tente novamente.</p>
-      )}
-      {query.isSuccess && lista.length === 0 && (
-        <p className="p-4 text-sm text-muted">Nenhuma ausência registrada ainda.</p>
-      )}
-      {lista.length > 0 && (
-        <ul className="divide-y divide-line">
-          {lista.map((a) => <AusenciaDoRh key={a.id} ausencia={a} />)}
-        </ul>
-      )}
-    </section>
+    <div className="space-y-4">
+      <LancarFolga pessoaId={pessoaId} />
+      <section className="rounded-xl border border-line bg-panel" aria-label="Ausências">
+        {query.isLoading && <Skeleton className="m-3 h-20" />}
+        {query.isError && (
+          <p className="p-3 text-sm text-red" role="alert">Não foi possível carregar as ausências. Tente novamente.</p>
+        )}
+        {query.isSuccess && lista.length === 0 && (
+          <p className="p-4 text-sm text-muted">Nenhuma ausência registrada ainda.</p>
+        )}
+        {lista.length > 0 && (
+          <ul className="divide-y divide-line">
+            {lista.map((a) => <AusenciaDoRh key={a.id} ausencia={a} />)}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 
