@@ -91,9 +91,9 @@ até o saldo zerar. A cobrança passa a "Quitada" e os cachês da Ana voltam a s
 **Por que esta prioridade**: é a metade do pedido que hoje não tem como ser feita à mão sem erro. Sem
 ela o Financeiro teria de lembrar, a cada pagamento, de quem descontar e quanto.
 
-**Verificação**: cenários 4 a 9, 13 e 15 do `verify_399.py` — o desconto previsto aparece no cachê Não
-pago, é gravado quando a linha vai para o banco, nunca passa do saldo nem do cachê, é desfeito quando a
-linha volta a Não pago, e o custo do evento não muda.
+**Verificação**: cenários 4 a 9, 13, 15 e 16 do `verify_399.py` — o desconto previsto aparece no cachê
+Não pago, é gravado quando a linha vai para o banco, nunca passa do saldo nem do cachê, é desfeito
+quando a linha volta a Não pago, sobrevive à troca e à exclusão da vaga, e o custo do evento não muda.
 
 **Cenários de aceite**:
 
@@ -181,7 +181,7 @@ histórico da cobrança cancelada.
 
 **Por que esta prioridade**: o combinado muda na vida real, e cobrança lançada errada precisa de saída.
 
-**Verificação**: cenários 12 e 16 do `verify_399.py`.
+**Verificação**: cenário 12 do `verify_399.py`.
 
 **Cenários de aceite**:
 
@@ -213,6 +213,9 @@ histórico da cobrança cancelada.
 - **Evento cancelado.** O cachê Não pago sai da Planilha e o desconto previsto vai para o próximo. O
   desconto já gravado fica.
 - **Marcar em lote.** O lote de situação e o lote do Cora usam o mesmo desconto da linha.
+- **Marcar o pagamento pela página do evento.** A página do evento mostra o cachê cheio, então não
+  grava desconto: se a vaga tem desconto previsto, ela recusa e manda para a Planilha de Pagamentos.
+  Voltar a vaga a Não pago por ali desfaz o desconto gravado, como na Planilha.
 - **Dois cliques ao mesmo tempo.** Duas pessoas marcando cachês da mesma pessoa no mesmo instante nunca
   descontam mais que o saldo.
 - **Pessoa da equipe com salário.** A cobrança alcança só os cachês dela (pela ficha de artista). O
@@ -231,7 +234,7 @@ histórico da cobrança cancelada.
 - **FR-001**: O sistema DEVE permitir registrar uma cobrança de material contra uma ficha de artista,
   com: pessoa (obrigatório), o que foi (obrigatório), tipo (Perdido ou Danificado), evento (opcional,
   entre os eventos em que a pessoa esteve escalada), valor (obrigatório, maior que zero), forma de
-  quitação, fotos (opcional) e observação (opcional).
+  quitação, fotos (opcional, até seis) e observação (opcional).
 - **FR-002**: A forma de quitação DEVE ser "Descontar dos cachês" (com um valor por cachê, ou "o cachê
   inteiro") ou "Pagamento direto". O desconto é automático: ninguém escolhe linha a linha.
 - **FR-003**: Figurino, Casting, Financeiro e Superadmin DEVEM poder registrar. A cobrança DEVE nascer
@@ -254,6 +257,9 @@ histórico da cobrança cancelada.
   exportação e o lote do Cora DEVEM usar o valor a pagar.
 - **FR-009**: O desconto DEVE ser gravado quando a linha do cachê é marcada como No banco ou Pago, pela
   linha ou em lote, e desfeito quando ela volta a Não pago. Linha a pagar R$ 0,00 DEVE poder ser marcada.
+  Toda outra porta que marca o pagamento de uma vaga (a página do evento, que também grava "Fora do
+  banco") DEVE recusar a vaga com desconto previsto, apontando a Planilha, e desfazer o desconto
+  gravado quando devolve a vaga a Não pago.
 - **FR-010**: Se o desconto de uma linha mudou desde que a tela foi carregada, o sistema DEVE recusar a
   marcação daquela linha, sem gravar nada, e pedir para recarregar a Planilha.
 - **FR-011**: A soma dos descontos gravados e dos pagamentos diretos de uma cobrança NUNCA DEVE passar
@@ -292,7 +298,9 @@ histórico da cobrança cancelada.
 - **FR-020**: A pessoa DEVE poder registrar "Estou ciente" uma vez por cobrança; a data aparece na tela
   interna. O desconto não espera a ciência.
 - **FR-021**: No Portal, o cachê com desconto DEVE mostrar o que foi recebido em dinheiro e o que foi
-  descontado, e os totais "Recebido" e "A receber" DEVEM considerar o desconto.
+  descontado, e os totais "Recebido" e "A receber" DEVEM considerar o desconto. O cachê ainda não
+  pago com desconto previsto DEVE mostrar "Desconto previsto: R$ X", sem mudar o "A receber" até o
+  desconto ser gravado.
 - **FR-022**: Ao aprovar, o sistema DEVE enviar um e-mail à pessoa com o material, o valor e a forma de
   quitação, no tom do Portal (constituição XV), respeitando a trava de e-mail fora de produção.
 
@@ -333,8 +341,10 @@ histórico da cobrança cancelada.
 Arquivo: `specs/399-cobranca-de-material/verify_399.py`, contra o espelho `manto_399` (o `manto_local`
 está numa migration anterior à 363; exceção registrada no `plan.md`), com `FLASK_ENV=development` e
 `MANTO_SEM_THREADS=1`. Login só por `POST /api/auth/login`; escrita conferida por conexão separada;
-limpeza no `finally`. As vagas usadas são vagas existentes sem pessoa (`talent_id IS NULL`), assumidas
-por um talento descartável: nunca vaga com nome inventado.
+limpeza no `finally`. Os eventos são descartáveis da plataforma (`source="platform"`, `google_event_id`
+com o prefixo do verify, como nos verifies da 368 e da 383: o sync do Google não os toca), com as
+vagas do próprio título, e os talentos são descartáveis: o desconto previsto alcança todo cachê Não
+pago da pessoa, então talento real do espelho não serve.
 
 | # | Cenário | O que prova | Deve falhar? |
 |---|---|---|---|
@@ -355,7 +365,7 @@ por um talento descartável: nunca vaga com nome inventado.
 | 15 | Duas marcações simultâneas de vagas da mesma pessoa | soma dos descontos nunca passa do saldo | não |
 | 16 | Vaga Paga com desconto é excluída e tem a pessoa trocada | o lançamento fica com evento e personagem guardados | não |
 | 17 | Comercial e Marketing leem e criam | 403 | **sim** |
-| 18 | Limpeza | cobranças, lançamentos, arquivos, vagas devolvidas e usuários descartáveis (`roles.clear()` antes) | — |
+| 18 | Limpeza | cobranças, lançamentos, arquivos, eventos, talentos e usuários descartáveis (`roles.clear()` antes) | — |
 
 Conferência de tela: "Cobranças de material" (lista, registro, detalhe, aprovação), a Planilha de
 Pagamentos com uma linha descontada e uma a pagar R$ 0,00, e o resumo do lote do Cora — em 390 px e em
