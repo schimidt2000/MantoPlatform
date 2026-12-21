@@ -26,6 +26,11 @@ export interface DreView {
   retido_cancelamentos?: number;
   /** Feature 306: a linha do retido aparece por esta contagem, nunca pelo valor. */
   n_cancelados?: number;
+  /**
+   * Feature 397: ISS que as clientes retiveram nas vendas do período. Informativo: `impostos` já o
+   * cobre (por venda, vale o maior entre a provisão e o ISS retido).
+   */
+  iss_retido?: number;
 }
 
 export interface FinanceiroKpis {
