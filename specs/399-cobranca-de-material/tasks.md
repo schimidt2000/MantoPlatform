@@ -47,14 +47,14 @@ Critério: cenários 1, 2, 3 e 17 do verify verdes.
 - [x] T009 [US1] `app/api/cobrancas_material_read.py` (lista, detalhe, pessoas, eventos da pessoa) e
   `app/api/cobrancas_material_write.py` (criar, alterar, excluir, aprovar, fotos), com docstring de
   topo declarando o RBAC; importar os dois em `app/api/__init__.py`.
-- [ ] T010 [P] [US1] `frontend/apps/internal/src/lib/cobrancasMaterial.ts`: tipos, rótulos de
+- [x] T010 [P] [US1] `frontend/apps/internal/src/lib/cobrancasMaterial.ts`: tipos, rótulos de
   situação e tipo, hooks de leitura e de escrita (TanStack Query), invalidação.
-- [ ] T011 [US1] `frontend/apps/internal/src/pages/CobrancasMaterialPage.tsx`: lista (cartões em
+- [x] T011 [US1] `frontend/apps/internal/src/pages/CobrancasMaterialPage.tsx`: lista (cartões em
   390 px, tabela no desktop), cartões de total, filtros no endereço, `useRestaurarRolagem`, estado
   vazio; `components/CobrancasMaterial/CobrancaFormDialog.tsx` (pessoa e evento por `Combobox`,
   valor por `@manto/money`, forma, fotos por `FileUpload`) e `CobrancaDetalheDialog.tsx` (dados,
   fotos por `LinkDeArquivo`, aprovar com valor editável).
-- [ ] T012 [US1] `frontend/apps/internal/src/App.tsx` (rota `/financeiro/cobrancas-de-material`) e
+- [x] T012 [US1] `frontend/apps/internal/src/App.tsx` (rota `/financeiro/cobrancas-de-material`) e
   `lib/navigation.tsx` (item "Cobranças de material" no grupo Financeiro, visível a Figurino,
   Casting, Financeiro e Superadmin).
 
@@ -78,7 +78,7 @@ verdes.
   troca, na tirada e na exclusão.
 - [x] T018 [P] [US2] Portas Jinja `app/financeiro/routes.py` (linha e lote) e
   `app/calendar/routes.py`: recusar a vaga com desconto (`vaga_tem_desconto`), sem regra nova.
-- [ ] T019 [US2] `frontend/apps/internal/src/lib/financeiro.ts` (tipos, `desconto_esperado`,
+- [x] T019 [US2] `frontend/apps/internal/src/lib/financeiro.ts` (tipos, `desconto_esperado`,
   `role_descontos`), `lib/coraCsv.ts` (motivo "todo descontado" para a linha a pagar R$ 0,00),
   `components/Pagamentos/PagamentoItemViews.tsx` (selo "Desconto de material", cachê cheio e valor a
   pagar, na linha e no cartão), `components/Pagamentos/ResumoLoteCora.tsx` e
@@ -92,7 +92,7 @@ Critério: cenários 10 e 11 do verify verdes.
   valor ≤ saldo) e `excluir_pagamento`.
 - [x] T021 [US3] `app/api/cobrancas_material_write.py`: `POST …/pagamentos` (multipart, comprovante
   obrigatório, allowlist de extensão) e `DELETE …/pagamentos/<pid>`.
-- [ ] T022 [US3] `frontend/apps/internal/src/components/CobrancasMaterial/RegistrarPagamentoDialog.tsx`
+- [x] T022 [US3] `frontend/apps/internal/src/components/CobrancasMaterial/RegistrarPagamentoDialog.tsx`
   e o histórico de lançamentos no `CobrancaDetalheDialog.tsx` (comprovante por `LinkDeArquivo`,
   excluir pagamento com `ConfirmDialog`).
 
@@ -103,7 +103,7 @@ Critério: cenário 12 do verify verde.
 - [x] T023 [US5] `app/financeiro/cobranca_material_ops.py`: `alterar` em aberto (forma e valor por
   cachê para o Financeiro; valor total ≥ quitado só para o Superadmin) e `cancelar` (motivo
   obrigatório); `app/api/cobrancas_material_write.py`: `POST …/cancelar`.
-- [ ] T024 [US5] `frontend/apps/internal/src/components/CobrancasMaterial/CancelarCobrancaDialog.tsx`
+- [x] T024 [US5] `frontend/apps/internal/src/components/CobrancasMaterial/CancelarCobrancaDialog.tsx`
   e as ações "Alterar" e "Cancelar cobrança" no detalhe, conforme `pode_*` do payload.
 
 ## Fase 7 — US4: a pessoa vê no Portal (P2)
@@ -119,7 +119,7 @@ Critério: cenário 14 do verify verde.
 - [x] T027 [P] [US4] `app/email_service.py`: `send_cobranca_material_email`; chamada depois do commit
   da aprovação e da criação por Superadmin (que nasce aprovada) em
   `app/api/cobrancas_material_write.py` (best-effort, com log).
-- [ ] T028 [US4] Portal: `frontend/apps/portal/src/lib/portalCobrancas.ts`,
+- [x] T028 [US4] Portal: `frontend/apps/portal/src/lib/portalCobrancas.ts`,
   `pages/PortalCobrancasPage.tsx`, rota em `App.tsx`, entrada no `components/PortalShell.tsx` só
   para quem tem cobrança, `components/CacheLine.tsx` e `lib/portalAgenda.ts` (descontado e
   previsto), `pages/PortalHistoricoPage.tsx`.

@@ -225,7 +225,9 @@ function nomeDe(itens: PagamentoItem[]): string {
  * transferência só (é como o financeiro paga, e cada Pix a mais é uma linha a conferir no Cora).
  *
  * Fica de fora — e a tela diz quem e por quê — item pago, com valor zerado (salário todo
- * adiantado) ou sem chave Pix utilizável. A ordem das linhas segue a ordem da planilha.
+ * adiantado, ou cachê todo descontado por cobrança de material — 399) ou sem chave Pix utilizável.
+ * O cachê com desconto de material entra pelo `amount`, que já é o valor a pagar. A ordem das
+ * linhas segue a ordem da planilha.
  */
 export function montarLoteCora(itens: PagamentoItem[]): LoteCora {
   const deFora: ItemForaDoCora[] = [];

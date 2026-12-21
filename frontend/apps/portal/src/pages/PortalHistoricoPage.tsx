@@ -3,6 +3,7 @@ import { formatBRL } from "@manto/money";
 import { AvisoEmConfirmacao } from "../components/AvisoEmConfirmacao";
 import { RoleLine } from "../components/RoleLine";
 import { RatingLink } from "../components/RatingLink";
+import { DescontoDeMaterial } from "../components/DescontoDeMaterial";
 import { formatShortDate } from "../lib/format";
 import { situacaoDoCache } from "../lib/portalAgenda";
 import { useHistorico, type PortalHistoricoItem } from "../lib/portalHistorico";
@@ -61,6 +62,9 @@ function HistoricoRow({ item }: { item: PortalHistoricoItem }) {
             Cachê R$ {formatBRL(item.cache_value)} + deslocamento R$ {formatBRL(item.travel_cache)}
           </p>
         )}
+
+        {/* 399: o valor acima é o cachê combinado; esta linha diz quanto saiu (ou sairá) dele. */}
+        <DescontoDeMaterial role={item} />
 
         <RatingLink eventId={item.event_id} />
       </CardContent>
