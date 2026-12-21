@@ -1224,3 +1224,18 @@ renumerar no merge).
 |---|---|---|---|---|
 | 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
 | 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |
+
+## Baixa da feature 399-cobranca-de-material (2026-12-21, branch)
+
+**Nada quitado.** **Criadas** da 316 à 322 (da 309 à 315 estão reservadas por branches sem push: 395, 396 e
+397; se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 316 | **P2** | 399, DRE e painel financeiro | o valor recuperado por cobrança de material (desconto em cachê e pagamento direto) não entra em lugar nenhum da DRE: o cachê segue como custo cheio e o que voltou para o caixa não aparece como receita nem como redução de custo | o dono decide com o contador como tratar (receita, recuperação de custo ou fora do resultado); até lá, o total está na página das cobranças |
+| 317 | **P3** | 399, cards "A Pagar / Pago (talentos)" do `/financeiro` e projeção de caixa | leem o `cache_value` cheio: com desconto de material, o "a pagar" do painel fica maior do que o que sai da conta | subtrair `cobranca_material_ops.descontos_das_vagas` nos cards de caixa (não na DRE) |
+| 318 | **P4** | 399, `POST /api/roles/<id>/payment-status` (página do evento) | a porta recusa toda vaga com desconto previsto, inclusive "Fora do banco": quem paga em dinheiro no dia tem de ir à Planilha | levar o desconto ao detalhe do evento e enviar `desconto_esperado` também por ali |
+| 319 | **P4** | 399, `lib/navigation.tsx` × `cobrancas_material_write` | "Ver como" muda o menu e os botões da tela (`effectiveRoles`), mas aprovar e cancelar leem o papel real: o Superadmin "vendo como Figurino" não vê o botão Aprovar, embora a rota aceitasse | é o padrão do financeiro (173); só registrar |
+| 320 | **P4** | 399, `_avisar_a_pessoa` | o aviso da aprovação só sai para quem tem `email_contact`; quem não tem só descobre pelo Portal, e a tela não diz que o e-mail não saiu | mostrar na cobrança "sem e-mail na ficha" e oferecer o texto para copiar no WhatsApp |
+| 321 | **P5** | 399, Planilha e evento em Jinja (`app/financeiro/routes.py`, `app/calendar/routes.py`, não servidas em produção) | as telas antigas mostram o cachê cheio, sem o desconto; as escritas delas passam por `marcar_caches` e recusam a vaga com desconto | some com a remoção do Jinja (pausada); até lá, não usar aquelas páginas |
+| 322 | **P3** | 399, regra de negócio | o sistema desconta do cachê sem exigir um combinado escrito com a pessoa; o "Estou ciente" do Portal é registro de leitura, não aceite | o dono confirma com o jurídico se basta o aviso ou se a cobrança deve exigir um termo anexado antes da aprovação |

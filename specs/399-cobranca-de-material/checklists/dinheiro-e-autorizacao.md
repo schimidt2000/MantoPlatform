@@ -10,16 +10,16 @@ na spec e no plano, não o código. Marcado = o requisito está escrito, claro e
 
 ## Portões da Manto (fixos — constituição, §Portões de Qualidade)
 
-- [ ] CHK001 `cd frontend && npm run typecheck` limpo (três SPAs)
-- [ ] CHK002 `ruff check` limpo nos arquivos Python tocados; `ruff format` só em arquivo novo
-- [ ] CHK003 `verify_399.py` verde contra o espelho `manto_399`, escrita conferida por conexão separada, um cenário que falha
-- [ ] CHK004 Tela aberta de verdade; Portal em viewport mobile
-- [ ] CHK005 Migration manual criada e aplicada no espelho (`models.py` mudou); aditiva, sem ensaio destrutivo
+- [x] CHK001 `cd frontend && npm run typecheck` limpo (três SPAs)
+- [x] CHK002 `ruff check` limpo nos arquivos Python tocados; `ruff format` só em arquivo novo
+- [x] CHK003 `verify_399.py` verde contra o espelho `manto_399`, escrita conferida por conexão separada, um cenário que falha
+- [x] CHK004 Tela aberta de verdade; Portal em viewport mobile
+- [x] CHK005 Migration manual criada e aplicada no espelho (`models.py` mudou); aditiva, sem ensaio destrutivo
 - [x] CHK006 `scripts/validar_startcommand.py` — não se aplica: o `startCommand` não muda
-- [ ] CHK007 Gate de RBAC declarado em todo endpoint novo/alterado e linha em `docs/01` §4.3
-- [ ] CHK008 Docs por fonte única: `docs/01`, `docs/02`, `docs/03`; `docs/regras-de-negocio/financeiro.md` e `portal-do-artista.md`; nota em `docs/decisoes/`; `docs/05`
-- [ ] CHK009 Nível 1: `/speckit-converge` sem gaps
-- [ ] CHK010 Texto novo (tela, e-mail, erro da API) revisado pelo Princípio XV, lido na tela aberta
+- [x] CHK007 Gate de RBAC declarado em todo endpoint novo/alterado e linha em `docs/01` §4.3
+- [x] CHK008 Docs por fonte única: `docs/01`, `docs/02`, `docs/03`; `docs/regras-de-negocio/financeiro.md` e `portal-do-artista.md`; nota em `docs/decisoes/`; `docs/05`
+- [x] CHK009 Nível 1: `/speckit-converge` sem gaps
+- [x] CHK010 Texto novo (tela, e-mail, erro da API) revisado pelo Princípio XV, lido na tela aberta
 - [ ] CHK011 Antes de "em produção": `git status` limpo, `git log -1` = cabeçalho do `docs/03`, sonda `/api/`
 
 ## Completude dos requisitos de dinheiro
@@ -49,7 +49,7 @@ na spec e no plano, não o código. Marcado = o requisito está escrito, claro e
 - [x] CHK028 O requisito de marcações simultâneas é mensurável (soma nunca passa do valor)? [Measurability, Spec §FR-011, §SC-003]
 - [x] CHK029 O plano declara a ordem das travas e a releitura depois de travar? [Completeness, plano R5]
 - [x] CHK030 A aprovação em dobro (dois Superadmins) tem resposta definida? [Coverage, contracts/api.md]
-- [ ] CHK031 Está definido o que a tela faz depois da recusa no lote (quais linhas ficaram de fora e por quê)? [Clarity, contracts/api.md — a mensagem do `skipped` não nomeia as pessoas; aceitável, a Planilha recarrega]
+- [x] CHK031 Está definido o que a tela faz depois da recusa no lote (quais linhas ficaram de fora e por quê)? [Clarity, contracts/api.md — a mensagem do `skipped` não nomeia as pessoas; aceitável, a Planilha recarrega. Fechado em 21/12: o comportamento ficou escrito no `docs/02`, entrada da Planilha, "Feature 399"]
 
 ## Autorização
 
@@ -59,14 +59,14 @@ na spec e no plano, não o código. Marcado = o requisito está escrito, claro e
 - [x] CHK035 O acesso do Portal é definido como "dono do recurso", com a resposta para id alheio? [Clarity, Spec §FR-019, §História 4 cenário 4]
 - [x] CHK036 O acesso aos arquivos (fotos × comprovantes) está definido por papel? [Completeness, Spec §RBAC; plano R9]
 - [x] CHK037 Há cenário de verificação que deve falhar para cada fronteira de papel (aprovar, cancelar, ler, Portal)? [Coverage, Spec §Verificação cenários 2, 12, 14, 17]
-- [ ] CHK038 O efeito do "Ver como" (impersonação) sobre aprovar e cancelar está escrito? [Gap — segue o padrão do financeiro: as rotas leem o papel real; registrar no `docs/01` §4.3]
+- [x] CHK038 O efeito do "Ver como" (impersonação) sobre aprovar e cancelar está escrito? [Gap — segue o padrão do financeiro: as rotas leem o papel real; registrar no `docs/01` §4.3. Fechado em 21/12: escrito no `docs/01` §4.3 e na dívida 319 do `docs/05`]
 
 ## Texto e comunicação
 
 - [x] CHK039 Os nomes que aparecem na tela estão fixados (página, selo da Planilha, botões principais)? [Clarity, Spec §Premissas, §Histórias]
 - [x] CHK040 O tom de cada superfície está declarado (interno operacional, Portal cordial, e-mail)? [Consistency, Spec §FR-022; plano, linha XV]
 - [x] CHK041 O que a pessoa cobrada **não** vê está escrito (aguardando, fotos, comprovante, nomes da equipe)? [Completeness, Spec §História 4 cenário 1; contracts/api.md]
-- [ ] CHK042 O texto do e-mail de aprovação está escrito na spec? [Gap — fica para o implement, com revisão do dono antes do deploy]
+- [ ] CHK042 O texto do e-mail de aprovação está escrito na spec? [Gap — fica para o implement, com revisão do dono antes do deploy. Em 21/12 o texto está escrito em `app/email_service.py` (`send_cobranca_material_email`) e foi mostrado ao dono; segue aberto até ele dizer que pode]
 - [x] CHK043 O aviso interno tem destinatário e gatilho definidos? [Completeness, Spec §FR-005]
 - [x] CHK044 O risco jurídico do desconto sem combinado escrito está declarado como premissa, sem a spec escrever texto jurídico? [Assumption, Spec §Premissas, §Fora de escopo]
 

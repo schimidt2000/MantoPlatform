@@ -204,6 +204,59 @@ aprovação fica sem caixa (383). Invariantes:
 - **Excluir em lote não apaga BV nem conta recorrente.** O BV se remove no evento; a conta recorrente, em
   Gastos recorrentes. O lote pula os dois e diz por quê.
 
+### Cobrança de material perdido ou danificado (feature 399)
+
+Núcleo: `app/financeiro/cobranca_material_ops.py`. Contrato: `specs/399-cobranca-de-material/contracts/api.md`.
+Decisão: [previsto e gravado](../decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md).
+
+**O fluxo.** Figurino, Casting ou Financeiro registram a cobrança contra a ficha de artista (o que foi,
+perdido ou danificado, evento opcional, valor, fotos). Ela fica **aguardando aprovação** e os Superadmins
+recebem um aviso interno. O Superadmin confere o valor e **aprova** (cobrança registrada por Superadmin já
+nasce aprovada). Aprovada, a pessoa é avisada pelo e-mail da ficha, vê a cobrança no Portal do Artista e o
+saldo é quitado por **desconto nos cachês** e/ou **pagamento direto** com comprovante. Regras do dono
+(21/12/2026): o valor por cachê é definido em cada cobrança; nada desconta antes de um Superadmin aprovar;
+o desconto não espera o "Estou ciente" da pessoa.
+
+**Situação** não é coluna: aguardando aprovação (sem `aprovada_em`), em aberto (aprovada com saldo),
+quitada (saldo zero), cancelada (`cancelada_em`). Saldo = valor menos a soma dos lançamentos.
+
+**Invariantes.**
+- **A soma dos lançamentos nunca passa do valor da cobrança.** Toda escrita trava a linha da cobrança
+  (`FOR UPDATE`) antes de somar; duas marcações simultâneas não descontam duas vezes o mesmo saldo.
+- **O desconto previsto não existe no banco.** Enquanto a vaga está "Não pago", ele é calculado a cada
+  leitura (`prever`): por pessoa, do cachê mais antigo para o mais novo (a partir de
+  `PLANILHA_ATRASADOS_DESDE`), `valor_por_cache` de cada cobrança em aberto (ou o cachê inteiro), sem passar
+  do cachê nem do saldo. Só desconta a cobrança aprovada, não cancelada e com a forma "Desconto nos
+  cachês" (a de "Pagamento direto" não mexe em cachê); com duas cobranças, a aprovada primeiro desconta
+  primeiro. A base é a do item da Planilha: `cache_lancado`, senão `cache_value`.
+- **O desconto é gravado quando a vaga sai de "Não pago"** (No banco ou Pago) e apagado quando ela volta.
+  Quem grava a situação de uma vaga chama `marcar_caches`: linha e lote da Planilha, e a página do evento.
+- **O valor do Pix é o que a tela mostrou.** A Planilha envia o desconto de cada vaga (`desconto_esperado`,
+  `role_descontos`); se o servidor calcular outro, recusa (`desconto_mudou`) e nada é gravado. A página do
+  evento, que não conhece o desconto, recusa a vaga com desconto previsto (`desconto_material`).
+- **O desconto é caixa, nunca custo.** DRE, custo do evento, teto de cachê e comissão leem o `cache_value`
+  cheio. Só o item de cachê da Planilha (`amount` líquido, `cache_cheio`, `desconto_material`), o CSV e o
+  lote do Cora valem o líquido. O valor recuperado **não entra na DRE** (pendente de decisão do dono).
+- **Pagamento direto**: só Financeiro e Superadmin, com comprovante obrigatório, até o saldo, com data até
+  hoje. Excluir o pagamento reabre o saldo. Desconto de cachê não se exclui pela cobrança: volta-se a vaga
+  a "Não pago".
+- **Cancelar** é do Superadmin, com motivo, e não tem volta. O que já foi quitado fica como histórico; o
+  que falta deixa de ser cobrado e o desconto previsto some. Excluir só existe enquanto a cobrança aguarda
+  aprovação (o autor e o Superadmin).
+- **Vaga excluída ou com pessoa trocada depois de descontada**: o lançamento fica na cobrança e solta a
+  referência à vaga (`soltar_da_vaga`). O dinheiro já saiu descontado.
+- **Auditoria**: registrar, alterar valor ou forma, aprovar, cancelar, excluir, pagamento e exclusão de
+  pagamento vão para o log (`entity_type = "cobranca_de_material"`).
+
+**Armadilhas.**
+- Cachê com desconto não pode ser marcado "Fora do banco" pela página do evento (a porta recusa). Quem
+  paga em dinheiro marca pela Planilha.
+- "Ver como" muda o menu, não o papel: aprovar e cancelar leem o papel real do usuário.
+- O e-mail de aprovação só sai para quem tem e-mail na ficha; sem e-mail, a pessoa descobre pelo Portal.
+- Desconto em salário (CLT) está fora: a cobrança é só contra ficha de artista e só desconta cachê.
+- Risco que não é de sistema: descontar de cachê sem um combinado escrito com a pessoa pode ser
+  contestado. A tela não exige termo assinado; a ciência do Portal é só um registro de leitura.
+
 ### Armadilhas
 
 - ✅ **Hotfix 267c — comissão paga não volta pelo lote.** `liquidar_periodo` mexe só nas linhas

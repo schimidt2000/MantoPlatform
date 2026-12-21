@@ -421,6 +421,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **399-cobranca-de-material** | *(PRONTA NA BRANCH 21/12, sem push)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +698,53 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 399 — Cobrança de material perdido ou danificado pela equipe   (399-cobranca-de-material · 2026-12-21 · migration `f399a1b2c3d4`)
+
+> **PRONTA NA BRANCH 21/12, sem push** (`C:\tmp\mp399`, da `main` `1938d997`). Nível 1: backend + frontend,
+> migration aditiva. Publicar é backend com disco (queda de ~1 min): fora do horário da equipe.
+
+**Motivação.** O dono, em 21/12/2026: "a coordenadora minha, ela perdeu um figurino, aí nós queremos cobrar
+dela... ou descontar nos próximos cachês, ou fazer ela pagar de forma integral... A gente não cobrava
+antes, mas nós estamos vendo que se faz necessário cobrar das pessoas os materiais danificados ou
+perdidos." Não havia onde registrar a cobrança, como descontar do cachê nem como acompanhar se foi paga.
+Três respostas dele fecharam o desenho: valor por cachê definido em cada cobrança; a equipe registra e o
+Superadmin aprova; a pessoa é avisada e vê no Portal, sem travar o desconto.
+
+**O que mudou.**
+- Tabelas `cobrancas_de_material` e `cobranca_material_lancamentos` (migration aditiva `f399a1b2c3d4`,
+  sobre `f392a1b2c3d4`); núcleo `app/financeiro/cobranca_material_ops.py`; endpoints
+  `/api/cobrancas-de-material*` e `/api/portal/cobrancas-de-material*`; campos novos na Planilha de
+  Pagamentos e nas escritas de situação de cachê ([docs/01](01_SISTEMA_E_BANCO.md) §2.6, §3.6.2, §3.15, §4.3).
+- Telas: página "Cobranças de material" no grupo Financeiro, desconto na Planilha e na aba Produção do
+  evento, aba "Cobranças" no Portal e o desconto junto do cachê no convite, na Agenda e no Histórico
+  ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regras: [financeiro](regras-de-negocio/financeiro.md) e [Portal do Artista](regras-de-negocio/portal-do-artista.md).
+- Decisão: [o desconto é previsto na leitura e só é gravado quando o cachê sai de "Não pago"](decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md).
+- Aviso interno aos Superadmins quando uma cobrança aguarda aprovação; e-mail à pessoa na aprovação.
+- De passagem: a recusa do seletor de pagamento na aba Produção do evento era silenciosa; agora a
+  mensagem aparece sob o seletor (`CastingSection.tsx`).
+
+**Verificação.** `verify_399` 18/18 no espelho `manto_399` (inclui 403 de Figurino/Casting/Financeiro ao
+aprovar, 403 de Comercial e Marketing, 409 do desconto que mudou, marcações simultâneas que não passam do
+saldo e 404 do Portal para a cobrança de outra pessoa); `verify_383` 14/14 e `verify_368` 11/11 no mesmo
+espelho; typecheck das três SPAs e `ruff check` limpos. Telas abertas com backend e Vite do worktree:
+página de cobranças em 390 px e no desktop (registrar com foto, aprovar, pagamento com comprovante,
+cancelar, alterar, bloqueio do Marketing), Planilha (previsto vira gravado e volta), aba Produção do evento
+(recusa com mensagem) e Portal de 320 a 430 px (cobranças, "Estou ciente", convite, Agenda, Histórico).
+
+**Pegadinhas.**
+- A migration desce de `f392a1b2c3d4` (head da `main` em 21/12). Há outras branches com migration sem
+  push: a que entrar na `main` depois reencadeia.
+- Porta nova que grave `EventRole.payment_status` tem de passar por `marcar_caches`; gravar direto deixa a
+  cobrança sem o lançamento.
+- O desconto é caixa, não custo: não "corrigir" DRE, custo do evento nem teto de cachê para o líquido.
+- A conferência de tela pegou o que o `tsc` não pega: no convite, "Você recebe R$ 400,00" e, logo abaixo,
+  "Você recebe R$ 300,00". O número grande passou a ser o líquido.
+- A busca de pessoa do formulário é por trecho contínuo do nome ("ana silva" não acha "Ana Paula Silva").
+- Pendências do dono antes do deploy: ler o texto do e-mail de aprovação (`send_cobranca_material_email`)
+  e decidir as dívidas 316 (valor recuperado fora da DRE) e 322 (desconto sem termo escrito) do
+  [docs/05](05_DIVIDA_TECNICA.md).
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

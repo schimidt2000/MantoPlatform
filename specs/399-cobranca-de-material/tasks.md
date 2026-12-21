@@ -126,17 +126,24 @@ Critério: cenário 14 do verify verde.
 
 ## Fase 8 — Portões e documentação
 
-- [ ] T029 `verify_399.py` inteiro verde; `verify_383.py` e `verify_368.py` verdes no mesmo espelho.
-- [ ] T030 `cd frontend && npm run typecheck`; `ruff check` nos arquivos Python tocados; `ruff format`
+- [x] T029 `verify_399.py` inteiro verde; `verify_383.py` e `verify_368.py` verdes no mesmo espelho.
+  (21/12: 18/18, 14/14 e 11/11 no `manto_399`.)
+- [x] T030 `cd frontend && npm run typecheck`; `ruff check` nos arquivos Python tocados; `ruff format`
   só nos arquivos novos.
-- [ ] T031 Conferência de tela (skill `manto-conferir-tela`): página de cobranças, Planilha com linha
-  descontada e a pagar R$ 0,00, lote do Cora, Portal em viewport mobile.
-- [ ] T032 Docs: `docs/01` (§3 endpoints, §4.3 gates, schema), `docs/02` (página nova, Planilha,
+- [x] T031 Conferência de tela (skill `manto-conferir-tela`): página de cobranças, Planilha com linha
+  descontada e a pagar R$ 0,00, lote do Cora, Portal em viewport mobile. (21/12, com backend e Vite do
+  worktree: tudo aberto, menos o diálogo do lote do Cora — o `coraCsv.ts` não mudou de regra e lê o
+  `amount`, que já vem líquido; cachê a R$ 0,00 cai em "valor zerado". Ajustes saídos da conferência no
+  commit `4cbc9f15`.)
+- [x] T032 Docs: `docs/01` (§3 endpoints, §4.3 gates, schema), `docs/02` (página nova, Planilha,
   Portal), `docs/03` (entrada no topo e índice), `docs/regras-de-negocio/financeiro.md` e
   `portal-do-artista.md`, `docs/decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md` +
   linha no `README.md` das decisões, `docs/05` (Jinja sem o desconto; valor recuperado fora da DRE;
   painel de caixa lê o cachê cheio).
-- [ ] T033 `/speckit-converge` sem gaps; checklist `checklists/dinheiro-e-autorizacao.md` fechado.
+- [x] T033 `/speckit-converge` sem gaps; checklist `checklists/dinheiro-e-autorizacao.md` fechado.
+  (21/12: convergiu — 22 FR, 6 SC e os 18 cenários do verify conferidos contra o código, nenhuma
+  tarefa nova. No checklist ficam abertos, de propósito, CHK011, que é do dia do deploy, e CHK042, que
+  espera o dono ler o texto do e-mail.)
 
 ## Dependências
 
