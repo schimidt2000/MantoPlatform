@@ -1,0 +1,171 @@
+C:\Users\schim\Desktop\Manto_Platform\.venv\Lib\site-packages\requests\__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.4.3)/charset_normalizer (3.4.4) doesn't match a supported version!
+  warnings.warn(
+[2026-12-22 12:11:56,056] INFO in __init__: [links externos] portal=https://portal.mantoproducoes.com.br plataforma=https://app.mantoproducoes.com.br
+[2026-12-22 12:11:56,057] INFO in __init__: [infinitepay] travada=True api_key=ausente (link sem validade)
+[2026-12-22 12:11:56,057] WARNING in __init__: [proxy] MANTO_PROXY_SECRET ausente: X-Manto-Client-Ip aceito sem prova — quem chamar o backend direto escapa dos limites de taxa. Configure o mesmo valor no frontend.
+[2026-12-22 12:11:56,057] INFO in __init__: [whatsapp] ligado=False travado=True versao=v26.0
+[2026-12-22 12:11:56,057] WARNING in __init__: [whatsapp] Conversas desligado: faltam WHATSAPP_ACCESS_TOKEN, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN, WHATSAPP_PHONE_NUMBER_ID (painel do Render).
+[2026-12-22 12:11:56,057] INFO in __init__: [instagram] ligado=False travado=True
+[2026-12-22 12:11:56,057] WARNING in __init__: [instagram] Direct desligado: faltam INSTAGRAM_ACCESS_TOKEN, INSTAGRAM_PAGE_ID, INSTAGRAM_ACCOUNT_ID, WHATSAPP_APP_SECRET, WHATSAPP_VERIFY_TOKEN (painel do Render).
+[2026-12-22 12:11:56,057] INFO in __init__: [anuncios] consulta da campanha ligada=False (token do WhatsApp)
+[2026-12-22 12:11:56,077] INFO in __init__: [push] ligado=False travado=True
+[2026-12-22 12:11:56,077] WARNING in __init__: [push] Avisos no celular desligados: faltam WEB_PUSH_VAPID_PUBLICA e WEB_PUSH_VAPID_PRIVADA.
+C:\Users\schim\Desktop\Manto_Platform\.venv\Lib\site-packages\flask_limiter\extension.py:333: UserWarning: Using the in-memory storage for tracking rate limits as no storage was explicitly specified. This is not recommended for production use. See: https://flask-limiter.readthedocs.io#configuring-a-storage-backend for documentation about configuring the storage backend.
+  warnings.warn(
+[2026-12-22 12:11:58,726] INFO in __init__: MANTO_SEM_THREADS=1 — threads de fundo desligadas neste processo
+[2026-12-22 12:12:01,464] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:02,362] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:03,225] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:03,831] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:04,372] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:04,855] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:05,395] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:05,564] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:05,880] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:06,092] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:06,311] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:06,461] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:06,621] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:06,912] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,095] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,242] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,391] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,531] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,718] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:07,859] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:08,672] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:08,813] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:08,988] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:09,130] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:09,319] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:09,510] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:09,694] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:09,888] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,073] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,265] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,454] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,648] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,836] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:10,963] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:11,097] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:11,243] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+[2026-12-22 12:12:11,439] WARNING in __init__: [sessao] 0 cookies 'session' na mesma requisição /api/auth/login — órfão recolhido de .mantoproducoes.com.br
+
+── verify 400 ──
+  (aquecimento de 2026-11 a 2027-02: fica no espelho {'salários': 52, 'lançamentos de fixos': 22})
+  FALHA      1 · cancelar só com crédito: 1: retido da prévia: esperado 300.00, veio 1000.00
+  FALHA      2 · cancelar com crédito e PIX: (psycopg.errors.UndefinedTable) relação "client_credits" não existe
+LINE 1: SELECT id, amount, valid_until, kind, numero FROM client_cre...
+                                                          ^
+[SQL: SELECT id, amount, valid_until, kind, numero FROM client_credits WHERE client_id = %(c)s ORDER BY id]
+[parameters: {'c': 10206}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+  FALHA      3 · DEVE FALHAR: crédito + PIX acima do pago; negativo; com 'tudo': esperava 400, veio 200 {
+  "avisados": {
+    "casting": 0,
+    "email": 0,
+    "ensaio": 0
+  },
+  "aviso": null,
+  "dias_cancelados": [
+    1624
+  ],
+  "ensaios_cancelados": [],
+  "gasto_id": 354,
+  "google_removido": true,
+  "ok": true,
+  "resumo": {
+    "bvs": [],
+    "cancelado_em": "2026-12-22T12:12:05.909980",
+    "c
+  FALHA      4 · DEVE FALHAR: evento sem cliente: esperava 400, veio 200 {
+  "avisados": {
+    "casting": 0,
+    "email": 0,
+    "ensaio": 0
+  },
+  "aviso": null,
+  "dias_cancelados": [
+    1625
+  ],
+  "ensaios_cancelados": [],
+  "gasto_id": null,
+  "google_removido": true,
+  "ok": true,
+  "resumo": {
+    "bvs": [],
+    "cancelado_em": "2026-12-22T12:12:06.124214",
+    "
+  FALHA      4b · corte de um dia com crédito: cancelar 1627 → 400 {
+  "error": {
+    "fields": {
+      "devolucao_modo": "A cliente pagou R$ 2.000,00: devolva pelo menos R$ 500,00 ou aumente o novo valor da venda."
+    },
+    "message": "Corrija os campos destacados."
+  }
+}
+
+  FALHA      4c · pedido de cancelamento com crédito combinado: 'credito'
+  FALHA      5 · reduzir venda toda paga: venda, BV, cheio, crédito: reduzir 1629 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      6 · reduzir venda paga em parte: reduzir 1630 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      7 · comissão já paga vira desconto: reduzir 1631 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      8 · venda já reduzida à mão: reduzir 1632 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      8b · o elenco não muda: reduzir 1633 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      8c · reduzir com PIX: lucro, DRE e trava: reduzir 1634 → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      8d · DEVE FALHAR: cancelado, outro dia, venda que mudou: 8d: reduziu um cancelado
+  FALHA      9 · dados do certificado: 'credito'
+  FALHA      10 · usar tudo: 'credito'
+  FALHA      11 · usar parte, bloqueios e desfazer: 'credito'
+  FALHA      11b · cancelar a festa que usou crédito: 'credito'
+  FALHA      12 · DEVE FALHAR: crédito de outra cliente: 'credito'
+  FALHA      13 · DEVE FALHAR: dois usos ao mesmo tempo: 'credito'
+  FALHA      14 · DEVE FALHAR: vencido; prorrogar: 'credito'
+  FALHA      14b · aviso de vencimento: cannot import name 'credito_ops' from 'app.financeiro' (C:\tmp\mp400\app\financeiro\__init__.py)
+  FALHA      15 · devolver e encerrar: DRE e comissão: 'credito'
+  FALHA      16 · DEVE FALHAR: papéis: 'credito'
+  FALHA      16b · pedido de redução: 16b: pedir → 404 {
+  "error": {
+    "message": "Recurso n\u00e3o encontrado."
+  }
+}
+
+  FALHA      17 · nada conta duas vezes: (psycopg.errors.UndefinedTable) relação "client_credits" não existe
+LINE 1: SELECT id, amount, valid_until, kind, numero FROM client_cre...
+                                                          ^
+[SQL: SELECT id, amount, valid_until, kind, numero FROM client_credits WHERE client_id = %(c)s ORDER BY id]
+[parameters: {'c': 10228}]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+  FALHA      17b · DEVE FALHAR: excluir ficha; comprovante abaixo do crédito: 'credito'
+  OK         18 · limpeza e nenhuma rede
+
+1/27 cenários OK

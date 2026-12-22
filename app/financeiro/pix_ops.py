@@ -36,6 +36,7 @@ from sqlalchemy import func, or_
 from app import db
 from app.constants import (
     EVENT_PAYMENT_ORIGEM_COMPROVANTE,
+    EVENT_PAYMENT_ORIGEM_CREDITO,
     EVENT_PAYMENT_ORIGEM_PIX,
     FOLGA_COBRANCA,
     PIX_ESTADO_CONTA_PROPRIA,
@@ -944,7 +945,9 @@ def resumo_por_conta(meses: int) -> dict:
         .outerjoin(ContaRecebimento, ContaRecebimento.id == EventPayment.conta_id)
         .filter(
             EventPayment.created_at
-            >= datetime.combine(inicio, datetime.min.time()) + timedelta(hours=3)
+            >= datetime.combine(inicio, datetime.min.time()) + timedelta(hours=3),
+            # Feature 400: usar um crédito não é dinheiro entrando na conta de novo.
+            EventPayment.origem != EVENT_PAYMENT_ORIGEM_CREDITO,
         )
         .group_by(ContaRecebimento.apelido, mes)
         .all()

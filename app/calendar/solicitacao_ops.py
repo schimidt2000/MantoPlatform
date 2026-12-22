@@ -181,6 +181,8 @@ def _texto_da_devolucao(registro: dict[str, Any] | None) -> str | None:
     texto = f"{rotulo} {format_brl(Decimal(valor), prefix=True)}" if valor else rotulo
     if registro.get("venda_nova"):
         texto += f"; nova venda {format_brl(Decimal(registro['venda_nova']), prefix=True)}"
+    if registro.get("credito"):
+        texto += f"; crédito {format_brl(Decimal(registro['credito']['valor']), prefix=True)}"
     return texto
 
 
@@ -254,6 +256,9 @@ def _ler_corpo(
             devolucao["nome"], devolucao["pix"] = nome, pix
         registro = {"devolucao": devolucao}
 
+    if corpo.get("credito") is not None:  # feature 400: o crédito combinado com a cliente
+        _ler_credito(event, corpo["credito"], registro, erros)
+
     venda_nova, venda_nova_invalida = _decimal(corpo.get("venda_nova"))
     if corpo.get("venda_nova") is not None and not um_dia_so:
         erros["venda_nova"] = "O novo valor da venda só vale no pedido de um dia só."
@@ -266,6 +271,36 @@ def _ler_corpo(
     if erros:
         raise CancelValidationError("Confira os campos do pedido.", fields=erros)
     return {"motivo": motivo, "alcance": alcance, "registro": registro}
+
+
+def _ler_credito(
+    event: CalendarEvent, bruto: Any, registro: dict[str, Any] | None, erros: dict[str, str]
+) -> None:
+    """O crédito do pedido na forma do cancelar. Como a devolução, não confere o máximo: isso é do
+    cancelar, com o pago daquele momento."""
+    from app.financeiro import credito_ops
+
+    bruto = bruto if isinstance(bruto, dict) else {}
+    valor, invalido = _decimal(bruto.get("valor"))
+    if registro is None:
+        erros["credito_valor"] = "Este evento não deixa crédito."
+        return
+    if registro["devolucao"].get("modo") == MODO_TUDO:
+        erros["credito_valor"] = "Devolvendo tudo, não sobra crédito: escolha devolver parte ou nada."
+        return
+    erros.update(
+        credito_ops.erros_do_credito(
+            valor=valor,
+            invalido=invalido,
+            validade=bruto.get("validade"),
+            client_id=credito_ops.dono_do_credito(event),
+            maximo=valor or Decimal("0"),
+        )
+    )
+    if valor is not None and valor > 0:
+        registro["credito"] = {"valor": f"{valor:.2f}"}
+        if bruto.get("validade"):
+            registro["credito"]["validade"] = str(bruto["validade"])[:10]
 
 
 def _recusa_do_cache_pago(ids: list[int]) -> None:
@@ -581,6 +616,7 @@ def serializar_para(
             dev.pop("pix", None)
         bloco["devolucao"] = dev or None
         bloco["venda_nova"] = registro.get("venda_nova")
+        bloco["credito"] = registro.get("credito")
     return bloco
 
 

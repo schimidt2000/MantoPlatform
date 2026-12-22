@@ -262,12 +262,13 @@ def api_financeiro_dashboard() -> Any:
     salary_cost = _salary_cost(start_date, end_date, is_full_month)
     # Feature 306: a fonte única com o Jinja — sem a devolução do cancelado (já está no retido).
     from app.calendar import cancel_ops
-    from app.financeiro import dre_ops
+    from app.financeiro import credito_ops, dre_ops
 
     gastos_extras = dre_ops.gastos_extras_do_periodo(start_date, end_date)
     # Pelo módulo: a mutação do cenário 23 troca `totais_cancelamentos`.
     cancelados = cancel_ops.cancelados_do_periodo(start_date, end_date)
     cancelamentos = cancel_ops.totais_cancelamentos(cancelados)
+    creditos_encerrados = credito_ops.encerrados_do_periodo(start_date, end_date)
 
     ensure_recurring_entries(today.year, today.month)
     gastos_recorrentes = sum(
@@ -281,11 +282,13 @@ def api_financeiro_dashboard() -> Any:
 
     # O cancelado já aconteceu: o retido entra no Realizado e no Total, nunca no Projetado.
     drg_realizado = _compute_drg(
-        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
     drg_projetado = _compute_drg(projetados, settings, Decimal("0"), Decimal("0"))
     drg_total = _compute_drg(
-        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
 
     from app.financeiro.vendas_ops import is_loja_virtual, resumo_loja_virtual
@@ -368,6 +371,8 @@ def api_financeiro_dashboard() -> Any:
     # Feature 306: o retido do período como barra própria, antes da ordenação e do máximo.
     if cancelamentos["quantidade"] and cancelamentos["retido"]:
         receita_por_tipo_dd[dre_ops.ROTULO_RETIDO] += cancelamentos["retido"]
+    if creditos_encerrados["receita"]:
+        receita_por_tipo_dd[dre_ops.ROTULO_CREDITO] += creditos_encerrados["receita"]
     receita_por_tipo = {
         k: float(v) for k, v in sorted(receita_por_tipo_dd.items(), key=lambda x: -x[1])
     }

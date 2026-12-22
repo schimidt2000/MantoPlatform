@@ -577,6 +577,7 @@ def _compute_kpi(event: CalendarEvent) -> dict[str, Any]:
     from app.calendar.casting_ops import e_vaga_de_presenca
     from app.calendar.group_ops import dias_vivos
     from app.calendar.routes import _group_events
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
 
     settings = SiteSetting.query.get(1)
     default_rate = Decimal(str(
@@ -608,6 +609,8 @@ def _compute_kpi(event: CalendarEvent) -> dict[str, Any]:
             for e in SpecialExpense.query.filter(
                 SpecialExpense.event_id.in_([ge.id for ge in vivos]),
                 SpecialExpense.status == "aprovado",
+                # Feature 400: a devolução da redução já saiu da venda; descontá-la aqui seria de novo.
+                SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
             ).all()
         ),
         Decimal("0"),

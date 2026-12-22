@@ -25,7 +25,11 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app import db
-from app.constants import EVENT_PAYMENT_ORIGEM_PIX, EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO
+from app.constants import (
+    EVENT_PAYMENT_ORIGEM_CREDITO,
+    EVENT_PAYMENT_ORIGEM_PIX,
+    EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO,
+)
 from app.models import (
     CalendarEvent,
     CommissionPayment,
@@ -33,6 +37,7 @@ from app.models import (
     EventLog,
     EventPayment,
     EventRole,
+    EventSaleReduction,
     SpecialExpense,
     User,
 )
@@ -332,6 +337,12 @@ class ResumoCancelado:
     # Feature 338: a comissão do vendedor EducaManto do retido e quem a recebe (congelados no ato).
     comissao_vendedor_retido: Decimal = Decimal("0.00")
     vendedor_edu: User | None = None
+    # Feature 400: os créditos que saíram deste dinheiro. `pago` já é o líquido deles.
+    creditos: list[Any] = field(default_factory=list)
+
+    @property
+    def credito(self) -> Decimal:
+        return sum((_dinheiro(c.amount) for c in self.creditos), Decimal("0.00"))
 
     @property
     def comissoes_do_retido(self) -> Decimal:
@@ -393,7 +404,7 @@ def resumos_cancelados(ids: list[int]) -> dict[int, ResumoCancelado]:
     from sqlalchemy.orm import selectinload
 
     from app.constants import REGIME_DIA, REGIME_LEGADO, REGIME_SATELITE, REGIME_VENDA
-    from app.models import EventAcrescimo, EventCancellation
+    from app.models import ClientCredit, EventAcrescimo, EventCancellation
 
     if not ids:
         return {}
@@ -416,6 +427,9 @@ def resumos_cancelados(ids: list[int]) -> dict[int, ResumoCancelado]:
     todos = sorted({i for g in grupos.values() for i in g} | {ev.id for ev in eventos})
     pago_por = _pago_por_evento(todos)
     devolucoes = devolucoes_por_evento(todos)
+    creditos_por: dict[int, list] = {}
+    for c in ClientCredit.query.filter(ClientCredit.origin_event_id.in_(todos)).order_by(ClientCredit.id):
+        creditos_por.setdefault(c.origin_event_id, []).append(c)
     linhas_por: dict[int, list[CommissionPayment]] = {}
     for cp in (
         CommissionPayment.query.filter(CommissionPayment.event_id.in_([ev.id for ev in eventos]))
@@ -488,12 +502,16 @@ def resumos_cancelados(ids: list[int]) -> dict[int, ResumoCancelado]:
                 "cheio_antes": canc.sale_value_gross_before,
                 "cheio_depois": canc.sale_value_gross_after,
             }
+        # O corte de um dia mostra só o crédito dele; os outros, o de toda a venda.
+        origens = [ev.id] if regime == REGIME_DIA else grupo
+        creditos = [c for i in origens for c in creditos_por.get(i, [])]
+        gerado = sum((_dinheiro(c.amount) for c in creditos), Decimal("0"))
         com_nota = bool(canc.with_invoice) if canc is not None and regime == REGIME_VENDA else bool(ev.with_invoice)
         out[ev.id] = ResumoCancelado(
             event=ev,
             regime=regime,
             modo=canc.refund_mode if canc is not None else None,
-            modo_corrente=_modo_corrente(pago, devolvido),
+            modo_corrente=_modo_corrente(pago + gerado, devolvido),
             venda=venda,
             pago=pago,
             devolvido=devolvido,
@@ -514,6 +532,7 @@ def resumos_cancelados(ids: list[int]) -> dict[int, ResumoCancelado]:
             bvs=bvs,
             comissao_vendedor_retido=vendedor_retido,
             vendedor_edu=pessoas.get(canc.educamanto_seller_id) if canc is not None else None,
+            creditos=creditos,
         )
     return out
 
@@ -537,6 +556,7 @@ def serializar_resumo_cancelado(resumo: ResumoCancelado, flags: dict[str, Any]) 
     """O `ResumoCancelado` do contrato (contracts §0). PIX, comissão, BV, imposto e taxa só com
     `show_financeiro`; os limites do "Alterar devolução" só com `can_edit_venda_cancelado`."""
     from app.financeiro.comissoes_ops import ciclo_de_pagamento_da_linha, tipo_da_linha
+    from app.financeiro.credito_ops import serializar_varios
 
     financeiro = bool(flags.get("show_financeiro"))
     out: dict[str, Any] = {
@@ -544,7 +564,10 @@ def serializar_resumo_cancelado(resumo: ResumoCancelado, flags: dict[str, Any]) 
         "modo": resumo.modo,
         "modo_corrente": resumo.modo_corrente,
         "venda": _f(resumo.venda),
-        "pago": float(resumo.pago),
+        # O que a cliente pagou de verdade: o líquido mais o que saiu daqui como crédito (400).
+        "pago": float(resumo.pago + resumo.credito),
+        "credito": float(resumo.credito),
+        "creditos": serializar_varios(resumo.creditos),
         "devolvido": float(resumo.devolvido),
         "devolucoes": [
             {
@@ -1058,6 +1081,11 @@ class PedidoDeCancelamento:
     # H6 (contracts §1): a multa por escalação no ato, `{role_id: (valor, inválido, talent_id visto)}`.
     multas: dict[int, tuple[Decimal | None, bool, int | None]] = field(default_factory=dict)
     multas_malformadas: bool = False
+    # Feature 400: quanto do pago fica de crédito para outra festa (`{valor, validade?}`).
+    credito_enviado: bool = False
+    credito: Decimal | None = None
+    credito_invalido: bool = False
+    credito_validade: Any = None
 
     @classmethod
     def ler(cls, corpo: dict[str, Any] | None) -> PedidoDeCancelamento:
@@ -1084,6 +1112,8 @@ class PedidoDeCancelamento:
             multas[rid] = (*_decimal(item.get("valor")), visto)
         alcance = corpo.get("alcance")
         novo = corpo.get("novo_principal_id")
+        credito_bruto = corpo.get("credito") if isinstance(corpo.get("credito"), dict) else {}
+        credito, credito_invalido = _decimal(credito_bruto.get("valor"))
         return cls(
             motivo=_texto(corpo.get("motivo")),
             modo=modo if isinstance(modo, str) else None,
@@ -1105,7 +1135,16 @@ class PedidoDeCancelamento:
             venda_esperada=_decimal(corpo.get("venda_esperada"))[0],
             multas=multas,
             multas_malformadas=multas_malformadas,
+            credito_enviado=corpo.get("credito") is not None,
+            credito=credito,
+            credito_invalido=credito_invalido,
+            credito_validade=credito_bruto.get("validade"),
         )
+
+    @property
+    def fica_de_credito(self) -> Decimal:
+        """O crédito pedido, para a conta do ato; quem valida é `_erros_do_credito`."""
+        return self.credito if self.credito is not None and self.credito > 0 else Decimal("0.00")
 
     def devolve(self, max_devolucao: Decimal) -> Decimal:
         """Quanto este pedido devolve: Tudo = o máximo; Parte = o valor; Nada = 0."""
@@ -1142,6 +1181,9 @@ class ContaDoAto:
     vendedor_id: int | None = None
     vendedor_valor: Decimal | None = None
     vendedor_retido: Decimal = Decimal("0.00")
+    # Feature 400: o que fica de crédito (sai do retido) e, depois de gravado, o crédito.
+    credito: Decimal = Decimal("0.00")
+    credito_gerado: Any = None
 
     @property
     def alvos(self) -> dict[int, Decimal]:
@@ -1182,13 +1224,18 @@ def _custo_congelado(event: CalendarEvent, settings) -> Decimal | None:
 
 
 def _conta_do_ato(
-    event: CalendarEvent, ids: list[int], acrescimos: list, devolucao: Decimal, settings
+    event: CalendarEvent,
+    ids: list[int],
+    acrescimos: list,
+    devolucao: Decimal,
+    settings,
+    credito: Decimal = Decimal("0.00"),
 ) -> ContaDoAto:
     from app.financeiro import comissoes_ops
 
     pago, ja_devolvido = _dinheiro_do_grupo(ids)
     maximo = max(Decimal("0.00"), pago - ja_devolvido)
-    retido = max(Decimal("0.00"), pago - ja_devolvido - devolucao)
+    retido = max(Decimal("0.00"), pago - ja_devolvido - devolucao - credito)
     venda = _dinheiro(event.sale_value)
     custo = _custo_congelado(event, settings)
     cheia, beneficiario, taxa = comissoes_ops.comissao_cheia_do_evento(event, settings, custo=custo)
@@ -1220,6 +1267,7 @@ def _conta_do_ato(
         vendedor_id=vendedor.id if vendedor is not None else None,
         vendedor_valor=vendedor_valor,
         vendedor_retido=comissoes_ops.comissao_do_retido(vendedor_valor or 0, retido, venda),
+        credito=credito,
     )
 
 
@@ -1350,6 +1398,13 @@ class ContaDoCorte:
     cheio: Decimal | None
     cheio_novo: Decimal | None
     minima: Decimal
+    credito: Decimal = Decimal("0.00")
+    credito_gerado: Any = None
+
+    @property
+    def falta_devolver(self) -> Decimal:
+        """O mínimo a devolver por PIX depois do que já fica de crédito (feature 400)."""
+        return max(Decimal("0.00"), self.minima - self.credito)
 
 
 def _devolucao_minima(pago: Decimal, ja_devolvido: Decimal, venda_nova: Decimal, venda: Decimal) -> Decimal:
@@ -1388,8 +1443,8 @@ def _conta_do_corte(principal: CalendarEvent, ids: list[int], devolucao: Decimal
 
 def _frase_da_minima(conta: ContaDoCorte) -> str:
     return (
-        f"A cliente pagou {_brl(conta.pago)}: devolva pelo menos {_brl(conta.minima)} "
-        "ou aumente o novo valor da venda."
+        f"A cliente pagou {_brl(conta.pago)}: devolva ou deixe de crédito pelo menos "
+        f"{_brl(conta.minima)}, ou aumente o novo valor da venda."
     )
 
 
@@ -1416,13 +1471,35 @@ def _erros_do_corte(pedido: PedidoDeCancelamento, conta: ContaDoCorte) -> dict[s
             erros["devolucao_valor"] = "Informe quanto devolve à cliente."
         elif pedido.valor > conta.max_devolucao:
             erros["devolucao_valor"] = f"Acima do que é possível devolver ({_brl(conta.max_devolucao)})."
-        elif pedido.valor < conta.minima:
+        elif pedido.valor < conta.falta_devolver:
             erros["devolucao_valor"] = _frase_da_minima(conta)
-    elif conta.minima > 0:
+    elif conta.falta_devolver > 0:
         erros["devolucao_modo"] = _frase_da_minima(conta)
     if modo == MODO_PARTE and "devolucao_modo" not in erros:
         _erros_de_quem_recebe(pedido, erros)
     return erros
+
+
+def _erros_do_credito(
+    pedido: PedidoDeCancelamento, conta: Any, *, regime: str, client_id: int | None
+) -> dict[str, str]:
+    """Os campos recusados do crédito (feature 400), nas duas formas do ato."""
+    from app.constants import MODO_TUDO, REGIME_DIA, REGIME_VENDA
+    from app.financeiro import credito_ops
+
+    if not pedido.credito_enviado:
+        return {}
+    if regime not in (REGIME_VENDA, REGIME_DIA):
+        return {"credito_valor": "Venda da Loja Virtual não deixa crédito."}
+    if pedido.modo == MODO_TUDO:
+        return {"credito_valor": "Devolvendo tudo, não sobra crédito: escolha devolver parte ou nada."}
+    return credito_ops.erros_do_credito(
+        valor=pedido.credito,
+        invalido=pedido.credito_invalido,
+        validade=pedido.credito_validade,
+        client_id=client_id,
+        maximo=conta.max_devolucao - conta.devolucao,
+    )
 
 
 def _bvs_depois_do_corte(principal: CalendarEvent, conta: ContaDoCorte) -> list[tuple[Any, Decimal, bool]]:
@@ -1465,7 +1542,9 @@ def _custo_sem_o_dia(vivo: CalendarEvent, dia: CalendarEvent, settings) -> Decim
     return _dinheiro(comissoes_ops.custo_da_base_educamanto(vivo, settings, sem_o_dia=dia))
 
 
-def _previa_do_corte(event: CalendarEvent, devolucao: Any, venda_nova: Any) -> dict[str, Any]:
+def _previa_do_corte(
+    event: CalendarEvent, devolucao: Any, venda_nova: Any, credito: Decimal = Decimal("0.00")
+) -> dict[str, Any]:
     """A prévia do corte (contracts §2): sem retido nem comissão do retido; a cheia nova do
     principal, o BV dele depois de acompanhar a venda e a devolução mínima. Sem trava."""
     from app.constants import CODIGO_SEM_OUTRO_DIA_VIVO, MOTIVO_AJUSTE_CORTE_DE_DIA, now_sp
@@ -1491,6 +1570,10 @@ def _previa_do_corte(event: CalendarEvent, devolucao: Any, venda_nova: Any) -> d
         )
     if invalido or valor is None or valor < 0 or valor > conta.max_devolucao:
         raise CancelValidationError(f"Informe um valor de 0 a {_brl(conta.max_devolucao)}.", field="devolucao")
+    if credito > conta.max_devolucao - valor:
+        raise CancelValidationError(
+            f"O crédito vai de 0 a {_brl(conta.max_devolucao - valor)}.", field="credito"
+        )
     settings = SiteSetting.query.get(1)
     bvs = _bvs_depois_do_corte(principal, conta)
     bv_total = _dinheiro(sum((b for _a, b, _p in bvs), Decimal("0")))
@@ -1520,6 +1603,7 @@ def _previa_do_corte(event: CalendarEvent, devolucao: Any, venda_nova: Any) -> d
         "repasse_em": repasse.isoformat() if repasse else None,
         "imposto_referencia": None,
         "devolucao_minima": float(conta.minima),
+        "credito": float(credito),
     }
 
 
@@ -1572,6 +1656,7 @@ def _efeito(event: CalendarEvent, conta: ContaDoAto, plano: list[dict], settings
         )
     return {
         "devolucao": float(conta.devolucao),
+        "credito": float(conta.credito),
         "retido": float(conta.retido),
         "comissao_cheia": float(conta.cheia),
         "comissao_retido": float(conta.comissao_retido),
@@ -1586,7 +1671,9 @@ def _efeito(event: CalendarEvent, conta: ContaDoAto, plano: list[dict], settings
     }
 
 
-def previa_cancelamento(event: CalendarEvent, devolucao: Any, venda_nova: Any = None) -> dict[str, Any]:
+def previa_cancelamento(
+    event: CalendarEvent, devolucao: Any, venda_nova: Any = None, credito: Any = None
+) -> dict[str, Any]:
     """A prévia do ato (`GET …/impacto-exclusao?devolucao=`): a mesma conta, sem trava e sem gravar.
 
     `reconciliar_comissao_do_cancelado(simular=True)` não toca o ORM, e `primeiro_repasse_aberto`
@@ -1606,8 +1693,12 @@ def previa_cancelamento(event: CalendarEvent, devolucao: Any, venda_nova: Any = 
     valor, invalido = _decimal(devolucao)
     if event.is_cancelled:
         raise CancelValidationError("Este evento já está cancelado.", status=409, codigo=CODIGO_JA_CANCELADO)
+    de_credito, credito_ruim = _decimal(credito)
+    de_credito = de_credito or Decimal("0.00")
+    if credito_ruim or de_credito < 0:
+        raise CancelValidationError("O valor do crédito precisa ser um número.", field="credito")
     if venda_nova not in (None, ""):
-        return _previa_do_corte(event, devolucao, venda_nova)
+        return _previa_do_corte(event, devolucao, venda_nova, de_credito)
     if event.group_leader_id is not None:
         raise CancelValidationError(
             "Informe o novo valor da venda do grupo para cancelar só este dia.", field="venda_nova"
@@ -1620,11 +1711,13 @@ def previa_cancelamento(event: CalendarEvent, devolucao: Any, venda_nova: Any = 
         raise CancelValidationError(
             f"Informe um valor de 0 a {_brl(maximo)}.", field="devolucao"
         )
+    if de_credito > maximo - valor:
+        raise CancelValidationError(f"O crédito vai de 0 a {_brl(maximo - valor)}.", field="credito")
     settings = SiteSetting.query.get(1)
     acrescimos = (
         EventAcrescimo.query.filter(EventAcrescimo.event_id == event.id).order_by(EventAcrescimo.id).all()
     )
-    conta = _conta_do_ato(event, ids, acrescimos, valor, settings)
+    conta = _conta_do_ato(event, ids, acrescimos, valor, settings, de_credito)
     plano: list[dict] = []
     if not is_loja_virtual(event):
         plano = comissoes_ops.reconciliar_comissao_do_cancelado(
@@ -1666,10 +1759,12 @@ def ao_cancelar(event: CalendarEvent, *, alcance: str, novo_principal: CalendarE
     Feature 339: os avisos do evento com "Ciente" (virou SHOW, vaga a mais) deixam de ser pendentes
     para todos — a tela do cancelado só se consulta (312), não há o que conferir.
     """
-    from app.calendar import solicitacao_ops  # tardio: solicitacao_ops importa este módulo
+    # Tardios: os dois importam este módulo.
+    from app.calendar import reducao_ops, solicitacao_ops
     from app.notificacoes.notificacoes_ops import encerrar_avisos_do_evento
 
     solicitacao_ops.fechar_no_cancelamento(event, alcance=alcance, novo_principal=novo_principal)
+    reducao_ops.fechar_no_cancelamento(event)
     encerrar_avisos_do_evento(event.id)
     # E a marca de vaga sobrando sai: o card do cancelado é só consulta, não pede mais "remova
     # alguém da escala" (converge, T046).
@@ -1859,6 +1954,12 @@ def _registrar_devolucao(
     return gasto
 
 
+def _texto_do_credito(conta: Any) -> str:
+    from app.financeiro.credito_ops import texto_do_credito
+
+    return texto_do_credito(conta.credito_gerado)
+
+
 def _texto_do_historico(motivo: str, regime: str, pedido: PedidoDeCancelamento, conta: ContaDoAto) -> str:
     """O histórico do ato (FR-016): o modo, o devolvido, o retido, o BV por recebedor, o imposto."""
     from app.constants import REGIME_VENDA
@@ -1871,6 +1972,8 @@ def _texto_do_historico(motivo: str, regime: str, pedido: PedidoDeCancelamento, 
         partes.append(f"{rotulo}: devolução de {_brl(conta.devolucao)} a {pedido.nome}")
     else:
         partes.append(rotulo)
+    if conta.credito_gerado is not None:
+        partes.append(_texto_do_credito(conta))
     partes.append(f"retido {_brl(conta.retido)}")
     if conta.beneficiario_id:
         partes.append(f"comissão do retido {_brl(conta.comissao_retido)}")
@@ -2020,13 +2123,17 @@ def _conta_validada(forma: FormaDoAto, regime: str, ids: list[int], acrescimos: 
 
     if forma.corta:
         conta = _conta_do_corte(forma.principal, ids, pedido.devolve(Decimal("0.00")), pedido.venda_nova)
+        conta.credito = pedido.fica_de_credito
         erros = _erros_do_corte(pedido, conta)
     else:
         pago, ja_devolvido = _dinheiro_do_grupo(ids)
         maximo = max(Decimal("0.00"), pago - ja_devolvido)
         devolve = pedido.devolve(maximo) if regime == REGIME_VENDA else Decimal("0.00")
-        conta = _conta_do_ato(forma.principal, ids, acrescimos, devolve, settings)
+        credito = pedido.fica_de_credito if regime == REGIME_VENDA else Decimal("0.00")
+        conta = _conta_do_ato(forma.principal, ids, acrescimos, devolve, settings, credito)
         erros = _erros_do_pedido(forma.principal, pedido, regime=regime, conta=conta)
+    dona = forma.principal.client_id or forma.dias[0].client_id
+    erros.update(_erros_do_credito(pedido, conta, regime=regime, client_id=dona))
     papeis_do_ato = (
         {r.id: r.talent_id for r in elenco_do_ato(forma.dias[0], dias=[d.id for d in forma.dias])}
         if regime != REGIME_VIRTUAL
@@ -2053,8 +2160,32 @@ def _gravar_o_ato(forma: FormaDoAto, regime: str, pedido, conta, actor: User, se
         todos os dias do "todos"; no corte e na passagem, a do dia; na Loja Virtual, nenhuma.
     """
     from app.calendar import group_ops
-    from app.constants import MOTIVO_AJUSTE_RETIDO, ORIGEM_VENDEDOR_EDUCAMANTO, REGIME_VENDA
-    from app.financeiro import comissoes_ops
+    from app.constants import (
+        CREDITO_TIPO_CANCELAMENTO,
+        MOTIVO_AJUSTE_RETIDO,
+        ORIGEM_VENDEDOR_EDUCAMANTO,
+        REGIME_VENDA,
+    )
+    from app.financeiro import comissoes_ops, credito_ops
+
+    # Feature 400: a comissão cheia e a dona, lidas antes de o ato mexer na venda ou passá-la.
+    comissoes = credito_ops.comissoes_da_venda(forma.principal, settings) if conta.credito > 0 else []
+    dona = forma.principal.client_id or forma.dias[0].client_id
+
+    def _deixar_o_credito(guarda: CalendarEvent) -> None:
+        if conta.credito <= 0:
+            return
+        conta.credito_gerado = credito_ops.criar(
+            origem=forma.dias[0],
+            guarda=guarda,
+            client_id=dona,
+            valor=conta.credito,
+            validade=credito_ops.ler_validade(pedido.credito_validade)[0],
+            tipo=CREDITO_TIPO_CANCELAMENTO,
+            venda=conta.venda,
+            comissoes=comissoes,
+            actor=actor,
+        )
 
     if not forma.corta:
         canc = _congelar(forma.principal, regime=regime, pedido=pedido, conta=conta, actor=actor)
@@ -2068,6 +2199,7 @@ def _gravar_o_ato(forma: FormaDoAto, regime: str, pedido, conta, actor: User, se
         if regime == REGIME_VENDA:
             gasto = _registrar_devolucao(forma.principal, valor=conta.devolucao, nome=pedido.nome, pix=pedido.pix,
                                          observacao=pedido.observacao, actor=actor)  # fmt: skip
+            _deixar_o_credito(forma.principal)
         db.session.flush()
         if regime == REGIME_VENDA:
             comissoes_ops.reconciliar_comissao_do_cancelado(forma.principal, conta.alvos, motivo=MOTIVO_AJUSTE_RETIDO)
@@ -2089,6 +2221,8 @@ def _gravar_o_ato(forma: FormaDoAto, regime: str, pedido, conta, actor: User, se
     # Ligada ao dia da URL: a devolução do ato não viaja com a venda (fica no antigo 1º dia).
     gasto = _registrar_devolucao(dia, valor=conta.devolucao, nome=pedido.nome, pix=pedido.pix,
                                  observacao=pedido.observacao, actor=actor)  # fmt: skip
+    # O lançamento negativo fica com quem guarda a venda; o certificado cita o dia cancelado.
+    _deixar_o_credito(forma.vivo)
     db.session.flush()
     _seguir_o_corte(forma.vivo, conta, dia=dia, actor=actor, settings=settings)
     return gasto, canc
@@ -2100,6 +2234,8 @@ def _texto_do_corte(forma: FormaDoAto, pedido: PedidoDeCancelamento, conta: Cont
         partes.append(f"devolução de {_brl(conta.devolucao)} a {pedido.nome}")
     else:
         partes.append("não devolve nada")
+    if conta.credito_gerado is not None:
+        partes.append(_texto_do_credito(conta))
     if forma.tipo == "passagem":
         partes.append(f'a venda passou para "{forma.vivo.title}"')
     return " | ".join(partes)
@@ -2193,7 +2329,7 @@ def cancelar_evento(event: CalendarEvent, *, corpo: dict[str, Any] | None, actor
 
     Returns:
         `{"event", "gasto_id", "google_removido", "aviso", "dias_cancelados", "venda_passou_para",
-        "ensaios_cancelados", "avisados"}`;
+        "ensaios_cancelados", "avisados", "credito"}`;
         a view monta o `resumo`.
 
     Raises:
@@ -2201,7 +2337,7 @@ def cancelar_evento(event: CalendarEvent, *, corpo: dict[str, Any] | None, actor
     """
     from app.calendar import sumico_ops
     from app.constants import REGIME_VENDA, REGIME_VIRTUAL
-    from app.financeiro import comissoes_ops
+    from app.financeiro import comissoes_ops, credito_ops
     from app.models import SiteSetting
 
     pedido = PedidoDeCancelamento.ler(corpo)
@@ -2252,6 +2388,7 @@ def cancelar_evento(event: CalendarEvent, *, corpo: dict[str, Any] | None, actor
         "venda_passou_para": _evento_curto(forma.vivo) if forma.tipo == "passagem" else None,
         "ensaios_cancelados": [{"id": e["id"], "data": e["data"], "local": e["local"]} for e in efeitos["ensaios"]],
         "avisados": efeitos["avisados"],
+        "credito": credito_ops.serializar(conta.credito_gerado) if conta.credito_gerado is not None else None,
     }
 
 
@@ -2711,6 +2848,7 @@ def resumo_impacto(event: CalendarEvent, *, show_financeiro: bool = True) -> dic
     """
     from app.constants import REGIME_DIA, REGIME_VENDA, REGIME_VIRTUAL, now_sp
     from app.financeiro import comissoes_ops
+    from app.financeiro.credito_ops import impacto_no_cancelamento
     from app.financeiro.vendas_ops import is_loja_virtual
     from app.models import EventAcrescimo, SiteSetting
 
@@ -2813,6 +2951,7 @@ def resumo_impacto(event: CalendarEvent, *, show_financeiro: bool = True) -> dic
             ),
             "a_pagar": float(sum((Decimal(c.amount or 0) for c in comissoes if c.status == "a_pagar"), Decimal("0"))),
         },
+        "credito": impacto_no_cancelamento(event, ids),
         "faltam_dias": faltam,
         "comprovantes_sem_valor": int(sem_valor or 0),
         # H6 (contracts §2): os ensaios que cairiam (dos dias vivos que o "todos" alcança) e o
@@ -3085,6 +3224,22 @@ def _quem(actor: User | None) -> tuple[str, str | None]:
     return actor.name, (", ".join(r.name for r in actor.roles)[:60] or None)
 
 
+def _deu_credito_ou_devolveu(ids: list[int]) -> bool:
+    credito = EventPayment.query.filter(
+        EventPayment.event_id.in_(ids),
+        EventPayment.origem == EVENT_PAYMENT_ORIGEM_CREDITO,
+        EventPayment.amount < 0,
+    ).first()
+    if credito is not None:
+        return True
+    return (
+        EventSaleReduction.query.filter(
+            EventSaleReduction.event_id.in_(ids), EventSaleReduction.special_expense_id.isnot(None)
+        ).first()
+        is not None
+    )
+
+
 def reaplicar_por_dinheiro(event: CalendarEvent, *, actor: User | None) -> None:
     """Depois de um comprovante gravado (decisão (c)): a guarda e o principal refeito. Não faz commit.
 
@@ -3102,13 +3257,17 @@ def reaplicar_por_dinheiro(event: CalendarEvent, *, actor: User | None) -> None:
         .first()
         is not None
     )
-    if not algum_cancelado:
+    # Feature 400: a festa viva também devolve (a redução) e deixa crédito; tirar o comprovante que
+    # os lastreia deixaria a cliente com crédito de um dinheiro que não entrou.
+    if not algum_cancelado and not _deu_credito_ou_devolveu(ids):
         return
     db.session.flush()
     pago, devolvido = _dinheiro_do_grupo(ids)
     if pago < devolvido:
         raise CancelValidationError(
-            f"O pago do grupo ficaria em {_brl(pago)}, abaixo dos {_brl(devolvido)} já devolvidos.",
+            f"O pago do grupo ficaria em {_brl(pago)}, abaixo dos {_brl(devolvido)} já devolvidos."
+            if pago >= 0
+            else "Parte deste dinheiro virou crédito da cliente: o comprovante não pode sair nem diminuir.",
             status=409,
             codigo=CODIGO_PAGO_ABAIXO_DO_DEVOLVIDO,
             pago=float(pago),
@@ -3634,6 +3793,11 @@ def pode_excluir(event: CalendarEvent) -> bool:
     if event.sale_value and Decimal(event.sale_value) > 0:
         return False
     if total_recebido(event) > 0:
+        return False
+    # Feature 400: o que gerou ou usou crédito só se cancela (o líquido pode ser zero).
+    from app.financeiro.credito_ops import tem_credito
+
+    if tem_credito(event):
         return False
     if EventContract.query.filter_by(event_id=event.id).count() > 0:
         return False

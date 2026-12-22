@@ -19,6 +19,7 @@ from app.models import CalendarEvent, SpecialExpense
 
 #: O rótulo do retido na receita por tipo e na linha da DRE (contracts §19).
 ROTULO_RETIDO = "Retido de cancelamentos"
+ROTULO_CREDITO = "Créditos encerrados sem uso"
 
 
 def gastos_extras_do_periodo(start: date, end: date) -> Decimal:
@@ -26,9 +27,11 @@ def gastos_extras_do_periodo(start: date, end: date) -> Decimal:
 
     A devolução do cancelado, de qualquer regime (o dia cortado inclusive), já está descontada no
     retido (pago − devolvido): somá-la aqui contaria a devolução duas vezes. A multa ao elenco e a
-    devolução ligada a evento vivo ficam.
+    devolução ligada a evento vivo ficam — menos a da redução da festa e a do saldo de crédito
+    (feature 400): a venda já diminuiu, e o crédito nunca foi receita.
     """
     from app.calendar.cancel_ops import filtro_devolucao
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
 
     cancelados = db.session.query(CalendarEvent.id).filter(CalendarEvent.cancelled_at.isnot(None))
     linhas = (
@@ -37,7 +40,16 @@ def gastos_extras_do_periodo(start: date, end: date) -> Decimal:
             SpecialExpense.expense_date >= start,
             SpecialExpense.expense_date <= end,
         )
-        .filter(db.not_(db.and_(filtro_devolucao(), SpecialExpense.event_id.in_(cancelados))))
+        # `coalesce`: sem evento, o IN é NULL e a devolução do saldo sairia por acaso, não por regra.
+        .filter(
+            db.not_(
+                db.and_(
+                    filtro_devolucao(),
+                    db.func.coalesce(SpecialExpense.event_id, 0).in_(cancelados),
+                )
+            ),
+            SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
+        )
         .all()
     )
     return sum((Decimal(g.amount) for g in linhas), Decimal("0"))
@@ -51,6 +63,7 @@ def tendencia_mensal(today: date, meses: int = 6) -> list[dict]:
     (`Decimal`); a API os converte.
     """
     from app.calendar import cancel_ops
+    from app.financeiro import credito_ops
     from app.financeiro.routes import _group_cost, _is_permuta, _month_range, _pct, _prev_month
 
     tendencia: list[dict] = []
@@ -75,7 +88,12 @@ def tendencia_mensal(today: date, meses: int = 6) -> list[dict]:
             ),
             Decimal("0"),
         )
+        encerrado = credito_ops.encerrados_do_periodo(
+            s_dt.date(), (e_dt - timedelta(days=1)).date()
+        )["receita"]
         item: dict = {"label": f"{m:02d}/{str(y)[2:]}"}
+        if encerrado:
+            rec = rec + encerrado
         if retido != 0:
             rec = rec + retido
             item["retido"] = retido
