@@ -300,6 +300,19 @@ Regra do dono (06 e 07/12/2026), nascida de um show vendido com 2h que virou 4h 
 **Armadilha.** Depois de o término ser estendido, reaplicar o orçamento ou trocar o tipo do evento recalcula
 pela duração nova, por cima da hora extra (dívida 287, [docs/05](../05_DIVIDA_TECNICA.md)).
 
+### Reduzir a festa (feature 400)
+
+A cliente diminuiu a festa e a venda cai. O Comercial **pede**, o Superadmin **aprova** (ou faz direto).
+
+- Exige motivo e valor novo menor que a venda. A exceção é a festa cuja venda já foi reduzida à mão e
+  ficou com sobra: aí o valor pode ser o mesmo, só para gerar o crédito.
+- A sobra (recebido − devolvido − venda nova) pode virar crédito, PIX ou as duas coisas. O que não for
+  dividido continua como pago a mais na festa.
+- **Não mexe em vaga, cachê, título nem horário**: a tela avisa, e o elenco se ajusta no evento.
+- A comissão e o BV acompanham a venda nova. Um pedido pendente por evento; cancelar o evento o fecha.
+- Evento com lançamento de crédito não se exclui, só se cancela. As regras do dinheiro estão em
+  [financeiro](financeiro.md).
+
 ### Aviso para a equipe (feature 392)
 
 Quem edita o evento monta, no botão "Avisar grupo", uma imagem para colar nos grupos de WhatsApp

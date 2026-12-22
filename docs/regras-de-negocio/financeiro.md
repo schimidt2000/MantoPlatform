@@ -281,6 +281,25 @@ aprovação fica sem caixa (383). Invariantes:
 - **Campo condicional dos formulários**: `campo_visivel` é a régua única do servidor (validação e gravação);
   a tela só esconde.
 
+### O crédito da cliente (feature 400)
+
+O que a cliente já pagou e deixou para outra festa. Nasce num cancelamento ou numa redução, sempre por
+decisão de alguém: **recebido maior que a venda nunca vira crédito sozinho**.
+
+- **Divisão livre**: o pago se reparte entre crédito, devolução por PIX e o que fica com a Manto. O
+  retido do cancelado é pago − devolvido − crédito.
+- **Partida dobrada** em `event_payments` (`origem = 'credito'`): negativo na origem, positivo na festa
+  que usou ([decisão](../decisoes/2026-12-22-credito-em-partida-dobrada.md)). Não se edita nem se exclui
+  pelas portas de comprovante: o uso sai por "Desfazer".
+- **Receita e comissão**: o crédito não é receita nem comissão ao nascer. Conta na festa nova, pela
+  venda dela. Se a comissão da festa antiga já foi paga, a diferença sai do próximo pagamento.
+- **Validade**: 12 meses, editável. O sistema avisa 30 dias antes. Vencido, nada acontece sozinho: o
+  Superadmin prorroga, devolve por PIX ou encerra.
+- **Encerrar** transforma o saldo em receita do mês e **gera comissão**, na proporção da venda de
+  origem, no primeiro repasse aberto (`source = 'credito_encerrado'`).
+- **Quem faz**: Comercial e Superadmin veem, usam e desfazem o uso; criar, prorrogar, devolver e
+  encerrar é do Superadmin.
+
 ### Invariantes que valem para todo relatório financeiro
 
 1. **Satélites nunca são linha própria.** Venda e comissão vivem só no líder; os cachês entram via

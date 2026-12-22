@@ -1,8 +1,8 @@
 # Feature 400 — Crédito da cliente: o que ela já pagou fica guardado para outra festa
 
 **Branch**: `400-credito-da-cliente` (da `main`, `1938d997`) · **Created**: 2026-12-22 ·
-**Status**: Rascunho, à espera do dono · **Migration**: aditiva (tabelas do crédito e do extrato;
-revisão definida no plano, sobre o head da `main` na hora — há migrations em branch na 397 e na 399) ·
+**Status**: Aprovada pelo dono em 22/12/2026 · **Migration**: `f400a1b2c3d4`, aditiva (três tabelas e
+o CHECK de `event_payments` ampliado), sobre `f392a1b2c3d4` — há migrations em branch na 397 e na 399 ·
 **Nível**: 1 (feature)
 
 **Input**: pedidos do dono em 22/12/2026.
@@ -21,16 +21,22 @@ revisão definida no plano, sobre o head da `main` na hora — há migrations em
 
 ### Respostas do dono
 
-- **Quem usa o crédito**: Comercial e Superadmin. Criar é só do Superadmin.
+- **Quem usa o crédito**: Comercial e Superadmin.
+- **Quem reduz a festa e gera o crédito**: o Comercial pede, o Superadmin aprova. O Superadmin também
+  faz direto. O pedido de cancelamento que já existe aceita crédito combinado.
 - **Divisão**: livre entre crédito, devolução por PIX e o que fica com a Manto.
 - **Validade**: 12 meses, editável. Vencido, nada acontece sozinho: o dono prorroga, devolve ou encerra.
 - **Comissão**: só na festa nova. Se a antiga já foi paga, desconta no próximo pagamento.
+- **Crédito encerrado sem uso**: gera comissão, porque o dinheiro ficou com a Manto.
 
 ### O caso real
 
 Evento 1555, SHOW de 23/12/2026 às 21h. Na cópia da produção de 20/12: venda de R$ 10.878,00,
 R$ 10.878,00 recebidos, cliente ligada, seis personagens, 9 pessoas escaladas (8 confirmadas) e
 comissão de R$ 271,95 já paga. A festa continua; sai parte dos personagens e a sobra vira crédito.
+No Kommo, lido em 22/12: a cliente aceitou "Papai Noel e Noelete, mesmo dia, mesmo horário, restante
+deixar de crédito"; a proposta nova é R$ 4.174,67 (à vista R$ 3.965,94) e a equipe escreveu crédito de
+R$ 6.703,33. Não vi a cliente confirmar o preço.
 
 ## Cenários e Verificação *(obrigatório)*
 
@@ -57,7 +63,8 @@ o que fica com a Manto. O crédito nasce na ficha da cliente.
 ### História 2 — Diminuir a festa e deixar a sobra de crédito (Prioridade: P1)
 
 A festa continua. No evento, o Superadmin clica em **Reduzir e deixar crédito**, informa o valor novo
-da venda e o motivo, e vê: valor antigo, valor novo, recebido, crédito, PIX e o efeito na comissão.
+da venda e o motivo, e vê: valor antigo, valor novo, recebido, crédito, PIX e o efeito na comissão. O
+Comercial usa o mesmo diálogo para **pedir**; nada muda até o Superadmin aprovar.
 
 **Por que esta prioridade**: é o caso da cliente de agora.
 
@@ -73,6 +80,9 @@ da venda e o motivo, e vê: valor antigo, valor novo, recebido, crédito, PIX e 
    próximo pagamento de quem a recebeu.
 4. **Dado** a redução feita, **Quando** abro o elenco, **Então** nenhuma vaga foi removida e nenhum
    cachê mudou: a tela lembra de ajustar o elenco pelo caminho de sempre.
+
+5. **Dado** o pedido do Comercial, **Quando** o Superadmin aprova, **Então** o ato usa os valores do
+   pedido (que ele pode corrigir) e quem pediu é avisado. **Quando** recusa, nada muda.
 
 ### História 3 — Certificado de crédito em imagem (Prioridade: P1)
 
@@ -128,7 +138,7 @@ O Superadmin vê todos os créditos em aberto, com o total, e trata os que vence
 3. **Dado** um saldo, **Quando** escolho devolver, **Então** o PIX vai à Planilha de Pagamentos e o
    saldo cai.
 4. **Dado** um saldo, **Quando** encerro com motivo, **Então** o valor conta como receita no mês do
-   encerramento.
+   encerramento, e a comissão proporcional vai para quem vendeu a festa de origem.
 
 ### Casos de borda
 
@@ -155,7 +165,7 @@ O Superadmin vê todos os créditos em aberto, com o total, e trata os que vence
   sinal e quitação, e aparecer identificado como crédito, não como dinheiro que entrou.
 - **FR-006**: O dinheiro de origem NÃO DEVE contar duas vezes em nenhuma tela: o que saiu como crédito
   deixa o recebido líquido da origem.
-- **FR-007**: A redução DEVE exigir valor novo maior que zero e menor que o atual, e motivo.
+- **FR-007**: A redução DEVE exigir motivo e valor novo maior que zero e até o atual (igual só no FR-012).
 - **FR-008**: O crédito da redução DEVE ser no máximo recebido − devolvido − valor novo da venda.
 - **FR-009**: Na redução, o BV DEVE acompanhar a venda pela regra que já existe, e a diferença de
   comissão já paga DEVE virar desconto no próximo pagamento.
@@ -167,15 +177,21 @@ O Superadmin vê todos os créditos em aberto, com o total, e trata os que vence
 - **FR-013**: A validade DEVE nascer em 12 meses e ser editável no ato e depois, só pelo Superadmin.
 - **FR-014**: O certificado DEVE ser desenhado no navegador, pelo caminho do "Avisar grupo".
 - **FR-015**: O histórico do evento DEVE registrar criação e uso do crédito.
+- **FR-016**: O Comercial DEVE poder pedir a redução; um pedido pendente por evento. Só o Superadmin
+  aprova ou recusa. O cancelamento do evento fecha o pedido.
+- **FR-017**: Encerrar um saldo DEVE gerar comissão na proporção da venda de origem, no primeiro repasse
+  aberto de quem a recebia.
 
 ### Entidades *(se houver dados)*
 
 - **Crédito**: cliente, evento de origem, tipo de origem (cancelamento ou redução), valor, validade, número.
 - **Movimento do crédito**: tipo, valor, evento de destino ou gasto da devolução, autor, data, motivo.
+- **Redução**: pedido e ato na mesma linha: venda antes e nova, crédito, devolução, quem pediu e quem decidiu.
 
 ### RBAC *(obrigatório se houver endpoint novo ou alterado)*
 
-- Criar (cancelamento e redução), prorrogar, devolver e encerrar: Superadmin real, como no cancelamento.
+- Criar (cancelamento e redução), aprovar ou recusar pedido, prorrogar, devolver e encerrar: Superadmin real, como no cancelamento.
+- Pedir a redução: Comercial e Superadmin.
 - Ver saldo, aplicar, desfazer o uso e gerar o certificado: Comercial e Superadmin.
 
 ## Verificação (`verify_400.py`) *(obrigatório — Princípio VIII)*
@@ -196,6 +212,7 @@ O Superadmin vê todos os créditos em aberto, com o total, e trata os que vence
 | 14 | Usar crédito vencido | recusa | **sim** |
 | 15 | Devolver e encerrar saldo | Planilha; receita no mês do encerramento | não |
 | 16 | Comercial tenta criar ou encerrar | 403 | **sim** |
+| 16b | Comercial pede, Superadmin aprova e recusa; segundo pedido | pedido → ato; 409 no segundo | **sim** |
 | 17 | DRE e Comercial antes e depois | nada conta duas vezes; mês sem crédito idêntico ao de antes | não |
 | 18 | Limpeza | registros descartáveis apagados | — |
 
@@ -226,6 +243,5 @@ completa das notas de domínio e das decisões fica para o plano.
 
 ## Premissas
 
-- Encerrar um crédito não gera comissão.
 - O preço da redução é combinado por quem vende; o sistema não sugere.
 - Cachê de artista dispensado em cima da hora é decisão do dono, fora do cálculo do crédito.

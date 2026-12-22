@@ -421,6 +421,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **400-credito-da-cliente** | *(NA BRANCH 22/12, sem push)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +698,37 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 400 — Crédito da cliente   (400-credito-da-cliente · 2026-12-22 · migration `f400a1b2c3d4`)
+
+> **PRONTA NA BRANCH 22/12, sem push** (`C:\tmp\mp400`). Backend + frontend; migration aditiva sobre
+> `f392a1b2c3d4`. As branches 397 e 399 também descem de `f392`: quem subir depois reencadeia a sua.
+
+**Motivação.** Uma cliente quis diminuir a festa e deixar o que já pagou para outra. O sistema só sabia
+devolver ou reter. O dono pediu o crédito no cancelamento e na redução, com um certificado em imagem.
+
+**O que mudou.**
+- Tabelas `client_credits`, `client_credit_moves` e `event_sale_reductions`; `event_payments.origem` aceita
+  `credito`. Núcleo em `app/financeiro/credito_ops.py` e `app/calendar/reducao_ops.py`
+  ([docs/01](01_SISTEMA_E_BANCO.md)).
+- Cancelar e pedir cancelamento aceitam crédito junto com a devolução. "Reduzir a festa" muda só a venda.
+- Página `/clientes/creditos`, painel no evento, cartão na ficha da cliente e linha na DRE para o crédito
+  encerrado ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Aviso no sino 30 dias antes do vencimento, no pedido de redução e na decisão.
+
+**Decisão.** [O crédito é um pagamento negativo na origem e positivo na festa
+nova](decisoes/2026-12-22-credito-em-partida-dobrada.md). Regras em
+[financeiro](regras-de-negocio/financeiro.md) e [agenda](regras-de-negocio/agenda-e-eventos.md).
+
+**Pegadinhas.** O crédito nunca nasce sozinho: 24 vendas ativas têm recebido acima da venda. Quem somar
+`event_payments` como dinheiro que entrou precisa excluir `origem = 'credito'`.
+
+**Verificação.** `verify_400` 27/27 no espelho `manto_400` (antes do núcleo, 1/27). `verify_315` 35/35. `verify_312`
+26/27 (9b) e `verify_306` com 14b e 20 em falha: as três falham igual na `main` sem a 400. Telas conferidas no
+espelho em 390 px: cancelar com crédito, usar, pedir e aprovar redução, pedir cancelamento e certificado.
+Prorrogar, devolver e encerrar foram provados pelo verify, não clicados na tela.
+
+**Falta.** Publicar; depois, gerar o crédito real do evento 1555.
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

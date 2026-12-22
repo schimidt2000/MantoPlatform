@@ -1224,3 +1224,12 @@ renumerar no merge).
 |---|---|---|---|---|
 | 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
 | 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |
+
+## Baixa da feature 400-credito-da-cliente (2026-12-22, branch)
+
+**Nada quitado.** **Criada** a 323 (até a 322 estão reservadas por branches sem push: 395, 396, 397 e 399;
+se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 323 | **P4** | 400, `app/calendar/routes.py` (comprovantes pela tela Jinja antiga) | as rotas velhas de comprovante recusam só o próprio lançamento de crédito; mexer em outro comprovante de uma festa com crédito não passa pela conferência que a API faz (`cancel_ops.reaplicar_por_dinheiro`) | levar a mesma conferência às rotas velhas, ou removê-las quando a remoção do Jinja voltar |

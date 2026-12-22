@@ -668,6 +668,12 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
 - **Objetivo**: painel operacional completo do evento.
 - **Acesso**: todos os autenticados; **ações** gateadas por papel. **O que existe na tela é o
   que o servidor serializa** — nenhum bloco é escondido por CSS.
+- **Crédito da cliente (feature 400)**: painel na aba Comercial, para Comercial e Superadmin. Mostra o
+  crédito que a festa gerou, o que foi usado nela (**Desfazer**) e o saldo da cliente (**Usar nesta
+  festa**). **Reduzir a festa** (Superadmin) ou **Solicitar redução** (Comercial) muda só o valor da
+  venda e divide a sobra entre crédito e PIX; o pedido fica no painel até o Superadmin aprovar ou
+  recusar. O diálogo de cancelar ganha "Deixar crédito para outra festa", ao lado da devolução. O
+  mesmo saldo aparece na ficha da cliente.
 - **Avisar grupo (feature 392)**: botão no cabeçalho para quem edita o evento (some no cancelado).
   Abre a janela `AvisarGrupoDialog`: título (atalhos "Entrou evento", "Mudança no evento",
   "Lembrete"), caixas do que vai na imagem (Personagens, Data e horário, Local, Sobre o evento e
@@ -2326,6 +2332,14 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   **e** recebe novidades; cada linha: primeiro nome · "faz N anos", dia/mês, responsável e telefone (link para a
   ficha) e o selo **Hoje** / **Amanhã** / **Em N dias** (dourado até 7 dias). Vazio: "Nenhum aniversário
   autorizado nos próximos 60 dias." O envio do lembrete é outra feature.
+
+#### `/clientes/creditos` — Créditos *(feature 400)*
+- **Acesso**: `COMERCIAL`, `SUPERADMIN` (aba "Créditos" do módulo Clientes; `GET /api/creditos`).
+- **UX**: total em aberto e lista (cliente, saldo, número, festa de origem, situação, validade);
+  "Mostrar também os que já não têm saldo". Tocar abre o detalhe (`?credito=<id>`) com o extrato e
+  **Ver certificado**; **Alterar validade**, **Devolver por PIX** e **Encerrar** só para o Superadmin.
+- **Certificado**: imagem desenhada no navegador, com **Copiar imagem** e **Copiar mensagem**. Abre
+  sozinho quando o crédito nasce.
 
 #### `/clientes/parceiros` — Parceiros *(feature 350)*
 - **Acesso**: leitura `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN`; criar, editar, desativar e reativar só Comercial e
