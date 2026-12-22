@@ -16,6 +16,8 @@ import {
   type PedidoCancelamentoInput,
   usePedirCancelamento,
 } from "../../lib/eventOps";
+import { useCreditoDoEvento } from "../../lib/creditos";
+import { CREDITO_VAZIO, CreditoBloco, type CreditoState } from "../creditos/CreditoBloco";
 
 const LABEL = "mb-1 block text-xs font-semibold uppercase text-muted";
 const FIELD =
@@ -78,6 +80,8 @@ export function PedirCancelamentoDialog({
   const [vendaNova, setVendaNova] = useState(0);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState("");
+  const [credito, setCredito] = useState<CreditoState>(CREDITO_VAZIO);
+  const infoDoCredito = useCreditoDoEvento(event.id, open).data;
 
   const virtual = event.event_type === "VIRTUAL";
   const satelite = event.is_satellite;
@@ -97,6 +101,7 @@ export function PedirCancelamentoDialog({
     if (modo === "parte" && valor <= 0) faltam.push("o valor a devolver");
     if (recebe && !nome.trim()) faltam.push("quem recebe");
     if (recebe && !pix.trim()) faltam.push("o PIX");
+    if (credito.ligado && credito.valor <= 0) faltam.push("o valor do crédito");
     if (umDiaSo && vendaNova <= 0) faltam.push("o novo valor da venda");
   }
   const completo = faltam.length === 0;
@@ -109,6 +114,7 @@ export function PedirCancelamentoDialog({
     setNome("");
     setPix("");
     setVendaNova(0);
+    setCredito(CREDITO_VAZIO);
     setErros({});
     setErro("");
   }
@@ -129,6 +135,9 @@ export function PedirCancelamentoDialog({
       if (recebe) {
         corpo.devolucao.nome = nome.trim();
         corpo.devolucao.pix = pix.trim();
+      }
+      if (credito.ligado) {
+        corpo.credito = { valor: credito.valor, ...(credito.validade ? { validade: credito.validade } : {}) };
       }
       if (umDiaSo) corpo.venda_nova = vendaNova;
     }
@@ -242,18 +251,21 @@ export function PedirCancelamentoDialog({
                     key={m.modo}
                     className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-md border p-2 text-sm ${
                       modo === m.modo ? "border-blue bg-blue-soft" : "border-line"
-                    }`}
+                    } ${credito.ligado && m.modo === "tudo" ? "cursor-not-allowed opacity-50" : ""}`}
                   >
                     <input
                       type="radio"
                       name="pedido-modo"
                       className="mt-1"
                       checked={modo === m.modo}
+                      disabled={credito.ligado && m.modo === "tudo"}
                       onChange={() => setModo(m.modo)}
                     />
                     <span>
                       <span className="block font-semibold text-ink">{m.rotulo}</span>
-                      <span className="block text-xs text-muted">{m.ajuda}</span>
+                      <span className="block text-xs text-muted">
+                        {credito.ligado && m.modo === "nada" ? "Nenhum valor volta por PIX." : m.ajuda}
+                      </span>
                     </span>
                   </label>
                 ))}
@@ -323,6 +335,25 @@ export function PedirCancelamentoDialog({
                 </div>
               )}
             </fieldset>
+          )}
+
+          {!virtual && infoDoCredito && (recebido ?? 0) > 0 && (
+            <CreditoBloco
+              prefixo="pedido"
+              state={credito}
+              onChange={(patch) => {
+                setCredito((c) => ({ ...c, ...patch }));
+                // Com crédito, "tudo" não cabe; o resto do pago fica com a Manto ou volta em parte.
+                if (patch.ligado && (modo === null || modo === "tudo")) setModo("nada");
+              }}
+              maximo={null}
+              validadePadrao={infoDoCredito.validade_padrao}
+              cliente={infoDoCredito.cliente?.nome}
+              motivoBloqueio={
+                infoDoCredito.cliente ? null : "Associe a cliente ao evento, na aba Comercial, para deixar crédito."
+              }
+              erros={erros}
+            />
           )}
 
           <div className="rounded-md border border-line bg-surface-2 p-3 text-sm text-ink">

@@ -26,6 +26,8 @@ export interface DreView {
   retido_cancelamentos?: number;
   /** Feature 306: a linha do retido aparece por esta contagem, nunca pelo valor. */
   n_cancelados?: number;
+  /** Feature 400: o crédito encerrado sem uso no período (já somado na receita bruta). */
+  creditos_encerrados?: number;
 }
 
 export interface FinanceiroKpis {

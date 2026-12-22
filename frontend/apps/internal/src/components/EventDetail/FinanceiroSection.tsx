@@ -233,10 +233,17 @@ function PagamentoItem({
   // Feature 382: o lançamento veio do link de cartão; a prova é o recibo da operadora, não um arquivo.
   const doLink = item.origem === "link_cartao";
   const link = item.link_cartao;
+  // Feature 400: metade de uma partida dobrada — não tem arquivo e só muda pelo próprio crédito.
+  const doCredito = item.origem === "credito";
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
       <span className="min-w-0 text-muted">
-        {doLink ? (
+        {doCredito ? (
+          <span className="text-ink">
+            {(item.amount ?? 0) < 0 ? "Ficou de crédito para outra festa" : "Crédito da cliente usado nesta festa"} ·{" "}
+            {formatDateTime(item.created_at)}
+          </span>
+        ) : doLink ? (
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="text-ink">
               {rotuloDaForma(link?.forma ?? null, link?.parcelas ?? null)}
@@ -277,10 +284,10 @@ function PagamentoItem({
             </a>
           )
         ) : (
-          podeAnexar && <AnexarAoPix eventId={eventId} item={item} />
+          podeAnexar && !doCredito && <AnexarAoPix eventId={eventId} item={item} />
         )}
         <span className="tabular-nums text-ink">{brl(item.amount)}</span>
-        {isSuperadmin && (
+        {isSuperadmin && !doCredito && (
           <>
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
               Editar

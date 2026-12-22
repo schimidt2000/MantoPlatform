@@ -32,7 +32,7 @@ interface DreRowSpec {
   pct?: keyof DreView;
 }
 
-function dreRows(taxRate: number, nCancelados: number): DreRowSpec[] {
+function dreRows(taxRate: number, nCancelados: number, comCreditoEncerrado: boolean): DreRowSpec[] {
   // Feature 306: a linha do retido aparece pela quantidade de cancelados, nunca pelo valor.
   const retido: DreRowSpec[] =
     nCancelados > 0
@@ -45,9 +45,21 @@ function dreRows(taxRate: number, nCancelados: number): DreRowSpec[] {
           },
         ]
       : [];
+  // Feature 400: só aparece quando algum crédito foi encerrado sem uso no período.
+  const creditos: DreRowSpec[] = comCreditoEncerrado
+    ? [
+        {
+          key: "creditos_encerrados",
+          label: "↳ Créditos encerrados sem uso",
+          hint: "já na receita",
+          kind: "detalhe",
+        },
+      ]
+    : [];
   return [
     { key: "receita_bruta", label: "Receita Bruta", kind: "base" },
     ...retido,
+    ...creditos,
     {
       key: "impostos",
       label: "Impostos Provisionados",
@@ -167,7 +179,7 @@ function DreTable({ dre, taxRate }: { dre: FinanceiroDashboard["dre"]; taxRate: 
           </tr>
         </thead>
         <tbody>
-          {dreRows(taxRate, dre.total.n_cancelados ?? 0).map((row) => {
+          {dreRows(taxRate, dre.total.n_cancelados ?? 0, (dre.total.creditos_encerrados ?? 0) > 0).map((row) => {
             const isDeducao = row.kind === "deducao";
             const isDetalhe = row.kind === "detalhe";
             const isSubtotal = row.kind === "subtotal" || row.kind === "final";
