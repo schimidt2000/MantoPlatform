@@ -1013,7 +1013,7 @@ class EventPayment(db.Model):
     __table_args__ = (
         db.Index("ix_event_payments_event_id", "event_id"),
         db.CheckConstraint(
-            "file_path IS NOT NULL OR origem IN ('pix_email','link_cartao')",
+            "file_path IS NOT NULL OR origem IN ('pix_email','link_cartao','credito')",
             name="ck_event_payments_arquivo_ou_aviso",
         ),
     )
@@ -1033,7 +1033,8 @@ class EventPayment(db.Model):
         db.Integer, db.ForeignKey("contas_recebimento.id", ondelete="SET NULL"), nullable=True
     )
     # "comprovante" (anexado à mão), "pix_email" (criado/conciliado pelo PIX lido do e-mail) ou
-    # "link_cartao" (lançado pelo link de cartão pago, feature 382).
+    # "link_cartao" (lançado pelo link de cartão pago, feature 382). "credito" (feature 400): o crédito
+    # da cliente — negativo na festa de origem, positivo na que o usou; não é dinheiro que entrou.
     origem = db.Column(
         db.String(20), nullable=False, default="comprovante", server_default="comprovante"
     )
@@ -3344,6 +3345,154 @@ class Event3DDismissal(db.Model):
         backref=db.backref("dispensa_3d", uselist=False, cascade="all, delete-orphan"),
     )
     dismisser = db.relationship("User", lazy=True, foreign_keys=[dismissed_by])
+
+
+class ClientCredit(db.Model):
+    """O que a cliente já pagou e deixou para outra festa (feature 400).
+
+    O saldo não é coluna: é a soma de `ClientCreditMove.amount`. `payment_id` é o lançamento negativo
+    na festa de origem (`EventPayment.origem = "credito"`). `sale_base` e `commissions`
+    (`[{user_id, cheia}]`) são a venda e as comissões cheias de quando o crédito nasceu: o encerramento
+    paga a comissão na proporção delas. Horários em São Paulo sem fuso (`now_sp`).
+    """
+
+    __tablename__ = "client_credits"
+    __table_args__ = (
+        db.UniqueConstraint("numero", name="uq_client_credits_numero"),
+        db.CheckConstraint("amount > 0", name="ck_client_credits_amount"),
+        db.Index("ix_client_credits_client_id", "client_id"),
+        db.Index("ix_client_credits_origin_event_id", "origin_event_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    numero = db.Column(db.Integer, nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey("clients.id"), nullable=False)
+    origin_event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    # Cópias: o certificado repete a festa de origem mesmo se o título mudar depois.
+    origin_title = db.Column(db.String(500), nullable=False)
+    origin_date = db.Column(db.Date, nullable=True)
+    kind = db.Column(db.String(14), nullable=False)
+    amount = db.Column(db.Numeric(12, 2), nullable=False)
+    valid_until = db.Column(db.Date, nullable=False)
+    payment_id = db.Column(
+        db.Integer, db.ForeignKey("event_payments.id", ondelete="SET NULL"), nullable=True
+    )
+    sale_base = db.Column(db.Numeric(12, 2), nullable=True)
+    commissions = db.Column(db.JSON, nullable=True)
+    created_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_name = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=now_sp, nullable=False)
+
+    client = db.relationship("Client", lazy=True)
+    origin_event = db.relationship("CalendarEvent", lazy=True)
+    moves = db.relationship(
+        "ClientCreditMove", lazy=True, order_by="ClientCreditMove.id", back_populates="credit"
+    )
+
+    @property
+    def codigo(self) -> str:
+        return f"CR-{self.numero:04d}"
+
+
+class ClientCreditMove(db.Model):
+    """Uma linha do extrato do crédito (feature 400). `amount` tem sinal; a prorrogação vale 0."""
+
+    __tablename__ = "client_credit_moves"
+    __table_args__ = (
+        db.UniqueConstraint("reverses_id", name="uq_client_credit_moves_reverses_id"),
+        db.Index("ix_client_credit_moves_credit_id", "credit_id"),
+        db.Index("ix_client_credit_moves_event_id", "event_id"),
+        db.Index("ix_client_credit_moves_expense_id", "special_expense_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    credit_id = db.Column(
+        db.Integer, db.ForeignKey("client_credits.id", ondelete="CASCADE"), nullable=False
+    )
+    kind = db.Column(db.String(14), nullable=False)
+    amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    payment_id = db.Column(
+        db.Integer, db.ForeignKey("event_payments.id", ondelete="SET NULL"), nullable=True
+    )
+    special_expense_id = db.Column(
+        db.Integer, db.ForeignKey("special_expenses.id", ondelete="SET NULL"), nullable=True
+    )
+    reverses_id = db.Column(
+        db.Integer, db.ForeignKey("client_credit_moves.id", ondelete="CASCADE"), nullable=True
+    )
+    valid_from = db.Column(db.Date, nullable=True)
+    valid_to = db.Column(db.Date, nullable=True)
+    reason = db.Column(db.Text, nullable=True)
+    commission_total = db.Column(db.Numeric(12, 2), nullable=True)
+    created_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_name = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=now_sp, nullable=False)
+
+    credit = db.relationship("ClientCredit", lazy=True, back_populates="moves")
+    event = db.relationship("CalendarEvent", lazy=True)
+    payment = db.relationship("EventPayment", lazy=True)
+
+
+class EventSaleReduction(db.Model):
+    """A festa que diminuiu: o pedido do Comercial e o ato do Superadmin na mesma linha (feature 400).
+
+    `status`: `pendente` (só pedido), `aprovado` (a venda mudou) ou `recusado`. Um pendente por evento
+    (índice único parcial). `special_expense_id` é a devolução por PIX do ato, que a DRE não conta: a
+    venda nova já não tem esse dinheiro.
+    """
+
+    __tablename__ = "event_sale_reductions"
+    __table_args__ = (
+        db.Index("ix_event_sale_reductions_event_id", "event_id"),
+        db.Index("ix_event_sale_reductions_expense_id", "special_expense_id"),
+        db.Index(
+            "uq_event_sale_reductions_pendente",
+            "event_id",
+            unique=True,
+            postgresql_where=db.text("status = 'pendente'"),
+            sqlite_where=db.text("status = 'pendente'"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), nullable=False
+    )
+    status = db.Column(db.String(10), nullable=False)
+    sale_before = db.Column(db.Numeric(12, 2), nullable=False)
+    sale_after = db.Column(db.Numeric(12, 2), nullable=False)
+    credit_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    credit_valid_until = db.Column(db.Date, nullable=True)
+    refund_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    refund_name = db.Column(db.String(200), nullable=True)
+    refund_pix = db.Column(db.String(120), nullable=True)
+    reason = db.Column(db.Text, nullable=False)
+    requested_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    requested_at = db.Column(db.DateTime, nullable=True)
+    decided_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at = db.Column(db.DateTime, nullable=True)
+    refusal_reason = db.Column(db.Text, nullable=True)
+    credit_id = db.Column(
+        db.Integer, db.ForeignKey("client_credits.id", ondelete="SET NULL"), nullable=True
+    )
+    special_expense_id = db.Column(
+        db.Integer, db.ForeignKey("special_expenses.id", ondelete="SET NULL"), nullable=True
+    )
+
+    requested_by = db.relationship("User", lazy=True, foreign_keys=[requested_by_id])
 
 
 class EventCancellation(db.Model):

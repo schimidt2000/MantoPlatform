@@ -542,6 +542,7 @@ MOTIVO_AJUSTE_TROCA_RETIDO = "Cancelamento: vendedor trocado — comissão do re
 MOTIVO_AJUSTE_TAXA = "Cancelamento: taxa corrigida"
 MOTIVO_AJUSTE_CORRECAO_VENDA = "Cancelamento: correção da venda"
 MOTIVO_AJUSTE_CORTE_DE_DIA = "Corte de dia: venda diminuiu"
+MOTIVO_AJUSTE_REDUCAO = "Redução da festa: venda diminuiu"  # feature 400
 MOTIVO_AJUSTE_EXCLUSAO = "Exclusão do evento"
 MOTIVO_AJUSTE_TROCA_DE_TIPO = "Troca de tipo"  # só declarado: a 2b usa
 MOTIVOS_AJUSTE_COMISSAO = {
@@ -551,6 +552,7 @@ MOTIVOS_AJUSTE_COMISSAO = {
     MOTIVO_AJUSTE_TAXA: "correcao",
     MOTIVO_AJUSTE_CORRECAO_VENDA: "correcao",
     MOTIVO_AJUSTE_CORTE_DE_DIA: "corte_de_dia",
+    MOTIVO_AJUSTE_REDUCAO: "reducao",
     MOTIVO_AJUSTE_EXCLUSAO: "exclusao",
     MOTIVO_AJUSTE_TROCA_DE_TIPO: "troca_de_tipo",
 }
@@ -1062,7 +1064,29 @@ PIX_ENTIDADE_PAGAMENTO = "event_payment"
 # O lançamento que nasce do link pago não tem arquivo: a prova é a reconsulta à InfinitePay, e o
 # recibo dela fica no link. O CHECK de `event_payments` aceita NULL em `file_path` só nestas origens.
 EVENT_PAYMENT_ORIGEM_LINK_CARTAO = "link_cartao"
-EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO = frozenset({EVENT_PAYMENT_ORIGEM_PIX, EVENT_PAYMENT_ORIGEM_LINK_CARTAO})
+# Feature 400: o crédito da cliente. Negativo na festa de origem, positivo na que o usou.
+EVENT_PAYMENT_ORIGEM_CREDITO = "credito"
+EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO = frozenset({
+    EVENT_PAYMENT_ORIGEM_PIX, EVENT_PAYMENT_ORIGEM_LINK_CARTAO, EVENT_PAYMENT_ORIGEM_CREDITO,
+})
+
+CREDITO_TIPO_CANCELAMENTO = "cancelamento"
+CREDITO_TIPO_REDUCAO = "reducao"
+CREDITO_CRIACAO = "criacao"
+CREDITO_USO = "uso"
+CREDITO_ESTORNO_USO = "estorno_uso"
+CREDITO_DEVOLUCAO = "devolucao"
+CREDITO_PRORROGACAO = "prorrogacao"
+CREDITO_ENCERRAMENTO = "encerramento"
+CREDITO_VALIDADE_MESES = 12
+CREDITO_AVISO_DIAS = 30
+# `CommissionPayment.source` da comissão do crédito encerrado: trilha própria, para a reconciliação do
+# cancelado nunca a zerar.
+ORIGEM_CREDITO_ENCERRADO = "credito_encerrado"
+CODIGO_CREDITO = "credito"
+REDUCAO_PENDENTE = "pendente"
+REDUCAO_APROVADA = "aprovado"
+REDUCAO_RECUSADA = "recusado"
 
 # Situação gravada. "vencido" não se grava: é "aguardando" com a validade no passado (sem varredura).
 LINK_CARTAO_AGUARDANDO = "aguardando"
