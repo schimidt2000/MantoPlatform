@@ -113,6 +113,38 @@ deixaria de sair idêntica à de antes. `retido_cancelamentos` e `n_cancelados` 
 - O dashboard calcula três visões: realizado (eventos ocorridos, com custo fixo), projetado (futuros,
   **sem** custo fixo) e total (`:459-462`).
 
+### ISS retido pela cliente (feature 397)
+
+Shopping e associação de lojistas pagam a nota já sem o ISS (em geral 2,5%): o
+imposto fica "retido pelo tomador", que o recolhe no lugar da Manto. O dinheiro que entra é menor que
+a venda, e a diferença **não é dívida da cliente nem desconto**: é imposto nosso, pago por ela.
+Decisão: [o ISS retido mora no comprovante](../decisoes/2026-12-21-iss-retido-mora-no-comprovante.md).
+
+- **Onde mora**: `event_payments.iss_retido`, um valor por comprovante (NULL = sem retenção). Informa-se
+  ao inserir o comprovante, ao anexar o arquivo a um PIX que já entrou, ou na correção do comprovante
+  (Superadmin). Núcleo: `app/financeiro/iss_retido_ops.py`; escrita só pela porta única
+  `cancel_ops.gravar_comprovante_no_grupo`, sob a trava do grupo.
+- **A conta do que falta**: `VendaResumo.coberto` = recebido − devolvido + ISS retido, somando o grupo
+  inteiro. Saldo, "Quitado", sinal pendente, parcela descoberta, vencimento e o PIX esperado
+  (`pix_ops._alvos`) usam o **coberto**; `recebido` e `recebido_liquido` continuam sendo dinheiro.
+  Mesma conta na página do evento, na Home, no "A receber de clientes" do Painel Financeiro e na
+  situação de recebimento do Dashboard Comercial.
+- **Limites** (recusa 400 no campo, nada gravado): o ISS retido da venda inteira não passa de 5% do valor
+  dela (`ISS_ALIQUOTA_MAXIMA`, o teto da LC 116/2003); não se informa em cortesia ou permuta, em venda sem
+  valor nem em evento cancelado. Valor zero ou vazio é "sem retenção".
+- **DRE**: a receita bruta fica cheia. O imposto de cada venda é **o maior** entre a provisão (alíquota ×
+  venda, só nas vendas "com nota") e o ISS retido dela: na venda com nota a provisão de 16% já cobre o
+  ISS e nada muda; na venda **sem** a marca "com nota", o ISS retido entra como imposto (é imposto pago
+  de verdade). `iss_retido` sai sempre no payload, como linha informativa. Como no retido de
+  cancelamento, só se soma quando há excesso: somar `Decimal("0.00")` mudaria o expoente da DRE dos meses
+  sem retenção.
+- **O que não é ISS retido**: desconto à vista ou comercial (corrige-se o valor da venda e guarda-se a
+  tabela em `sale_value_gross`), outras retenções (IRRF, INSS, CSRF — fora do escopo) e o campo "ISS
+  retido" sim/não dos dados da nota (`nota_iss_retido`, feature 342), que descreve a nota a emitir e não
+  entra em conta nenhuma.
+- **Fora da conta, de propósito**: o evento cancelado (a régua dele é o retido do cancelamento, invariante
+  6) e a comissão (segue sobre a venda cheia).
+
 ### Planilha de Pagamentos (`pagamentos()`, `routes.py:1120`)
 
 Une 6 fontes num único `items[]` com formato comum (`type`, `id`, `date`, `amount`, `status`,
@@ -352,3 +384,7 @@ aprovação fica sem caixa (383). Invariantes:
     recalcula a cheia pelos insumos congelados); o comprovante não recalcula a cheia, para que
     Configurações mudadas depois do ato não alcancem o cancelado. Trocar o vendedor passa o retido e a
     comissão do retido ao novo; o antigo devolve o que recebeu, no primeiro repasse aberto dele.
+11. **ISS retido pela cliente cobre a venda, mas não é dinheiro nem desconto** (feature 397). O que
+    falta de uma venda é **venda − (recebido − devolvido + ISS retido)**; "recebido" continua sendo só o
+    que entrou no caixa, em toda tela e relatório. A receita não diminui e a comissão não muda (seguem
+    sobre a venda cheia). Regra completa na seção "ISS retido pela cliente", acima.

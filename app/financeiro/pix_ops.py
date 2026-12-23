@@ -189,11 +189,13 @@ def _alvos(venda) -> list[tuple[str, Decimal]]:
     saldo = venda.saldo
     if saldo is not None and saldo > 0:
         alvos.append(("valor = saldo", saldo))
+    # Feature 397: o que já está coberto conta o ISS que a cliente reteve — a parcela paga com
+    # retenção não é mais um PIX esperado.
     if venda.sinal_pendente and venda.valor:
-        sinal = (venda.valor / 2 - venda.recebido_liquido).quantize(_CENTAVO)
+        sinal = (venda.valor / 2 - venda.coberto).quantize(_CENTAVO)
         if sinal > 0:
             alvos.append(("valor = sinal", sinal))
-    recebido, acumulado = venda.recebido_liquido, Decimal("0")
+    recebido, acumulado = venda.coberto, Decimal("0")
     for parcela in sorted(venda.principal.installments or [], key=lambda p: (p.due_date, p.id)):
         acumulado += Decimal(str(parcela.amount or 0))
         if acumulado > recebido + FOLGA_COBRANCA and parcela.amount:

@@ -6,7 +6,10 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH): card "Horários separados" na
+> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH): campo "ISS retido
+> (opcional)" no bloco "Comprovantes de pagamento" da aba Comercial, na correção do comprovante, na linha de
+> Cobranças da Home e na DRE do Painel Financeiro (procure "Feature 397").
+> Antes: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH): card "Horários separados" na
 > calculadora (`/orcamento`) e o Novo evento preenchido pelo período. Antes: **2026-12-09** · **374-calculadora-hora-extra** (EM PRODUÇÃO 09/12 ~23h27): "Calcular hora
 > extra" no menu Ferramentas de `/events/:id`, painel "Hora extra no dia do evento" na aba Comercial e a seção
 > de mesmo nome em `/orcamento/configuracoes`.
@@ -2600,6 +2603,22 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   recebeu"; comprovante do mesmo valor de um PIX que já entrou abre "Esse comprovante é do PIX que já entrou?"
   (Cancelar / Não, é outro pagamento / Sim, anexar). Na edição do evento, o anexo pendente nesse caso mostra "Esse
   valor já entrou por PIX — anexe pela página do evento".
+- **Feature 397 — ISS retido no mesmo bloco** (`components/EventDetail/FinanceiroSection.tsx`):
+  - Ao inserir: dois campos com rótulo visível, **Valor recebido** e **ISS retido (opcional)**, o arquivo, a
+    conta e "Inserir comprovante". Embaixo, a ajuda "ISS retido: só quando a cliente pagou a nota já sem o
+    imposto (shopping, em geral). Use o valor de ISS retido que aparece na nota."; com os dois valores
+    digitados ela vira a soma: "Abate R$ 46.640,00 da venda: R$ 45.474,00 recebidos + R$ 1.166,00 de ISS
+    retido.". Recusa do servidor (acima de 5% da venda, cortesia, sem valor, cancelado) aparece em vermelho
+    e o que foi digitado fica.
+  - Resumo: "Recebido R$ X + ISS retido R$ Y de R$ Z" (com "— falta R$ W" enquanto houver saldo) e a linha
+    "ISS retido: imposto que a cliente recolhe por nós. Abate do que falta, sem contar como recebido.". Sem
+    retenção, o texto de sempre.
+  - Cada comprovante com retenção mostra "+ ISS retido R$ Y" embaixo do valor.
+  - "Editar" (só Superadmin) abre **Valor recebido** e **ISS retido** lado a lado; zerar o campo retira a
+    retenção.
+  - "Sim, anexar" (o comprovante de um PIX que já entrou) leva junto o ISS retido digitado.
+  - **Home → Cobranças**: a linha diz "Recebido R$ X + ISS retido R$ Y de R$ Z — falta R$ W"; venda coberta
+    por recebido + ISS retido some da lista.
 
 #### `/funil` — Funil *(feature 335)*
 - **Acesso**: `COMERCIAL`, `SUPERADMIN` (papel real); o item "Funil" fica no menu Comercial, depois das Conversas,
@@ -2794,6 +2813,10 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   bate ao centavo. Acima de "Eventos no Período", o **card "Cancelamentos do período"** (feature 312, o mesmo do
   Dashboard Comercial, com os oito números) mostra os cancelados do mês, cada um com retido, devolvido e comissão;
   o retido do card é o da linha "Retido de cancelamentos".
+- **Feature 397 — ISS retido na DRE**: com retenção no período, logo abaixo de "Impostos Provisionados"
+  aparece a linha informativa "↳ ISS retido pelas clientes (já incluído nos impostos acima)" e o detalhe dos
+  impostos ganha "; sem nota, o ISS retido". A Receita Bruta não muda. Sem retenção, a DRE é a de antes. O
+  card "A Receber — Clientes" passa a dizer "venda − recebido − ISS retido".
 - **API**: `GET /api/financeiro/dashboard?incluir_loja_virtual=`.
 - **Vínculos**: cada linha de evento/auditoria/recebimento leva a `/events/<id>`; a linha de
   Gastos Recorrentes do DRE reflete os lançamentos de `/gastos/recorrentes`.

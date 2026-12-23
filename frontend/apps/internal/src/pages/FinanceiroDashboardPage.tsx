@@ -32,7 +32,20 @@ interface DreRowSpec {
   pct?: keyof DreView;
 }
 
-function dreRows(taxRate: number, nCancelados: number): DreRowSpec[] {
+function dreRows(taxRate: number, nCancelados: number, issRetido: number): DreRowSpec[] {
+  // Feature 397: o ISS que as clientes retiveram, logo abaixo dos impostos que já o cobrem. Só
+  // aparece quando houve retenção no período — sem ela, a DRE é a de sempre.
+  const issRetidoRow: DreRowSpec[] =
+    issRetido > 0
+      ? [
+          {
+            key: "iss_retido",
+            label: "↳ ISS retido pelas clientes",
+            hint: "já incluído nos impostos acima",
+            kind: "detalhe",
+          },
+        ]
+      : [];
   // Feature 306: a linha do retido aparece pela quantidade de cancelados, nunca pelo valor.
   const retido: DreRowSpec[] =
     nCancelados > 0
@@ -53,9 +66,12 @@ function dreRows(taxRate: number, nCancelados: number): DreRowSpec[] {
       label: "Impostos Provisionados",
       hint:
         `${taxRate}% · eventos com nota` +
+        // Feature 397: na venda sem provisão (ou com provisão menor), o imposto é o ISS retido.
+        (issRetido > 0 ? "; sem nota, o ISS retido" : "") +
         (nCancelados > 0 ? ` + imposto informado de ${nCancelados} cancelamento(s)` : ""),
       kind: "deducao",
     },
+    ...issRetidoRow,
     { key: "receita_liquida", label: "Receita Líquida Operacional", kind: "subtotal" },
     { key: "cpv", label: "CPV", hint: "cachês — eventos normais", kind: "deducao" },
     { key: "lucro_bruto", label: "Lucro Bruto", kind: "subtotal", pct: "margem_bruta" },
@@ -167,7 +183,7 @@ function DreTable({ dre, taxRate }: { dre: FinanceiroDashboard["dre"]; taxRate: 
           </tr>
         </thead>
         <tbody>
-          {dreRows(taxRate, dre.total.n_cancelados ?? 0).map((row) => {
+          {dreRows(taxRate, dre.total.n_cancelados ?? 0, dre.total.iss_retido ?? 0).map((row) => {
             const isDeducao = row.kind === "deducao";
             const isDetalhe = row.kind === "detalhe";
             const isSubtotal = row.kind === "subtotal" || row.kind === "final";
@@ -443,7 +459,7 @@ export function FinanceiroDashboardPage() {
                 <KpiCard
                   label="A Receber — Clientes"
                   value={brl(data.paineis.a_receber_clientes)}
-                  sub="venda − comprovantes"
+                  sub="venda − recebido − ISS retido"
                   tone={data.paineis.a_receber_clientes > 0 ? "text-red" : "text-green"}
                 />
                 <KpiCard

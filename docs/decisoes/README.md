@@ -63,6 +63,7 @@
 | [O link de cartão da venda usa a caixa de avisos e a fila da loja, roteado pelo identificador](2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) | financeiro | 2026-12-09 | vigente |
 | [O pagamento do link de cartão entra pela porta do comprovante, pelo valor do link e sem arquivo](2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md) | financeiro | 2026-12-09 | vigente |
 | [No celular, a navegação é uma barra de ícones embaixo, com um atalho por papel](2026-12-10-barra-inferior-no-celular.md) | arquitetura | 2026-12-10 | vigente |
+| [O ISS retido pelo tomador mora no comprovante; a venda fecha por recebido + ISS retido, e a receita continua cheia](2026-12-21-iss-retido-mora-no-comprovante.md) | financeiro | 2026-12-21 | vigente |
 | [Busca geral: uma fonte por tipo, o servidor decide, e só casa pelo campo que a pessoa vê](2026-12-18-busca-geral-uma-fonte-por-tipo.md) | arquitetura | 2026-12-18 | vigente |
 | [Horários separados viram um valor só, igual nas quatro colunas, e cada vaga leva o limite das horas dela](2026-12-18-horarios-separados-valor-unico.md) | agenda | 2026-12-18 | vigente |
 | [A agenda mostra quem está fora lendo o RH; folga lançada pelo RH é ausência aceita](2026-12-21-folgas-na-agenda-leem-o-rh.md) | agenda | 2026-12-21 | vigente |

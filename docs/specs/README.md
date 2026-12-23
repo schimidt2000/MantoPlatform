@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (321 pastas, da mais nova para a mais antiga)
+## Specs numeradas (322 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`397-iss-retido-no-comprovante`](../../specs/397-iss-retido-no-comprovante/spec.md) | ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto | 2026-12-21 |
 | [`396-folgas-na-agenda`](../../specs/396-folgas-na-agenda/spec.md) | Quem está de folga aparece na agenda | 2026-12-21 |
 | [`395-busca-geral`](../../specs/395-busca-geral/spec.md) | Busca geral: um campo que encontra evento, cliente, talento, figurino e tela, conforme o papel de cada um | 2026-12-18 |
 | [`394-luminaria-abertura-e-videos-recolhidos`](../../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md) | A abertura da luminária toca no iPhone; vídeos prontos recolhem | 2026-12-18 |

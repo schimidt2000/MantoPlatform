@@ -807,6 +807,11 @@ export interface EventoDetalhe {
     recebido?: number | null;
     /** Feature 306: a devolução à cliente do grupo (o `outstanding` já a desconta). */
     devolvido?: number | null;
+    /**
+     * Feature 397: ISS que a cliente reteve nos comprovantes do grupo. Não é dinheiro recebido
+     * (`recebido` não o inclui), mas o `outstanding` e o `quitado` já o descontam.
+     */
+    iss_retido?: number | null;
     quitado?: boolean;
     /** Cortesia ou permuta: não é venda — sem "falta" nem "Quitado". */
     cortesia?: boolean;
@@ -864,10 +869,14 @@ export interface EventoDetalhe {
         decidido_por: string | null;
         conta: string | null;
       } | null;
+      /** Feature 397: ISS retido pelo tomador neste pagamento; `null` sem retenção. */
+      iss_retido?: number | null;
     }[];
     /** Feature 318: as contas para o campo opcional "Conta que recebeu". */
     contas?: { id: number; apelido: string }[];
     received_total: number | null;
+    /** Feature 397: ISS retido dos comprovantes deste evento (o da venda está em `cobranca`). */
+    iss_retido_total?: number | null;
     /**
      * Feature 299 — um resumo por evento dos comprovantes dos OUTROS eventos do grupo (no
      * satélite, inclui o principal), sem arquivo. Vazio no avulso; ausente no servidor antigo.

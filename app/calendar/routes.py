@@ -1179,6 +1179,7 @@ def _add_payment_record(
     sem_arquivo: bool = False,
     conta_id: int | None = None,
     origem: str = EVENT_PAYMENT_ORIGEM_PIX,
+    iss_retido: Decimal | None = None,
 ) -> EventPayment | None:
     """Adiciona um comprovante de pagamento ao evento (feature 153).
 
@@ -1194,6 +1195,8 @@ def _add_payment_record(
         conta_id: conta da empresa que recebeu (feature 318), opcional.
         origem: a origem gravada no pagamento sem arquivo (o CHECK do banco só aceita as de
             `EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO`).
+        iss_retido: ISS que o tomador reteve neste pagamento (feature 397), já validado por
+            `gravar_comprovante_no_grupo`; ``None`` = sem retenção.
 
     Returns:
         O ``EventPayment`` criado, ou None se faltar valor válido ou arquivo (ausente/> 10 MB).
@@ -1207,6 +1210,7 @@ def _add_payment_record(
             amount=amount,
             origem=origem,
             conta_id=conta_id,
+            iss_retido=iss_retido,
         )
         db.session.add(payment)
         return payment
@@ -1215,7 +1219,13 @@ def _add_payment_record(
     )
     if not file_path:
         return None
-    payment = EventPayment(event_id=event.id, file_path=file_path, amount=amount, conta_id=conta_id)
+    payment = EventPayment(
+        event_id=event.id,
+        file_path=file_path,
+        amount=amount,
+        conta_id=conta_id,
+        iss_retido=iss_retido,
+    )
     db.session.add(payment)
     return payment
 

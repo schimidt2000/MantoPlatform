@@ -19,11 +19,13 @@ import { invalidarFinanceiro } from "./financeiro";
 
 export function enviarComprovante(
   eventId: number,
-  { amount, file, contaId, anexarA, forcarNovo }: AddPaymentInput,
+  { amount, file, contaId, anexarA, forcarNovo, issRetido }: AddPaymentInput,
 ) {
   const form = new FormData();
   form.append("amount", String(amount));
   form.append("file", file);
+  // Feature 397: o ISS que a cliente reteve neste pagamento. Sem valor, o campo nem vai.
+  if (issRetido) form.append("iss_retido", String(issRetido));
   // Feature 318: a conta que recebeu (opcional) e a resposta à "possível duplicata" com o PIX.
   if (contaId) form.append("conta_id", String(contaId));
   if (anexarA) form.append("anexar_a", String(anexarA));
@@ -137,6 +139,11 @@ export interface AddPaymentInput {
   anexarA?: number | null;
   /** Feature 318: "Não, é outro pagamento" — cria mesmo com PIX de mesmo valor na venda. */
   forcarNovo?: boolean;
+  /**
+   * Feature 397: ISS retido pelo tomador neste pagamento (a cliente pagou a nota já sem o imposto).
+   * Abate do que falta da venda sem contar como dinheiro recebido. Zero ou ausente = sem retenção.
+   */
+  issRetido?: number;
 }
 
 /** O pagamento de PIX que o 409 `possivel_duplicata` devolve (feature 318). */
@@ -155,12 +162,15 @@ export function useAddPayment(eventId: number) {
 }
 
 export function useEditPayment(eventId: number) {
-  return useEventMutation<{ paymentId: number; amount: number }>(
+  // Feature 397: `issRetido` ausente não manda a chave (o servidor mantém o gravado); zero retira.
+  return useEventMutation<{ paymentId: number; amount: number; issRetido?: number }>(
     eventId,
-    ({ paymentId, amount }) =>
+    ({ paymentId, amount, issRetido }) =>
       apiFetch<EventoDetalhe>(`/api/payments/${paymentId}`, {
         method: "PATCH",
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify(
+          issRetido === undefined ? { amount } : { amount, iss_retido: issRetido || null },
+        ),
       }),
     { mudaCobranca: true },
   );

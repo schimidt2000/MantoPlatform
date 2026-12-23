@@ -420,6 +420,10 @@ Quem edita o evento monta, no botão "Avisar grupo", uma imagem para colar nos g
     aprovadas** ligadas a qualquer dia do grupo (`VendaResumo.devolvido` e `recebido_liquido`; o
     recebido mostrado segue bruto): venda 2.000, pago 1.500 e devolvido 300 dão 800 a receber. A data
     do grupo é a do 1º evento não cancelado e que não é compromisso interno.
+    Desde a **397**, soma-se ao recebido o **ISS retido pela cliente** informado nos comprovantes do
+    grupo (`VendaResumo.coberto`): venda 46.640, pago 45.474 e ISS retido 1.166 dão zero a receber. O
+    recebido mostrado continua sendo só o dinheiro. Regra em [financeiro](financeiro.md), "ISS retido
+    pela cliente".
     - **"Sem valor" tem duas definições, de propósito**: na Home, vazio, zero ou abaixo de R$ 1,00
       (`event_ops.sem_valor_de_venda`); no Financeiro e na Auditoria, `<= 0`. Não unificar de
       passagem.

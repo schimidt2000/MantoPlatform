@@ -34,6 +34,9 @@ import { rotuloDaForma } from "../../lib/linkCartao";
 import { GerarLinkCartao, LinksCartao } from "./LinksCartao";
 
 const MONEY_INPUT_CLASS = "h-11 w-32 rounded-md border border-line bg-panel px-2 text-sm text-ink";
+// Rótulo visível em cima do campo: com dois campos de dinheiro lado a lado (valor recebido e ISS
+// retido, feature 397) o `aria-label` sozinho não diz a ninguém qual é qual.
+const ROTULO_DE_CAMPO = "flex flex-col gap-1 text-xs text-muted";
 
 /** Contratos do evento: anexar, marcar assinado e (superadmin) excluir. */
 function ContratosPanel({ data }: { data: EventoDetalhe }) {
@@ -195,23 +198,41 @@ function PagamentoItem({
   const del = useDeletePayment(eventId);
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState(item.amount ?? 0);
+  // Feature 397: o ISS que a cliente reteve neste pagamento, corrigido junto com o valor.
+  const [issRetido, setIssRetido] = useState(item.iss_retido ?? 0);
 
   if (editing) {
     return (
-      <li className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
-        <span className="text-muted">{formatDateTime(item.created_at)}</span>
-        <span className="flex items-center gap-2">
-          <MoneyInput
-            value={amount}
-            onValueChange={setAmount}
-            className="h-9 w-28 rounded-md border border-line bg-panel px-2 text-sm text-ink"
-            aria-label="Novo valor"
-          />
+      <li className="flex flex-wrap items-end justify-between gap-2 py-1.5 text-sm">
+        <span className="self-center text-muted">{formatDateTime(item.created_at)}</span>
+        <span className="flex flex-wrap items-end gap-2">
+          <label className={ROTULO_DE_CAMPO}>
+            Valor recebido
+            <MoneyInput
+              value={amount}
+              onValueChange={setAmount}
+              className="h-9 w-28 rounded-md border border-line bg-panel px-2 text-sm text-ink"
+              aria-label="Valor recebido"
+            />
+          </label>
+          <label className={ROTULO_DE_CAMPO}>
+            ISS retido
+            <MoneyInput
+              value={issRetido}
+              onValueChange={setIssRetido}
+              className="h-9 w-28 rounded-md border border-line bg-panel px-2 text-sm text-ink"
+              placeholder="0,00"
+              aria-label="ISS retido"
+            />
+          </label>
           <Button
             size="sm"
             loading={edit.isPending}
             onClick={() =>
-              edit.mutate({ paymentId: item.id, amount }, { onSuccess: () => setEditing(false) })
+              edit.mutate(
+                { paymentId: item.id, amount, issRetido },
+                { onSuccess: () => setEditing(false) },
+              )
             }
           >
             Salvar
@@ -279,10 +300,25 @@ function PagamentoItem({
         ) : (
           podeAnexar && <AnexarAoPix eventId={eventId} item={item} />
         )}
-        <span className="tabular-nums text-ink">{brl(item.amount)}</span>
+        <span className="text-right tabular-nums text-ink">
+          {brl(item.amount)}
+          {(item.iss_retido ?? 0) > 0 && (
+            <span className="block text-xs text-muted">+ ISS retido {brl(item.iss_retido ?? 0)}</span>
+          )}
+        </span>
         {isSuperadmin && (
           <>
-            <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                // Abre com o que está gravado agora (a venda pode ter sido corrigida desde o render).
+                setAmount(item.amount ?? 0);
+                setIssRetido(item.iss_retido ?? 0);
+                edit.reset();
+                setEditing(true);
+              }}
+            >
               Editar
             </Button>
             <Button
@@ -331,6 +367,31 @@ function OutrosDoGrupo({ outros }: { outros: NonNullable<Pagamentos["outros_do_g
   );
 }
 
+type Cobranca = NonNullable<EventoDetalhe["cobranca"]>;
+
+/**
+ * O que vai entre "Recebido X" e "de Y": a devolução à cliente (feature 306) e o ISS que ela reteve
+ * (feature 397). O ISS retido entra com "+" porque soma ao recebido para fechar a venda.
+ */
+function partesDoRecebido(cobranca: Cobranca): string {
+  const devolvido = cobranca.devolvido ?? 0;
+  const iss = cobranca.iss_retido ?? 0;
+  return (
+    (devolvido > 0 ? ` (devolvidos ${brl(devolvido)})` : "") +
+    (iss > 0 ? ` + ISS retido ${brl(iss)}` : "")
+  );
+}
+
+/** Uma linha que explica o ISS retido a quem vê a venda quitada com menos dinheiro que o vendido. */
+function NotaDoIssRetido({ cobranca }: { cobranca: Cobranca }) {
+  if (!((cobranca.iss_retido ?? 0) > 0)) return null;
+  return (
+    <span className="mt-0.5 block text-xs font-normal text-muted">
+      ISS retido: imposto que a cliente recolhe por nós. Abate do que falta, sem contar como recebido.
+    </span>
+  );
+}
+
 /**
  * A linha "Recebido X de Y" (feature 299): a conta é a do GRUPO, a mesma da Home. Sem as chaves
  * novas (servidor antigo, na janela de deploy), vale o texto de antes — só o próprio evento.
@@ -376,12 +437,12 @@ function ResumoDoRecebido({ data, pagamentos }: { data: EventoDetalhe; pagamento
           ) : (
             <>
               Recebido no grupo {brl(recebido)}
-              {(cobranca.devolvido ?? 0) > 0 && ` (devolvidos ${brl(cobranca.devolvido ?? 0)})`} de{" "}
-              {brl(cobranca.valor ?? 0)}
+              {partesDoRecebido(cobranca)} de {brl(cobranca.valor ?? 0)}
               {!semFalta && ` — falta ${brl(cobranca.outstanding ?? 0)}`}
             </>
           )}
         </span>
+        <NotaDoIssRetido cobranca={cobranca} />
         <span className="block text-xs text-muted tabular-nums">neste evento: {brl(doEvento)}</span>
       </span>
     );
@@ -406,10 +467,10 @@ function ResumoDoRecebido({ data, pagamentos }: { data: EventoDetalhe; pagamento
     <span className="block text-ink">
       <span className="font-medium tabular-nums">
         Recebido {brl(recebido)}
-        {(cobranca.devolvido ?? 0) > 0 && ` (devolvidos ${brl(cobranca.devolvido ?? 0)})`} de{" "}
-        {brl(cobranca.valor ?? 0)}
+        {partesDoRecebido(cobranca)} de {brl(cobranca.valor ?? 0)}
         {!semFalta && ` — falta ${brl(cobranca.outstanding ?? 0)}`}
       </span>
+      <NotaDoIssRetido cobranca={cobranca} />
       <OutrosDoGrupo outros={pagamentos.outros_do_grupo ?? []} />
     </span>
   );
@@ -436,6 +497,8 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
   const eventId = data.event.id;
   const add = useAddPayment(eventId);
   const [amount, setAmount] = useState(0);
+  // Feature 397: o ISS que a cliente reteve neste pagamento (opcional).
+  const [issRetido, setIssRetido] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [contaId, setContaId] = useState<number | null>(null);
   // Feature 318: o 409 `possivel_duplicata` — o comprovante pode ser do PIX que já entrou.
@@ -447,6 +510,7 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
 
   function limpar() {
     setAmount(0);
+    setIssRetido(0);
     setFile(null);
     setContaId(null);
     setDuplicata(null);
@@ -456,7 +520,7 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
   function enviar(extra: { anexarA?: number; forcarNovo?: boolean } = {}) {
     if (!file) return;
     add.mutate(
-      { amount, file, contaId, ...extra },
+      { amount, file, contaId, issRetido, ...extra },
       {
         onSuccess: limpar,
         onError: (erro) => {
@@ -519,18 +583,32 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
         </ul>
       )}
       {podeLancar && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-          <MoneyInput
-            value={amount}
-            onValueChange={setAmount}
-            className={MONEY_INPUT_CLASS}
-            placeholder="0,00"
-            aria-label="Valor recebido"
-          />
+        <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+          <label className={ROTULO_DE_CAMPO}>
+            Valor recebido
+            <MoneyInput
+              value={amount}
+              onValueChange={setAmount}
+              className={MONEY_INPUT_CLASS}
+              placeholder="0,00"
+              aria-label="Valor recebido"
+            />
+          </label>
+          <label className={ROTULO_DE_CAMPO}>
+            ISS retido (opcional)
+            <MoneyInput
+              value={issRetido}
+              onValueChange={setIssRetido}
+              className={MONEY_INPUT_CLASS}
+              placeholder="0,00"
+              aria-label="ISS retido (opcional)"
+              aria-describedby="ajuda-iss-retido"
+            />
+          </label>
           <input
             ref={inputRef}
             type="file"
-            className="text-sm text-ink"
+            className="h-11 text-sm text-ink"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             aria-label="Comprovante de pagamento"
           />
@@ -552,6 +630,11 @@ function PagamentosPanel({ data }: { data: EventoDetalhe }) {
           <Button size="sm" loading={add.isPending} disabled={!amount || !file} onClick={() => enviar()}>
             Inserir comprovante
           </Button>
+          <p id="ajuda-iss-retido" className="w-full text-xs text-muted">
+            {issRetido > 0 && amount > 0
+              ? `Abate ${brl(amount + issRetido)} da venda: ${brl(amount)} recebidos + ${brl(issRetido)} de ISS retido.`
+              : "ISS retido: só quando a cliente pagou a nota já sem o imposto (shopping, em geral). Use o valor de ISS retido que aparece na nota."}
+          </p>
           {add.isError && !duplicata && (
             <p className="w-full text-sm text-red" role="alert">
               {add.error?.message || "Informe o valor e insira o comprovante."}
