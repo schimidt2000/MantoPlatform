@@ -1,3 +1,6 @@
+/* Teclado do celular (385b). */
+@import "../../../packages/ui/src/teclado.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

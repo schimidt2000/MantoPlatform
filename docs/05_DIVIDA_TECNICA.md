@@ -1224,3 +1224,12 @@ renumerar no merge).
 |---|---|---|---|---|
 | 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
 | 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |
+
+## Baixa da correção 385b-teclado-no-celular (2026-12-23, branch)
+
+**Nada quitado.** **Criada** a 324 (309 a 323 estão reservadas por branches sem push; se outra feature subir antes,
+renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 324 | **P3** | 385b, `lib/teclado.ts`, `teclado.css` e `useListaVisivel` | provado com o teclado do iOS simulado no Chromium, nunca num aparelho; a tela de Conversas foi provada numa bancada, não com uma conversa aberta | depois do deploy, no iPhone como app instalado e num Android: digitar em "Mais", em "Buscar", num diálogo com lista de cliente e numa conversa |

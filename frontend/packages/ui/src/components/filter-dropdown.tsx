@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { cn } from "../lib/cn";
+import { useListaVisivel } from "../lib/use-lista-visivel";
 
 export interface FilterDropdownProps {
   /** Rótulo do botão-gatilho (nome da categoria de filtro, ex.: "Raça"). */
@@ -25,6 +26,8 @@ export function FilterDropdown({ label, count = 0, children, align = "left", cla
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const reduceMotion = useReducedMotion();
+  // A busca do filtro mora DENTRO do painel: ele só encolhe, não muda de lado.
+  const listaVisivel = useListaVisivel({ teto: 320, virar: false });
 
   useEffect(() => {
     if (!open) return;
@@ -69,6 +72,7 @@ export function FilterDropdown({ label, count = 0, children, align = "left", cla
       <AnimatePresence>
         {open && (
           <motion.div
+            {...listaVisivel}
             id={panelId}
             role="dialog"
             initial={reduceMotion ? undefined : { opacity: 0, y: -4 }}

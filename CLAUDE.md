@@ -159,6 +159,10 @@ Comentário explica o PORQUÊ, em pt-BR. Contrato de erro da API é o envelope d
 Radix, quem rola tem de estar DENTRO do `Content` — o mouse rola um container de fora, o dedo não.
 O `DialogContent` do `@manto/ui` já resolve; não remende diálogo um a um. Regra: `docs/00` §6 item 16.
 
+**Teclado do celular cobrindo a tela** (385b): superfície ou lista nova com campo de texto usa as classes do
+`teclado.css` ou o `useListaVisivel` do `@manto/ui`; nunca `100dvh`/`bottom-0` sozinhos. Regra: `docs/00` §6
+item 27.
+
 **Antes de escrever qualquer texto que o usuário lê** (botão, rótulo, toast, estado vazio, e-mail,
 PDF, mensagem de erro da API), leia a constituição §XV. Ela traz o tom de cada superfície (interno
 operacional, público lúdico e claro, portal cordial), o glossário ("Inserir comprovante",

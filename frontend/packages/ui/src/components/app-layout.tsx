@@ -155,7 +155,7 @@ function SidebarNav({
   // O modo da janela não muda com ela aberta: lê uma vez.
   const [comoApp] = useState(estaComoAppInstalado);
   return (
-    <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+    <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-4">
       {sections.map((section, index) => {
         // O grupo da página aberta nunca aparece fechado (senão o item marcado some e a pessoa
         // perde onde está). Por isso ele nem vira botão: um rótulo que recebe o clique e não
@@ -308,7 +308,7 @@ function AppLayout({
     // `min-h-0 flex-1`: dentro da folha de baixo (altura máxima, sem altura fixa) a lista rola em
     // vez de vazar; na sidebar e na gaveta o `h-full` segue mandando.
     <div className="flex h-full min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
+      <div className="teclado-some flex items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
         {brand}
         {comAcoes && headerActions}
       </div>
@@ -322,7 +322,7 @@ function AppLayout({
         recolhidos={collapseStorageKey ? recolhidos : null}
         onAlternar={alternarGrupo}
       />
-      {footer && <div className="border-t border-white/10 px-3 py-3">{footer}</div>}
+      {footer && <div className="teclado-some border-t border-white/10 px-3 py-3">{footer}</div>}
     </div>
   );
 
@@ -409,7 +409,7 @@ function AppLayout({
             aria-hidden={!buscaAberta || undefined}
             {...(buscaAberta ? {} : { inert: "" })}
             className={cn(
-              "fixed inset-0 z-50 flex flex-col bg-sidebar-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform] lg:hidden",
+              "teclado-camada fixed inset-0 z-50 flex flex-col bg-sidebar-bg pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] transition-[opacity,transform] lg:hidden",
               reduceMotion ? "duration-0" : "duration-200",
               buscaAberta ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0",
             )}

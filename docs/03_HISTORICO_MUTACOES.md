@@ -421,6 +421,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **385b-teclado-no-celular** | *(na branch, sem push)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +698,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 385b — O teclado do celular não esconde mais o que se digita   (385b-teclado-no-celular · 2026-12-23 · sem migration)
+
+> **PRONTA NA BRANCH 23/12, sem push** (`C:\tmp\mp385b`). Nível 2, hotfix da 385: sobe só o `manto-frontend`, sem
+> queda. Spec: `specs/385b-teclado-no-celular/spec.md`. Decisão:
+> [uma medição só do teclado](decisoes/2026-12-23-teclado-do-celular-uma-medicao.md).
+
+**O pedido.** O dono: na busca do celular o teclado abre e o que se digita fica atrás dele; revisar todos os
+momentos de texto.
+
+**Pegadinha.** O teclado do iPhone cobre a página sem encolhê-la. A folha do "Mais" era presa ao pé e media pelo
+conteúdo: menos resultados, folha mais baixa, campo atrás do teclado. O Browser pane não tem teclado virtual, por
+isso a 385 passou na conferência.
+
+**O que mudou.** Medição única em `lib/teclado.ts`, classes em `teclado.css`, `useListaVisivel` nas listas de
+sugestão, campos com 16 px no toque (o iPhone dava zoom na página). Vale para as três SPAs; computador igual.
+
+**Verificação.** `verify_385b.mjs` verde (teclado simulado; os nove cenários falham com a correção muda),
+`verify_385` verde, typecheck e build das três SPAs limpos. Não conferido: iPhone e Android reais (dívida 324).
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

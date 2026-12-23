@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@manto/api-client";
-import { Button } from "@manto/ui";
+import { Button, useListaVisivel } from "@manto/ui";
 
 /** Item de `GET /api/formularios/respostas/search` (`_response_summary`). */
 interface FormResponseResult {
@@ -87,6 +87,7 @@ export function FormResponsePicker({
 }) {
   const [query, setQuery] = useState("");
   const estado = useFormResponseSearch(query);
+  const listaVisivel = useListaVisivel({ teto: 224 });
 
   if (value) {
     return (
@@ -127,7 +128,7 @@ export function FormResponsePicker({
       )}
 
       {estado.status === "ok" && estado.itens.length > 0 && (
-        <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
+        <ul {...listaVisivel} className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
           {estado.itens.map((r) => (
             <li key={r.id}>
               <button

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "@manto/api-client";
+import { instalarTeclado } from "@manto/ui";
 import { App } from "./App";
 import { ME_KEY } from "./lib/portalAuth";
 import "./index.css";
@@ -13,6 +14,8 @@ import "./index.css";
 const queryClient = createQueryClient({
   aoPerderSessao: () => queryClient.setQueryData(ME_KEY, null),
 });
+
+instalarTeclado();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
