@@ -423,6 +423,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **400-credito-da-cliente** | *(NA BRANCH 22/12, sem push)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
 | **399-cobranca-de-material** | *(PRONTA NA BRANCH 21/12, sem push)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
 | **397-iss-retido-no-comprovante** | *(PRONTA NA BRANCH, sem push)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
 | **396-folgas-na-agenda** | Quem está fora na agenda do Superadmin: faixas de vários dias no Mês (Férias, Folga, Ausência, dia sem expediente), "Fora hoje" no Dia; o RH lança folga combinada direto na ficha | 2026-12-21 | — | (aqui) | ver Registro |
@@ -703,6 +704,37 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 400 — Crédito da cliente   (400-credito-da-cliente · 2026-12-22 · migration `f400a1b2c3d4`)
+
+> **PRONTA NA BRANCH 22/12, sem push** (`C:\tmp\mp400`). Backend + frontend; migration aditiva sobre
+> `f392a1b2c3d4`. As branches 397 e 399 também descem de `f392`: quem subir depois reencadeia a sua.
+
+**Motivação.** Uma cliente quis diminuir a festa e deixar o que já pagou para outra. O sistema só sabia
+devolver ou reter. O dono pediu o crédito no cancelamento e na redução, com um certificado em imagem.
+
+**O que mudou.**
+- Tabelas `client_credits`, `client_credit_moves` e `event_sale_reductions`; `event_payments.origem` aceita
+  `credito`. Núcleo em `app/financeiro/credito_ops.py` e `app/calendar/reducao_ops.py`
+  ([docs/01](01_SISTEMA_E_BANCO.md)).
+- Cancelar e pedir cancelamento aceitam crédito junto com a devolução. "Reduzir a festa" muda só a venda.
+- Página `/clientes/creditos`, painel no evento, cartão na ficha da cliente e linha na DRE para o crédito
+  encerrado ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Aviso no sino 30 dias antes do vencimento, no pedido de redução e na decisão.
+
+**Decisão.** [O crédito é um pagamento negativo na origem e positivo na festa
+nova](decisoes/2026-12-22-credito-em-partida-dobrada.md). Regras em
+[financeiro](regras-de-negocio/financeiro.md) e [agenda](regras-de-negocio/agenda-e-eventos.md).
+
+**Pegadinhas.** O crédito nunca nasce sozinho: 24 vendas ativas têm recebido acima da venda. Quem somar
+`event_payments` como dinheiro que entrou precisa excluir `origem = 'credito'`.
+
+**Verificação.** `verify_400` 27/27 no espelho `manto_400` (antes do núcleo, 1/27). `verify_315` 35/35. `verify_312`
+26/27 (9b) e `verify_306` com 14b e 20 em falha: as três falham igual na `main` sem a 400. Telas conferidas no
+espelho em 390 px: cancelar com crédito, usar, pedir e aprovar redução, pedir cancelamento e certificado.
+Prorrogar, devolver e encerrar foram provados pelo verify, não clicados na tela.
+
+**Falta.** Publicar; depois, gerar o crédito real do evento 1555.
 
 ### 399 — Cobrança de material perdido ou danificado pela equipe   (399-cobranca-de-material · 2026-12-21 · migration `f399a1b2c3d4`)
 

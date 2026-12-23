@@ -709,7 +709,10 @@ def api_impacto_exclusao(event_id: int) -> Any:
     if "devolucao" in request.args:
         try:
             efeito = previa_cancelamento(
-                event, request.args.get("devolucao"), request.args.get("venda_nova")
+                event,
+                request.args.get("devolucao"),
+                request.args.get("venda_nova"),
+                request.args.get("credito"),
             )
         except CancelValidationError as exc:
             return _recusa_do_cancelado(exc)
@@ -816,6 +819,8 @@ def api_cancelar_evento(event_id: int) -> Any:
             # H6: os ensaios que caíram e quantos foram avisados (e-mail, Ensaio, Casting).
             "ensaios_cancelados": resultado["ensaios_cancelados"],
             "avisados": resultado["avisados"],
+            # Feature 400: o crédito que nasceu, já com os dados do certificado.
+            "credito": resultado["credito"],
         }
     )
 
@@ -2477,6 +2482,15 @@ def api_add_payment(event_id: int) -> Any:
     return _event_detail_json(event), 201
 
 
+def _recusa_do_credito(payment: EventPayment) -> Any:
+    """409 para o lançamento de crédito da cliente (feature 400), que não é comprovante; ou `None`."""
+    from app.constants import CODIGO_CREDITO
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)
+    return json_error(frase, 409, codigo=CODIGO_CREDITO) if frase else None
+
+
 @api_bp.route("/payments/<int:payment_id>", methods=["PATCH"])
 @api_login_required
 def api_edit_payment(payment_id: int) -> Any:
@@ -2492,6 +2506,9 @@ def api_edit_payment(payment_id: int) -> Any:
         return json_error("Comprovante não encontrado", 404)
     if not _is_superadmin():
         return json_error("Apenas o Superadmin pode editar comprovantes", 403)
+    recusa = _recusa_do_credito(payment)
+    if recusa is not None:
+        return recusa
     event = CalendarEvent.query.get(payment.event_id)
 
     body = request.get_json(silent=True) or {}
@@ -2547,6 +2564,9 @@ def api_delete_payment(payment_id: int) -> Any:
         return json_error("Comprovante não encontrado", 404)
     if not _is_superadmin():
         return json_error("Apenas o Superadmin pode excluir comprovantes", 403)
+    recusa = _recusa_do_credito(payment)
+    if recusa is not None:
+        return recusa
     event = CalendarEvent.query.get(payment.event_id)
     # Feature 318: pagamento ligado a um PIX lido do banco sai pelo "Desfazer" da tela PIX recebidos
     # — excluir aqui deixaria o PIX "ligado" sem dinheiro e fora da fila para sempre.

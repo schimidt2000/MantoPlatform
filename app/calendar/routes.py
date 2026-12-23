@@ -1141,6 +1141,12 @@ def _handle_edit_payment(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
     ).first()
     if not payment:
         return
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)  # feature 400: o crédito não se mexe como comprovante
+    if frase:
+        flash(frase, "error")
+        return
     amount = parse_brl(request.form.get("payment_amount"))
     if not amount or amount <= 0:
         flash("Informe um valor válido para o comprovante.", "error")
@@ -1166,6 +1172,12 @@ def _handle_delete_payment(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
         id=request.form.get("payment_id"), event_id=event.id
     ).first()
     if not payment:
+        return
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)  # feature 400: o crédito não se mexe como comprovante
+    if frase:
+        flash(frase, "error")
         return
     from app.financeiro import pix_ops
 
@@ -1946,6 +1958,7 @@ def event_detail(event_id: int):
     # lucro = venda − cachês − gastos). Feature 306: pela régua do detalhe (`dias_dos_gastos`) — o
     # dia cancelado mostra os gastos dele, e o principal vivo, os dos dias vivos.
     from app.calendar.cancel_ops import dias_dos_gastos
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
 
     event_expenses = (
         SpecialExpense.query
@@ -1961,7 +1974,12 @@ def event_detail(event_id: int):
     event_expenses_total = Decimal(
         str(
             db.session.query(db.func.coalesce(db.func.sum(SpecialExpense.amount), 0))
-            .filter(SpecialExpense.event_id.in_([ge.id for ge in group_events]), SpecialExpense.status == "aprovado")
+            .filter(
+                SpecialExpense.event_id.in_([ge.id for ge in group_events]),
+                SpecialExpense.status == "aprovado",
+                # Feature 400: a devolução da redução já saiu da venda.
+                SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
+            )
             .scalar()
         )
     )

@@ -35,6 +35,8 @@ interface CancelamentoDevolucaoBlocoProps {
   erros: Record<string, string>;
   /** Feature 306, H5: no corte de um dia só cabem Parte e Nada (a venda continua no grupo). */
   semTudo?: boolean;
+  /** Feature 400: há crédito nesta conta — devolver tudo não deixaria nada para ele. */
+  comCredito?: boolean;
   /** No corte: o mínimo a devolver para a venda nova (da prévia); 0 = sem mínimo. */
   minima?: number;
 }
@@ -52,6 +54,7 @@ export function CancelamentoDevolucaoBloco({
   comprovantesSemValor,
   erros,
   semTudo = false,
+  comCredito = false,
   minima = 0,
 }: CancelamentoDevolucaoBlocoProps) {
   const pagoZero = pago <= 0;
@@ -74,7 +77,7 @@ export function CancelamentoDevolucaoBloco({
       )}
       {minima > 0 && (
         <p className="mb-2 text-xs text-gold-ink" role="note">
-          Com o novo valor da venda, devolva pelo menos {brl(minima)} — ou aumente o valor.
+          Com o novo valor da venda, devolva ou deixe de crédito pelo menos {brl(minima)}, ou aumente o valor.
         </p>
       )}
       <div
@@ -83,7 +86,7 @@ export function CancelamentoDevolucaoBloco({
         aria-label="Quanto devolver"
       >
         {modos.map(({ modo, rotulo, ajuda }) => {
-          const desabilitado = pagoZero && modo !== "nada";
+          const desabilitado = (pagoZero && modo !== "nada") || (comCredito && modo === "tudo");
           const marcado = state.modo === modo;
           return (
             <label
@@ -102,7 +105,9 @@ export function CancelamentoDevolucaoBloco({
               />
               <span>
                 <span className="block font-semibold text-ink">{rotulo}</span>
-                <span className="block text-xs text-muted">{ajuda}</span>
+                <span className="block text-xs text-muted">
+                  {comCredito && modo === "nada" ? "Nenhum valor volta por PIX." : ajuda}
+                </span>
               </span>
             </label>
           );

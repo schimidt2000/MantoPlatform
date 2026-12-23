@@ -31,6 +31,8 @@ export interface DreView {
    * cobre (por venda, vale o maior entre a provisão e o ISS retido).
    */
   iss_retido?: number;
+  /** Feature 400: o crédito encerrado sem uso no período (já somado na receita bruta). */
+  creditos_encerrados?: number;
 }
 
 export interface FinanceiroKpis {

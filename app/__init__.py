@@ -388,6 +388,17 @@ def _start_review_cleanup(app):
                         app.logger.info(f"[review-cleanup] {apagadas} notificação(ões) antiga(s) apagada(s)")
             except Exception as exc:  # noqa: BLE001 — nunca deixar a thread morrer
                 app.logger.warning(f"[review-cleanup] erro na limpeza de notificações: {exc}")
+            try:
+                # Feature 400: crédito da cliente perto de vencer. Também sem claim: a chave do aviso
+                # (crédito + validade) é única no banco, então dois workers não avisam duas vezes.
+                with app.app_context():
+                    from app.financeiro.credito_ops import avisar_vencimentos
+
+                    avisados = avisar_vencimentos()
+                    if avisados:
+                        app.logger.info(f"[review-cleanup] {avisados} aviso(s) de crédito vencendo")
+            except Exception as exc:  # noqa: BLE001 — nunca deixar a thread morrer
+                app.logger.warning(f"[review-cleanup] erro no aviso de crédito: {exc}")
             time.sleep(INTERVAL)
 
     t = threading.Thread(target=_loop, daemon=True, name="review-cleanup")

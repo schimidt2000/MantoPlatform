@@ -32,7 +32,12 @@ interface DreRowSpec {
   pct?: keyof DreView;
 }
 
-function dreRows(taxRate: number, nCancelados: number, issRetido: number): DreRowSpec[] {
+function dreRows(
+  taxRate: number,
+  nCancelados: number,
+  issRetido: number,
+  comCreditoEncerrado: boolean,
+): DreRowSpec[] {
   // Feature 397: o ISS que as clientes retiveram, logo abaixo dos impostos que já o cobrem. Só
   // aparece quando houve retenção no período — sem ela, a DRE é a de sempre.
   const issRetidoRow: DreRowSpec[] =
@@ -58,9 +63,21 @@ function dreRows(taxRate: number, nCancelados: number, issRetido: number): DreRo
           },
         ]
       : [];
+  // Feature 400: só aparece quando algum crédito foi encerrado sem uso no período.
+  const creditos: DreRowSpec[] = comCreditoEncerrado
+    ? [
+        {
+          key: "creditos_encerrados",
+          label: "↳ Créditos encerrados sem uso",
+          hint: "já na receita",
+          kind: "detalhe",
+        },
+      ]
+    : [];
   return [
     { key: "receita_bruta", label: "Receita Bruta", kind: "base" },
     ...retido,
+    ...creditos,
     {
       key: "impostos",
       label: "Impostos Provisionados",
@@ -183,7 +200,12 @@ function DreTable({ dre, taxRate }: { dre: FinanceiroDashboard["dre"]; taxRate: 
           </tr>
         </thead>
         <tbody>
-          {dreRows(taxRate, dre.total.n_cancelados ?? 0, dre.total.iss_retido ?? 0).map((row) => {
+          {dreRows(
+            taxRate,
+            dre.total.n_cancelados ?? 0,
+            dre.total.iss_retido ?? 0,
+            (dre.total.creditos_encerrados ?? 0) > 0,
+          ).map((row) => {
             const isDeducao = row.kind === "deducao";
             const isDetalhe = row.kind === "detalhe";
             const isSubtotal = row.kind === "subtotal" || row.kind === "final";

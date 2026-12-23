@@ -24,11 +24,12 @@ function textoDoAlcance(pedido: PedidoDeCancelamento): string | null {
 export function textoDaDevolucao(pedido: PedidoDeCancelamento): string | null {
   if (pedido.sem_devolucao_informada) return "sem devolução informada";
   const dev = pedido.devolucao;
-  if (!dev?.modo) return null;
+  if (!dev?.modo) return pedido.credito ? `crédito de ${brl(pedido.credito.valor)}` : null;
   const rotulo = { tudo: "Devolver tudo", parte: "Devolver parte", nada: "Não devolver" }[dev.modo];
   let texto = dev.valor ? `${rotulo}: ${brl(dev.valor)}` : rotulo;
   if (dev.nome) texto += ` a ${dev.nome}`;
   if (dev.pix) texto += ` (PIX ${dev.pix})`;
+  if (pedido.credito) texto += ` · crédito de ${brl(pedido.credito.valor)}`;
   if (pedido.venda_nova) texto += ` · a venda passa a ${brl(pedido.venda_nova)}`;
   return texto;
 }

@@ -117,6 +117,11 @@ KIND_CARTAO_LINK_A_CONFERIR = "cartao.link_a_conferir"
 # Feature 399: a equipe registrou uma cobrança de material e ela espera a aprovação de um Superadmin
 # (nada é descontado antes). O autor fica de fora — vai explícito pelo produtor.
 KIND_COBRANCA_MATERIAL_AGUARDANDO = "cobranca_material.aguardando"
+# Feature 400: o crédito da cliente perto de vencer; o pedido do Comercial para reduzir a festa e a
+# resposta, que vai só a quem pediu.
+KIND_CREDITO_VENCENDO = "credito.vencendo"
+KIND_EVENTO_PEDIDO_REDUCAO = "evento.pedido_reducao"
+KIND_EVENTO_REDUCAO_DECIDIDA = "evento.reducao_decidida"
 
 #: Quem é avisado de cada fato. Nenhum `kind` endereça "todo mundo": a decisão 5 da 266 vale para a
 #: caixa — aviso que vira ruído deixa de avisar.
@@ -138,6 +143,9 @@ DESTINATARIOS_POR_KIND: dict[str, tuple[str, ...]] = {
     # pela lista explícita (`destinatarios=[autor]`), nunca por papel.
     KIND_EVENTO_PEDIDO_CANCELAMENTO: (RoleName.SUPERADMIN,),
     KIND_EVENTO_PEDIDO_DECIDIDO: (),
+    KIND_CREDITO_VENCENDO: (RoleName.SUPERADMIN,),
+    KIND_EVENTO_PEDIDO_REDUCAO: (RoleName.SUPERADMIN,),
+    KIND_EVENTO_REDUCAO_DECIDIDA: (),
     # Feature 318: "É esta?" é do vendedor (vai explícito) e do Financeiro; o repasse da
     # InfinitePay, só de quem cuida do dinheiro — a comercial não é acionada (decisão do dono).
     KIND_PIX_LIGADO: (RoleName.COMERCIAL,),
@@ -717,6 +725,61 @@ def notificar_pedido_decidido(
         link_path=f"/events/{event_id}" if com_link else None,
         entidade=("calendar_event", event_id) if com_link else None,
         dedupe_key=f"{KIND_EVENTO_PEDIDO_DECIDIDO}:{event_id}:{decisao}:{carimbo:%Y%m%d%H%M%S%f}",
+        destinatarios=[autor],
+    )
+
+
+# ── Crédito da cliente e redução da festa (feature 400) ────────────────────────────────────────
+
+
+def notificar_credito_vencendo(credito, *, saldo, hoje) -> int:
+    """O crédito vence em até 30 dias (ou já venceu) e ainda tem saldo → Superadmin. Sem commit."""
+    from app.money import format_brl
+
+    quando = f"{credito.valid_until:%d/%m/%Y}"
+    verbo = "venceu" if credito.valid_until < hoje else "vence"
+    return emitir(
+        KIND_CREDITO_VENCENDO,
+        title=f"Crédito {credito.codigo} {verbo} em {quando}",
+        body=f"{credito.client.name if credito.client else 'Cliente'}: {format_brl(float(saldo), prefix=True)} sem uso.",
+        link_path=f"/clientes/creditos?credito={credito.id}",
+        entidade=("client_credit", credito.id),
+        dedupe_key=f"{KIND_CREDITO_VENCENDO}:{credito.id}:{credito.valid_until:%Y%m%d}",
+    )
+
+
+def notificar_pedido_reducao(event, *, linha_id: int, autor: str, resumo: str, motivo: str) -> int:
+    """O Comercial pediu para reduzir a festa → Superadmin. Sem commit."""
+    return emitir(
+        KIND_EVENTO_PEDIDO_REDUCAO,
+        title=f"{autor} pediu para reduzir a festa — {event.title}",
+        body=f"{resumo[:1].upper()}{resumo[1:]}. {motivo}",
+        link_path=f"/events/{event.id}",
+        entidade=("calendar_event", event.id),
+        severity="urgent",
+        dedupe_key=f"{KIND_EVENTO_PEDIDO_REDUCAO}:{event.id}:{linha_id}",
+    )
+
+
+def notificar_reducao_decidida(
+    autor: User | None,
+    *,
+    quem_decidiu_id: int | None,
+    linha_id: int,
+    event_id: int,
+    title: str,
+    body: str | None = None,
+) -> int:
+    """O pedido de redução foi decidido → só quem pediu (o filtro de `notificar_pedido_decidido`)."""
+    if autor is None or not (autor.is_active and autor.has_access) or autor.id == quem_decidiu_id:
+        return 0
+    return emitir(
+        KIND_EVENTO_REDUCAO_DECIDIDA,
+        title=title,
+        body=body,
+        link_path=f"/events/{event_id}",
+        entidade=("calendar_event", event_id),
+        dedupe_key=f"{KIND_EVENTO_REDUCAO_DECIDIDA}:{linha_id}",
         destinatarios=[autor],
     )
 

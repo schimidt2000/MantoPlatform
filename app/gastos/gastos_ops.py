@@ -92,6 +92,13 @@ class GastoLockedError(Exception):
         self.event_id = event_id
 
 
+#: Feature 400: a devolução da redução e a do saldo de crédito também só mudam pelo ato delas.
+MENSAGEM_DEVOLUCAO_CREDITO = (
+    "Esta é a devolução de uma festa reduzida ou de um crédito da cliente: valor, data, categoria e "
+    "vínculo não mudam por aqui."
+)
+
+
 def _evento_cancelado(event_id: int | None) -> bool:
     if not event_id:
         return False
@@ -102,6 +109,18 @@ def _evento_cancelado(event_id: int | None) -> bool:
 def devolucao_de_cancelado(expense: SpecialExpense) -> bool:
     """A devolução à cliente ligada a um evento cancelado (categoria + evento + cancelado)."""
     return expense.category == SpecialExpense.CATEGORY_DEVOLUCAO and _evento_cancelado(expense.event_id)
+
+
+def frase_da_trava(expense: SpecialExpense) -> str | None:
+    """Por que esta devolução está travada em Gastos Extras, ou `None` se não está."""
+    if devolucao_de_cancelado(expense):
+        return GastoLockedError.MENSAGEM
+    if expense.category == SpecialExpense.CATEGORY_DEVOLUCAO:
+        from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
+
+        if expense.id in ids_de_devolucao_fora_do_resultado():
+            return MENSAGEM_DEVOLUCAO_CREDITO
+    return None
 
 
 def _travar_eventos(*ids: int | None) -> None:
@@ -136,8 +155,9 @@ def _travar_devolucao(expense: SpecialExpense, *outros_eventos: int | None) -> S
 
 def _recusar_se_travada(expense: SpecialExpense, campo: str) -> SpecialExpense:
     expense = _travar_devolucao(expense)
-    if devolucao_de_cancelado(expense):
-        raise GastoLockedError(campo, expense.event_id)
+    frase = frase_da_trava(expense)
+    if frase:
+        raise GastoLockedError(campo, expense.event_id, frase)
     return expense
 
 
@@ -576,8 +596,9 @@ def link_expense_to_event(
     # Feature 306: os dois eventos por id; a devolução de cancelado não muda de vínculo, e a
     # devolução viva não se liga a um cancelado (o caminho inverso).
     expense = _travar_devolucao(expense, event_id)
-    if devolucao_de_cancelado(expense):
-        raise GastoLockedError("event_id", expense.event_id)
+    frase = frase_da_trava(expense)
+    if frase:
+        raise GastoLockedError("event_id", expense.event_id, frase)
     if expense.category == SpecialExpense.CATEGORY_DEVOLUCAO and _evento_cancelado(event_id):
         raise GastoLockedError("event_id", event_id)
     if event_id is None:
@@ -604,9 +625,10 @@ def _conferir_trava_na_edicao(
       (`fields.category`) ou pelo vínculo (`fields.event_id`).
     """
     expense = _travar_devolucao(expense, event_id)
-    if devolucao_de_cancelado(expense):
+    frase = frase_da_trava(expense)
+    if frase:
         if aprovar:
-            raise GastoLockedError("status", expense.event_id)
+            raise GastoLockedError("status", expense.event_id, frase)
         for campo, novo, atual in (
             ("amount", Decimal(str(parsed["amount"])).quantize(Decimal("0.01")), Decimal(str(expense.amount)).quantize(Decimal("0.01"))),
             ("expense_date", parsed["expense_date"], expense.expense_date),
@@ -614,7 +636,7 @@ def _conferir_trava_na_edicao(
             ("event_id", event_id, expense.event_id),
         ):
             if novo != atual:
-                raise GastoLockedError(campo, expense.event_id)
+                raise GastoLockedError(campo, expense.event_id, frase)
         parsed = {
             **parsed,
             "disbursement_type": "cliente",
@@ -709,7 +731,7 @@ def edit_expense(
         expense.approved_at = datetime.utcnow()
 
     # A devolução de cancelado nunca acende a marca (só nome, PIX e descrição mudaram).
-    if expense.status == "aprovado" and changed and not devolucao_de_cancelado(expense):
+    if expense.status == "aprovado" and changed and frase_da_trava(expense) is None:
         expense.approved_with_edits = True
 
     action = "edit_and_approve" if aprovar else "edit"

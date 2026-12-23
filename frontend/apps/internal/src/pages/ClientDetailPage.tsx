@@ -24,6 +24,7 @@ import { useCurrentUser } from "../lib/useAuth";
 import { LinhaDoTempoDaFicha } from "../components/LinhaDoTempoDaFicha";
 import { SeloSituacao } from "../components/SeloSituacao";
 import { ConsentimentosCard } from "../components/clientes/ConsentimentosCard";
+import { CreditosDaClienteCard } from "../components/clientes/CreditosDaClienteCard";
 import { IndicacaoCard } from "../components/clientes/IndicacaoCard";
 
 function formatDate(iso: string | null): string {
@@ -268,6 +269,10 @@ export function ClientDetailPage() {
 
           <div className="space-y-4">
           {/* Feature 335: a história da cliente num cartão só, antes das listas por tipo. */}
+          <CreditosDaClienteCard
+            clientId={id}
+            enabled={Boolean(user?.is_superadmin || user?.roles.includes("COMERCIAL"))}
+          />
           <LinhaDoTempoDaFicha clientId={id} />
 
           <Card>

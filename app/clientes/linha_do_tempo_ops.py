@@ -240,11 +240,17 @@ def _pagamentos(eventos: list[int]) -> list[dict[str, Any]]:
     )
     marcos = []
     for pagamento in EventPayment.query.filter(EventPayment.event_id.in_(eventos)).all():
+        if pagamento.amount is not None and pagamento.amount < 0:
+            continue  # feature 400: o valor que virou crédito; a cliente não pagou nada aqui
         # O PIX tem a hora real do dinheiro (São Paulo); o comprovante, a hora em que foi anexado (UTC).
         quando = _sp(pix[pagamento.id]) if pagamento.id in pix else _utc(pagamento.created_at)
         valor = format_brl(pagamento.amount, prefix=True) if pagamento.amount is not None else None
         # Feature 382: o pagamento que entrou pelo link de cartão do sistema diz de onde veio.
-        meio = {"pix_email": "PIX", "link_cartao": "Cartão pelo link"}.get(pagamento.origem)
+        meio = {
+            "pix_email": "PIX",
+            "link_cartao": "Cartão pelo link",
+            "credito": "Crédito de outra festa",
+        }.get(pagamento.origem)
         detalhe = _juntar(valor, meio)
         marcos.append(_marco("pagamento", quando, K.TITULO_DO_MARCO["pagamento"], detalhe))
     return marcos

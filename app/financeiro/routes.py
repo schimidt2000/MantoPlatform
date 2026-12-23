@@ -201,7 +201,8 @@ def _salary_cost(start_date: date, end_date: date, is_full_month: bool) -> Decim
 
 
 def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
-                 gastos_recorrentes: Decimal = Decimal("0"), cancelamentos: dict | None = None) -> dict:
+                 gastos_recorrentes: Decimal = Decimal("0"), cancelamentos: dict | None = None,
+                 creditos: dict | None = None) -> dict:
     """Cascata da DRE Gerencial para um conjunto de eventos.
 
     Isola permutas/cortesias: o cachê delas não entra no CPV (não distorce a margem),
@@ -215,7 +216,11 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
 
     Feature 397: `iss_retido` (o ISS que o tomador reteve nas vendas do conjunto, pela data do
     evento) sai sempre; os `impostos` só crescem na venda cujo ISS retido passa da provisão dela.
+
+    Feature 400: `creditos` (`credito_ops.encerrados_do_periodo`) soma o crédito encerrado sem uso na
+    receita e a comissão dele nas comissões, no mês do encerramento, pela mesma condição.
     """
+    encerrou = bool(creditos and creditos["quantidade"])
     houve = bool(cancelamentos and cancelamentos["quantidade"])
     tax_rate = _get_tax_rate(settings)
     # Satélites não entram como linha própria: seu cachê é somado ao grupo via _group_cost
@@ -226,6 +231,8 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     receita_bruta = sum((Decimal(e.sale_value or 0) for e in normais), Decimal("0"))
     if houve:
         receita_bruta += cancelamentos["retido"]
+    if encerrou:
+        receita_bruta += creditos["receita"]
     impostos = sum(
         (Decimal(e.sale_value or 0) * tax_rate / Decimal("100") for e in normais if e.with_invoice),
         Decimal("0"),
@@ -277,6 +284,8 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
         comissoes += do_vendedor
     if houve:
         comissoes += cancelamentos["comissao_retido"]
+    if encerrou:
+        comissoes += creditos["comissoes"]
     pessoal = Decimal(salary_cost)
     ebitda = lucro_bruto - marketing - comissoes - pessoal
 
@@ -306,6 +315,7 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
         "n_cancelados": cancelamentos["quantidade"] if houve else 0,
         # Feature 397: quanto dos impostos a cliente já recolheu (ISS retido pelo tomador).
         "iss_retido": iss_retido,
+        "creditos_encerrados": creditos["receita"] if encerrou else Decimal("0"),
     }
 
 
@@ -346,13 +356,14 @@ def dashboard():
     salary_cost = _salary_cost(start_date, end_date, is_full_month)
     # Feature 306: a fonte única da API e daqui — sem a devolução do cancelado (já no retido).
     from app.calendar import cancel_ops
-    from app.financeiro import dre_ops
+    from app.financeiro import credito_ops, dre_ops
 
     gastos_extras = dre_ops.gastos_extras_do_periodo(start_date, end_date)
     # O dinheiro dos cancelados do período, pelo mês do cancelamento (FR-041). Pelo módulo: a
     # mutação do cenário 23 troca `totais_cancelamentos`.
     cancelados = cancel_ops.cancelados_do_periodo(start_date, end_date)
     cancelamentos = cancel_ops.totais_cancelamentos(cancelados)
+    creditos_encerrados = credito_ops.encerrados_do_periodo(start_date, end_date)
 
     # Gastos recorrentes do período (feature 110): competência pelo mês de referência.
     from app.gastos.gastos_ops import ensure_recurring_entries
@@ -369,12 +380,14 @@ def dashboard():
     # ── DRE Gerencial: realizado, projetado e total (consolidado do período) ──
     # O cancelado já aconteceu: o retido entra no Realizado e no Total, nunca no Projetado.
     drg_realizado = _compute_drg(
-        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
     # Projetado mostra só a contribuição operacional dos eventos futuros (sem custo fixo).
     drg_projetado = _compute_drg(projetados, settings, Decimal("0"), Decimal("0"))
     drg_total = _compute_drg(
-        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
 
     # ── KPIs (sobre o consolidado do período) ─────────────────────────────────

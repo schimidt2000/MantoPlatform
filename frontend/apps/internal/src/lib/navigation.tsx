@@ -270,7 +270,8 @@ const SECTIONS: NavSectionConfig[] = [
             isActive: (path) =>
               path.startsWith("/clientes") &&
               path !== "/clientes/parceiros" &&
-              path !== "/clientes/avaliacoes",
+              path !== "/clientes/avaliacoes" &&
+              path !== "/clientes/creditos",
             isVisible: vendaOuFinanceiro,
           },
           {
@@ -286,6 +287,14 @@ const SECTIONS: NavSectionConfig[] = [
             href: "/clientes/avaliacoes",
             isActive: exato("/clientes/avaliacoes"),
             isVisible: vendaOuFinanceiro,
+          },
+          {
+            // Feature 400: a régua do servidor (`_can_request_delete`), sem o Financeiro.
+            key: "clientes-creditos",
+            label: "Créditos",
+            href: "/clientes/creditos",
+            isActive: exato("/clientes/creditos"),
+            isVisible: (user) => notRevendedor(user) && hasRole(user, "COMERCIAL", "SUPERADMIN"),
           },
         ],
       },

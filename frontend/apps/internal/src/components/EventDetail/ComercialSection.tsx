@@ -33,6 +33,7 @@ import { AlertaBvDoOrcamento } from "./AlertaBvDoOrcamento";
 import { ColecoesComerciaisPanel } from "./ColecoesComerciaisPanel";
 import { GastosVinculados } from "./GastosVinculados";
 import { DataRow, Empty, INPUT_CLASS, Panel, brl, formatDay } from "./parts";
+import { CreditoDoEvento } from "./CreditoDoEvento";
 import { ResultadoCancelamento } from "./ResultadoCancelamento";
 import { DadosDaNotaCampos } from "../EventFormBlocks/DadosDaNotaCampos";
 import {
@@ -1717,6 +1718,7 @@ export function ComercialSection({ data }: ComercialSectionProps) {
       {/* Feature 306: no cancelado, o resultado do cancelamento no lugar do `KpiGrid` (que
           contaria a devolução como custo e o BV cheio). Sem o bloco (backend antigo), o de antes. */}
       {data.event.cancelamento ? <ResultadoCancelamento data={data} /> : <KpiGrid data={data} />}
+      <CreditoDoEvento data={data} />
     </>
   );
 }

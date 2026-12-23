@@ -14,10 +14,11 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (323 pastas, da mais nova para a mais antiga)
+## Specs numeradas (324 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`400-credito-da-cliente`](../../specs/400-credito-da-cliente/spec.md) | Crédito da cliente: o que ela já pagou fica guardado para outra festa | 2026-12-22 |
 | [`399-cobranca-de-material`](../../specs/399-cobranca-de-material/spec.md) | Cobrar da pessoa o material que ela perdeu ou danificou | 2026-12-21 |
 | [`397-iss-retido-no-comprovante`](../../specs/397-iss-retido-no-comprovante/spec.md) | ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto | 2026-12-21 |
 | [`396-folgas-na-agenda`](../../specs/396-folgas-na-agenda/spec.md) | Quem está de folga aparece na agenda | 2026-12-21 |

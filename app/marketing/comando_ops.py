@@ -321,9 +321,16 @@ def _margens_por_frente(desde: date, ate: date) -> dict[str, list[Decimal]]:
         .filter(EventRole.event_id == CalendarEvent.id, EventRole.dismissed_at.is_(None))
         .scalar_subquery()
     )
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
+
     gastos = (
         db.session.query(func.coalesce(func.sum(SpecialExpense.amount), 0))
-        .filter(SpecialExpense.event_id == CalendarEvent.id, SpecialExpense.status == "aprovado")
+        .filter(
+            SpecialExpense.event_id == CalendarEvent.id,
+            SpecialExpense.status == "aprovado",
+            # Feature 400: a devolução da redução já saiu da venda.
+            SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
+        )
         .scalar_subquery()
     )
     linhas = (

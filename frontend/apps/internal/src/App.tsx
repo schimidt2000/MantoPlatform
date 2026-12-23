@@ -26,6 +26,7 @@ import { FunilPage } from "./pages/FunilPage";
 import { PagamentosPage } from "./pages/PagamentosPage";
 import { CobrancasMaterialPage } from "./pages/CobrancasMaterialPage";
 import { ClientsListPage } from "./pages/ClientsListPage";
+import { CreditosPage } from "./pages/CreditosPage";
 import { ClientDetailPage } from "./pages/ClientDetailPage";
 import { ClientFeedbackPage } from "./pages/ClientFeedbackPage";
 import { AniversariosPage } from "./pages/AniversariosPage";
@@ -177,6 +178,7 @@ export function App() {
             <Route path="/clientes/pos-evento" element={<PosEventoPage />} />
             <Route path="/clientes/aniversarios" element={<AniversariosPage />} />
             <Route path="/clientes/parceiros" element={<ParceirosPage />} />
+            <Route path="/clientes/creditos" element={<CreditosPage />} />
             <Route path="/clientes/:id" element={<ClientDetailPage />} />
             <Route path="/ponto" element={<MeuPontoPage />} />
             <Route path="/rh" element={<RhDashboardPage />} />
