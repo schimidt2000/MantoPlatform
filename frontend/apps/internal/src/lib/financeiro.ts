@@ -501,6 +501,29 @@ export interface PagamentoItem {
   pago_a_mais?: number | null;
   /** Feature 383, item `diferenca_cache`. */
   diferenca?: DiferencaDoItem;
+  /**
+   * Feature 399, item de cachê com desconto de material: o `amount` já é o que sai para a pessoa e
+   * `cache_cheio` é o cachê de antes do desconto. Opcionais: sem desconto, não vêm.
+   */
+  cache_cheio?: number;
+  desconto_material?: DescontoDeMaterialDoItem;
+}
+
+/** Feature 399 — o desconto de material de um cachê na Planilha. */
+export interface DescontoDeMaterialDoItem {
+  valor: number;
+  /** `true` enquanto o cachê está Não pago (o desconto é gravado quando ele sai de Não pago). */
+  previsto: boolean;
+  cobrancas: { id: number; material: string; valor: number }[];
+}
+
+/**
+ * Feature 399: o desconto que a Planilha mostrou neste cachê, para mandar junto ao marcar. Se o
+ * previsto mudou desde então, o backend recusa (409 `desconto_mudou`) em vez de gravar um valor
+ * diferente do Pix que saiu. Depois de gravado ele não muda mais, então vale 0.
+ */
+export function descontoEsperado(item: PagamentoItem): number {
+  return item.desconto_material?.previsto ? item.desconto_material.valor : 0;
 }
 
 /** Feature 383 — de onde veio a diferença de cachê e quem aprovou. */
@@ -576,6 +599,8 @@ export interface PagamentoTotals {
   anteriores?: number;
   /** Feature 383: diferenças de cachê aguardando aprovação — fora de todos os outros totais. */
   aguardando?: number;
+  /** Feature 399: soma dos descontos de material dos cachês do mês (já fora dos outros totais). */
+  desconto_material?: number;
 }
 
 export interface PagamentosResponse {
@@ -643,6 +668,8 @@ export interface SetPaymentStatusInput {
   motivo?: string;
   /** Feature 305: o valor do BV que a Planilha mostrou — mudou desde então (a venda mudou), 409. */
   valor_esperado?: number;
+  /** Feature 399, cachê: o desconto de material que a Planilha mostrou (`descontoEsperado`). */
+  desconto_esperado?: number;
 }
 
 /** Marca o status de um item de pagamento (feature 160). */
@@ -656,8 +683,11 @@ export function useSetPaymentStatus() {
       }),
     onSuccess: () => {
       invalidarFinanceiro(queryClient);
+      // 399: marcar o cachê grava (ou desfaz) o desconto e muda o saldo da cobrança.
+      queryClient.invalidateQueries({ queryKey: ["cobrancas-de-material"] });
     },
-    // O 409 do BV que mudou pede a Planilha nova: recarrega para mostrar o valor de agora.
+    // O 409 do BV que mudou (e o do desconto de material, 399) pede a Planilha nova: recarrega
+    // para mostrar o valor de agora.
     onError: () => {
       invalidarFinanceiro(queryClient);
     },
@@ -679,6 +709,8 @@ export interface BulkPaymentActionInput {
   recurring_ids?: number[];
   /** 387: o BV leva o valor que a Planilha mostrou; mudou desde então, o backend pula (305). */
   bv_itens?: { id: number; valor_esperado: number }[];
+  /** 399: o desconto de material que a Planilha mostrou em cada cachê; mudou, o backend pula. */
+  role_descontos?: { id: number; desconto_esperado: number }[];
   commission_ids: string[];
   month: string;
 }
@@ -699,6 +731,7 @@ export function useBulkPaymentAction() {
       }),
     onSuccess: () => {
       invalidarFinanceiro(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["cobrancas-de-material"] });
     },
   });
 }

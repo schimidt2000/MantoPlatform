@@ -7,7 +7,12 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH; migration
+> Última atualização: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH, sem push): migration
+> **`f399a1b2c3d4`** (aditiva, sobre `f392a1b2c3d4`): tabelas `cobrancas_de_material` e
+> `cobranca_material_lancamentos` (§2.6); endpoints `/api/cobrancas-de-material*` (§3.6.2) e
+> `/api/portal/cobrancas-de-material*` (§3.15); campos novos de `GET /api/financeiro/pagamentos` e das escritas de
+> situação de cachê (§3.6.2); gates no §4.3.
+> Antes: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH; migration
 > **`f397a1b2c3d4`**, aditiva, sobre `f392a1b2c3d4`): coluna `event_payments.iss_retido` (§2); `iss_retido` no
 > `POST /api/events/<id>/payments` e no `PATCH /api/payments/<id>`, e as chaves novas do detalhe do evento, da
 > Home, do Painel Financeiro e do Dashboard Comercial (§3, "Feature 397"); gates sem mudança (§4.3).
@@ -609,6 +614,8 @@ que saiu. Estas três tabelas são o que existe no meio — o trabalho de produz
 | `gasto_parcelas` | `GastoParcela` | **Feature 353** — as parcelas do pagamento de um gasto extra: `numero` (1..N pela data, **UNIQUE** com o gasto), `data` (quando sai na Planilha), `valor` (`Numeric(10,2)`, **CHECK > 0**), `payment_status` (`nao_pago`\|`no_banco`\|`pago`, marcado na Planilha). Com parcelas, `special_expenses.amount` = soma e `payment_status` = derivado (`parcela_ops.situacao_derivada`); a DRE segue a `expense_date`. Não parcelam: sem desembolso, devolução, multa, `paid_at_creation` e o reembolso do auditor de marketing | `special_expense_id`→`special_expenses` (**CASCADE**) |
 | `alteracoes_de_cache` | `AlteracaoDeCache` | **Feature 368** (migration `f368a1b2c3d4`, aditiva) — uma linha por mudança em vaga que estava `no_banco`/`pago`: `tipo` (`valor_alterado`\|`pessoa_trocada`\|`pessoa_tirada`\|`vaga_excluida`), `situacao` (a de **antes**), `personagem`, `evento_titulo`/`evento_data` (cópias), `valor_antes`/`valor_depois` (`Numeric(10,2)`), `talento_antes_*`/`talento_depois_*` (id + nome copiado), `autor_id`/`autor_nome`, `criado_em` (SP), `conferido_em`/`conferido_por` (NULL = pendente). Índice parcial `ix_alteracoes_de_cache_pendentes (criado_em) WHERE conferido_em IS NULL`. Sem relationship com `EventRole`: a exclusão da vaga anula `event_role_id` pelo banco. Núcleo: `app/financeiro/alteracao_cache_ops.py` | `event_role_id`, `event_id`, `talento_*_id`, `autor_id`, `conferido_por` — todas `ON DELETE SET NULL` |
 | `diferencas_de_cache` | `DiferencaDeCache` | **Feature 383** (migration `f383a1b2c3d4`, aditiva) — o que falta pagar de uma vaga cujo cachê subiu depois de ir ao banco: `valor` (`Numeric(10,2)`, sempre > 0), `payment_status` (`nao_pago`\|`no_banco`\|`pago`), `aprovada_em`/`aprovada_por`/`aprovada_por_nome` (NULL = aguardando aprovação), cópias `talento_nome`, `personagem`, `evento_titulo`, `evento_data`, `autor_id`/`autor_nome`, `criado_em`/`atualizado_em` (SP). Índices `ix_diferencas_de_cache_event_role_id`, `ix_diferencas_de_cache_evento_data` e o único parcial `uq_diferencas_de_cache_aberta_por_vaga (event_role_id) WHERE payment_status = 'nao_pago'` (uma aberta por vaga). Núcleo: `app/financeiro/diferenca_cache_ops.py` | `event_role_id`, `event_id`, `talento_id`, `aprovada_por`, `autor_id` — todas `ON DELETE SET NULL` |
+| `cobrancas_de_material` | `CobrancaDeMaterial` | **Feature 399** (migration `f399a1b2c3d4`, aditiva) — a cobrança de um material perdido ou danificado contra a ficha de artista: `material`, `tipo` (`perdido`\|`danificado`), `valor` (`Numeric(12,2)`, > 0), `forma` (`desconto_cache`\|`pagamento_direto`), `valor_por_cache` (NULL = o cachê inteiro), `observacao`, `fotos` (JSON de caminhos em `/uploads`), cópias `talento_nome`, `evento_titulo`, `evento_data`, `autor_id`/`autor_nome`, `aprovada_em`/`aprovada_por`/`aprovada_por_nome` (NULL = aguardando aprovação), `cancelada_em`/`cancelada_por`/`cancelada_por_nome`/`cancelamento_motivo`, `ciente_em` (o "Estou ciente" do Portal), `criado_em`/`atualizado_em` (SP). **A situação não é gravada**: sai de `aprovada_em`, `cancelada_em` e do saldo. Núcleo: `app/financeiro/cobranca_material_ops.py` | `talento_id`, `event_id`, `autor_id`, `aprovada_por`, `cancelada_por` — todas `ON DELETE SET NULL` |
+| `cobranca_material_lancamentos` | `CobrancaMaterialLancamento` | **Feature 399** — o que já quitou a cobrança: `tipo` (`desconto` = saiu de um cachê; `pagamento` = pagamento direto), `valor` (> 0), `data`, `comprovante` (só no pagamento), cópias `evento_titulo`, `evento_data`, `personagem`, `autor_id`/`autor_nome`, `criado_em`. Único parcial por (`cobranca_id`, `event_role_id`) `WHERE event_role_id IS NOT NULL` (um desconto de cada cobrança por vaga). O desconto **previsto** não tem linha aqui: é calculado na leitura | `cobranca_id` (`ON DELETE CASCADE`); `event_role_id`, `event_id`, `autor_id` (`ON DELETE SET NULL`) |
 | `recurring_expenses` | `RecurringExpense` | contas recorrentes | `created_by_id` |
 | `recurring_expense_entries` | `RecurringExpenseEntry` | parcelas geradas da conta recorrente | `recurring_id`, `filled_by_id` |
 | `contas_recebimento` | `ContaRecebimento` | feature 318: as contas da empresa que recebem de cliente (Inter MEI, Inter Prime, InfinitePay Prime, Cora Monta), semeadas **sem número**; `numero_conta` (UNIQUE) é o "na conta …" do aviso do Inter, preenchido pelo Superadmin em `/pix` — número de conta não vai para o repositório | — |
@@ -1712,6 +1719,36 @@ Núcleo de negócio de comissões: `app/financeiro/comissoes_ops.py`
 (`resolve_month`, `get_month_entries`, `get_month_summary_by_seller`, `get_month_kpis`,
 `pay_seller_month`). O Jinja legado `app/financeiro/routes.py` **não** importa deste módulo
 (decisão explícita da 187).
+
+### 3.6.2 Cobrança de material — `cobrancas_material_read.py` / `cobrancas_material_write.py` (feature 399)
+
+Núcleo: `app/financeiro/cobranca_material_ops.py` (puro). Contrato completo, com corpos e erros:
+`specs/399-cobranca-de-material/contracts/api.md`. Regras: [financeiro](regras-de-negocio/financeiro.md);
+decisão: [previsto e gravado](decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md).
+"Equipe" = `FIGURINO`, `CASTING`, `FINANCEIRO`, `SUPERADMIN` (403 para os demais).
+
+| Método e rota | Papéis | O quê |
+|---|---|---|
+| `GET /api/cobrancas-de-material?situacao=` | equipe | `{items, totais, pode}`. `totais` (`em_aberto`, `aguardando` e as quantidades) é da casa inteira, não segue o filtro. `pode` = `{aprovar, cancelar, registrar_pagamento, ver_lancamentos}` de quem pede |
+| `GET /api/cobrancas-de-material/<id>` | equipe | a cobrança com `fotos`, `sem_cache_a_pagar` e `pode_alterar`/`pode_excluir`; `lancamentos` só para `FINANCEIRO`/`SUPERADMIN` |
+| `GET /api/cobrancas-de-material/pessoas?q=` · `…/pessoas/<talento_id>/eventos` | equipe | busca de artista para o formulário (sem acento) e os eventos em que a pessoa está escalada |
+| `POST /api/cobrancas-de-material` | equipe | registra. De `SUPERADMIN` já nasce aprovada e avisa a pessoa; dos demais nasce aguardando e avisa os Superadmins (aviso interno `cobranca_material.aguardando`) |
+| `PATCH` · `DELETE /api/cobrancas-de-material/<id>` | ver "O quê" | aguardando: o autor e o `SUPERADMIN` alteram e excluem. Em aberto: `FINANCEIRO`/`SUPERADMIN` alteram só a forma, o valor por cachê e a observação (valor, material e pessoa só o `SUPERADMIN`); não se exclui, cancela-se |
+| `POST …/<id>/aprovar` | `SUPERADMIN` | corpo `{valor}` (o valor conferido na tela, pode ser diferente do registrado); 409 `ja_aprovada` |
+| `POST …/<id>/cancelar` | `SUPERADMIN` | corpo `{motivo}` obrigatório; o que já foi quitado fica como histórico e o que falta deixa de ser cobrado; 409 `encerrada` se quitada ou já cancelada |
+| `POST …/<id>/pagamentos` (multipart `valor`, `data`, `comprovante`) · `DELETE …/pagamentos/<pid>` | `FINANCEIRO`, `SUPERADMIN` | pagamento direto: comprovante obrigatório, valor até o saldo, data até hoje. Excluir reabre o saldo. Desconto de cachê não se exclui por aqui: volta-se a vaga a "Não pago" |
+| `POST` · `DELETE …/<id>/fotos` | equipe (regra de `pode_alterar`) | até 6 fotos em `uploads/cobrancas_material/` (lidas pela equipe); comprovantes em `uploads/cobrancas_material_comprovantes/` (lidos por `FINANCEIRO`/`SUPERADMIN`), pelos papéis de `UPLOADS_ROLE_BY_SUBFOLDER` |
+
+**Planilha de Pagamentos e página do evento (alterados pela 399).**
+- `GET /api/financeiro/pagamentos`: item de cachê com desconto traz `amount` **líquido**, `cache_cheio` e
+  `desconto_material: {valor, previsto, cobrancas: [{id, material, valor}]}`; `totals.desconto_material` soma o mês.
+  O CSV (`/export`) e o lote do Cora usam o líquido.
+- `POST /api/financeiro/pagamentos/set-status` (item `cache`) ganha `desconto_esperado`; o lote
+  (`bulk-action`) ganha `role_descontos: [{id, desconto_esperado}]`. Ausente = 0. Se o servidor calcular outro
+  desconto: 409 `desconto_mudou` na linha; no lote a vaga vai para `skipped` e as outras seguem.
+- `POST /api/roles/<id>/payment-status` (página do evento) não conhece o desconto: vaga com desconto previsto
+  saindo de "Não pago" devolve 409 `desconto_material` ("Marque o pagamento pela Planilha de Pagamentos").
+- As três portas gravam por `cobranca_material_ops.marcar_caches`.
 
 ### 3.6.1 PIX recebido — `pix_read.py` / `pix_write.py` (feature 318)
 
@@ -2920,6 +2957,13 @@ também talento sem senha ainda, feature 259 — o link também serve pra defini
 `POST /api/portal/roles/<role_id>/ack-change` ·
 `GET /api/portal/events/<event_id>/figurino`.
 
+**Feature 399 — cobranças de material** (`app/api/portal_cobrancas.py`):
+`GET /api/portal/cobrancas-de-material` devolve `{items, em_aberto}` só com as cobranças **aprovadas** da pessoa
+(em aberto, quitadas e canceladas depois de aprovadas), sem fotos, sem comprovante e sem nomes da equipe;
+`POST /api/portal/cobrancas-de-material/<id>/ciente` grava `ciente_em` (idempotente). Cada escalação da agenda e
+do histórico ganha `cache_descontado` (o desconto gravado) e `cache_desconto_previsto` (o da vaga ainda "Não
+paga"); `cache_recebido` e `cache_a_receber` descontam só o **gravado**.
+
 **Feature 383**: cada escalação ganha `cache_recebido` e `cache_a_receber` (`diferenca_cache_ops.recebido_da_vaga`: o lançado e as diferenças No banco/Pagas contam como recebidos), e os somatórios do histórico somam por eles. Cada escalação de `GET /api/portal/agenda` e de `GET /api/portal/historico` sai do **mesmo**
 serializador (`portal_ops._role_summary`) e carrega, desde a feature 302, mais duas chaves:
 
@@ -3166,6 +3210,10 @@ Gates por módulo (todos em `app/api/`):
 | `_require_financeiro()` | `financeiro_write`, `gastos_*` | `FINANCEIRO`, `SUPERADMIN` |
 | `_has_role(SUPERADMIN)` (feature 368) | `financeiro_write`: `POST /api/financeiro/alteracoes-de-cache/<id>/conferido` | só `SUPERADMIN` — o Financeiro vê as alterações na Planilha mas não confere (decisão do dono, 01/12/2026) |
 | `_has_role(SUPERADMIN)` (feature 383) | `financeiro_write`: `POST /api/financeiro/diferencas-de-cache/<id>/aprovar` | só `SUPERADMIN` — o Financeiro vê a diferença aguardando mas não aprova (regra do dono, 09/12/2026) |
+| `exigir_equipe()` (feature 399) | `cobrancas_material_read` e `_write`: lista, detalhe, busca de pessoa, registrar, alterar, excluir e fotos de `/api/cobrancas-de-material` | `FIGURINO`, `CASTING`, `FINANCEIRO`, `SUPERADMIN`; dentro disso o núcleo decide por situação e autoria (`pode_alterar`, `pode_excluir`). Os lançamentos (`lancamentos`) só saem para `FINANCEIRO`/`SUPERADMIN` |
+| `_exigir(SUPERADMIN)` (feature 399) | `cobrancas_material_write`: `POST …/<id>/aprovar` e `POST …/<id>/cancelar` | só `SUPERADMIN` (regra do dono, 21/12/2026: a equipe registra, o Superadmin aprova). As rotas leem o papel **real**: o "Ver como" muda o menu, não libera nem tira a aprovação |
+| `_exigir(FINANCEIRO, SUPERADMIN)` (feature 399) | `cobrancas_material_write`: `POST …/<id>/pagamentos` e `DELETE …/pagamentos/<pid>` | `FINANCEIRO`, `SUPERADMIN` |
+| dono do recurso (feature 399) | `portal_cobrancas`: `GET /api/portal/cobrancas-de-material`, `POST …/<id>/ciente` | o talento da sessão; cobrança de outra pessoa devolve 404 |
 | `_require_financeiro()` (feature 352) | `gastos_write`: `POST /api/gastos/fornecedores`, `PATCH /api/gastos/fornecedores/<id>`, `POST /api/gastos/fornecedores/<id>/juntar` | `FINANCEIRO`, `SUPERADMIN` (papel real) → 403 nos demais; quem lança gasto cadastra pelo próprio `POST /api/gastos` |
 | — (sem gate de papel; escopo pelo papel) (feature 352) | `gastos_read`: `GET /api/gastos/fornecedores` | qualquer usuário interno logado (é quem lança gasto) vê os ativos; `FINANCEIRO`/`SUPERADMIN` (papel real) também os arquivados e os totais |
 | `_require_vendas()` | `clientes_read.py:24`, `clientes_write.py:25`, `formularios_admin_read.py:34` (importado por `formularios_admin_write`) | `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN` |

@@ -46,3 +46,20 @@
 **Nunca** `url_for(_external=True)` para link de reset de senha: `ProxyFix(x_host=1)` deixa o
 atacante escolher o `Host` e receber um e-mail legítimo da Manto apontando para o servidor dele. A
 base sai sempre da config.
+
+### Cobranças de material no Portal (feature 399)
+
+Regras completas da cobrança: [financeiro](financeiro.md). O que vale do lado do Portal:
+
+- **A pessoa só vê cobrança aprovada** (em aberto, quitada, ou cancelada depois de aprovada). A que ainda
+  aguarda o Superadmin não aparece, e a cancelada antes da aprovação nunca aparece.
+- **O Portal não mostra** fotos, comprovante nem o nome de quem registrou ou aprovou.
+- **"Estou ciente" é registro de leitura**, não condição: o desconto começa na aprovação, com ou sem a
+  ciência (regra do dono, 21/12/2026). É idempotente; a segunda marcação devolve a data da primeira.
+- **Dono do recurso**: a consulta parte do talento da sessão; cobrança de outra pessoa devolve 404.
+- **O cachê combinado continua aparecendo cheio.** `cache_descontado` (gravado) e
+  `cache_desconto_previsto` (vaga ainda "Não paga") vêm por vaga; "recebido" e "a receber" descontam só
+  o gravado. No convite, onde o número decide o aceite, "Você recebe" já mostra o valor com o desconto
+  previsto.
+- **A aba "Cobranças" só existe para quem tem cobrança**: a maioria nunca terá, e uma aba vazia de
+  cobrança na barra de todo artista passaria o recado errado.

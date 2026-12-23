@@ -6,7 +6,10 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH): campo "ISS retido
+> Última atualização: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH): página nova
+> `/financeiro/cobrancas-de-material`, desconto de material na Planilha de Pagamentos e na aba Produção do evento,
+> e a tela "Cobranças" do Portal do Artista (`/portal/cobrancas`).
+> Antes: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH): campo "ISS retido
 > (opcional)" no bloco "Comprovantes de pagamento" da aba Comercial, na correção do comprovante, na linha de
 > Cobranças da Home e na DRE do Painel Financeiro (procure "Feature 397").
 > Antes: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH): card "Horários separados" na
@@ -2956,6 +2959,38 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   `.../salary/<id>/advance`, `.../salary/advance/<id>/delete` · `GET .../export`. Nem a 194 nem a
   226 criaram ou alteraram endpoint — as duas são de apresentação sobre o payload existente. A 331
   acrescentou campos à leitura e ao CSV (`docs/01` §3).
+- **Feature 399 — desconto de material.** O cachê de quem tem cobrança de material em aberto aparece já
+  com o desconto: o valor grande é o que vai no Pix e, embaixo, "Cachê R$ X · desconto de material R$ Y"
+  com o link de cada cobrança (`DescontoMaterialHint`, em `PagamentoItemViews.tsx`). Acima da lista, a
+  faixa "Desconto de material nos cachês deste mês: R$ X. Os valores a pagar já estão com o desconto."
+  leva à página das cobranças. Cachê todo descontado mostra R$ 0,00, segue marcável e fica fora do lote do
+  Cora ("valor zerado"). Se o desconto mudou desde que a tela carregou, a linha recusa com a mensagem sob o
+  seletor e a Planilha recarrega; no lote, a vaga fica de fora com o motivo. Na aba Produção do evento, o
+  seletor de pagamento de uma vaga com desconto recusa e manda marcar pela Planilha.
+
+#### `/financeiro/cobrancas-de-material` — Cobranças de material *(feature 399)*
+- **Para quê**: cobrar da equipe o material perdido ou danificado e acompanhar se foi quitado.
+- **Acesso**: `FIGURINO`, `CASTING`, `FINANCEIRO`, `SUPERADMIN`. Item "Cobranças de material" no grupo
+  Financeiro do menu, depois de "Pagamentos". Os demais veem "Esta tela é do Figurino, do Casting, do
+  Financeiro e do Superadmin."
+- **Lista** (`CobrancasMaterialPage.tsx`, coluna única de até 768 px, feita para 390 px): botão "Nova
+  cobrança"; dois totais que também filtram ("Em aberto" e "Aguardando aprovação", da casa inteira); busca
+  por pessoa ou material (`?q=`) e filtro de situação (`?situacao=`). Um cartão por cobrança: pessoa,
+  situação, material e o que houve, evento, quanto falta e como é quitada. O que espera alguém vem primeiro:
+  aguardando aprovação, em aberto, quitadas, canceladas.
+- **Detalhe** (`?cobranca=<id>`, é o link do aviso interno e da Planilha): Valor, Quitado e Falta; aviso
+  quando a pessoa não tem cachê a pagar; bloco "Aprovar cobrança" com o valor conferido (só Superadmin);
+  quem registrou, quem aprovou, ciência da pessoa; fotos (inserir e excluir); "Descontos e pagamentos" (só
+  Financeiro e Superadmin), com "Ver comprovante". Ações conforme a situação e o papel: Excluir (só
+  aguardando), Cancelar cobrança (Superadmin, com motivo), Alterar, Registrar pagamento.
+- **Formulário** (`CobrancaFormDialog.tsx`): pessoa (busca), material, Perdido ou Danificado, evento
+  (opcional, só os da pessoa), valor, "Desconto nos cachês" (valor por cachê ou "Descontar o cachê inteiro")
+  ou "Pagamento direto", observação e até 6 fotos. Em cobrança em aberto, quem não é Superadmin altera só a
+  forma, o valor por cachê e a observação.
+- **Registrar pagamento** (`RegistrarPagamentoDialog.tsx`): valor (nasce com o que falta e não passa dele),
+  data (até hoje) e comprovante obrigatório.
+- **Vínculos**: `GET`/`POST`/`PATCH`/`DELETE /api/cobrancas-de-material*` ([docs/01](01_SISTEMA_E_BANCO.md)
+  §3.6.2). Regras: [financeiro](regras-de-negocio/financeiro.md).
 
 #### `/gastos` — Gastos Extras *(refeita na feature 314)*
 - **Acesso**: staff para lançar; aprovar/rejeitar em `_require_financeiro()`.
@@ -3249,7 +3284,9 @@ pendente cai na mesma trava.
 **Shell.** Header com foto/nome (atalho para o perfil) + botão Sair; navegação inferior fixa de
 4 abas com contador de pendências em Convites (convites a responder) e Histórico (eventos a
 avaliar). Desde a 385 a barra é a mesma `BarraInferior` do app interno (mesmo visual e área
-segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
+segura) e sai da frente com o teclado aberto. Desde a 399, quem tem cobrança de material ganha uma quinta
+aba, "Cobranças", antes do Perfil, com contador das que ainda não receberam "Estou ciente"; quem não tem
+cobrança segue com quatro. Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
 (Princípio VIII).
 
 | Rota (React) | Objetivo | UX e vínculos |
@@ -3263,6 +3300,7 @@ segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaix
 | `/portal/agenda` | **Só os próximos eventos** (a seção Histórico saiu na 302) | Dia da semana, **faixa horária** `20:00 às 23:00` (com o dia junto quando o evento vira a meia-noite) e "amanhã"/"em 5 dias"; **Função:** para cargo e **Personagem:** para personagem (302); alerta de alteração com botão **Ciente**; bloco **"Antes do evento"** recolhido, com ensaio, maquiagem e saída — **não existe** quando não há nenhum dos três (302); link para a ficha de figurino **só quando há ficha para aquela pessoa ver** (`has_figurino`, feature 227); lista escalação **não recusada** (aceita, pendente ou sem convite — feature 230). **A 302 removeu daqui a seção Histórico e, com ela, o `RatingLink` que a 229 tinha posto nos itens do histórico**: a causa que a 229 tratava era a duplicação de nome entre duas listas chamadas "Histórico", e agora existe uma só — o contador de "eventos a avaliar" na barra inferior é o caminho. **Feature 303**: evento em confirmação (`em_confirmacao`) mostra "Evento em confirmação — entre em contato com a produção" (`AvisoEmConfirmacao`) como primeira caixa depois do cabeçalho, acima do alerta de alteração; sem botão, não se dispensa, some quando a marca sai, e o texto não cita o motivo. **Feature 315**: o mesmo aviso aparece quando há pedido de cancelamento pendente — do dia ou, num pedido de "todos os dias", do 1º dia da venda —, sem campo novo e sem dizer que é pedido. **Correção 327**: o cartão do **coordenador com convite aceito** ganha "Cliente: <nome>" sob a Função — só o nome, e só depois do aceite (a aba Convites não mostra); o resto do elenco não vê. **Feature 347**: o endereço sai do fim da linha da data ("· endereço") para uma linha própria, depois do "hoje"/"em 3 dias", com ícone de local e alvo de 44px; o toque abre "Abrir endereço" com Google Maps, Apple Mapas e Waze (`EnderecoNoMapa`, o mesmo da página do evento no app interno) |
 | `/portal/convites` | Convites de casting pendentes | Botões **Aceitar** / **Recusar** (recusa pede confirmação); alimenta o contador da aba; **faixa horária**, rótulo Função/Personagem e o bloco **"Antes do evento"** iguais aos da Agenda (302) — é onde saber do ensaio muda uma decisão que ainda não foi tomada. **Feature 303**: o aviso "Evento em confirmação — entre em contato com a produção" entra acima do cachê e dos botões, que continuam (o convite segue podendo ser respondido). **Feature 347**: o endereço é tocável, na mesma posição e com o mesmo componente da Agenda (depois do dia relativo, alvo de 44px) — dá para ver onde é antes de aceitar |
 | `/portal/historico` | Histórico completo de apresentações — **é o único lugar dele desde a 302** | Somatórios recebido / a receber / total; cachê + deslocamento por evento; link para avaliar via `RatingLink`; rótulo Função/Personagem (302). **Feature 383**: com uma diferença ainda não paga, o selo diz "Pago em parte" e a linha "A receber: R$ X"; os somatórios somam o recebido e o a receber de cada vaga (o cartão da agenda mostra "R$ X recebidos · R$ Y a receber"). A linha mostra **só a data**, sem hora, e a omissão é deliberada: aqui nunca houve horário nenhum, então pôr a faixa significaria acrescentar o horário de **início** de um evento que já aconteceu. **Feature 303**: o aviso "Evento em confirmação" fica abaixo de título e cachê e acima de "Avaliar", fora do bloco do título (que é `truncate`), para quebrar linha em 320 px |
+| `/portal/cobrancas` | **Feature 399** — as cobranças de material da pessoa | "Total em aberto" e um cartão por cobrança aprovada: material, o que houve, evento, Valor / Já quitado / Falta, como é quitada, "O que já foi quitado" (desconto em cachê com o evento, ou pagamento direto) e o botão **Estou ciente** (44 px), que vira "Você marcou ciência em …". Sem fotos, sem comprovante e sem nomes da equipe. O desconto também aparece junto do cachê (`DescontoDeMaterial`): no **convite**, "Você recebe" já é o valor com o desconto previsto e a linha diz o valor combinado; na **Agenda** e no **Histórico**, o cachê combinado e, abaixo, "Desconto de R$ X por cobrança de material. Você recebeu R$ Y." Toda linha leva a esta tela |
 | `/portal/perfil` | Dados pessoais, **medidas corporais**, PIX e portfólio | Medidas alimentam o módulo de Figurino; até 3 fotos de atuação + links (Vimeo/YouTube) |
 | `/portal/fotos-documentos` | Foto de rosto, corpo inteiro, foto do documento (RG/CPF/CNH — card novo da feature 264) e CNH | Preview do arquivo atual antes de substituir (fotos); documento e CNH mostram sucesso apos envio |
 | `/portal/eventos/:id/figurino` | Ficha de figurino do papel no evento | **Nome e data do evento no topo** (302) — a ficha abria sem nenhuma referência, e quem tem duas escalações na semana não sabia qual estava vendo; só a data, sem hora, que está no card de onde a pessoa veio. Peças, orientações e fotos; foto vem de `/portal/photo/<file>` (mesma sessão). **Coordenador vê o elenco inteiro** com o nome de quem interpreta cada personagem (feature 227). **Feature 312**: de evento cancelado, "Este evento foi cancelado." no lugar da ficha (a frase é do servidor; quem não está escalado continua lendo "Você não está escalado neste evento.") |

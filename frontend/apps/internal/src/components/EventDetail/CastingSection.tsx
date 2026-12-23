@@ -102,28 +102,38 @@ function PaymentStatusSelect({
     );
   }
   return (
-    <label className="inline-flex items-center gap-1.5">
-      <span className="sr-only">Situação de pagamento de {role.character_name}</span>
-      <select
-        className={`h-8 rounded-md border px-1.5 text-xs ${
-          role.payment_status === "pago"
-            ? "border-green bg-green-soft text-green"
-            : "border-line bg-panel text-ink"
-        }`}
-        value={role.payment_status}
-        disabled={setStatus.isPending}
-        onChange={(e) =>
-          setStatus.mutate({ roleId: role.role_id, payment_status: e.target.value as PaymentStatus })
-        }
-      >
-        {(Object.keys(PAYMENT_LABELS) as PaymentStatus[]).map((status) => (
-          <option key={status} value={status}>
-            {PAYMENT_LABELS[status]}
-          </option>
-        ))}
-      </select>
-      {setStatus.isPending && <span className="text-xs text-muted">Salvando…</span>}
-    </label>
+    <span className="inline-flex max-w-full flex-col items-start gap-1">
+      <label className="inline-flex items-center gap-1.5">
+        <span className="sr-only">Situação de pagamento de {role.character_name}</span>
+        <select
+          className={`h-8 rounded-md border px-1.5 text-xs ${
+            role.payment_status === "pago"
+              ? "border-green bg-green-soft text-green"
+              : "border-line bg-panel text-ink"
+          }`}
+          value={role.payment_status}
+          disabled={setStatus.isPending}
+          onChange={(e) =>
+            setStatus.mutate({ roleId: role.role_id, payment_status: e.target.value as PaymentStatus })
+          }
+        >
+          {(Object.keys(PAYMENT_LABELS) as PaymentStatus[]).map((status) => (
+            <option key={status} value={status}>
+              {PAYMENT_LABELS[status]}
+            </option>
+          ))}
+        </select>
+        {setStatus.isPending && <span className="text-xs text-muted">Salvando…</span>}
+      </label>
+      {/* Feature 399: o cachê com desconto de material só se marca pela Planilha de Pagamentos (o
+          servidor recusa com 409 e diz por quê). Antes a recusa não aparecia: o seletor voltava
+          ao valor anterior sem explicação. */}
+      {setStatus.isError && (
+        <span className="max-w-[18rem] whitespace-normal text-xs text-red" role="alert">
+          {setStatus.error?.message || "Não foi possível salvar a situação. Tente novamente."}
+        </span>
+      )}
+    </span>
   );
 }
 

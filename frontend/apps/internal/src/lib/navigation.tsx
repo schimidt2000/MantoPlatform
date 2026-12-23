@@ -15,6 +15,7 @@ import {
   Home,
   Megaphone,
   MessageCircle,
+  PackageX,
   PenSquare,
   Plus,
   Printer,
@@ -122,6 +123,9 @@ const vendaOuResponsavel: Visivel = (user) =>
 /** Feature 325: quem decide é o servidor (papel REAL Comercial/Superadmin E o módulo configurado). */
 const conversas: Visivel = (user) => notRevendedor(user) && user.conversas_ligadas === true;
 const financeiro: Visivel = (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN");
+/** Feature 399: os mesmos quatro papéis de `PAPEIS_EQUIPE` (`app/api/cobrancas_material_read.py`). */
+const cobrancasDeMaterial: Visivel = (user) =>
+  notRevendedor(user) && hasRole(user, "FIGURINO", "CASTING", "FINANCEIRO", "SUPERADMIN");
 const superadmin: Visivel = (user) => hasRole(user, "SUPERADMIN");
 const artista3d: Visivel = (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN");
 const marketing: Visivel = (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN");
@@ -516,6 +520,16 @@ const SECTIONS: NavSectionConfig[] = [
         icon: <WalletCards />,
         isActive: exato("/financeiro/pagamentos"),
         isVisible: financeiro,
+      },
+      {
+        // Feature 399: material perdido ou danificado pela equipe. Figurino e Casting registram,
+        // o Superadmin aprova, o Financeiro recebe — por isso o item abre para os quatro.
+        key: "cobrancas-de-material",
+        label: "Cobranças de material",
+        href: "/financeiro/cobrancas-de-material",
+        icon: <PackageX />,
+        isActive: exato("/financeiro/cobrancas-de-material"),
+        isVisible: cobrancasDeMaterial,
       },
       {
         // Features 224 e 312: os cancelados saem da agenda e das listas e se veem aqui (devoluções

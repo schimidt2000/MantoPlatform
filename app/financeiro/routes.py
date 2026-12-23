@@ -1363,13 +1363,26 @@ def set_payment_status():
             return _bad()
         db.session.commit()
     else:
-        role = EventRole.query.get(int(item_id))
-        if role:
-            old = role.payment_status
-            role.payment_status = status
+        # Feature 399: esta tela (legada) não mostra o desconto de material. A marcação passa pela
+        # mesma função das outras portas, que recusa o cachê com desconto previsto.
+        from app.financeiro import cobranca_material_ops
+
+        marcacao = cobranca_material_ops.marcar_caches(
+            [int(item_id)],
+            status,
+            esperados=None,
+            autor_id=current_user.id,
+            autor_nome=current_user.name,
+        ).get(int(item_id))
+        if marcacao is not None and marcacao.recusa:
+            db.session.rollback()
+            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            return _bad()
+        if marcacao is not None:
+            role = marcacao.role
             talent_name = role.talent.full_name if role.talent else "—"
             audit("payment", "event_role", role.id, talent_name,
-                  f"Pagamento: {old} → {status} | {role.character_name}")
+                  f"Pagamento: {marcacao.anterior} → {status} | {role.character_name}")
             db.session.commit()
 
     return _done(status)
@@ -1541,15 +1554,28 @@ def bulk_payment_action():
         db.session.commit()
         flash(f"{changed} item(ns) excluído(s).", "success")
     elif action in _VALID_PAYMENT_STATUS:
-        for rid in r_ids:
-            role = EventRole.query.get(rid)
-            if role:
-                old = role.payment_status
-                role.payment_status = action
-                changed += 1
-                audit("payment", "event_role", role.id,
-                      role.talent.full_name if role.talent else "—",
-                      f"Bulk: {old} → {action} | {role.character_name}")
+        # Feature 399: como na linha, o cachê com desconto de material previsto fica de fora.
+        from app.financeiro import cobranca_material_ops
+
+        marcacoes = cobranca_material_ops.marcar_caches(
+            r_ids, action, esperados=None,
+            autor_id=current_user.id, autor_nome=current_user.name,
+        )
+        com_desconto = 0
+        for rid in dict.fromkeys(r_ids):
+            marcacao = marcacoes.get(rid)
+            if marcacao is None:
+                continue
+            if marcacao.recusa:
+                com_desconto += 1
+                continue
+            role = marcacao.role
+            changed += 1
+            audit("payment", "event_role", role.id,
+                  role.talent.full_name if role.talent else "—",
+                  f"Bulk: {marcacao.anterior} → {action} | {role.character_name}")
+        if com_desconto:
+            skipped.append(f"{com_desconto} cachê(s) com desconto de material — marque pela Planilha de Pagamentos")
         for sid in s_ids:
             sp = SalaryPayment.query.get(sid)
             if sp:

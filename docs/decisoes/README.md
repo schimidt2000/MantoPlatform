@@ -68,6 +68,7 @@
 | [Horários separados viram um valor só, igual nas quatro colunas, e cada vaga leva o limite das horas dela](2026-12-18-horarios-separados-valor-unico.md) | agenda | 2026-12-18 | vigente |
 | [A agenda mostra quem está fora lendo o RH; folga lançada pelo RH é ausência aceita](2026-12-21-folgas-na-agenda-leem-o-rh.md) | agenda | 2026-12-21 | vigente |
 | [As fotos da luminária moram no Drive da Manto; a plataforma guarda só o link e repassa o download em fluxo](2026-12-16-fotos-da-luminaria-no-drive.md) | arquitetura | 2026-12-16 | vigente |
+| [O desconto de material no cachê é previsto na leitura e só é gravado quando o cachê sai de "Não pago"](2026-12-21-desconto-de-material-previsto-e-gravado.md) | financeiro | 2026-12-21 | vigente |
 
 ## De onde vieram
 

@@ -24,6 +24,7 @@ import { PixRecebidosPage } from "./pages/PixRecebidosPage";
 import { ConversasPage } from "./pages/ConversasPage";
 import { FunilPage } from "./pages/FunilPage";
 import { PagamentosPage } from "./pages/PagamentosPage";
+import { CobrancasMaterialPage } from "./pages/CobrancasMaterialPage";
 import { ClientsListPage } from "./pages/ClientsListPage";
 import { ClientDetailPage } from "./pages/ClientDetailPage";
 import { ClientFeedbackPage } from "./pages/ClientFeedbackPage";
@@ -154,6 +155,7 @@ export function App() {
             <Route path="/financeiro" element={<FinanceiroDashboardPage />} />
             <Route path="/financeiro/comissoes" element={<ComissoesPage />} />
             <Route path="/financeiro/pagamentos" element={<PagamentosPage />} />
+            <Route path="/financeiro/cobrancas-de-material" element={<CobrancasMaterialPage />} />
             <Route path="/pix" element={<PixRecebidosPage />} />
             <Route path="/conversas" element={<ConversasPage />} />
             <Route path="/funil" element={<FunilPage />} />

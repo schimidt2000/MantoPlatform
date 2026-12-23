@@ -2723,9 +2723,17 @@ def api_set_role_payment_status(role_id: int) -> Any:
     if negado:
         return negado
     from app.calendar.event_ops import set_payment_status
+    from app.financeiro.cobranca_material_ops import CobrancaErro
 
     status = (request.get_json(silent=True) or {}).get("payment_status", "")
-    if not set_payment_status(event, role, status=status):
+    try:
+        gravou = set_payment_status(
+            event, role, status=status, autor_id=current_user.id, autor_nome=current_user.name
+        )
+    except CobrancaErro as erro:
+        # Feature 399: cachê com desconto de material só sai de Não pago pela Planilha.
+        return json_error(erro.mensagem, erro.status, code=erro.codigo)
+    if not gravou:
         return json_error(
             "Situação de pagamento inválida.", 400, {"payment_status": "Valor não aceito"}
         )

@@ -109,6 +109,12 @@ UPLOADS_ROLE_BY_SUBFOLDER = {
     "payments":    (RoleName.COMERCIAL, RoleName.FINANCEIRO, RoleName.SUPERADMIN),
     "invoices":    (RoleName.COMERCIAL, RoleName.FINANCEIRO, RoleName.SUPERADMIN),
     "talent_docs": (RoleName.CASTING, RoleName.SUPERADMIN),
+    # Feature 399: a foto do material abre para quem registra a cobrança; o comprovante do
+    # pagamento direto, só para quem cuida do dinheiro (FR-017).
+    "cobrancas_material": (
+        RoleName.FIGURINO, RoleName.CASTING, RoleName.FINANCEIRO, RoleName.SUPERADMIN,
+    ),
+    "cobrancas_material_comprovantes": (RoleName.FINANCEIRO, RoleName.SUPERADMIN),
 }
 
 # Comprovante de gasto extra: papel NÃO basta como regra. Qualquer colaborador registra um gasto
