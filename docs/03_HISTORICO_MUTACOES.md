@@ -421,6 +421,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **395-busca-geral** | *(NA BRANCH, sem push)* Busca geral: o "Buscar" da barra de baixo e o Ctrl+K encontram evento (com o número), cliente, talento, figurino, orçamento, pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela, cada papel só o que pode ver; o "Mais" fica sem campo de busca | 2026-12-18 | — | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +698,59 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 395 — Busca geral: um campo que encontra tudo o que a pessoa pode ver   (395-busca-geral · 2026-12-18 · sem migration · na branch, sem push)
+
+**Motivação.** Na barra de baixo do celular (385), "Buscar" e "Mais" abriam o mesmo menu com o campo
+"Ir para…", que só achava telas. O dono, em 18/12: "o buscar pode ser uma busca geral, buscar
+qualquer coisa: um artista, um figurino, um evento; se você precisa do ID do evento, ele aparece; se
+buscar uma cliente, ela aparece. Obviamente limitando a cada função: se uma pessoa do Casting
+procurar uma cliente, não vão aparecer os dados da cliente". E: "ela precisa ser excelente".
+
+**O que mudou.**
+- Backend: pacote `app/busca/` (regra única de texto, `Leitor` do papel efetivo, uma `Fonte` por
+  tipo) e `GET /api/busca` (`app/api/busca_read.py`), liberado ao revendedor-só. Contrato e matriz
+  papel × tipo: [docs/01](01_SISTEMA_E_BANCO.md) §3.2.1 e §4.3. Sem tabela, índice ou dependência nova.
+- Frontend: a camada "Buscar" do `AppLayout` (`@manto/ui`) ganha a prop `busca` e passa a existir
+  no computador (painel no centro, Ctrl+K); `components/busca/BuscaGeral.tsx`, `lib/busca.ts`,
+  `lib/buscaRecentes.ts`; o campo "Ir para…" saiu e as telas viraram o grupo "Telas"; Clientes e
+  Figurinos leem `?q=`. Tela: [docs/02](02_MAPA_DE_PAGINAS_E_UX.md), "Busca geral".
+- `frontend/server.js`: o termo não vai para o log do proxy.
+- Regras (campo visível, tipo proibido some, cancelado por último, `#N`):
+  [demais domínios](regras-de-negocio/demais-dominios.md), linha "Busca geral".
+- Decisão: [uma fonte por tipo, o servidor decide, só casa pelo campo visível](decisoes/2026-12-18-busca-geral-uma-fonte-por-tipo.md).
+
+**Impacto em RBAC.** Endpoint novo sem 403: o tipo que a pessoa não recebe some da resposta. A busca
+segue o "Ver como". Quem não vê cliente (Casting, Figurino, Ensaio, Marketing, Artista 3D,
+Revendedor) não encontra a cliente nem a festa dela por nome, telefone, e-mail ou CPF. Convenção
+nova no [docs/00](00_MAPA_DO_SISTEMA.md) §4 e §5.
+
+**Verificação.** `verify_395` 36/36 no espelho `manto_395` (matriz papel × tipo; onze cenários que
+DEVEM falhar; mutação: com os portões desligados por `mock.patch` os cenários de vazamento acusam;
+pior resposta 199 ms; `audit_logs` sem linha nova). `verify_385` verde. `verify_367` e `verify_359`
+com 1 falha cada, as duas já na `main` antes desta branch (dívida 314). Typecheck das três SPAs e `ruff check` limpos. Tela conferida no
+Browser pane em 390×844 e 1280×800, tema escuro, como Superadmin e em "Ver como Casting" (o Ensaio
+ficou só pelo verify; tema claro não foi aberto): abrir pela barra e por
+Ctrl+K, digitar, setas e Enter, "Ver todos em Agenda", Recentes, sem resultado, clique fora, foco
+de volta a quem abriu.
+
+**Premissas à espera do dono** (spec, seção Premissas): quem não vê cliente não encontra a festa
+pelo nome da cliente (a leitura mais frouxa seria mostrar a festa sem os dados); o computador
+também mudou (Ctrl+K); a busca da tela da Agenda ficou como está (dívida 309); o cancelado aparece,
+com selo e por último. O `/speckit-clarify` não foi rodado em conversa: as quatro entraram como
+premissa.
+
+**Pegadinhas.**
+- A conferência de tela mostrou que `#1638` trazia clientes com 1638 no CPF: com o `#` a busca
+  consulta só a fonte que tem número (`Fonte.tem_numero`); sem ele, `1638` segue casando telefone e
+  documento.
+- A fonte de eventos junta as clientes numa tabela derivada **uma vez** (`_das_clientes`); a
+  primeira versão usava subconsulta por evento e levava 1,7 s.
+- A camada da busca fica sempre montada e `inert`: o foco tem de cair no campo dentro do toque,
+  senão o iPhone não abre o teclado. Não troque por montagem condicional.
+- O destaque do termo é cor e peso, sem fundo: o fundo de um `<mark>` segue a métrica da fonte e
+  parecia fora do lugar.
+- Dívidas 309 a 314 no [docs/05](05_DIVIDA_TECNICA.md). Falta conferir num iPhone de verdade (313).
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

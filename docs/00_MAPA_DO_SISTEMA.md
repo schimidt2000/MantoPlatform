@@ -173,6 +173,15 @@ cancelamento só saem a Comercial, Financeiro e Superadmin** (`show_comercial`, 
 **só Casting e Superadmin tiram artista da escala** (`_can_casting`, só a remoção; Q10). Detalhe: `docs/01` §4.3, "O
 cancelado fora das listas".
 
+**Busca geral: portão por tipo e por coluna (feature 395).** `GET /api/busca` é de qualquer logado e nunca
+devolve 403. Quem decide o que cada pessoa encontra é o `Leitor` (`app/busca/acesso.py`), montado do papel
+**efetivo** (segue o "Ver como"): cada tipo de resultado é uma `Fonte` com o seu `pode(leitor)`, e o tipo que a
+pessoa não recebe some da resposta. Dentro do tipo vale a regra do campo visível: **um registro só casa por uma
+coluna que o leitor pode ver**, e a coluna proibida nem entra na consulta (quem não vê cliente não encontra a
+festa pelo telefone da cliente; quem não é do Casting não encontra o talento pelo CPF). Nenhuma linha leva
+dinheiro, CPF ou PIX. Matriz papel × tipo: `docs/01` §4.3. Decisão:
+`docs/decisoes/2026-12-18-busca-geral-uma-fonte-por-tipo.md`.
+
 ---
 
 ## 5. Convenções obrigatórias
@@ -194,6 +203,13 @@ voltar no mesmo ponto; o link lista → detalhe leva `state={DA_LISTA}` e o "Vol
 app interno **nunca** abre em outra aba: use `LinkDeArquivo` (`components/ArquivoViewer.tsx`), que
 abre o `VisualizadorDeArquivo` — no iPhone com o sistema na Tela de Início, "outra aba" é uma janela
 sem saída.
+
+**Busca por texto (feature 395)** — a regra é uma só e mora em `app/busca/texto.py`: sem acento nem
+caixa, palavras em qualquer ordem, `%` e `_` literais (`LIKE … ESCAPE`), número de 4+ dígitos comparado
+só pelos dígitos. Busca nova usa `texto.ler_termo` + `texto.casa`; não escreva outro `ILIKE` cru. As
+buscas antigas das telas ainda têm regra própria (dívida 310). Tipo novo que deva aparecer na busca
+geral é uma `Fonte` em `app/busca/fontes_*.py`, registrada em `app/busca/fontes.py`, com linha na
+matriz do `specs/395-busca-geral/verify_395.py`.
 
 **Texto que o usuário lê** (tela, e-mail, PDF, mensagem de erro da API): tom por superfície e
 glossário único na constituição, Princípio XV (correção 316b).

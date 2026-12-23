@@ -269,9 +269,9 @@ Comercial 19 (eram 27).
   recebidos); "Cancelamentos" é um item só, do Financeiro e do Superadmin.
 - **Agenda** é o botão em destaque, fixo acima dos grupos, para todos os papéis (marcado na agenda e dentro de
   um evento; não se repete na lista). **"Novo evento"** é o "+" ao lado dela, só para quem cria evento (nome na
-  dica e no `aria-label`). **"Ir para…"** procura itens e abas pelo
-  nome, sem acento nem caixa ("Administração › Logs"); Enter abre o primeiro, Esc limpa, Ctrl+K foca. Sem
-  resultado: "Nenhuma página encontrada.".
+  dica e no `aria-label`). O campo "Ir para…" saiu na 395: no lugar dele, no computador, fica o botão
+  **"Buscar…"** (com a dica "Ctrl K"), que abre a busca geral (abaixo); as telas do menu viraram o grupo
+  "Telas" dela.
 - **Grupos recolhem** ao clique no rótulo, lembrados por pessoa no navegador
   (`localStorage["manto.menu.recolhidos.<id>"]`); o grupo da página aberta fica aberto e com o rótulo sem clique.
 - As seções A.3 a A.8 abaixo seguem a ordem do menu antigo (dívida 260).
@@ -283,9 +283,33 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
   Comercial → "Novo" (Novo evento); Financeiro → Pagamentos; Casting → Talentos; Figurino → Figurinos; Marketing
   → Marketing (Painel); Artista 3D → Impressão (Fila); Revendedor → EducaManto (ele não tem Início). Ensaio fica
   com 4 ícones. "Ver como" troca o atalho. Tela que só está no menu acende o **Mais**.
-- **Mais** abre de baixo, numa folha, o mesmo conteúdo da gaveta (busca, Agenda e "+", grupos, abas, troca de
-  papel, tema, Sair); fecha ao escolher, tocar fora, arrastar a alça ou com Esc. **Buscar** abre o "Ir para…"
-  em tela cheia, já com o cursor no campo; Enter abre o primeiro resultado.
+- **Mais** abre de baixo, numa folha, o menu completo (Agenda e "+", grupos, abas, troca de papel, tema,
+  Sair), sem campo de busca desde a 395; fecha ao escolher, tocar fora, arrastar a alça ou com Esc. **Buscar**
+  abre a busca geral em tela cheia, já com o cursor no campo e o teclado aberto.
+
+**Busca geral (feature 395).** Um campo que encontra evento, cliente, talento, figurino, orçamento,
+pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela do menu. Abre pelo **Buscar** da
+barra de baixo (celular, tela cheia) e por **Ctrl+K** ou pelo botão "Buscar…" da barra lateral (computador,
+painel no centro com a página escurecida atrás). Componente `components/busca/BuscaGeral.tsx`, dentro da camada
+"Buscar" do `AppLayout` (`@manto/ui`, prop `busca`), que fica sempre montada.
+- **Campo vazio**: "Recentes" (o que a pessoa abriu pela busca, até 8, com "Limpar recentes") e a dica
+  "Busque por evento, cliente, talento, figurino ou tela." (só os tipos que a pessoa recebe) mais "Use #1574
+  para abrir um evento pelo número e 22/08 para ver os eventos do dia.".
+- **Digitando**: resultados em grupos por tipo, o grupo do melhor acerto primeiro, até 5 linhas por grupo. A
+  linha tem miniatura (redonda para gente, quadrada para figurino e tema, ícone para o resto), título com o
+  trecho encontrado em destaque, uma linha de contexto (data e local do evento; telefone e empresa da cliente;
+  "pelo CPF" quando casou por um dado que a linha não mostra), o **número do evento** ("#1574") e o selo
+  ("Cancelado", "Pendente", "Inativo", "Arquivado"). Com mais de 5: "Ver todos em Agenda" (abre a lista do
+  módulo já filtrada: Agenda, Clientes, Talentos, Figurinos, Conversas, Catálogo, Fornecedores) ou "e mais N"
+  onde não há lista filtrável.
+- **Teclado**: ↑ ↓ escolhem, Enter abre, Esc fecha; o foco volta a quem abriu. Clique fora do painel fecha.
+- **Estados**: uma letra só → "Digite ao menos 2 caracteres."; nada encontrado → "Nenhum resultado encontrado
+  para “termo”."; falha → "Não foi possível buscar. Tente novamente." com "Tentar novamente". A lista anterior
+  fica na tela enquanto a nova não chega.
+- **Quem vê o quê** é decidido no servidor (`docs/01` §4.3). Recentes ficam só no aparelho
+  (`localStorage["manto.busca.recentes.<id>"]`), valem para os mesmos papéis de quando foram gravados, não
+  aparecem nem são gravados com "Ver como" ligado, e somem ao sair do sistema.
+- As listas de **Clientes** e **Figurinos** passaram a ler `?q=` do endereço (destino do "Ver todos").
 - A barra de cima fica mais baixa: título da tela (o item aceso do menu; "Manto" fora dele) e o sino.
 - A barra sai da frente com o teclado aberto. Rodapés fixos (Pagamentos, conferência, Preços do orçamento,
   ações em massa do catálogo) ficam acima dela por `--barra-inferior`. Área segura do iPhone pelo
