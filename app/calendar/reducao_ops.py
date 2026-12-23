@@ -193,7 +193,7 @@ def _validar(event: CalendarEvent, ids: list[int], pedido: PedidoDeReducao) -> C
 
 def previa(event: CalendarEvent, corpo: dict[str, Any] | None) -> dict[str, Any]:
     """O efeito da redução, sem gravar: a mesma conta do ato. Só `venda_nova` importa."""
-    from app.financeiro import comissoes_ops
+    from app.financeiro import comissoes_ops, iss_retido_ops
 
     pedido = PedidoDeReducao.ler(corpo)
     _recusas_de_estado(event, pedido)
@@ -215,13 +215,16 @@ def previa(event: CalendarEvent, corpo: dict[str, Any] | None) -> dict[str, Any]
     depois, _b, _t = comissoes_ops.comissao_cheia_do_evento(
         event, settings, venda=conta.venda_nova, bv_total=bv
     )
-    liquido = conta.pago - conta.ja_devolvido
+    # Feature 397: o ISS que a cliente reteve também não se cobra dela. Só entra no que falta: a sobra
+    # continua sendo dinheiro recebido, porque crédito e PIX saem do que a Manto tem em caixa.
+    iss_retido = iss_retido_ops.por_venda([event.id]).get(event.id, Decimal("0"))
+    coberto = conta.pago - conta.ja_devolvido + iss_retido
     return {
         **base,
         "venda_nova": float(conta.venda_nova),
         "sobra": float(_sobra(conta)),
         "minimo_a_resolver": float(conta.minima),
-        "falta_receber": float(max(Decimal("0"), conta.venda_nova - liquido)),
+        "falta_receber": float(max(Decimal("0"), conta.venda_nova - coberto)),
         "comissao_antes": float(antes),
         "comissao_depois": float(depois),
         "bvs": [
