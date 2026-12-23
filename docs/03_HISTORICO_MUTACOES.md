@@ -423,6 +423,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **385b-teclado-no-celular** | *(na branch, sem push)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
 | **400-credito-da-cliente** | *(NA BRANCH 22/12, sem push)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
 | **399-cobranca-de-material** | *(PRONTA NA BRANCH 21/12, sem push)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
 | **397-iss-retido-no-comprovante** | *(PRONTA NA BRANCH, sem push)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
@@ -704,6 +705,25 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 385b — O teclado do celular não esconde mais o que se digita   (385b-teclado-no-celular · 2026-12-23 · sem migration)
+
+> **PRONTA NA BRANCH 23/12, sem push** (`C:\tmp\mp385b`). Nível 2, hotfix da 385: sobe só o `manto-frontend`, sem
+> queda. Spec: `specs/385b-teclado-no-celular/spec.md`. Decisão:
+> [uma medição só do teclado](decisoes/2026-12-23-teclado-do-celular-uma-medicao.md).
+
+**O pedido.** O dono: na busca do celular o teclado abre e o que se digita fica atrás dele; revisar todos os
+momentos de texto.
+
+**Pegadinha.** O teclado do iPhone cobre a página sem encolhê-la. A folha do "Mais" era presa ao pé e media pelo
+conteúdo: menos resultados, folha mais baixa, campo atrás do teclado. O Browser pane não tem teclado virtual, por
+isso a 385 passou na conferência.
+
+**O que mudou.** Medição única em `lib/teclado.ts`, classes em `teclado.css`, `useListaVisivel` nas listas de
+sugestão, campos com 16 px no toque (o iPhone dava zoom na página). Vale para as três SPAs; computador igual.
+
+**Verificação.** `verify_385b.mjs` verde (teclado simulado; os nove cenários falham com a correção muda),
+`verify_385` verde, typecheck e build das três SPAs limpos. Não conferido: iPhone e Android reais (dívida 324).
 
 ### 400 — Crédito da cliente   (400-credito-da-cliente · 2026-12-22 · migration `f400a1b2c3d4`)
 

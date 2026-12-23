@@ -23,6 +23,7 @@
 
 | Decisão | Data | Situação |
 |---|---|---|
+| [O teclado do celular tem uma medição só](2026-12-23-teclado-do-celular-uma-medicao.md) | 2026-12-23 | vigente |
 | [Flask como API JSON e três SPAs React](2026-07-20-api-json-e-tres-spas-react.md) | 2026-07-20 | vigente |
 | [Remoção do Jinja pausada](PARADA_REMOCAO_JINJA.md) (documento anterior ao formato) | 2026-08-20 | vigente |
 | [Núcleo em `*_ops.py`; endpoint só valida RBAC; sem repositório](2026-07-21-nucleo-em-ops-sem-repositorio.md) | 2026-07-21 | vigente |

@@ -353,6 +353,11 @@ As que quebram em silêncio. Leia esta seção inteira uma vez.
     confere a composição do grupo (mudou → 409 `grupo_mudou`) e expira as coleções do grupo. A porta
     que decidiu vivo × cancelado antes da trava confere de novo depois dela e responde 409
     `estado_mudou`, nunca 200 sem ter gravado.
+27. **O teclado do celular cobre a tela, não a encolhe** (385b): com ele aberto, `100dvh`, `inset-0` e
+    `bottom-0` medem a tela inteira e o que está embaixo some. Camada, folha ou diálogo próprio com campo
+    usa as classes de `packages/ui/src/teclado.css`; lista de sugestões usa `useListaVisivel`.
+    `DialogContent`, `Modal`, `FolhaDeBaixo` e `Combobox` já nascem certos. Não leia `visualViewport` em
+    outro lugar. Prova: `specs/385b-teclado-no-celular/verify_385b.mjs` (o Browser pane não tem teclado).
 
 ---
 

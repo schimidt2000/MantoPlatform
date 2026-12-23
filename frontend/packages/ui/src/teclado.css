@@ -1,0 +1,56 @@
+/* O que muda na tela com o teclado do celular aberto (385b). Quem liga `data-teclado` e mede
+   `--area-visivel`/`--area-topo` é `lib/teclado.ts`. Importado pelos três apps.
+   Regra: superfície presa à tela ENCOLHE até a área livre, com o campo no lugar; não é a página que
+   sobe. Os `!important` são para vencer a altura que cada tela passa por classe (`max-h-[85vh]`). */
+
+/* Camada de tela cheia (`fixed inset-0`): véu de diálogo, busca. */
+:root[data-teclado="aberto"] .teclado-camada {
+  top: var(--area-topo) !important;
+  bottom: auto !important;
+  height: var(--area-visivel) !important;
+}
+
+/* Painel que rola dentro da camada, com 1rem de folga em cima e embaixo. */
+:root[data-teclado="aberto"] .teclado-painel {
+  max-height: calc(var(--area-visivel) - 2rem) !important;
+}
+
+/* Folha de baixo: vai ao tamanho cheio e PARA de medir pelo conteúdo. Sem altura fixa ela encolhia a
+   cada letra (menos resultados = folha mais baixa) e levava o campo para trás do teclado. */
+:root[data-teclado="aberto"] .teclado-folha {
+  --folha-topo: calc(max(var(--area-topo), env(safe-area-inset-top)) + 0.5rem);
+  top: var(--folha-topo) !important;
+  bottom: auto !important;
+  height: calc(var(--area-topo) + var(--area-visivel) - var(--folha-topo)) !important;
+  max-height: none !important;
+  padding-bottom: 0 !important;
+}
+
+/* Na folha com pouca altura, o espaço é dos resultados: marca e rodapé saem. Só dentro da folha (a
+   barra lateral do iPad usa o mesmo conteúdo e não muda). */
+:root[data-teclado="aberto"] .teclado-folha .teclado-some {
+  display: none !important;
+}
+
+@media (max-width: 767px) {
+  /* Tela de conversa: presa à área livre, para o cabeçalho e o campo aparecerem juntos. */
+  :root[data-teclado="aberto"] .teclado-tela {
+    position: fixed !important;
+    inset-inline: 0;
+    top: var(--area-topo);
+    z-index: 35;
+    height: var(--area-visivel) !important;
+    min-height: 0 !important;
+    padding-top: max(0px, calc(env(safe-area-inset-top) - var(--area-topo)));
+  }
+}
+
+/* O iPhone dá zoom na página ao focar campo com letra menor que 16px, e a tela fica torta e cortada
+   dos lados com o teclado aberto. No toque, campo de texto tem 16px. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

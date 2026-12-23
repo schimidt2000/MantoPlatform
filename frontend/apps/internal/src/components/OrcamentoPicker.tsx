@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@manto/api-client";
 import { formatBRL } from "@manto/money";
+import { useListaVisivel } from "@manto/ui";
 import type { OrcamentoHistoricoEntry, OrcamentoHistoricoResponse } from "../lib/orcamento";
 
 type EstadoBusca =
@@ -69,6 +70,7 @@ export function OrcamentoPicker({
 }) {
   const [query, setQuery] = useState("");
   const estado = useOrcamentoSearch(query);
+  const listaVisivel = useListaVisivel({ teto: 256 });
 
   return (
     <div className="relative">
@@ -93,7 +95,7 @@ export function OrcamentoPicker({
       )}
 
       {estado.status === "ok" && estado.itens.length > 0 && (
-        <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
+        <ul {...listaVisivel} className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
           {estado.itens.map((entry) => (
             <li key={entry.id}>
               <button

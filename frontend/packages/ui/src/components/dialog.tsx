@@ -66,13 +66,13 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function Di
             `max-h-[85vh] overflow-y-auto`. Por isso o teto de altura e a rolagem moram no painel,
             por padrão, para todo diálogo do sistema.
           */}
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="teclado-camada fixed inset-0 z-50 overflow-y-auto">
             <div className="flex min-h-full items-center justify-center p-4">
               <DialogPrimitive.Content asChild forceMount {...props}>
                 <motion.div
                   ref={ref}
                   className={cn(
-                    "relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg border border-line bg-panel p-5 shadow-lg focus:outline-none",
+                    "teclado-painel relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg border border-line bg-panel p-5 shadow-lg focus:outline-none",
                     className,
                   )}
                   initial={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 8 }}

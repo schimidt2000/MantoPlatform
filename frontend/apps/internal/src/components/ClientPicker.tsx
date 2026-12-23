@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, mascaraTelefone } from "@manto/ui";
+import { Button, mascaraTelefone, useListaVisivel } from "@manto/ui";
 import {
   useClientSearch,
   useQuickCreateClient,
@@ -162,6 +162,7 @@ export function ClientPicker({
     setCreating(true);
   }, [cadastroRapidoInicial]);
   const search = useClientSearch(query);
+  const listaVisivel = useListaVisivel({ teto: 224 });
   const results = search.data ?? [];
   const selectedIds = new Set(value.map((c) => c.client_id));
 
@@ -218,7 +219,7 @@ export function ClientPicker({
             aria-label="Buscar cliente"
           />
           {results.length > 0 && (
-            <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
+            <ul {...listaVisivel} className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-md border border-line bg-panel shadow-md">
               {results.map((c) => (
                 <li key={c.id}>
                   <button

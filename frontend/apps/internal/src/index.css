@@ -2,6 +2,8 @@
    de propósito: o alias `@manto/ui` do Vite aponta direto para `src/index.ts`, então
    `@manto/ui/theme.css` viraria `src/index.ts/theme.css` e quebraria. */
 @import "../../../packages/ui/src/theme.css";
+/* Teclado do celular (385b). */
+@import "../../../packages/ui/src/teclado.css";
 
 @tailwind base;
 @tailwind components;

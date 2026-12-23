@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Loader2, X } from "lucide-react";
 import { cn } from "../lib/cn";
+import { useListaVisivel } from "../lib/use-lista-visivel";
 import { AvatarThumb, type AvatarThumbShape } from "./avatar-thumb";
 
 export interface ComboboxOption {
@@ -117,6 +118,7 @@ export function Combobox({
   const activeItemRef = useRef<HTMLLIElement | null>(null);
   const listId = useId();
   const reduceMotion = useReducedMotion();
+  const listaVisivel = useListaVisivel();
 
   const selected = useMemo(
     () => (freeSolo ? null : (options.find((o) => o.value === value) ?? null)),
@@ -297,6 +299,7 @@ export function Combobox({
       <AnimatePresence>
         {open && (
           <motion.ul
+            {...listaVisivel}
             id={listId}
             role="listbox"
             initial={reduceMotion ? false : { opacity: 0, y: -4 }}

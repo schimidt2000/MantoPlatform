@@ -14,7 +14,7 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (324 pastas, da mais nova para a mais antiga)
+## Specs numeradas (325 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
@@ -31,6 +31,7 @@
 | [`389-fotos-da-luminaria`](../../specs/389-fotos-da-luminaria/spec.md) | Fotos da festa na luminária: a galeria abre na página, as fotos moram no Drive | 2026-12-14 |
 | [`388-datas-das-parcelas`](../../specs/388-datas-das-parcelas/spec.md) | Correção 388 — "Parcelado (datas)" não deixa pôr as datas das parcelas | 2026-12-14 |
 | [`387-checkbox-bv-recorrente`](../../specs/387-checkbox-bv-recorrente/spec.md) | Correção 387 — BV e conta recorrente sem caixa de seleção na Planilha de Pagamentos | 2026-12-14 |
+| [`385b-teclado-no-celular`](../../specs/385b-teclado-no-celular/spec.md) | O teclado do celular não esconde mais o que se digita ou procura | 2026-12-23 |
 | [`385-barra-inferior-celular`](../../specs/385-barra-inferior-celular/spec.md) | No celular, o menu vira uma barra de ícones embaixo | 2026-12-10 |
 | [`384-bv-duplicado-acrescimos`](../../specs/384-bv-duplicado-acrescimos/spec.md) | Correção 384 — "BV" aparece duas vezes no tipo do acréscimo das calculadoras | 2026-12-09 |
 | [`383-diferenca-cache-pago`](../../specs/383-diferenca-cache-pago/spec.md) | Cachê que sobe depois de pago manda só a diferença para a Planilha | 2026-12-09 |
