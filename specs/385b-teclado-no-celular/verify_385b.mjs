@@ -36,6 +36,12 @@ const USUARIO = {
   conversas_ligadas: false, bate_ponto: false, pode_gerir_rh: false,
 };
 const CLIENTES = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, name: `Cliente ${i + 1}`, phone: "11999990000" }));
+const BUSCA = {
+  q: "cliente", minimo: 2, tipos: ["clientes"],
+  grupos: [{ tipo: "clientes", rotulo: "Clientes", melhor: 1, total: CLIENTES.length, ver_todos: null,
+    itens: CLIENTES.map((c) => ({ tipo: "clientes", id: c.id, titulo: c.name, contexto: "", quando: null, numero: null,
+      selos: [], miniatura: { forma: "icone", url: null }, motivo: null, href: `/clientes/${c.id}`, qualidade: 1 })) }],
+};
 
 // Peças reais do sistema numa página de bancada, nas posições em que o teclado atrapalha.
 const BANCADA = `
@@ -138,6 +144,7 @@ try {
     await pagina.route(/127\.0\.0\.1:5385\/api\//, (rota) => {
       const url = rota.request().url();
       if (url.includes("/api/auth/me")) return rota.fulfill({ json: USUARIO });
+      if (url.includes("/api/busca")) return rota.fulfill({ json: BUSCA });
       if (url.includes("/api/clientes/search")) return rota.fulfill({ json: CLIENTES });
       return rota.fulfill({ status: 503, json: { error: { message: "fora do verify" } } });
     });
@@ -155,26 +162,26 @@ try {
     if (FOTOS) await p.screenshot({ path: join(FOTOS, `${nome}-${mudo ? "antes" : "depois"}.png`) });
   };
 
+  const buscar = async (mudo) => {
+    const p = await abrir("/rota-inexistente", { mudo });
+    await p.getByRole("button", { name: "Buscar", exact: true }).tap();
+    const camada = p.getByRole("dialog", { name: "Buscar no sistema" });
+    const campo = camada.getByRole("combobox");
+    await campo.fill("cliente");
+    await camada.getByRole("option", { name: /Cliente 1/ }).first().waitFor();
+    await assentar(p);
+    return { p, camada, campo };
+  };
+
   const CENARIOS = {
-    "Mais: o campo e o resultado ficam à vista ao digitar": async (mudo) => {
-      const p = await abrir("/rota-inexistente", { mudo });
-      await p.getByRole("button", { name: /Mais/ }).tap();
-      const folha = p.getByRole("dialog", { name: "Menu" });
-      const campo = folha.locator("input[data-busca-menu]");
-      await campo.tap();
-      await campo.fill("pagam");
-      await assentar(p);
-      await foto(p, "mais", mudo);
-      return (await livre(campo)) && (await livre(folha.locator("nav a").first()));
-    },
-    "Buscar: dá para rolar até o último item": async (mudo) => {
-      const p = await abrir("/rota-inexistente", { mudo });
-      await p.getByRole("button", { name: "Buscar", exact: true }).tap();
-      const camada = p.getByRole("dialog", { name: "Buscar no sistema" });
-      await assentar(p);
-      await camada.locator("nav").evaluate((n) => n.scrollTo(0, n.scrollHeight));
+    // A 395 tirou o campo da folha "Mais": quem procura, no celular, procura pela busca geral.
+    "Buscar: dá para rolar até o último resultado": async (mudo) => {
+      const { p, camada, campo } = await buscar(mudo);
+      await camada.getByRole("listbox").evaluate((l) => {
+        for (let n = l; n; n = n.parentElement) n.scrollTo?.(0, n.scrollHeight);
+      });
       await foto(p, "buscar", mudo);
-      return (await livre(camada.locator("input"))) && (await livre(camada.locator("nav a").last()));
+      return (await livre(campo)) && (await livre(camada.getByRole("option").last()));
     },
     "Diálogo com altura própria: o botão do fim aparece": async (mudo) => {
       const p = await bancada("dialogo", { mudo });
@@ -232,6 +239,13 @@ try {
     linha(!(await cenario(true)), `  sem a correção, o mesmo cenário falha`);
   }
 
+  {
+    const { p, camada, campo } = await buscar(false);
+    await foto(p, "buscar-digitando", false);
+    linha((await livre(campo)) && (await livre(camada.getByRole("option").first())),
+      "Buscar: o campo e o primeiro resultado ficam à vista ao digitar");
+    await p.context().close();
+  }
   {
     const p = await abrir("/rota-inexistente");
     await p.getByRole("button", { name: "Buscar", exact: true }).tap();
