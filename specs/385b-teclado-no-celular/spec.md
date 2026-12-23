@@ -1,6 +1,6 @@
 # 385b — O teclado do celular não esconde mais o que se digita ou procura
 
-**Branch**: `385b-teclado-no-celular` · **Created**: 2026-12-23 · **Status**: pronta na branch, sem merge ·
+**Branch**: `385b-teclado-no-celular` · **Created**: 2026-12-23 · **Status**: em produção desde 23/12/2026 ·
 **Migration**: nenhuma
 
 > Nível 2, hotfix da 385. Só front-end, sobe só o `manto-frontend`, sem queda.

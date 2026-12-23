@@ -7,7 +7,7 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH, sem push): migration
+> Última atualização: **2026-12-21** · **399-cobranca-de-material** (em produção desde 23/12): migration
 > **`f399a1b2c3d4`** (aditiva, sobre `f392a1b2c3d4`): tabelas `cobrancas_de_material` e
 > `cobranca_material_lancamentos` (§2.6); endpoints `/api/cobrancas-de-material*` (§3.6.2) e
 > `/api/portal/cobrancas-de-material*` (§3.15); campos novos de `GET /api/financeiro/pagamentos` e das escritas de
@@ -1460,7 +1460,7 @@ Contrato completo: `specs/395-busca-geral/contracts/busca.md`.
 > - **Escala**: no cancelado, tirar o artista da vaga não manda o e-mail de remoção
 >   (`casting_ops._manda_email_de_remocao`) — o ato já avisou o elenco. Vale para a API e o Jinja.
 
-> **Feature 400 — crédito da cliente** (na branch desde 22/12/2026; núcleo em
+> **Feature 400 — crédito da cliente** (em produção desde 23/12/2026; núcleo em
 > `app/financeiro/credito_ops.py` e `app/calendar/reducao_ops.py`; views em
 > `app/api/creditos_read.py` e `creditos_write.py`). Papel real, não o "Ver como".
 >

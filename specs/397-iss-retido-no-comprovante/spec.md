@@ -1,6 +1,6 @@
 # Feature 397 — ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto
 
-**Branch**: `397-iss-retido-no-comprovante` (da `main`) · **Created**: 2026-12-21 · **Status**: Pronta na branch, sem push ·
+**Branch**: `397-iss-retido-no-comprovante` (da `main`) · **Created**: 2026-12-21 · **Status**: em produção desde 23/12/2026 ·
 **Migration**: `f397a1b2c3d4` (aditiva: uma coluna opcional) · **Nível**: 1 (feature) — constituição, Princípio VI
 
 **Input**: pedido do dono, no fechamento financeiro de 2026: "arrumar essa questão do ISS retido. Como

@@ -1233,6 +1233,7 @@ renumerar no merge).
 | # | Prioridade | Onde | O quê | Saída |
 |---|---|---|---|---|
 | 324 | **P3** | 385b, `lib/teclado.ts`, `teclado.css` e `useListaVisivel` | provado com o teclado do iOS simulado no Chromium, nunca num aparelho; a tela de Conversas foi provada numa bancada, não com uma conversa aberta | depois do deploy, no iPhone como app instalado e num Android: digitar em "Mais", em "Buscar", num diálogo com lista de cliente e numa conversa |
+| 330 | **P4** | lote de 23/12, `FinanceiroDashboardPage.tsx` | no celular o Painel financeiro alarga a página para 1245 px: a tabela de 860 px (`min-w-[860px]`) empurra a coluna da grade `lg:grid-cols-3`, que não tem `min-w-0`. Já era assim na `main` antes do lote; visto ao abrir a DRE em 390 px | `min-w-0` nas colunas da grade; conferir em 390 px |
 
 ## Baixa da feature 400-credito-da-cliente (2026-12-22, branch)
 

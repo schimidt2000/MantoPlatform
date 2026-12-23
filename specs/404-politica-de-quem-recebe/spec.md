@@ -1,6 +1,6 @@
 # 404 — Quem recebe cada novidade: por evidência, não por palpite
 
-**Branch**: `lote-2312` (sem branch própria) · **Created**: 2026-12-23 · **Status**: pronta no lote, sem push ·
+**Branch**: `lote-2312` (sem branch própria) · **Created**: 2026-12-23 · **Status**: em produção desde 23/12/2026 ·
 **Migration**: nenhuma
 
 > Nível 2, harness: muda a skill `manto-novidades` e o `scripts/novidades.py`. Nada que o sistema serve.
@@ -30,8 +30,8 @@ se repetia em cada grupo.
   "E mais" no fim de cada vídeo. `--conferir` acusa mudança esquecida, destino sem evidência e excesso por pessoa.
 - **Tetos por grupo**: 2 vídeos, 3 itens principais, 4 linhas no "E mais". O que vale para todos vai uma vez, no
   geral.
-- **Grupo sem novidade própria não recebe mensagem.** Muda o costume das rodadas anteriores: **à espera do "sim" do
-  dono**.
+- **Grupo sem novidade própria não recebe mensagem.** Muda o costume das rodadas anteriores; assim foi a
+  rodada de 23/12, aprovada pelo dono.
 
 ## Verificação
 

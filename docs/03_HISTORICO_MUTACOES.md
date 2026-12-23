@@ -4,8 +4,21 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-21** · **397-iss-retido-no-comprovante** PRONTA NA BRANCH, **sem push** (migration
-> `f397a1b2c3d4` sobre `f392a1b2c3d4`; entrada no topo do Registro). A produção segue como abaixo.
+> Última atualização: **2026-12-23** · Estado do repositório: pós-**deploy em lote de 23/12/2026 ~01h45**, a pedido do
+> dono ("pode publicar e enviar para os grupos"): `lote-2312` → `main` (avanço direto, ponta `686f6f07`), merges
+> **395-busca-geral** (`3ea265a5`), **396-folgas-na-agenda** (`b7897af6`), **397-iss-retido-no-comprovante**
+> (`7cbff5bc`), **399-cobranca-de-material** (`6d23a0f1`), **400-credito-da-cliente** (`2a3d60a6`) e
+> **385b-teclado-no-celular** (`6f9acc48`), mais a **404-politica-de-quem-recebe** (harness). Backend + frontend, três
+> migrations aditivas reencadeadas no lote (`f392` → `f397` → `f399` → `f400`); head **`f400a1b2c3d4`**. Ensaio com
+> `flask db upgrade` + `seed.py` no espelho do dump de 22/12. Consertos de junção: a prévia da redução desconta o ISS
+> retido (397 × 400, `6592666c`); a busca geral encolhe com o teclado aberto e o `verify_385b` passou a mirar nela
+> (385b × 395, `61fca6d8`); as dívidas 316 a 320 da 397 viraram 325 a 329. No espelho `manto_lote2312`: `verify_395`
+> 36/36, `396` 11/11, `397` 11/11, `399` 18/18, `400` 27/27, `385b` todo verde, `404` 7/7, `306` 67/69 (14b e 20, como
+> na `main` antes do lote) e os vizinhos; build das três SPAs limpo em clone novo com `npm ci`. Sondas:
+> `/api/busca` 404 → 502 (~01h46m26 a 01h46m50) → 401 em JSON às 01h46m58; pacote novo do frontend
+> (`index-pGDAA04L.js`) às 01h47. Falta: crédito real do evento 1555, ISS retido das dez vendas
+> (`specs/397-iss-retido-no-comprovante/dados-2026.md`), ver em iPhone e Android de verdade (dívidas 313 e 324). O menu
+> do Superadmin foi a 29 itens (o SC-001 da 367 dizia 28).
 > Antes: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
 > de expediente, a pedido do dono ("Pode publicar agora, por gentileza, porque eu já quero mandar pro pessoal"):
 > `lote-1812` → `main` (avanço direto, ponta `a1251884`), merges **374b-dialogo-rola-no-celular** (`ce246db2`),
@@ -423,13 +436,13 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **404-politica-de-quem-recebe** | *(no lote de 23/12, sem push)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
-| **385b-teclado-no-celular** | *(na branch, sem push)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
-| **400-credito-da-cliente** | *(NA BRANCH 22/12, sem push)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
-| **399-cobranca-de-material** | *(PRONTA NA BRANCH 21/12, sem push)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
-| **397-iss-retido-no-comprovante** | *(PRONTA NA BRANCH, sem push)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
-| **396-folgas-na-agenda** | Quem está fora na agenda do Superadmin: faixas de vários dias no Mês (Férias, Folga, Ausência, dia sem expediente), "Fora hoje" no Dia; o RH lança folga combinada direto na ficha | 2026-12-21 | — | (aqui) | ver Registro |
-| **395-busca-geral** | *(NA BRANCH, sem push)* Busca geral: o "Buscar" da barra de baixo e o Ctrl+K encontram evento (com o número), cliente, talento, figurino, orçamento, pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela, cada papel só o que pode ver; o "Mais" fica sem campo de busca | 2026-12-18 | — | (aqui) | ver Registro |
+| **404-politica-de-quem-recebe** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
+| **385b-teclado-no-celular** | *(EM PRODUÇÃO 23/12 ~01h47)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
+| **400-credito-da-cliente** | *(EM PRODUÇÃO 23/12 ~01h47)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
+| **399-cobranca-de-material** | *(EM PRODUÇÃO 23/12 ~01h47)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
+| **397-iss-retido-no-comprovante** | *(EM PRODUÇÃO 23/12 ~01h47)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
+| **396-folgas-na-agenda** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem está fora na agenda do Superadmin: faixas de vários dias no Mês (Férias, Folga, Ausência, dia sem expediente), "Fora hoje" no Dia; o RH lança folga combinada direto na ficha | 2026-12-21 | — | (aqui) | ver Registro |
+| **395-busca-geral** | *(EM PRODUÇÃO 23/12 ~01h47)* Busca geral: o "Buscar" da barra de baixo e o Ctrl+K encontram evento (com o número), cliente, talento, figurino, orçamento, pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela, cada papel só o que pode ver; o "Mais" fica sem campo de busca | 2026-12-18 | — | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -709,7 +722,7 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
 
-> **NO LOTE DE 23/12, sem push.** Nível 2, harness. Spec: `specs/404-politica-de-quem-recebe/spec.md`.
+> **EM PRODUÇÃO desde 23/12/2026 ~01h47** (lote). Nível 2, harness. Spec: `specs/404-politica-de-quem-recebe/spec.md`.
 
 **O pedido.** O dono, em 23/12: revisar a classificação de quem recebe cada novidade, e citar as mini correções só
 no fim do vídeo, quando interessam a quem recebe.
@@ -724,7 +737,7 @@ mas o campo só existe na aba Comercial. O script mostra quem **pode**; quem esc
 
 **Verificação.** `verify_404` 7/7, sem banco. `ruff check` limpo.
 
-**Falta.** O dono confirmar que grupo sem novidade própria não recebe mensagem.
+**Na rodada de 23/12**, aprovada pelo dono, Casting, Ensaios, Figurinos e Redes Sociais ficaram só com o grupo geral.
 
 ------
 ### 385b — O teclado do celular não esconde mais o que se digita   (385b-teclado-no-celular · 2026-12-23 · sem migration)
