@@ -423,6 +423,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **404-politica-de-quem-recebe** | *(no lote de 23/12, sem push)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
 | **385b-teclado-no-celular** | *(na branch, sem push)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
 | **400-credito-da-cliente** | *(NA BRANCH 22/12, sem push)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
 | **399-cobranca-de-material** | *(PRONTA NA BRANCH 21/12, sem push)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
@@ -706,6 +707,26 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ## Registro
 
+### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
+
+> **NO LOTE DE 23/12, sem push.** Nível 2, harness. Spec: `specs/404-politica-de-quem-recebe/spec.md`.
+
+**O pedido.** O dono, em 23/12: revisar a classificação de quem recebe cada novidade, e citar as mini correções só
+no fim do vídeo, quando interessam a quem recebe.
+
+**O que mudou.** `scripts/novidades.py` troca o palpite pelo nome do arquivo pela evidência: papéis da seção RBAC da
+spec e dos portões que o código ganhou. A skill `manto-novidades` ganhou a política (quem usa ou sente, peso, se pode
+ir ao grupo, tetos). A decisão da rodada mora em `docs/novidades/<data>.destinos.json`, que alimenta o texto e o "E
+mais" do vídeo, e o `--conferir` acusa o que faltou.
+
+**Pegadinha.** Portão largo não prova uso: inserir comprovante passa por `_CAN_EDIT_EVENT`, com Casting e Figurino,
+mas o campo só existe na aba Comercial. O script mostra quem **pode**; quem escreve confere se a tela mostra.
+
+**Verificação.** `verify_404` 7/7, sem banco. `ruff check` limpo.
+
+**Falta.** O dono confirmar que grupo sem novidade própria não recebe mensagem.
+
+------
 ### 385b — O teclado do celular não esconde mais o que se digita   (385b-teclado-no-celular · 2026-12-23 · sem migration)
 
 > **PRONTA NA BRANCH 23/12, sem push** (`C:\tmp\mp385b`). Nível 2, hotfix da 385: sobe só o `manto-frontend`, sem
@@ -827,7 +848,7 @@ resolver isso no sistema?"
 - Decisão: [o ISS retido mora no comprovante](decisoes/2026-12-21-iss-retido-mora-no-comprovante.md)
   (e não num campo único da venda).
 - O que preencher em produção depois do deploy, comprovante a comprovante:
-  [dados-2026](../specs/397-iss-retido-no-comprovante/dados-2026.md). Dívidas 315 a 320 no
+  [dados-2026](../specs/397-iss-retido-no-comprovante/dados-2026.md). Dívidas 315 e 325 a 329 no
   [docs/05](05_DIVIDA_TECNICA.md).
 
 **Verificação.** `verify_397` 11/11 no espelho `manto_397` (venda simples sem mudança, venda com
@@ -848,7 +869,7 @@ Superadmin, Cobranças e DRE.
   meses sem retenção deixaria de sair idêntica.
 - O teto de 5% é pela **venda inteira** (grupo), não por comprovante: no #1326 e no #1504 a retenção
   de mais de uma parcela veio descontada num pagamento só.
-- O sim/não "ISS retido" dos dados da nota (342) é outro campo e não entra na conta (dívida 317).
+- O sim/não "ISS retido" dos dados da nota (342) é outro campo e não entra na conta (dívida 326).
 - O alocador do Spec Kit devolveu 395 (já usado): a pasta e a branch 397 foram feitas à mão.
 
 ### 396 — Quem está fora aparece na agenda; o RH lança folga   (396-folgas-na-agenda · 2026-12-21 · sem migration)
