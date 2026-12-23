@@ -421,6 +421,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **396-folgas-na-agenda** | Quem está fora na agenda do Superadmin: faixas de vários dias no Mês (Férias, Folga, Ausência, dia sem expediente), "Fora hoje" no Dia; o RH lança folga combinada direto na ficha | 2026-12-21 | — | (aqui) | ver Registro |
 | **395-busca-geral** | *(NA BRANCH, sem push)* Busca geral: o "Buscar" da barra de baixo e o Ctrl+K encontram evento (com o número), cliente, talento, figurino, orçamento, pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela, cada papel só o que pode ver; o "Mais" fica sem campo de busca | 2026-12-18 | — | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
@@ -698,6 +699,31 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 396 — Quem está fora aparece na agenda; o RH lança folga   (396-folgas-na-agenda · 2026-12-21 · sem migration)
+
+**Motivação.** Ao fechar as férias de fim de ano, o dono pediu que o Superadmin visse na agenda "os dias que tem
+gente de folga. No estilo do google quando tem um evento que dura mais de um dia", e que tudo ficasse registrado
+no sistema. A folga do Ruan em 31/12 não tinha como entrar: só a pessoa avisava ausência.
+
+**O que mudou.**
+- `app/rh/folgas_ops.py` (novo): `no_periodo` e `lancar_folga`; `GET /api/rh/folgas?inicio=&fim=` e
+  `POST /api/rh/pessoas/<id>/folgas` ([docs/01](01_SISTEMA_E_BANCO.md)); `ausencia_ops._conferir_ferias` ganhou o
+  texto da recusa como parâmetro.
+- Tela: faixas na grade do Mês (`CalendarGrid`, prop `folgas`), "Fora hoje" no Dia (`ForaHoje`), "Lançar folga"
+  na aba Ausências de `/rh/pessoas/:id` (`LancarFolga`) ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regra: [RH, fluxo 9](regras-de-negocio/rh.md). Decisão:
+  [a agenda lê o RH](decisoes/2026-12-21-folgas-na-agenda-leem-o-rh.md).
+
+**Verificação.** `verify_396` 11/11 no espelho `manto_396` (dump de 21/12), com os dois 403 que devem falhar;
+`ruff check` e typecheck das três SPAs limpos; tela aberta com o plano de fim de ano semeado no espelho: Mês
+(desktop e 375 px, sem rolagem lateral da página), Dia 31/12 e a ficha do Ruan (recusa sobre férias e folga
+lançada).
+
+**Pegadinhas.**
+- A folga lançada pelo RH segue o limite da ausência: até 30 dias para trás e 365 para a frente.
+- Na lista de ausências da ficha ela aparece como "Falta combinada" (rótulo da 363 para o tipo `combinada`).
+- A semana com muita gente fora cresce em altura: cada faixa ocupa uma pista, como no Google.
 
 ### 395 — Busca geral: um campo que encontra tudo o que a pessoa pode ver   (395-busca-geral · 2026-12-18 · sem migration · na branch, sem push)
 

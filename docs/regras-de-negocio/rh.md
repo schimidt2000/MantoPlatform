@@ -45,6 +45,12 @@ sempre "eu"; `rh_*` é sempre o Superadmin.
    notificação é pedida dentro do toque e o aparelho é registrado em `push_assinaturas` (o mesmo Web Push da 332).
    Uma rotina de fundo roda a cada minuto, vê que lembretes estão devidos para cada pessoa e manda. Tocar na
    notificação abre "Meu ponto". A pessoa desliga em "Meu ponto" ("Desativar lembretes").
+9. **Folga lançada pelo RH e quem está fora na agenda** (396). O RH lança uma folga combinada direto na ficha da
+   pessoa (aba Ausências): é uma ausência `combinada` que já nasce `aceita`, decidida pelo RH, sem aviso no sino,
+   com as mesmas regras de data da ausência avisada, e recusada sobre período de férias. Abona o dia e **não**
+   consome férias; folga que desconta é período de férias. A agenda do Superadmin mostra quem está fora: período de
+   férias vivo, ausência aceita de dia inteiro (a `falta` mantida não entra; ausência de trecho também não) e dia sem
+   expediente. A leitura nunca leva o motivo da ausência.
 
 **Invariantes.**
 

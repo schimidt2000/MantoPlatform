@@ -9,6 +9,8 @@ import { AgendaToolbar } from "../components/AgendaToolbar";
 import { DayTimelineView } from "../components/DayTimelineView";
 import { AgendaListView } from "../components/AgendaListView";
 import { AgendaSearchResults } from "../components/AgendaSearchResults";
+import { ForaHoje } from "../components/ForaHoje";
+import { bordasDaGrade, useFolgas } from "../lib/folgas";
 import {
   type AgendaViewMode,
   shiftDay,
@@ -77,6 +79,13 @@ export function AgendaPage() {
   const events = agenda.data?.events ?? [];
   const semData = events.filter((ev) => !ev.start_at);
 
+  // Feature 396: quem está fora, só para o Superadmin (o servidor recusa os outros; aqui nem pedimos).
+  const veFolgas = Boolean(currentUser.data?.is_superadmin);
+  const grade = bordasDaGrade(ym);
+  const folgasQuery = useFolgas(grade.inicio, grade.fim, veFolgas && view === "month");
+  const folgas = folgasQuery.data?.folgas ?? [];
+  const mostraGrade = events.length > 0 || folgas.length > 0;
+
   function updateParams(next: { view?: AgendaViewMode; date?: string }) {
     const params = new URLSearchParams(searchParams);
     if (next.view) params.set("view", next.view);
@@ -129,7 +138,12 @@ export function AgendaPage() {
           <AgendaSearchResults q={q.trim()} />
         ) : (
           <>
-            {view === "day" && <DayTimelineView date={refDate} />}
+            {view === "day" && (
+              <>
+                <ForaHoje date={refDate} ligado={veFolgas} />
+                <DayTimelineView date={refDate} />
+              </>
+            )}
 
             {view !== "day" && agenda.isLoading && (
               <div className="space-y-3">
@@ -148,17 +162,18 @@ export function AgendaPage() {
               </div>
             )}
 
-            {view === "month" && agenda.data && events.length === 0 && (
+            {view === "month" && agenda.data && !mostraGrade && (
               <p className="py-10 text-center text-muted">
                 Nenhum evento neste mês.
               </p>
             )}
 
-            {view === "month" && agenda.data && events.length > 0 && (
+            {view === "month" && agenda.data && mostraGrade && (
               <div className="space-y-4">
                 <CalendarGrid
                   ym={ym}
                   events={events}
+                  folgas={folgas}
                   onDayClick={(dateKey) =>
                     updateParams({ view: "day", date: dateKey })
                   }

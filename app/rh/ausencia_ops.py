@@ -152,8 +152,11 @@ def _trecho(hora_inicio: Any, hora_fim: Any, um_dia: bool) -> tuple[time | None,
     return de, ate
 
 
-def _conferir_ferias(user_id: int, inicio: date, fim: date) -> None:
-    """Ausência sobre dia de férias é recusada na hora, apontando o período."""
+def _conferir_ferias(
+    user_id: int, inicio: date, fim: date, texto: str = "Você está de férias nesse período."
+) -> None:
+    """Ausência sobre dia de férias é recusada na hora, apontando o período. ``texto`` muda quando
+    quem lança é o RH, não a própria pessoa (feature 396)."""
     cruza = FeriasLancamento.query.filter(
         FeriasLancamento.user_id == user_id,
         FeriasLancamento.tipo == K.FERIAS_PERIODO,
@@ -163,7 +166,7 @@ def _conferir_ferias(user_id: int, inicio: date, fim: date) -> None:
     ).first()
     if cruza is not None:
         raise RhRecusa(
-            "Você está de férias nesse período.",
+            texto,
             status=409,
             codigo="em_ferias",
             periodo={"inicio": cruza.inicio.isoformat(), "fim": cruza.fim.isoformat()},
