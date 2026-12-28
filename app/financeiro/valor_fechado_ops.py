@@ -715,6 +715,9 @@ def incluir_pessoa(
         talento = None
     if talento is None:
         raise _campo("talent_id", "Selecione a pessoa.")
+    # A busca só traz ficha ativa. Rejeitar um cadastro pendente apaga a ficha, e o pagamento a prende.
+    if talento.status != "active":
+        raise _campo("talent_id", "Aprove o cadastro desta pessoa antes de inserir o valor.")
     valor = _ler_valor(dados.get("valor"))
     observacao = _ler_observacao(dados.get("observacao"))
     if ValorFechadoPessoa.query.filter_by(valor_fechado_id=pacote.id, talent_id=talento.id).first():
@@ -936,11 +939,13 @@ def _descricao(pessoa: ValorFechadoPessoa, casas: int) -> str:
 
 
 def _agrupado(pessoa: ValorFechadoPessoa, partes: list[dict]) -> dict:
-    """Um item da Planilha a partir dos itens das vagas da pessoa, já anotados (368, 383, 399)."""
+    """Um item da Planilha a partir dos itens das vagas da pessoa, já anotados (368, 383, 399).
+
+    ``partes`` chega na ordem da consulta da Planilha: pelo horário do evento.
+    """
     primeiro = partes[0]
     situacoes = {p["status"] for p in partes}
     situacao = situacoes.pop() if len(situacoes) == 1 else NAO_PAGO
-    partes = sorted(partes, key=lambda p: (p["evento_data"], p["id"]))
     item = {
         "type": TIPO_ITEM_PLANILHA,
         "id": pessoa.id,

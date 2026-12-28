@@ -17,6 +17,7 @@ import {
 import {
   STATUS_AGUARDANDO,
   descontoEsperado,
+  esperadoDoValorFechado,
   usePagamentos,
   useBulkPaymentAction,
   useExportPagamentosCsv,
@@ -362,6 +363,9 @@ export function PagamentosPage() {
         bv_itens: selectedItems
           .filter((i) => i.type === "bv")
           .map((i) => ({ id: Number(i.id), valor_esperado: i.amount })),
+        fechados: selectedItems
+          .filter((i) => i.type === "valor_fechado")
+          .map((i) => ({ id: Number(i.id), ...esperadoDoValorFechado(i) })),
         commission_ids: selectedItems
           .filter((i) => i.type === "commission")
           .map((i) => String(i.id)),

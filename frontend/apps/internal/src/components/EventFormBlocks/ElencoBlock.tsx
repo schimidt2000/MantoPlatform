@@ -63,6 +63,10 @@ function CharacterRow({
   maquiagemTravada,
   cacheOculto,
 }: CharacterRowProps) {
+  // Feature 401: com a mesma pessoa, o cachê é do pacote (o servidor também recusa). Trocou a pessoa,
+  // o campo abre vazio: a parte da divisão nunca foi combinada com quem entra.
+  const fechado =
+    value.valor_fechado && value.talent_id === value.valor_fechado.talent_id ? value.valor_fechado : null;
   return (
     <li className="space-y-2 border-b border-line pb-3 last:border-none">
       <div className="flex flex-wrap items-center gap-2">
@@ -96,11 +100,20 @@ function CharacterRow({
           emptyMessage="Nenhum talento encontrado."
           options={talentOpts}
           value={value.talent_id != null ? String(value.talent_id) : null}
-          onChange={(next) => onChange({ ...value, talent_id: next ? Number(next) : null })}
+          onChange={(next) =>
+            onChange({
+              ...value,
+              talent_id: next ? Number(next) : null,
+              ...(fechado ? { cache_value: null } : {}),
+            })
+          }
         />
         {/* Hotfix 356: quem não recebe o cachê da API (sem Casting) via R$ 0,00 aqui — e o campo
             parecia dizer que o elenco estava sem cachê. O servidor também ignora o valor. */}
-        {!cacheOculto && (
+        {!cacheOculto && fechado && (
+          <span className="text-xs text-muted">Valor fechado: {fechado.nome}</span>
+        )}
+        {!cacheOculto && !fechado && (
           <MoneyInput
             className="h-10 w-28 rounded-md border border-line bg-panel px-2 text-sm text-ink"
             value={value.cache_value ?? 0}

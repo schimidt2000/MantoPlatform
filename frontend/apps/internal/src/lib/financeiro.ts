@@ -405,6 +405,8 @@ export function invalidarFinanceiro(queryClient: ReturnType<typeof useQueryClien
   queryClient.invalidateQueries({ queryKey: ["gastos-recorrentes"] });
   // Feature 353: marcar uma parcela muda a situação do gasto na tela de Gastos Extras.
   queryClient.invalidateQueries({ queryKey: ["gastos-extras"] });
+  // Feature 401: a situação de cada pessoa do pacote vem do pagamento.
+  queryClient.invalidateQueries({ queryKey: ["valores-fechados"] });
 }
 
 /** Gera e baixa um CSV do resumo por vendedor do mês selecionado (feature 187) — client-side,
@@ -443,7 +445,9 @@ export type PagamentoItemType =
   | "commission"
   | "recurring"
   /** Feature 383: a diferença de um cachê que subiu depois de ir ao banco; o id é o da diferença. */
-  | "diferenca_cache";
+  | "diferenca_cache"
+  /** Feature 401: o valor fechado de uma pessoa, que paga vários eventos; o id é o da pessoa no pacote. */
+  | "valor_fechado";
 export type PaymentStatus = "nao_pago" | "pago" | "no_banco";
 /**
  * Situação de um item na Planilha. `aguardando_aprovacao` (feature 383) só existe na diferença de
@@ -509,6 +513,29 @@ export interface PagamentoItem {
    */
   cache_cheio?: number;
   desconto_material?: DescontoDeMaterialDoItem;
+  /** Feature 401, item `valor_fechado`: o que ele paga. `role_descontos` vai de volta ao marcar (399). */
+  valor_fechado?: ValorFechadoDoItem;
+  role_descontos?: { id: number; desconto_esperado: number }[];
+}
+
+/** Feature 401 — os eventos que um valor fechado cobre. */
+export interface ValorFechadoDoItem {
+  pacote_id: number;
+  /** O combinado, sem o desconto de material. */
+  valor: number;
+  observacao: string | null;
+  eventos: { event_id: number; titulo: string; data: string; funcao: string }[];
+}
+
+/**
+ * Feature 401: o que a Planilha mostrou neste valor fechado, para mandar junto ao marcar. O servidor
+ * recusa (409) se o valor ou o desconto mudou desde então, para o Pix e o sistema não divergirem.
+ */
+export function esperadoDoValorFechado(item: PagamentoItem) {
+  return {
+    valor_esperado: item.cache_cheio ?? item.amount,
+    role_descontos: item.role_descontos ?? [],
+  };
 }
 
 /** Feature 399 — o desconto de material de um cachê na Planilha. */
@@ -672,6 +699,8 @@ export interface SetPaymentStatusInput {
   valor_esperado?: number;
   /** Feature 399, cachê: o desconto de material que a Planilha mostrou (`descontoEsperado`). */
   desconto_esperado?: number;
+  /** Feature 401, valor fechado: o desconto de material que a Planilha mostrou em cada vaga. */
+  role_descontos?: { id: number; desconto_esperado: number }[];
 }
 
 /** Marca o status de um item de pagamento (feature 160). */
@@ -713,6 +742,8 @@ export interface BulkPaymentActionInput {
   bv_itens?: { id: number; valor_esperado: number }[];
   /** 399: o desconto de material que a Planilha mostrou em cada cachê; mudou, o backend pula. */
   role_descontos?: { id: number; desconto_esperado: number }[];
+  /** 401: os valores fechados, com o que a Planilha mostrou; mudou, o backend pula. */
+  fechados?: { id: number; valor_esperado: number; role_descontos: { id: number; desconto_esperado: number }[] }[];
   commission_ids: string[];
   month: string;
 }

@@ -28,6 +28,8 @@ export const TYPE_LABELS: Record<PagamentoItemType, string> = {
   recurring: "Recorrente",
   // Feature 383: a falta de um cachê que subiu depois de ir ao banco; o personagem vem embaixo.
   diferenca_cache: "Diferença",
+  // Feature 401: uma linha por pessoa, com os eventos embaixo.
+  valor_fechado: "Valor fechado",
 };
 
 export const TYPE_BADGE_CLASS: Record<PagamentoItemType, string> = {
@@ -39,6 +41,7 @@ export const TYPE_BADGE_CLASS: Record<PagamentoItemType, string> = {
   commission: "bg-green-soft text-green",
   recurring: "bg-gold-soft text-gold-ink",
   diferenca_cache: "bg-accent-soft text-accent",
+  valor_fechado: "bg-surface-2 text-muted",
 };
 
 /** Tipos elegíveis para seleção/ação em massa (mesmo escopo de `bulk_payment_action`). */
@@ -52,6 +55,7 @@ export const SELECTABLE_TYPES: PagamentoItemType[] = [
   // 387: toda linha da Planilha tem caixa de seleção; BV e conta recorrente ficaram de fora.
   "bv",
   "recurring",
+  "valor_fechado",
 ];
 
 /** Feature 383: a diferença aguardando aprovação não entra na seleção (nem no lote do Cora). */
@@ -72,6 +76,7 @@ export const STATUS_OPTIONS_BY_TYPE: Record<PagamentoItemType, PaymentStatus[]> 
   commission: ["nao_pago", "no_banco", "pago"],
   recurring: ["nao_pago", "no_banco", "pago"],
   diferenca_cache: ["nao_pago", "no_banco", "pago"],
+  valor_fechado: ["nao_pago", "no_banco", "pago"],
 };
 
 /**
@@ -309,6 +314,8 @@ export function searchIndexOf(
       item.event_title ?? "",
       item.copy_label ?? "",
       item.sublabel ?? "",
+      // 401: buscar pelo nome do evento acha a pessoa que recebe por ele num valor fechado.
+      ...(item.valor_fechado?.eventos ?? []).map((e) => `${e.titulo} ${e.funcao}`),
       item.person_name ?? "",
       formatBRL(item.amount),
       rawAmount(item.amount),

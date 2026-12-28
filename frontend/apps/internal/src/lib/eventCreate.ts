@@ -148,6 +148,8 @@ export interface CharacterInput {
   needs_makeup: boolean;
   is_singer: boolean;
   talent_id: number | null;
+  /** Feature 401, só na edição e só para a tela: quem está na vaga recebe por este valor fechado. */
+  valor_fechado?: { nome: string; talent_id: number | null } | null;
 }
 
 export interface ObservationInput {

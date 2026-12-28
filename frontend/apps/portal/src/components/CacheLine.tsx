@@ -2,6 +2,7 @@ import { Badge } from "@manto/ui";
 import { formatBRL } from "@manto/money";
 import { situacaoDoCache, type PortalRole } from "../lib/portalAgenda";
 import { DescontoDeMaterial, descontoDoCache } from "./DescontoDeMaterial";
+import { ValorFechadoLine } from "./ValorFechadoLine";
 
 /**
  * Exibição do cachê do artista — fonte única para Convites, Agenda e Histórico.
@@ -29,6 +30,10 @@ export function CacheLine({
   /** Exibe a situação de pagamento — só faz sentido em evento já realizado. */
   payment?: boolean;
 }) {
+  if (role.valor_fechado) {
+    return <ValorFechadoLine fechado={role.valor_fechado} variant={variant} payment={payment} />;
+  }
+
   if (!role.cache_defined) {
     return (
       <p className={variant === "destaque" ? "text-sm text-muted" : "text-xs text-muted"}>

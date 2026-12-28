@@ -353,6 +353,9 @@ def c6_recusas() -> None:
     _recusa(_incluir(pac, outro, 0, [livre]), 400, None, "valor")
     _recusa(_incluir(pac, outro, 500, []), 400, None, "vagas")
     _recusa(_incluir(pac, 999999999, 500, [livre]), 400, None, "talent_id")
+    pendente = _pessoa()
+    _sql("UPDATE talents SET status = 'pending' WHERE id = :i", i=pendente)
+    _recusa(_incluir(pac, pendente, 500, [livre]), 400, None, "talent_id")
     _recusa(_incluir(pac, outro, 500, [999999999]), 400, None, "vagas")
     _recusa(_incluir(pac, outro, 500, [livre, livre]), 400, None, "vagas")
     pac2 = _pacote(dias[0].date(), dias[1].date())["id"]

@@ -167,6 +167,11 @@ export interface RoleItem {
   dismissed: boolean;
   cache_value?: number | null; // só para casting/superadmin
   travel_cache?: number | null; // idem
+  /**
+   * Feature 401: a pessoa recebe por um valor fechado, e o `cache_value` é só a parte desta vaga na
+   * divisão interna: não se altera aqui nem se mostra à pessoa.
+   */
+  valor_fechado?: { pacote_id: number; nome: string } | null;
   cache_cap?: number | null; // só para superadmin (feature 239)
   /**
    * Feature 239 — a conta do teto em valores ("Ator cara-limpa: base 2h R$ 300 + noturno

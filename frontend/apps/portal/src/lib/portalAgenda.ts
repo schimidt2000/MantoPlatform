@@ -22,6 +22,11 @@ export interface PortalRole {
   cache_total: number;
   /** `false` enquanto a produção ainda não definiu o cachê — distingue de "combinado R$ 0,00". */
   cache_defined: boolean;
+  /**
+   * Feature 401: a pessoa combinou um valor só por vários eventos. Aqui `cache_value` vem zerado e
+   * `cache_defined` falso; o número a mostrar é este, igual em todos os eventos que ele cobre.
+   */
+  valor_fechado?: ValorFechadoDoPortal | null;
   payment_status: string;
   /**
    * Feature 383: o que já foi pago e o que falta desta escalação (cachê + deslocamento). Diferem de
@@ -151,6 +156,27 @@ export function useAckEventChange() {
       queryClient.invalidateQueries({ queryKey: AGENDA_KEY });
     },
   });
+}
+
+/** Feature 401 — o valor fechado como a pessoa o vê: um número só, sem a divisão por evento. */
+export interface ValorFechadoDoPortal {
+  id: number;
+  nome: string;
+  valor: number;
+  observacao: string | null;
+  eventos: number;
+  situacao: string;
+  recebido: number;
+  a_receber: number;
+  /** Desconto de material (399) somado de todos os eventos; nunca os dois ao mesmo tempo. */
+  descontado: number;
+  desconto_previsto: number;
+}
+
+/** "Pago", "A receber" ou "Pago em parte": do valor inteiro, não de um evento. */
+export function situacaoDoValorFechado(fechado: ValorFechadoDoPortal): string {
+  if (fechado.recebido > 0 && fechado.a_receber > 0) return "Pago em parte";
+  return fechado.situacao === "pago" ? "Pago" : "A receber";
 }
 
 /**

@@ -177,6 +177,9 @@ export function EventEditPage() {
           needs_makeup: r.needs_makeup,
           is_singer: r.is_singer,
           talent_id: r.talent?.id ?? null,
+          valor_fechado: r.valor_fechado
+            ? { nome: r.valor_fechado.nome, talent_id: r.talent?.id ?? null }
+            : null,
         })),
     );
     const coordinator = roles.find(
@@ -301,7 +304,7 @@ export function EventEditPage() {
         form_response_id: formResponse?.id ?? null,
         characters: characters
           .filter((c) => c.name.trim().length > 0)
-          .map(({ cache_value, ...resto }) =>
+          .map(({ cache_value, valor_fechado: _soDaTela, ...resto }) =>
             // Hotfix 356: cachê intocado (ou escondido) não vai — o servidor mantém o gravado.
             cacheOculto || (resto.role_id != null && cache_value === cacheCarregado[resto.role_id])
               ? resto
