@@ -1092,7 +1092,7 @@ def _handle_set_payment_status(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
         ).get(role.id)
         if marcacao is not None and marcacao.recusa:
             db.session.rollback()
-            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            flash(cobranca_material_ops.mensagem_da_recusa(marcacao.recusa), "error")
             return
         db.session.commit()
 

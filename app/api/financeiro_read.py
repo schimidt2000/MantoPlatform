@@ -683,6 +683,11 @@ def _serialize_pagamento_item(item: dict) -> dict:
     if item.get("desconto_material"):
         out["cache_cheio"] = float(item["cache_cheio"])
         out["desconto_material"] = item["desconto_material"]
+    # Feature 401: um item por pessoa, com os eventos que ele paga.
+    if item.get("valor_fechado"):
+        out["valor_fechado"] = item["valor_fechado"]
+        if item.get("role_descontos"):
+            out["role_descontos"] = item["role_descontos"]
     if item["type"] == "salary":
         out["gross_amount"] = float(item.get("gross_amount") or 0)
         out["advance_amount"] = float(item.get("advance_amount") or 0)
@@ -740,7 +745,10 @@ def api_financeiro_pagamentos() -> Any:
     if not _has_role(RoleName.FINANCEIRO, RoleName.SUPERADMIN):
         return jsonify({"error": {"message": "Sem permissão"}}), 403
 
+    from app.financeiro import valor_fechado_ops
+
     _resync_pending_commissions()
+    valor_fechado_ops.ressincronizar()
     now_sp = datetime.now(TZ_SP).replace(tzinfo=None)
     today = now_sp.date()
     month = request.args.get("month", today.strftime("%Y-%m"))
@@ -804,6 +812,9 @@ def api_financeiro_pagamentos() -> Any:
     from app.financeiro import cobranca_material_ops
 
     desconto_material = cobranca_material_ops.anotar_itens(items)
+    # Feature 401: as vagas de um valor fechado viram um item por pessoa. Depois dos anotadores, que
+    # trabalham por vaga, e antes dos totais, que por isso não mudam.
+    items = valor_fechado_ops.agrupar_itens(items)
 
     def _amt(item: dict) -> Decimal:
         v = item["amount"]

@@ -336,6 +336,7 @@ def _role_summary(
     pedido_da_venda: bool = False,
     cliente: str | None = None,
     descontos: dict | None = None,
+    fechados: dict[int, dict] | None = None,
 ) -> dict:
     """Serializa uma escalação do próprio talento — inclui sempre o cachê dele.
 
@@ -360,6 +361,9 @@ def _role_summary(
             lote `_cliente_para_o_coordenador`; `None` para todos os outros.
         descontos: Os descontos de material das vagas da pessoa (feature 399), de
             `cobranca_material_ops.descontos_do_talento` — de fora, uma leitura por lista.
+        fechados: Os valores fechados da pessoa (feature 401), de `valor_fechado_ops.do_portal` — de
+            fora, uma leitura por lista. Na vaga coberta o cachê por evento sai zerado e indefinido: a
+            divisão é conta interna, e a pessoa só vê o que combinou.
 
     Returns:
         O dicionário da escalação, tal como o portal o recebe.
@@ -386,6 +390,10 @@ def _role_summary(
             recebido = max(recebido - desconto.valor, 0)
         else:
             a_receber = max(a_receber - desconto.valor, 0)
+    fechado = (fechados or {}).get(role.valor_fechado_pessoa_id)
+    if role.valor_fechado_pessoa_id is not None:
+        cache_value = descontado = previsto = 0.0
+        recebido = a_receber = 0
     return {
         "role_id": role.id,
         "event_id": event.id,
@@ -405,7 +413,9 @@ def _role_summary(
         "cache_desconto_previsto": previsto,
         # `None` quando o cachê ainda não foi definido pela produção — a tela precisa distinguir
         # "combinado R$ 0,00" de "ainda não informado" para não anunciar um valor que não existe.
-        "cache_defined": role.cache_value is not None,
+        "cache_defined": role.cache_value is not None and role.valor_fechado_pessoa_id is None,
+        # Feature 401: o valor inteiro, igual em todos os eventos que ele cobre.
+        "valor_fechado": fechado,
         "payment_status": role.payment_status,
         # A agenda só mostra o link do figurino quando há ficha para ESTA pessoa ver.
         "has_figurino": has_figurino,
@@ -505,6 +515,12 @@ def get_agenda(talent: Talent) -> dict:
     from app.financeiro.cobranca_material_ops import descontos_do_talento
 
     descontos = descontos_do_talento(talent.id)
+    # Feature 401: idem para os valores fechados.
+    from app.financeiro.valor_fechado_ops import do_portal
+
+    fechados = do_portal(
+        (r.valor_fechado_pessoa_id for r in pending_invites + upcoming + past), descontos
+    )
 
     # `cache_total`/`payment_status` já vêm de `_role_summary` — antes eram anexados só aqui, que
     # era exatamente a razão de o cachê sumir nas outras duas listas.
@@ -516,6 +532,7 @@ def get_agenda(talent: Talent) -> dict:
             pedido_da_venda=role.event_id in da_venda,
             cliente=clientes.get(role.id),
             descontos=descontos,
+            fechados=fechados,
         )
 
     return {
@@ -1050,6 +1067,10 @@ def get_historico(talent: Talent) -> dict[str, Any]:
     from app.financeiro.cobranca_material_ops import descontos_do_talento
 
     descontos = descontos_do_talento(talent.id)
+    from app.financeiro.valor_fechado_ops import do_portal
+
+    # Feature 401: o valor fechado entra uma vez nos totais, não importa quantos eventos ele cobre.
+    fechados = do_portal((r.valor_fechado_pessoa_id for r in past), descontos)
 
     items = []
     total_paid = 0.0
@@ -1061,11 +1082,14 @@ def get_historico(talent: Talent) -> dict[str, Any]:
             has_figurino=role.event_id in com_ficha,
             pedido_da_venda=role.event_id in da_venda,
             descontos=descontos,
+            fechados=fechados,
         )
         # Feature 383: por partes — a vaga paga com diferença a receber entra nos dois totais.
         total_paid += item["cache_recebido"]
         total_pending += item["cache_a_receber"]
         items.append(item)
+    total_paid += sum(f["recebido"] for f in fechados.values())
+    total_pending += sum(f["a_receber"] for f in fechados.values())
 
     return {
         "items": items,

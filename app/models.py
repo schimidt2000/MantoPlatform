@@ -699,12 +699,85 @@ class EventRole(db.Model):
     # (todo o histórico e toda vaga que nunca mudou depois do banco). Quem grava é só
     # `app/financeiro/diferenca_cache_ops.py`; custo, DRE e teto continuam lendo o `cache_value`.
     cache_lancado = db.Column(db.Numeric(10, 2), nullable=True)
+    # Feature 401 — a vaga é paga por um valor fechado da pessoa, não pelo cachê dela. O `cache_value`
+    # segue gravado (é a parte da divisão, que custo e DRE leem), mas só `valor_fechado_ops` o muda.
+    valor_fechado_pessoa_id = db.Column(
+        db.Integer, db.ForeignKey("valores_fechados_pessoas.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    # O que o pacote fez para a pessoa estar aqui, e por isso o que desmarcar a casa desfaz:
+    # 'criada' (vaga de apoio nova) | 'escalada' (vaga vazia que ele preencheu) | NULL (já era dela).
+    valor_fechado_origem = db.Column(db.String(10), nullable=True)
 
     talent = db.relationship("Talent", lazy=True)
+    valor_fechado_pessoa = db.relationship("ValorFechadoPessoa", lazy=True)
     figurino_sheet = db.relationship("FigurinoSheet", lazy=True)
     dismisser = db.relationship("User", lazy=True, foreign_keys=[dismissed_by])
     # Dois FKs para `users` na mesma tabela: sem `foreign_keys` o mapper quebra no boot.
     autorizador = db.relationship("User", lazy=True, foreign_keys=[teto_autorizado_por])
+
+
+class ValorFechado(db.Model):
+    """Um combinado de cachê por pessoa que cobre vários eventos (feature 401) — "Natal 2026".
+
+    Nasceu do Natal de 2026: o dono fecha um valor por pessoa pelo trabalho inteiro dos dois dias
+    (deslocamento, espera, quantidade de casas), e o sistema só aceitava cachê por vaga. O período só
+    sugere quais eventos aparecem na tela; quem diz o que o pacote cobre são as vagas ligadas a cada
+    `ValorFechadoPessoa`. Núcleo: `app/financeiro/valor_fechado_ops.py`.
+    """
+    __tablename__ = "valores_fechados"
+    __table_args__ = (db.CheckConstraint("fim >= inicio", name="ck_valores_fechados_periodo"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(80), nullable=False)
+    inicio = db.Column(db.Date, nullable=False)
+    fim = db.Column(db.Date, nullable=False)
+    # NULL = cada pessoa recebe no último evento dela.
+    data_pagamento = db.Column(db.Date, nullable=True)
+    criado_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    criado_por_nome = db.Column(db.String(120), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+    atualizado_em = db.Column(db.DateTime, nullable=False)
+
+    pessoas = db.relationship(
+        "ValorFechadoPessoa", back_populates="pacote", lazy=True,
+        cascade="all, delete-orphan", passive_deletes=True,
+    )
+
+
+class ValorFechadoPessoa(db.Model):
+    """O valor fechado de uma pessoa num pacote (feature 401). O id é o do item na Planilha.
+
+    `valor` é o combinado: só muda por ato do Superadmin (e pela hora extra da 374, que soma). A parte de
+    cada vaga é gravada em `EventRole.cache_value`, e a soma delas é sempre igual a `valor` enquanto
+    nada foi para o banco. A situação de pagamento é derivada das vagas, nunca gravada aqui.
+    """
+    __tablename__ = "valores_fechados_pessoas"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "valor_fechado_id", "talent_id", name="uq_valores_fechados_pessoas_pacote_talent"
+        ),
+        db.CheckConstraint("valor > 0", name="ck_valores_fechados_pessoas_valor"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    valor_fechado_id = db.Column(
+        db.Integer, db.ForeignKey("valores_fechados.id", ondelete="CASCADE"), nullable=False
+    )
+    talent_id = db.Column(db.Integer, db.ForeignKey("talents.id"), nullable=False, index=True)
+    valor = db.Column(db.Numeric(10, 2), nullable=False)
+    observacao = db.Column(db.String(300), nullable=True)
+    # O dono corrigiu a divisão à mão: as partes atuais viram o peso da próxima divisão.
+    divisao_manual = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # Quantas vagas a pessoa tinha quando o Superadmin salvou por último: menos que isso é aviso no
+    # pacote (casa cancelada, evento excluído, pessoa trocada), sem o valor mudar sozinho.
+    casas = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    criado_em = db.Column(db.DateTime, nullable=False)
+    atualizado_em = db.Column(db.DateTime, nullable=False)
+
+    pacote = db.relationship("ValorFechado", back_populates="pessoas", lazy=True)
+    talent = db.relationship("Talent", lazy=True)
 
 
 class AlteracaoDeCache(db.Model):

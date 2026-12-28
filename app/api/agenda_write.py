@@ -260,6 +260,7 @@ def api_assign_role(role_id: int) -> Any:
 
     from app.calendar.cancel_ops import CancelValidationError
     from app.calendar.casting_ops import _UNSET, assign_role
+    from app.financeiro.valor_fechado_ops import ValorFechadoErro
 
     # Feature 368: a vaga que já tinha ido ao banco avisa quem salvou.
     avisos: list[str] = []
@@ -284,6 +285,9 @@ def api_assign_role(role_id: int) -> Any:
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
+    except ValorFechadoErro as exc:
+        db.session.rollback()
+        return json_error(exc.mensagem, exc.status, code=exc.codigo)
     return _event_detail_json(event, avisos)
 
 

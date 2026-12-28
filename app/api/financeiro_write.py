@@ -296,6 +296,19 @@ def api_set_payment_status() -> Any:
         # Feature 383: ramo próprio ANTES do cachê, pelo mesmo motivo da parcela.
         return _marcar_diferenca(_to_int(item_id), status)
 
+    from app.financeiro import valor_fechado_ops as fechado_ops
+
+    if item_type == fechado_ops.TIPO_ITEM_PLANILHA:
+        # Feature 401: ramo próprio ANTES do cachê, pelo mesmo motivo da parcela.
+        try:
+            desconto = _marcar_valor_fechado(body, _to_int(item_id), status, "Pagamento")
+        except fechado_ops.ValorFechadoErro as erro:
+            db.session.rollback()
+            extra = {"code": erro.codigo} if erro.codigo else {}
+            return json_error(erro.mensagem, erro.status, **extra)
+        db.session.commit()
+        return jsonify({"status": status, "desconto_material": float(desconto)})
+
     # Feature 399: a situação do cachê é gravada junto com o desconto de material — saindo de Não
     # pago o desconto previsto vira lançamento; voltando, é desfeito. `desconto_esperado` é o que a
     # Planilha mostrou: se mudou no meio do caminho, nada é gravado e a tela recarrega.
@@ -313,7 +326,9 @@ def api_set_payment_status() -> Any:
         return json_error("Item não encontrado", 400)
     if marcacao.recusa:
         db.session.rollback()
-        return json_error(cobranca_ops.MSG_DESCONTO_MUDOU, 409, code=marcacao.recusa)
+        return json_error(
+            cobranca_ops.mensagem_da_recusa(marcacao.recusa), 409, code=marcacao.recusa
+        )
     role = marcacao.role
     talent_name = role.talent.full_name if role.talent else "—"
     audit(
@@ -326,6 +341,39 @@ def api_set_payment_status() -> Any:
     )
     db.session.commit()
     return jsonify({"status": status, "desconto_material": float(marcacao.desconto)})
+
+
+def _esperados(corpo: dict) -> dict[int | None, Any]:
+    """O desconto de material que a tela mostrou em cada vaga (`role_descontos`, feature 399)."""
+    return {
+        _to_int(d.get("id")): d.get("desconto_esperado")
+        for d in (corpo.get("role_descontos") or [])
+        if isinstance(d, dict)
+    }
+
+
+def _marcar_valor_fechado(corpo: dict, pessoa_id: int | None, status: str, origem: str) -> Decimal:
+    """Marca o valor fechado de uma pessoa (401), na linha ou no lote. Não comita."""
+    from app.financeiro import valor_fechado_ops as fechado_ops
+    from app.utils import audit
+
+    pessoa, anterior, desconto = fechado_ops.marcar(
+        pessoa_id,
+        status,
+        valor_esperado=corpo.get("valor_esperado"),
+        esperados=_esperados(corpo),
+        autor_id=current_user.id,
+        autor_nome=current_user.name,
+    )
+    detalhe = f" | desconto de material: R$ {desconto}" if desconto else ""
+    audit(
+        "payment",
+        fechado_ops.ENTIDADE,
+        pessoa.id,
+        pessoa.talent.full_name,
+        f"{origem}: {anterior} → {status} | {pessoa.pacote.nome}, R$ {pessoa.valor}{detalhe} (API)",
+    )
+    return desconto
 
 
 def _detalhe_do_desconto(marcacao: Any, status: str) -> str:
@@ -416,6 +464,8 @@ def api_bulk_payment_action() -> Any:
     recurring_ids = body.get("recurring_ids") or []  # 387: contas recorrentes do mês
     # 387: o BV vai com o valor que a Planilha mostrou, como na linha (305): mudou, fica de fora.
     bv_itens = [i for i in (body.get("bv_itens") or []) if isinstance(i, dict)]
+    # Feature 401: os valores fechados, cada um com o valor e os descontos que a Planilha mostrou.
+    fechados = [i for i in (body.get("fechados") or []) if isinstance(i, dict)]
 
     if not (
         role_ids
@@ -426,6 +476,7 @@ def api_bulk_payment_action() -> Any:
         or diferenca_ids
         or recurring_ids
         or bv_itens
+        or fechados
     ):
         return jsonify({"changed": 0, "skipped": []})
 
@@ -448,6 +499,18 @@ def api_bulk_payment_action() -> Any:
     if action == "delete":
         # 383: a diferença ainda não paga da vaga excluída sai junto; a diferença não se exclui
         # pela Planilha.
+        # Feature 401: a vaga de um valor fechado não se exclui por aqui; sai pelo evento ou pelo pacote.
+        cobertas = {
+            rid
+            for (rid,) in db.session.query(EventRole.id)
+            .filter(EventRole.id.in_(r_ids or [0]), EventRole.valor_fechado_pessoa_id.isnot(None))
+            .all()
+        }
+        r_ids = [i for i in r_ids if i not in cobertas]
+        if cobertas or fechados:
+            skipped.append(
+                f"{len(fechados) or len(cobertas)} valor(es) fechado(s) — altere em Valores fechados"
+            )
         dif_ops.apagar_abertas(r_ids)
         if d_ids:
             skipped.append(f"{len(d_ids)} diferença(s) de cachê — mude o cachê da vaga")
@@ -482,11 +545,7 @@ def api_bulk_payment_action() -> Any:
         # cujo desconto mudou desde que a Planilha abriu fica de fora (como o BV, 387).
         from app.financeiro import cobranca_material_ops as cobranca_ops
 
-        esperados = {
-            _to_int(d.get("id")): d.get("desconto_esperado")
-            for d in (body.get("role_descontos") or [])
-            if isinstance(d, dict)
-        }
+        esperados = _esperados(body)
         marcacoes = cobranca_ops.marcar_caches(
             r_ids,
             action,
@@ -494,10 +553,13 @@ def api_bulk_payment_action() -> Any:
             autor_id=current_user.id,
             autor_nome=current_user.name,
         )
-        divergentes = 0
+        divergentes = cobertas = 0
         for rid in dict.fromkeys(r_ids):
             marcacao = marcacoes.get(rid)
             if marcacao is None:
+                continue
+            if marcacao.recusa == cobranca_ops.RECUSA_VALOR_FECHADO:
+                cobertas += 1
                 continue
             if marcacao.recusa:
                 divergentes += 1
@@ -516,6 +578,22 @@ def api_bulk_payment_action() -> Any:
             skipped.append(
                 f"{divergentes} cachê(s) com desconto de material alterado — recarregue a Planilha"
             )
+        if cobertas:
+            skipped.append(
+                f"{cobertas} cachê(s) de valor fechado — recarregue a Planilha e marque a pessoa"
+            )
+
+        from app.financeiro import valor_fechado_ops as fechado_ops
+
+        for item in fechados:
+            # A recusa desfaz o próprio item (savepoint do núcleo) e o lote segue com os outros.
+            try:
+                _marcar_valor_fechado(item, _to_int(item.get("id")), action, "Bulk")
+            except fechado_ops.ValorFechadoErro as erro:
+                skipped.append(f"Valor fechado: {erro.mensagem}")
+                continue
+            changed += 1
+
         for sid in s_ids:
             sp = SalaryPayment.query.get(sid)
             if sp:
@@ -809,9 +887,11 @@ def api_export_pagamentos() -> Any:
         return denied
 
     from app.constants import now_sp
+    from app.financeiro import valor_fechado_ops
     from app.financeiro.atrasados_ops import caches_em_aberto_anteriores
     from app.financeiro.routes import _STATUS_LABELS, _pagamentos_query
 
+    valor_fechado_ops.ressincronizar()
     today = now_sp().date()
     month = request.args.get("month", today.strftime("%Y-%m"))
     roles = _pagamentos_query(month)
@@ -829,17 +909,36 @@ def api_export_pagamentos() -> Any:
     writer.writerow(
         ["Data", "Evento", "Função", "Nome", "Valor", "Pix", "Situação", "Desconto de material"]
     )
-    for r in roles:
+
+    def _a_pagar(r: EventRole) -> tuple[Decimal | None, Decimal | None]:
         # 383: com o cachê alterado depois do banco, o item da vaga é o que foi lançado.
         valor = r.cache_lancado if r.cache_lancado is not None else r.cache_value
         desconto = descontos[r.id].valor if r.id in descontos else None
         if desconto and valor is not None:
             valor = max(Decimal("0.00"), Decimal(valor).quantize(Decimal("0.01")) - desconto)
+        return valor, desconto
+
+    # Feature 401: um valor fechado é uma linha só, na primeira vaga da pessoa.
+    fechados = valor_fechado_ops.linhas_do_csv(roles, now_sp())
+    por_id = {r.id: r for r in roles}
+    escritos: set[int] = set()
+    for r in roles:
+        valor, desconto = _a_pagar(r)
+        quando, evento, funcao = r.event.start_at, r.event.title, r.character_name
+        fechado = fechados.get(r.valor_fechado_pessoa_id)
+        if fechado is not None:
+            if r.valor_fechado_pessoa_id in escritos:
+                continue
+            escritos.add(r.valor_fechado_pessoa_id)
+            pares = [_a_pagar(por_id[i]) for i in fechado.role_ids]
+            valor = sum((v for v, _d in pares if v), Decimal("0.00"))
+            desconto = sum((d for _v, d in pares if d), Decimal("0.00")) or None
+            quando, evento, funcao = fechado.data, fechado.pacote, fechado.descricao
         writer.writerow(
             [
-                r.event.start_at.strftime("%d/%m/%Y") if r.event.start_at else "",
-                r.event.title,
-                r.character_name,
+                quando.strftime("%d/%m/%Y") if quando else "",
+                evento,
+                funcao,
                 r.talent.full_name if r.talent else "",
                 valor if (valor or desconto) else "",
                 r.talent.pix_key if r.talent else "",

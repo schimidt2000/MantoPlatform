@@ -83,6 +83,8 @@ NAO_PAGO = "nao_pago"
 #: Recusas de `marcar_caches`, por vaga.
 RECUSA_DESCONTO_MUDOU = "desconto_mudou"
 RECUSA_PELA_PLANILHA = "desconto_material"
+#: Feature 401: a vaga é paga pelo valor fechado da pessoa, nunca sozinha.
+RECUSA_VALOR_FECHADO = "valor_fechado"
 
 MSG_DESCONTO_MUDOU = (
     "O desconto de material deste cachê mudou. Recarregue a Planilha de Pagamentos."
@@ -90,6 +92,17 @@ MSG_DESCONTO_MUDOU = (
 MSG_PELA_PLANILHA = (
     "Este cachê tem desconto de material. Marque o pagamento pela Planilha de Pagamentos."
 )
+MSG_VALOR_FECHADO = (
+    "Este cachê faz parte de um valor fechado. Marque o pagamento da pessoa na Planilha de Pagamentos."
+)
+
+
+def mensagem_da_recusa(recusa: str | None) -> str:
+    """O texto de cada recusa de `marcar_caches`, para todas as portas dizerem o mesmo."""
+    return {
+        RECUSA_PELA_PLANILHA: MSG_PELA_PLANILHA,
+        RECUSA_VALOR_FECHADO: MSG_VALOR_FECHADO,
+    }.get(recusa or "", MSG_DESCONTO_MUDOU)
 
 _ZERO = Decimal("0.00")
 
@@ -881,6 +894,7 @@ def marcar_caches(
     esperados: dict[int, Any] | None,
     autor_id: int | None,
     autor_nome: str,
+    do_pacote: bool = False,
 ) -> dict[int, Marcacao]:
     """Grava a situação de pagamento das vagas e o desconto de material junto. Não comita.
 
@@ -901,6 +915,8 @@ def marcar_caches(
             vaga com desconto previsto é recusada (`desconto_material`) e vai para a Planilha.
         autor_id: Quem marcou.
         autor_nome: Nome de quem marcou.
+        do_pacote: Só `valor_fechado_ops.marcar` passa `True` (feature 401), com todas as vagas da
+            pessoa. Nas outras portas a vaga coberta é recusada (`valor_fechado`).
 
     Returns:
         `{event_role_id: Marcacao}` das vagas que existem.
@@ -944,6 +960,9 @@ def marcar_caches(
         anterior = role.payment_status or NAO_PAGO
         marcacao = Marcacao(role=role, anterior=anterior)
         resultado[role.id] = marcacao
+        if role.valor_fechado_pessoa_id is not None and not do_pacote:
+            marcacao.recusa = RECUSA_VALOR_FECHADO
+            continue
         if anterior == NAO_PAGO and status != NAO_PAGO:
             partes = previsto.get(role.id, [])
             total = sum((p.valor for p in partes), _ZERO)

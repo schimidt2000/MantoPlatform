@@ -1,8 +1,7 @@
 # Feature 401 — Valor fechado de cachê por pessoa (Natal e outras datas especiais)
 
 **Branch**: `401-valor-fechado-de-cache` (da `main`, `1938d997`, worktree `C:\tmp\mp401`) · **Created**: 2026-12-22 ·
-**Status**: Rascunho — espera as respostas do dono (seção "Perguntas em aberto") antes do plano · **Migration**: sim,
-aditiva (a desenhar no plano) · **Nível**: 1 (feature: migration, tela nova, agenda + financeiro + portal) —
+**Status**: Confirmada em 28/12/2026 (seção "Decisões") · **Migration**: sim, aditiva (`f401a1b2c3d4`) · **Nível**: 1 (feature: migration, tela nova, agenda + financeiro + portal) —
 constituição, Princípio VI
 
 ## O pedido
@@ -57,14 +56,17 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
   aparece no evento como qualquer outra de apoio, para o Casting, o figurino e o Portal saberem que a pessoa vai.
 - Pessoa ainda sem nome ("Cantor 1", "Coordenador da Rosa") não entra no pacote: entra quando for escalada. O
   pacote avisa "2 vagas dos eventos deste pacote estão sem pessoa".
-- O pacote pode ser criado **depois** dos eventos, enquanto os cachês não foram para o banco (o Natal de 2026 vai
-  acontecer antes de a feature existir).
+- O pacote pode ser criado **depois** dos eventos, enquanto os cachês não foram para o banco (o Natal de 2026
+  aconteceu antes de a feature existir).
+- **Vaga vazia também entra.** Em 28/12/2026 quase todas as vagas dos dias 24 e 25 estavam sem pessoa, porque o
+  Casting esperou os valores. Marcar uma vaga vazia para a pessoa a escala ali, na mesma gravação. O convite por
+  e-mail só sai se o evento ainda não aconteceu.
 
 ### 2. A divisão entre os eventos (rateio)
 
 - O valor fechado de cada pessoa é dividido entre as vagas dela no pacote e gravado no cachê de cada vaga. A soma
   das vagas é sempre igual ao valor fechado, ao centavo (a sobra do arredondamento vai para a última vaga).
-- **Regra padrão proposta**: proporcional ao valor de tabela de cada vaga (o limite que a vaga já tem); vaga sem
+- **Regra padrão**: proporcional ao valor de tabela de cada vaga (o limite que a vaga já tem); vaga sem
   limite entra com peso igual à média das outras, ou todas iguais se nenhuma tiver. Assim o show pesa mais que a
   visita, e Bertioga mais que o Tatuapé, sem o dono digitar nada.
 - O dono pode **corrigir a divisão de uma pessoa à mão** (valores por evento que somem o fechado). Divisão corrigida
@@ -89,9 +91,10 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
   pessoa é refeita, o valor fechado fica. Quem entra no lugar começa sem cachê e fora do pacote.
 - Eventos do mesmo período com gente **fora** do pacote seguem com cachê por vaga, normalmente. Uma mesma pessoa
   pode ter vagas dentro e fora (um evento corporativo no dia 23, por exemplo).
-- Excluir o pacote devolve as vagas ao cachê por vaga **com o valor da divisão** (não zera nada) e apaga as vagas de
-  apoio criadas por ele que estiverem sem figurino feito e sem pagamento. Recusado se algo do pacote já foi para o
-  banco.
+- **Desmarcar uma casa** da pessoa desfaz o que o pacote fez ali: a vaga de apoio criada por ele é excluída, a vaga
+  vazia que ele preencheu volta a ficar vazia, e quem já estava escalado continua escalado, sem cachê.
+- **Tirar a pessoa ou excluir o pacote** não apaga nada: as vagas voltam ao cachê por vaga **com o valor da
+  divisão**, e a escala fica. Recusado se algo já foi para o banco.
 
 ### 4. Pagamento
 
@@ -104,8 +107,9 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
 - No lote de Pix do Cora entra como uma linha por pessoa, descrição "Natal 2026" (a soma por chave da 378 já junta
   com o que mais ela tiver a receber).
 - **Depois de No banco ou Pago**, mudar o valor fechado segue as mesmas regras do cachê da vaga: o Superadmin
-  altera, fica o rastro (368) e, se subiu, só a diferença vai para a Planilha como item próprio (383), agora no
-  nível do pacote e não da vaga.
+  altera, fica o rastro (368) e, se subiu, só a diferença vai para a Planilha como item próprio (383). A mudança
+  cai inteira na **última casa** da pessoa, para nascer uma linha só; as outras partes não mudam.
+- O desconto de material perdido (399) continua valendo: ele é calculado por vaga e o item mostra o líquido.
 
 ### 5. Custo, margem e DRE
 
@@ -118,8 +122,9 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
 
 ### 6. O que a pessoa vê (Portal do Artista e convite)
 
-- No Portal, os eventos do pacote aparecem na agenda como hoje, **sem valor por evento**. No lugar, um cartão
-  "Natal 2026 · valor fechado R$ 2.300 · 3 eventos" com a observação e a situação do pagamento.
+- No Portal, os eventos do pacote aparecem na agenda e no histórico como hoje, **sem valor por evento**. No lugar
+  do cachê, cada um mostra "Valor fechado · Natal 2026", o valor combinado e quantos eventos ele cobre. Nos totais
+  do histórico, o valor fechado entra uma vez.
 - O convite (e-mail e Portal) dos eventos do pacote mostra "Valor fechado do Natal 2026" no lugar do cachê do
   evento. Nunca mostra a divisão: ela é conta interna.
 
@@ -128,7 +133,7 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
 | Ação | Quem |
 |---|---|
 | Criar, alterar e excluir pacote; informar e alterar valor fechado; corrigir a divisão | Superadmin (papel real; "Ver como" não conta) |
-| Ver o pacote e os valores | Superadmin e Casting (o Casting já vê cachê), somente leitura |
+| Ver o pacote e os valores | Superadmin, Casting e Financeiro (os três já veem cachê), somente leitura. Venda e margem: só o Superadmin |
 | Ver e marcar o item na Planilha, exportar o lote | Financeiro e Superadmin, como hoje |
 | Ver "Valor fechado" na vaga, sem número | os papéis que hoje veem a vaga e não veem cachê |
 
@@ -183,25 +188,26 @@ desenhada a partir das dez páginas montadas à mão neste Natal.
 - A soma do custo dos eventos do pacote na DRE bate com o total fechado, ao centavo.
 - Nenhuma pessoa vê, no Portal ou no e-mail, valor diferente do que combinou.
 
-## Perguntas em aberto (para o dono, antes do plano)
+## Decisões
 
-1. **Divisão padrão.** Proporcional ao valor de tabela de cada vaga (proposta), ou partes iguais por casa? Muda só a
-   margem de cada evento; o total e o pagamento são os mesmos.
-2. **Natal de 2026.** A feature não fica pronta antes do pagamento. Paga-se pela planilha, como em 2025, e o pacote
-   é lançado depois só para o custo entrar no sistema (já como Pago)? Ou o pagamento espera a feature? A resposta
-   decide se o pacote precisa aceitar vaga já paga por fora (hoje a proposta recusa).
-3. **Quem cria.** Só o Superadmin (proposta), ou o Casting também, dentro de um teto que o dono dá ao pacote?
-4. **Data do pagamento.** O item vence no último evento da pessoa (proposta) ou numa data que o dono escolhe no
-   pacote (em 2025, todos no mesmo dia)?
-5. **Pessoa sem vaga.** Pode o pacote criar a vaga de apoio no evento (proposta), ou coordenador e motorista de
-   Natal devem ficar só no pacote, sem aparecer no evento? Sem vaga, o custo deles não entra na margem de nenhuma
-   casa.
-6. **Maquiagem e som.** Maquiador e técnico entram como pessoas do pacote (proposta), ou seguem como gasto do
-   evento?
-7. **O que a pessoa vê.** Confirma que o Portal mostra só o valor fechado, sem divisão por casa?
-8. **Nome.** "Valor fechado" na tela (proposta) ou outro nome que a equipe já usa ("Visitas Mágicas" era o nome da
-   linha de 2025)?
-9. **Logística.** Confirma que fica para uma feature própria, depois desta?
+Em 28/12/2026 o dono respondeu "Fazer a 401 antes" à escolha entre lançar o Natal pela tela de hoje ou construir a
+feature. As outras perguntas do rascunho não tiveram resposta expressa: vale a proposta que estava na spec, e
+cada uma pode mudar sem refazer o resto.
+
+| # | Pergunta | Decisão | De quem |
+|---|---|---|---|
+| 1 | Divisão padrão | Proporcional ao limite de cada vaga; partes iguais quando nenhuma tem limite | proposta |
+| 2 | Natal de 2026 | O pagamento espera a feature; vaga já paga continua recusada | **dono, 28/12** |
+| 3 | Quem cria | Só o Superadmin, pelo papel real | proposta |
+| 4 | Data do pagamento | Último evento da pessoa; o pacote aceita uma data única, opcional | proposta, com a data opcional |
+| 5 | Pessoa sem vaga | O pacote cria a vaga de apoio no evento | proposta |
+| 6 | Maquiagem e som | Entram como pessoas do pacote, se tiverem ficha de artista | proposta |
+| 7 | O que a pessoa vê | Só o valor fechado, nunca a divisão | proposta |
+| 8 | Nome na tela | "Valor fechado" | proposta |
+| 9 | Logística | Feature própria, depois | proposta |
+
+Definidos no plano: o período do pacote só sugere eventos (para incluir um ensaio de outro dia, aumenta-se o
+período); o artista confirmado não recebe e-mail quando o valor fechado muda (o dono negocia direto com ele).
 
 ## Fora de escopo
 

@@ -852,7 +852,7 @@ def aplicar(
     """
     from app.calendar.casting_ops import _cache_changes
     from app.calendar.comercial_ops import acompanhar_bv_da_venda
-    from app.financeiro import alteracao_cache_ops
+    from app.financeiro import alteracao_cache_ops, valor_fechado_ops
 
     antes = _travar(event)
     conta = _conta_conferida(event, minutos, role_ids, assinatura)
@@ -906,9 +906,12 @@ def aplicar(
                 event, role, foto, autor_id=autor_id, autor_nome=autor_nome, agora=agora
             )
         )
+        # Feature 401: vaga coberta soma no valor fechado, e o e-mail cita o valor fechado, não a parte.
+        fechado = valor_fechado_ops.somar_ao_valor(role, x.valor_pessoa)
         if role.invite_status == "accepted":
+            antes_dela, depois_dela = fechado or (cache_antes, role.cache_value)
             mudancas = _cache_changes(
-                cache_antes, role.cache_value, role.travel_cache, role.travel_cache
+                antes_dela, depois_dela, role.travel_cache, role.travel_cache
             )
             role.event_changed_at = agora
             role.change_description = "\n".join(mudancas)
@@ -1080,6 +1083,8 @@ def desfazer(
             "Não é possível desfazer: o valor da venda ficou menor que o da hora extra.",
         )
 
+    from app.financeiro import valor_fechado_ops
+
     agora = now_sp()
     resultado = Resultado(registro=registro)
     event.sale_value = _dec(event.sale_value) - valor
@@ -1096,9 +1101,12 @@ def desfazer(
             role.cache_cap_note = _sem_o_sufixo(role.cache_cap_note, a_menos)
         if role.teto_autorizado is not None and _dec(role.teto_autorizado) >= a_menos:
             role.teto_autorizado = _dec(role.teto_autorizado) - a_menos
+        # Feature 401: vaga coberta soma no valor fechado, e o e-mail cita o valor fechado, não a parte.
+        fechado = valor_fechado_ops.somar_ao_valor(role, -a_menos)
         if role.invite_status == "accepted":
+            antes_dela, depois_dela = fechado or (cache_antes, role.cache_value)
             mudancas = _cache_changes(
-                cache_antes, role.cache_value, role.travel_cache, role.travel_cache
+                antes_dela, depois_dela, role.travel_cache, role.travel_cache
             )
             role.event_changed_at = agora
             role.change_description = "\n".join(mudancas)

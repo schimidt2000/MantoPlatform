@@ -483,6 +483,12 @@ def _serialize_role(
         # todas ocupadas — vai a todo leitor do elenco (não carrega dinheiro).
         "sobrando": _sobra_da_vaga(role),
     }
+    # Feature 401: a vaga é paga pelo valor fechado da pessoa. Sem número: o nome do pacote sai para
+    # todos os papéis que veem a vaga; o cachê continua no bloco de quem vê cachê.
+    fechado = role.valor_fechado_pessoa if role.valor_fechado_pessoa_id else None
+    data["valor_fechado"] = (
+        {"pacote_id": fechado.valor_fechado_id, "nome": fechado.pacote.nome} if fechado else None
+    )
     # Nenhum dado de dinheiro sai para a vaga de presença: sem valor no payload, nenhuma tela
     # futura consegue reintroduzir o campo por descuido.
     if show_casting and not data["is_presence"]:

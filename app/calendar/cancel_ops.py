@@ -2289,6 +2289,10 @@ def _encerrar_os_dias(
     multas = _multas_do_ato(canc, pedido, actor)
     emails = _alvos_do_email(escalados)
     avisados = {"email": len(emails), **sinos}
+    # Feature 401: casa cancelada sai da divisão; o valor fechado da pessoa fica nas outras.
+    from app.financeiro import valor_fechado_ops
+
+    valor_fechado_ops.recompor(valor_fechado_ops.pessoas_dos_eventos(d.id for d in forma.dias))
 
     papel = ", ".join(r.name for r in actor.roles)[:60] or None
     for dia in forma.dias:
