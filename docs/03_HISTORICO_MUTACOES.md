@@ -759,8 +759,9 @@ Natal inteiro numa cópia: 23 pessoas, 63 vagas, R$ 43.750,00; a Planilha subiu 
 Histórico do Portal; no computador, o pacote e a Planilha. Não conferidos na tela: excluir pacote, a Agenda do Portal com evento futuro e o e-mail do
 convite (provados só pelo verify), e celular de verdade.
 
-**Falta.** Lançar o Natal pela tela: 24 pessoas, R$ 45.050,00, com os valores do Mickey e da Minnie que o dono deu em
-28/12 (650 cada). A ficha do Higor Bécker está pendente de aprovação, e ficha pendente não entra no pacote.
+**Uso em produção (28/12).** O Natal foi lançado pela tela no mesmo dia, a pedido do dono: pacote "Natal 2026", 24 pessoas,
+R$ 45.050,00 em 21 eventos. Conferido no banco (a soma das vagas dá o valor de cada um) e na Planilha (24 itens, nenhum
+cachê em dobro); o corporativo do dia 25 (#1552) ficou com o cachê próprio. **Falta** avisar a equipe.
 
 ### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
 
