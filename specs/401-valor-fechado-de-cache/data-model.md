@@ -20,6 +20,7 @@
 | `valor` | numeric(10,2), CHECK > 0 | só muda por ato do Superadmin e pela hora extra (374) |
 | `observacao` | varchar(300), nulo | a pessoa vê no Portal |
 | `divisao_manual` | bool, padrão falso | verdadeiro = pesos são as partes atuais |
+| `casas` | int, padrão 0 | quantas vagas ela tinha no último salvar; só serve ao aviso "tinha N vagas e agora tem M" |
 | `autor_id`, `criado_em`, `atualizado_em` | | |
 
 ## `event_roles` (duas colunas)

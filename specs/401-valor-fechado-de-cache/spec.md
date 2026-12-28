@@ -76,15 +76,16 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
   valor entre os que ficaram, e a tela avisa "A casa das 22h saiu. O valor do Will continua R$ 3.000." para o dono
   decidir.
 - A divisão passa do limite da vaga quando precisar: quem cria o pacote é o Superadmin, o único que ultrapassa o
-  limite, e a autorização fica gravada na vaga como a de hoje (339).
+  limite. O teto autorizado da vaga (339) **não** é gravado: a autorização é do pacote, e um teto gravado
+  sobreviveria a ele e valeria para quem entrasse na vaga depois.
 
 ### 3. Convivência com o cachê por vaga
 
 - Vaga dentro de um pacote mostra, no card do Casting e no "Editar tudo", "Valor fechado · Natal 2026" no lugar do
   campo de cachê, com link para o pacote. Tentar salvar cachê nela é recusado com o motivo (409 próprio), para
   todos os papéis: o valor se muda no pacote.
-- Vaga com cachê já lançado à mão, **Não paga**: ao entrar no pacote o valor antigo é substituído pela divisão, e a
-  tela mostra antes "Estas 6 vagas já têm cachê (R$ 4.150 no total). Ele será substituído."
+- Vaga com cachê já lançado à mão, **Não paga**: ao entrar no pacote o valor antigo é substituído pela divisão. A
+  tela nunca a marca sozinha: mostra "cachê de R$ X" ao lado dela, e o dono marca se quiser.
 - Vaga **No banco ou Paga** não entra em pacote: a tela diz qual e por quê. (Quem já recebeu por fora, o dono
   desconta no valor fechado e escreve na observação.)
 - Tirar a pessoa de uma vaga do pacote, trocar a pessoa ou excluir a vaga: a vaga sai do pacote, a divisão da
@@ -118,7 +119,7 @@ duas coisas: **quem pode mexer no valor** e **como ele é pago e mostrado**.
   divide o custo entre eles pela divisão).
 - O detalhe do evento mostra, para quem vê custo, quais cachês vêm de valor fechado.
 - A tela do pacote mostra o que o dono olha hoje na planilha: total fechado, total por tabela (soma dos limites),
-  venda dos eventos do pacote e a margem do conjunto.
+  venda dos eventos do pacote e "Venda menos cachês" (sem transporte e outros gastos, que não são do pacote).
 
 ### 6. O que a pessoa vê (Portal do Artista e convite)
 

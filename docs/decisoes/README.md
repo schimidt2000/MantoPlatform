@@ -51,6 +51,7 @@
 | [`produtos_total` é a parte fixa do orçamento: produtos de tabela + coral](2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md) | financeiro | 2026-11-24 | vigente |
 | [Cachê de vaga No banco ou Paga pode mudar, mas deixa rastro próprio e avisa os Superadmins](2026-12-01-alteracao-de-cache-depois-do-banco.md) | financeiro | 2026-12-01 | vigente |
 | [Cachê que sobe depois de pago vira linha própria de diferença, que só conta depois da aprovação do Superadmin](2026-12-10-diferenca-de-cache-linha-propria.md) | financeiro | 2026-12-10 | vigente |
+| [O valor fechado é combinado no pacote; o custo continua no cachê de cada vaga](2026-12-28-valor-fechado-combinado-no-pacote-custo-na-vaga.md) | financeiro | 2026-12-28 | vigente |
 | [O crédito da cliente é um pagamento negativo na festa de origem e positivo na festa nova](2026-12-22-credito-em-partida-dobrada.md) | financeiro | 2026-12-22 | vigente |
 | [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
 | [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |

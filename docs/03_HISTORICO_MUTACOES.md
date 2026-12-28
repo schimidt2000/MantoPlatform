@@ -4,7 +4,8 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-23** · Estado do repositório: pós-**deploy em lote de 23/12/2026 ~01h45**, a pedido do
+> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** pronta na branch, sem push (entrada no Registro).
+> Produção: **2026-12-23** · Estado do repositório: pós-**deploy em lote de 23/12/2026 ~01h45**, a pedido do
 > dono ("pode publicar e enviar para os grupos"): `lote-2312` → `main` (avanço direto, ponta `686f6f07`), merges
 > **395-busca-geral** (`3ea265a5`), **396-folgas-na-agenda** (`b7897af6`), **397-iss-retido-no-comprovante**
 > (`7cbff5bc`), **399-cobranca-de-material** (`6d23a0f1`), **400-credito-da-cliente** (`2a3d60a6`) e
@@ -436,6 +437,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **401-valor-fechado-de-cache** | *(PRONTA NA BRANCH 28/12)* Valor fechado de cachê por pessoa: no Natal e em outras datas especiais o dono informa um valor só, o sistema divide entre as vagas, a Planilha paga uma linha por pessoa e a pessoa vê o valor combinado, sem a divisão | 2026-12-28 | `f401a1b2c3d4` | (aqui) | ver Registro |
 | **404-politica-de-quem-recebe** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
 | **385b-teclado-no-celular** | *(EM PRODUÇÃO 23/12 ~01h47)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
 | **400-credito-da-cliente** | *(EM PRODUÇÃO 23/12 ~01h47)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
@@ -719,6 +721,42 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 401 — Valor fechado de cachê por pessoa   (401-valor-fechado-de-cache · 2026-12-28 · migration `f401a1b2c3d4`)
+
+> **PRONTA NA BRANCH 28/12, sem push** (`C:\tmp\mp401`). Backend + frontend; migration aditiva sobre `f400a1b2c3d4`.
+> Publicar é backend com disco (queda de ~1 min): fora do horário da equipe.
+
+**Motivação.** No Natal o dono fecha um valor por pessoa, com deslocamento e espera embutidos: "não tem como colocar
+esses valores todos no sistema da forma como ele é hoje". O cachê era por vaga, com limite por vaga e uma linha por vaga
+na Planilha. Em 2025 o Natal foi pago por uma planilha à parte e os eventos ficaram sem custo.
+
+**O que mudou.**
+- Tabelas `valores_fechados` e `valores_fechados_pessoas` e duas colunas em `event_roles`; núcleo em
+  `app/financeiro/valor_fechado_ops.py`; endpoints `/api/financeiro/valores-fechados*`
+  ([docs/01](01_SISTEMA_E_BANCO.md) §3.6.3).
+- Tela "Valores fechados", aba de Pagamentos; o Casting tem um item próprio, só de leitura. A Planilha paga um item por
+  pessoa, e o lote do Cora sai como "Cache Natal 2026". Card do Casting e "Editar tudo" com o cachê travado
+  ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Portal e convite mostram o valor fechado e por quantos eventos, nunca a divisão.
+
+**Decisão.** [O combinado é do pacote; o custo continua na
+vaga](decisoes/2026-12-28-valor-fechado-combinado-no-pacote-custo-na-vaga.md). Regras em
+[financeiro](regras-de-negocio/financeiro.md). O dono decidiu só que o Natal espera a feature; as outras perguntas da spec
+seguiram a proposta (tabela "Decisões" da spec), e cada uma pode mudar.
+
+**Pegadinhas.** Quem gravar cachê, pessoa ou situação de uma vaga por porta nova tem de passar por `valor_fechado_ops`.
+O teto exibido na vaga coberta é o do orçamento: a parte do pacote não o eleva.
+
+**Verificação.** `verify_401` 24/24 no espelho `manto_401` (antes do núcleo, 1/24). Regressões completas: 368 11/11, 383
+14/14, 399 18/18, 374 27/27, 356 12/12, 339 37/37, 378 8/8, 395 36/36. `verify_306` com 14b, 20, 23 e 41 em falha,
+`verify_331` com 2, 6, 8 e 9, e `verify_367` com três: todas falham igual no código sem a 401 (dívida 352). Ensaio do
+Natal inteiro numa cópia: 23 pessoas, 63 vagas, R$ 43.750,00; a Planilha subiu exatamente esse valor. Telas conferidas em
+390 px: lista, pacote, pessoa, tirar, Planilha, depois do banco, lote do Cora, card do Casting, "Editar tudo" e o
+Histórico do Portal; no computador, o pacote e a Planilha. Não conferidos na tela: excluir pacote, a Agenda do Portal com evento futuro e o e-mail do
+convite (provados só pelo verify), e celular de verdade.
+
+**Falta.** Publicar; depois, lançar o Natal pela tela. Faltam as fichas de duas pessoas e os valores do Mickey e da Minnie.
 
 ### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
 
