@@ -4,8 +4,11 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** pronta na branch, sem push (entrada no Registro).
-> Produção: **2026-12-23** · Estado do repositório: pós-**deploy em lote de 23/12/2026 ~01h45**, a pedido do
+> Última atualização: **2026-12-28** · Estado do repositório: pós-**deploy de 28/12/2026 ~16h00**, a pedido do dono
+> ("Pode publicar agr"): merge **401-valor-fechado-de-cache** (`41e37578`), head do banco `f401a1b2c3d4`, conferido em
+> produção; queda de ~50 s. Receptor de avisos (340) conferido depois do deploy. A equipe ainda não foi avisada.
+>
+> Antes: **deploy em lote de 23/12/2026 ~01h45**, a pedido do
 > dono ("pode publicar e enviar para os grupos"): `lote-2312` → `main` (avanço direto, ponta `686f6f07`), merges
 > **395-busca-geral** (`3ea265a5`), **396-folgas-na-agenda** (`b7897af6`), **397-iss-retido-no-comprovante**
 > (`7cbff5bc`), **399-cobranca-de-material** (`6d23a0f1`), **400-credito-da-cliente** (`2a3d60a6`) e
@@ -437,7 +440,7 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
-| **401-valor-fechado-de-cache** | *(PRONTA NA BRANCH 28/12)* Valor fechado de cachê por pessoa: no Natal e em outras datas especiais o dono informa um valor só, o sistema divide entre as vagas, a Planilha paga uma linha por pessoa e a pessoa vê o valor combinado, sem a divisão | 2026-12-28 | `f401a1b2c3d4` | (aqui) | ver Registro |
+| **401-valor-fechado-de-cache** | *(EM PRODUÇÃO 28/12 ~16h00)* Valor fechado de cachê por pessoa: no Natal e em outras datas especiais o dono informa um valor só, o sistema divide entre as vagas, a Planilha paga uma linha por pessoa e a pessoa vê o valor combinado, sem a divisão | 2026-12-28 | `f401a1b2c3d4` | (aqui) | ver Registro |
 | **404-politica-de-quem-recebe** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
 | **385b-teclado-no-celular** | *(EM PRODUÇÃO 23/12 ~01h47)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
 | **400-credito-da-cliente** | *(EM PRODUÇÃO 23/12 ~01h47)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
@@ -724,8 +727,8 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 
 ### 401 — Valor fechado de cachê por pessoa   (401-valor-fechado-de-cache · 2026-12-28 · migration `f401a1b2c3d4`)
 
-> **PRONTA NA BRANCH 28/12, sem push** (`C:\tmp\mp401`). Backend + frontend; migration aditiva sobre `f400a1b2c3d4`.
-> Publicar é backend com disco (queda de ~1 min): fora do horário da equipe.
+> **EM PRODUÇÃO desde 28/12/2026 ~16h00** (merge `41e37578`). Backend + frontend; migration aditiva sobre
+> `f400a1b2c3d4`, ensaiada antes numa cópia do dump do dia com `flask db upgrade && python seed.py`.
 
 **Motivação.** No Natal o dono fecha um valor por pessoa, com deslocamento e espera embutidos: "não tem como colocar
 esses valores todos no sistema da forma como ele é hoje". O cachê era por vaga, com limite por vaga e uma linha por vaga
@@ -756,7 +759,8 @@ Natal inteiro numa cópia: 23 pessoas, 63 vagas, R$ 43.750,00; a Planilha subiu 
 Histórico do Portal; no computador, o pacote e a Planilha. Não conferidos na tela: excluir pacote, a Agenda do Portal com evento futuro e o e-mail do
 convite (provados só pelo verify), e celular de verdade.
 
-**Falta.** Publicar; depois, lançar o Natal pela tela. Faltam as fichas de duas pessoas e os valores do Mickey e da Minnie.
+**Falta.** Lançar o Natal pela tela: 24 pessoas, R$ 45.050,00, com os valores do Mickey e da Minnie que o dono deu em
+28/12 (650 cada). A ficha do Higor Bécker está pendente de aprovação, e ficha pendente não entra no pacote.
 
 ### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
 

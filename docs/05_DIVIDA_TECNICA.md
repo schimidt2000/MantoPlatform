@@ -1244,7 +1244,7 @@ se outra feature subir antes, renumerar no merge).
 |---|---|---|---|---|
 | 323 | **P4** | 400, `app/calendar/routes.py` (comprovantes pela tela Jinja antiga) | as rotas velhas de comprovante recusam só o próprio lançamento de crédito; mexer em outro comprovante de uma festa com crédito não passa pela conferência que a API faz (`cancel_ops.reaplicar_por_dinheiro`) | levar a mesma conferência às rotas velhas, ou removê-las quando a remoção do Jinja voltar |
 
-## Baixa da feature 401-valor-fechado-de-cache (2026-12-28, branch)
+## Baixa da feature 401-valor-fechado-de-cache (2026-12-28, em produção)
 
 **Nada quitado.** **Criadas** da 350 à 352 (números provisórios: outras branches usam até a 347; se outra feature subir
 antes, renumerar no merge).

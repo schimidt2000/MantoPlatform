@@ -6,7 +6,7 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (PRONTA NA BRANCH): páginas
+> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (EM PRODUÇÃO 28/12 ~16h00): páginas
 > `/financeiro/valores-fechados` e `/financeiro/valores-fechados/:id`, item "Valor fechado" na Planilha de Pagamentos,
 > vaga coberta no card do Casting e no "Editar tudo", e o valor fechado no Portal do Artista.
 > Antes: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH): página nova

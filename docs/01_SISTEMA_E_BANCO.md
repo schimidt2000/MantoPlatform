@@ -7,7 +7,7 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (PRONTA NA BRANCH): migration
+> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (EM PRODUÇÃO 28/12 ~16h00): migration
 > **`f401a1b2c3d4`** (aditiva, sobre `f400a1b2c3d4`): tabelas `valores_fechados` e `valores_fechados_pessoas` e duas
 > colunas em `event_roles` (§2.6); endpoints `/api/financeiro/valores-fechados*` e o item `valor_fechado` da Planilha
 > (§3.6.3); gates no §4.3.
