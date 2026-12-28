@@ -82,7 +82,15 @@ _REVENDEDOR_ALLOWED = ("/agenda", "/events/", "/educamanto", "/auth", "/uploads"
 # como o front recebe o HTML da SPA com status 200 no lugar do JSON, o app inteiro morria em
 # silêncio para esse perfil (a calculadora EducaManto entre outras coisas). Não amplia acesso:
 # é o espelho exato do que ele já podia abrir quando as telas eram Jinja.
-_REVENDEDOR_ALLOWED_API = ("/api/auth", "/api/agenda", "/api/events", "/api/educamanto")
+# `/api/busca` (feature 395): a busca geral está na barra de todo mundo. Para quem só é revendedor
+# ela devolve apenas Eventos, que ele já lê pela Agenda (`Leitor.interno` em `app/busca/acesso.py`).
+_REVENDEDOR_ALLOWED_API = (
+    "/api/auth",
+    "/api/agenda",
+    "/api/events",
+    "/api/educamanto",
+    "/api/busca",
+)
 
 
 # ── Autorização por subpasta de `/uploads` ────────────────────────────────────
@@ -101,6 +109,12 @@ UPLOADS_ROLE_BY_SUBFOLDER = {
     "payments":    (RoleName.COMERCIAL, RoleName.FINANCEIRO, RoleName.SUPERADMIN),
     "invoices":    (RoleName.COMERCIAL, RoleName.FINANCEIRO, RoleName.SUPERADMIN),
     "talent_docs": (RoleName.CASTING, RoleName.SUPERADMIN),
+    # Feature 399: a foto do material abre para quem registra a cobrança; o comprovante do
+    # pagamento direto, só para quem cuida do dinheiro (FR-017).
+    "cobrancas_material": (
+        RoleName.FIGURINO, RoleName.CASTING, RoleName.FINANCEIRO, RoleName.SUPERADMIN,
+    ),
+    "cobrancas_material_comprovantes": (RoleName.FINANCEIRO, RoleName.SUPERADMIN),
 }
 
 # Comprovante de gasto extra: papel NÃO basta como regra. Qualquer colaborador registra um gasto
@@ -374,6 +388,17 @@ def _start_review_cleanup(app):
                         app.logger.info(f"[review-cleanup] {apagadas} notificação(ões) antiga(s) apagada(s)")
             except Exception as exc:  # noqa: BLE001 — nunca deixar a thread morrer
                 app.logger.warning(f"[review-cleanup] erro na limpeza de notificações: {exc}")
+            try:
+                # Feature 400: crédito da cliente perto de vencer. Também sem claim: a chave do aviso
+                # (crédito + validade) é única no banco, então dois workers não avisam duas vezes.
+                with app.app_context():
+                    from app.financeiro.credito_ops import avisar_vencimentos
+
+                    avisados = avisar_vencimentos()
+                    if avisados:
+                        app.logger.info(f"[review-cleanup] {avisados} aviso(s) de crédito vencendo")
+            except Exception as exc:  # noqa: BLE001 — nunca deixar a thread morrer
+                app.logger.warning(f"[review-cleanup] erro no aviso de crédito: {exc}")
             time.sleep(INTERVAL)
 
     t = threading.Thread(target=_loop, daemon=True, name="review-cleanup")

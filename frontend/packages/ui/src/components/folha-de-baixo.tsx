@@ -44,7 +44,7 @@ function FolhaDeBaixo({ aberta, onFechar, titulo, children, className }: FolhaDe
             <DialogPrimitive.Content asChild forceMount aria-describedby={undefined}>
               <motion.div
                 className={cn(
-                  "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-2xl focus:outline-none",
+                  "teclado-folha fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-2xl pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] shadow-2xl focus:outline-none",
                   className,
                 )}
                 initial={{ y: reduceMotion ? 0 : "100%" }}

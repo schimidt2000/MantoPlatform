@@ -6,7 +6,13 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH): card "Horários separados" na
+> Última atualização: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH): página nova
+> `/financeiro/cobrancas-de-material`, desconto de material na Planilha de Pagamentos e na aba Produção do evento,
+> e a tela "Cobranças" do Portal do Artista (`/portal/cobrancas`).
+> Antes: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH): campo "ISS retido
+> (opcional)" no bloco "Comprovantes de pagamento" da aba Comercial, na correção do comprovante, na linha de
+> Cobranças da Home e na DRE do Painel Financeiro (procure "Feature 397").
+> Antes: **2026-12-18** · **391-horarios-separados** (PRONTA NA BRANCH): card "Horários separados" na
 > calculadora (`/orcamento`) e o Novo evento preenchido pelo período. Antes: **2026-12-09** · **374-calculadora-hora-extra** (EM PRODUÇÃO 09/12 ~23h27): "Calcular hora
 > extra" no menu Ferramentas de `/events/:id`, painel "Hora extra no dia do evento" na aba Comercial e a seção
 > de mesmo nome em `/orcamento/configuracoes`.
@@ -269,9 +275,9 @@ Comercial 19 (eram 27).
   recebidos); "Cancelamentos" é um item só, do Financeiro e do Superadmin.
 - **Agenda** é o botão em destaque, fixo acima dos grupos, para todos os papéis (marcado na agenda e dentro de
   um evento; não se repete na lista). **"Novo evento"** é o "+" ao lado dela, só para quem cria evento (nome na
-  dica e no `aria-label`). **"Ir para…"** procura itens e abas pelo
-  nome, sem acento nem caixa ("Administração › Logs"); Enter abre o primeiro, Esc limpa, Ctrl+K foca. Sem
-  resultado: "Nenhuma página encontrada.".
+  dica e no `aria-label`). O campo "Ir para…" saiu na 395: no lugar dele, no computador, fica o botão
+  **"Buscar…"** (com a dica "Ctrl K"), que abre a busca geral (abaixo); as telas do menu viraram o grupo
+  "Telas" dela.
 - **Grupos recolhem** ao clique no rótulo, lembrados por pessoa no navegador
   (`localStorage["manto.menu.recolhidos.<id>"]`); o grupo da página aberta fica aberto e com o rótulo sem clique.
 - As seções A.3 a A.8 abaixo seguem a ordem do menu antigo (dívida 260).
@@ -283,9 +289,33 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
   Comercial → "Novo" (Novo evento); Financeiro → Pagamentos; Casting → Talentos; Figurino → Figurinos; Marketing
   → Marketing (Painel); Artista 3D → Impressão (Fila); Revendedor → EducaManto (ele não tem Início). Ensaio fica
   com 4 ícones. "Ver como" troca o atalho. Tela que só está no menu acende o **Mais**.
-- **Mais** abre de baixo, numa folha, o mesmo conteúdo da gaveta (busca, Agenda e "+", grupos, abas, troca de
-  papel, tema, Sair); fecha ao escolher, tocar fora, arrastar a alça ou com Esc. **Buscar** abre o "Ir para…"
-  em tela cheia, já com o cursor no campo; Enter abre o primeiro resultado.
+- **Mais** abre de baixo, numa folha, o menu completo (Agenda e "+", grupos, abas, troca de papel, tema,
+  Sair), sem campo de busca desde a 395; fecha ao escolher, tocar fora, arrastar a alça ou com Esc. **Buscar**
+  abre a busca geral em tela cheia, já com o cursor no campo e o teclado aberto.
+
+**Busca geral (feature 395).** Um campo que encontra evento, cliente, talento, figurino, orçamento,
+pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela do menu. Abre pelo **Buscar** da
+barra de baixo (celular, tela cheia) e por **Ctrl+K** ou pelo botão "Buscar…" da barra lateral (computador,
+painel no centro com a página escurecida atrás). Componente `components/busca/BuscaGeral.tsx`, dentro da camada
+"Buscar" do `AppLayout` (`@manto/ui`, prop `busca`), que fica sempre montada.
+- **Campo vazio**: "Recentes" (o que a pessoa abriu pela busca, até 8, com "Limpar recentes") e a dica
+  "Busque por evento, cliente, talento, figurino ou tela." (só os tipos que a pessoa recebe) mais "Use #1574
+  para abrir um evento pelo número e 22/08 para ver os eventos do dia.".
+- **Digitando**: resultados em grupos por tipo, o grupo do melhor acerto primeiro, até 5 linhas por grupo. A
+  linha tem miniatura (redonda para gente, quadrada para figurino e tema, ícone para o resto), título com o
+  trecho encontrado em destaque, uma linha de contexto (data e local do evento; telefone e empresa da cliente;
+  "pelo CPF" quando casou por um dado que a linha não mostra), o **número do evento** ("#1574") e o selo
+  ("Cancelado", "Pendente", "Inativo", "Arquivado"). Com mais de 5: "Ver todos em Agenda" (abre a lista do
+  módulo já filtrada: Agenda, Clientes, Talentos, Figurinos, Conversas, Catálogo, Fornecedores) ou "e mais N"
+  onde não há lista filtrável.
+- **Teclado**: ↑ ↓ escolhem, Enter abre, Esc fecha; o foco volta a quem abriu. Clique fora do painel fecha.
+- **Estados**: uma letra só → "Digite ao menos 2 caracteres."; nada encontrado → "Nenhum resultado encontrado
+  para “termo”."; falha → "Não foi possível buscar. Tente novamente." com "Tentar novamente". A lista anterior
+  fica na tela enquanto a nova não chega.
+- **Quem vê o quê** é decidido no servidor (`docs/01` §4.3). Recentes ficam só no aparelho
+  (`localStorage["manto.busca.recentes.<id>"]`), valem para os mesmos papéis de quando foram gravados, não
+  aparecem nem são gravados com "Ver como" ligado, e somem ao sair do sistema.
+- As listas de **Clientes** e **Figurinos** passaram a ler `?q=` do endereço (destino do "Ver todos").
 - A barra de cima fica mais baixa: título da tela (o item aceso do menu; "Manto" fora dele) e o sino.
 - A barra sai da frente com o teclado aberto. Rodapés fixos (Pagamentos, conferência, Preços do orçamento,
   ações em massa do catálogo) ficam acima dela por `--barra-inferior`. Área segura do iPhone pelo
@@ -534,7 +564,13 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
   com o ícone `FileX` e tooltip "Cancelamento pedido em dd/mm/aaaa" (sem data nas listas que mandam só o código); no
   chip do Mês e no bloco do Dia, o texto vai no `title`. Os outros dias de uma venda cujo 1º dia tem pedido de "todos
   os dias" mostram o mesmo selo (o servidor manda a `situacao` herdada).
-- **API**: `GET /api/agenda`, `GET /api/agenda/day/<date_str>`.
+- **Quem está fora (feature 396, só Superadmin real)** — no **Mês**, faixas de vários dias no topo de cada
+  semana, como evento de dia inteiro do Google Agenda: "Férias · Nome" (azul), "Folga · Nome" (verde),
+  "Ausência · Nome" (dourado, sem o motivo) e o dia sem expediente pelo nome ("Natal", neutro). Ponta reta onde o
+  período continua na semana vizinha; a faixa de pessoa abre `/rh/pessoas/:id`; o resto da célula segue levando ao
+  dia. Mês sem evento mas com folga mostra a grade. No **Dia**, a linha "Fora hoje:" (`ForaHoje`) com as mesmas
+  etiquetas. A Lista não mostra. Quem não é Superadmin não faz o pedido.
+- **API**: `GET /api/agenda`, `GET /api/agenda/day/<date_str>`; `GET /api/rh/folgas?inicio=&fim=` (396).
 - **Vínculos**: cada evento abre `/events/:id`.
 
 #### `/events/new` — Novo Evento *(reconstruída na feature 184)*
@@ -668,6 +704,12 @@ tela fica a `BarraInferior` (`@manto/ui`) com **Início**, **Agenda**, o **atalh
 - **Objetivo**: painel operacional completo do evento.
 - **Acesso**: todos os autenticados; **ações** gateadas por papel. **O que existe na tela é o
   que o servidor serializa** — nenhum bloco é escondido por CSS.
+- **Crédito da cliente (feature 400)**: painel na aba Comercial, para Comercial e Superadmin. Mostra o
+  crédito que a festa gerou, o que foi usado nela (**Desfazer**) e o saldo da cliente (**Usar nesta
+  festa**). **Reduzir a festa** (Superadmin) ou **Solicitar redução** (Comercial) muda só o valor da
+  venda e divide a sobra entre crédito e PIX; o pedido fica no painel até o Superadmin aprovar ou
+  recusar. O diálogo de cancelar ganha "Deixar crédito para outra festa", ao lado da devolução. O
+  mesmo saldo aparece na ficha da cliente.
 - **Avisar grupo (feature 392)**: botão no cabeçalho para quem edita o evento (some no cancelado).
   Abre a janela `AvisarGrupoDialog`: título (atalhos "Entrou evento", "Mudança no evento",
   "Lembrete"), caixas do que vai na imagem (Personagens, Data e horário, Local, Sobre o evento e
@@ -2327,6 +2369,14 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   ficha) e o selo **Hoje** / **Amanhã** / **Em N dias** (dourado até 7 dias). Vazio: "Nenhum aniversário
   autorizado nos próximos 60 dias." O envio do lembrete é outra feature.
 
+#### `/clientes/creditos` — Créditos *(feature 400)*
+- **Acesso**: `COMERCIAL`, `SUPERADMIN` (aba "Créditos" do módulo Clientes; `GET /api/creditos`).
+- **UX**: total em aberto e lista (cliente, saldo, número, festa de origem, situação, validade);
+  "Mostrar também os que já não têm saldo". Tocar abre o detalhe (`?credito=<id>`) com o extrato e
+  **Ver certificado**; **Alterar validade**, **Devolver por PIX** e **Encerrar** só para o Superadmin.
+- **Certificado**: imagem desenhada no navegador, com **Copiar imagem** e **Copiar mensagem**. Abre
+  sozinho quando o crédito nasce.
+
 #### `/clientes/parceiros` — Parceiros *(feature 350)*
 - **Acesso**: leitura `COMERCIAL`, `FINANCEIRO`, `SUPERADMIN`; criar, editar, desativar e reativar só Comercial e
   Superadmin (`flags.pode_editar`).
@@ -2570,6 +2620,22 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   recebeu"; comprovante do mesmo valor de um PIX que já entrou abre "Esse comprovante é do PIX que já entrou?"
   (Cancelar / Não, é outro pagamento / Sim, anexar). Na edição do evento, o anexo pendente nesse caso mostra "Esse
   valor já entrou por PIX — anexe pela página do evento".
+- **Feature 397 — ISS retido no mesmo bloco** (`components/EventDetail/FinanceiroSection.tsx`):
+  - Ao inserir: dois campos com rótulo visível, **Valor recebido** e **ISS retido (opcional)**, o arquivo, a
+    conta e "Inserir comprovante". Embaixo, a ajuda "ISS retido: só quando a cliente pagou a nota já sem o
+    imposto (shopping, em geral). Use o valor de ISS retido que aparece na nota."; com os dois valores
+    digitados ela vira a soma: "Abate R$ 46.640,00 da venda: R$ 45.474,00 recebidos + R$ 1.166,00 de ISS
+    retido.". Recusa do servidor (acima de 5% da venda, cortesia, sem valor, cancelado) aparece em vermelho
+    e o que foi digitado fica.
+  - Resumo: "Recebido R$ X + ISS retido R$ Y de R$ Z" (com "— falta R$ W" enquanto houver saldo) e a linha
+    "ISS retido: imposto que a cliente recolhe por nós. Abate do que falta, sem contar como recebido.". Sem
+    retenção, o texto de sempre.
+  - Cada comprovante com retenção mostra "+ ISS retido R$ Y" embaixo do valor.
+  - "Editar" (só Superadmin) abre **Valor recebido** e **ISS retido** lado a lado; zerar o campo retira a
+    retenção.
+  - "Sim, anexar" (o comprovante de um PIX que já entrou) leva junto o ISS retido digitado.
+  - **Home → Cobranças**: a linha diz "Recebido R$ X + ISS retido R$ Y de R$ Z — falta R$ W"; venda coberta
+    por recebido + ISS retido some da lista.
 
 #### `/funil` — Funil *(feature 335)*
 - **Acesso**: `COMERCIAL`, `SUPERADMIN` (papel real); o item "Funil" fica no menu Comercial, depois das Conversas,
@@ -2764,6 +2830,10 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   bate ao centavo. Acima de "Eventos no Período", o **card "Cancelamentos do período"** (feature 312, o mesmo do
   Dashboard Comercial, com os oito números) mostra os cancelados do mês, cada um com retido, devolvido e comissão;
   o retido do card é o da linha "Retido de cancelamentos".
+- **Feature 397 — ISS retido na DRE**: com retenção no período, logo abaixo de "Impostos Provisionados"
+  aparece a linha informativa "↳ ISS retido pelas clientes (já incluído nos impostos acima)" e o detalhe dos
+  impostos ganha "; sem nota, o ISS retido". A Receita Bruta não muda. Sem retenção, a DRE é a de antes. O
+  card "A Receber — Clientes" passa a dizer "venda − recebido − ISS retido".
 - **API**: `GET /api/financeiro/dashboard?incluir_loja_virtual=`.
 - **Vínculos**: cada linha de evento/auditoria/recebimento leva a `/events/<id>`; a linha de
   Gastos Recorrentes do DRE reflete os lançamentos de `/gastos/recorrentes`.
@@ -2903,6 +2973,38 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   `.../salary/<id>/advance`, `.../salary/advance/<id>/delete` · `GET .../export`. Nem a 194 nem a
   226 criaram ou alteraram endpoint — as duas são de apresentação sobre o payload existente. A 331
   acrescentou campos à leitura e ao CSV (`docs/01` §3).
+- **Feature 399 — desconto de material.** O cachê de quem tem cobrança de material em aberto aparece já
+  com o desconto: o valor grande é o que vai no Pix e, embaixo, "Cachê R$ X · desconto de material R$ Y"
+  com o link de cada cobrança (`DescontoMaterialHint`, em `PagamentoItemViews.tsx`). Acima da lista, a
+  faixa "Desconto de material nos cachês deste mês: R$ X. Os valores a pagar já estão com o desconto."
+  leva à página das cobranças. Cachê todo descontado mostra R$ 0,00, segue marcável e fica fora do lote do
+  Cora ("valor zerado"). Se o desconto mudou desde que a tela carregou, a linha recusa com a mensagem sob o
+  seletor e a Planilha recarrega; no lote, a vaga fica de fora com o motivo. Na aba Produção do evento, o
+  seletor de pagamento de uma vaga com desconto recusa e manda marcar pela Planilha.
+
+#### `/financeiro/cobrancas-de-material` — Cobranças de material *(feature 399)*
+- **Para quê**: cobrar da equipe o material perdido ou danificado e acompanhar se foi quitado.
+- **Acesso**: `FIGURINO`, `CASTING`, `FINANCEIRO`, `SUPERADMIN`. Item "Cobranças de material" no grupo
+  Financeiro do menu, depois de "Pagamentos". Os demais veem "Esta tela é do Figurino, do Casting, do
+  Financeiro e do Superadmin."
+- **Lista** (`CobrancasMaterialPage.tsx`, coluna única de até 768 px, feita para 390 px): botão "Nova
+  cobrança"; dois totais que também filtram ("Em aberto" e "Aguardando aprovação", da casa inteira); busca
+  por pessoa ou material (`?q=`) e filtro de situação (`?situacao=`). Um cartão por cobrança: pessoa,
+  situação, material e o que houve, evento, quanto falta e como é quitada. O que espera alguém vem primeiro:
+  aguardando aprovação, em aberto, quitadas, canceladas.
+- **Detalhe** (`?cobranca=<id>`, é o link do aviso interno e da Planilha): Valor, Quitado e Falta; aviso
+  quando a pessoa não tem cachê a pagar; bloco "Aprovar cobrança" com o valor conferido (só Superadmin);
+  quem registrou, quem aprovou, ciência da pessoa; fotos (inserir e excluir); "Descontos e pagamentos" (só
+  Financeiro e Superadmin), com "Ver comprovante". Ações conforme a situação e o papel: Excluir (só
+  aguardando), Cancelar cobrança (Superadmin, com motivo), Alterar, Registrar pagamento.
+- **Formulário** (`CobrancaFormDialog.tsx`): pessoa (busca), material, Perdido ou Danificado, evento
+  (opcional, só os da pessoa), valor, "Desconto nos cachês" (valor por cachê ou "Descontar o cachê inteiro")
+  ou "Pagamento direto", observação e até 6 fotos. Em cobrança em aberto, quem não é Superadmin altera só a
+  forma, o valor por cachê e a observação.
+- **Registrar pagamento** (`RegistrarPagamentoDialog.tsx`): valor (nasce com o que falta e não passa dele),
+  data (até hoje) e comprovante obrigatório.
+- **Vínculos**: `GET`/`POST`/`PATCH`/`DELETE /api/cobrancas-de-material*` ([docs/01](01_SISTEMA_E_BANCO.md)
+  §3.6.2). Regras: [financeiro](regras-de-negocio/financeiro.md).
 
 #### `/gastos` — Gastos Extras *(refeita na feature 314)*
 - **Acesso**: staff para lançar; aprovar/rejeitar em `_require_financeiro()`.
@@ -3054,7 +3156,7 @@ conversa · dd/mm"** (o último envio) ao lado do nome da cliente. |
 | `/admin/configuracoes` | Administração | `SUPERADMIN` | `SiteSetting`: cores/logo, comissão padrão, responsável EducaManto, imposto, Fator R, endereço base, e-mail, anonimato de avaliações, WhatsApp dos formulários (a ClickSign **não** é configurada aqui: o token vem da env e o aviso se cadastra por comando — feature 317, `docs/01` §3.13.6). **Feature 310** — card **"Pagamento da Loja de Interações Virtuais"**: caixa **"Pagamento da loja ligado"** (vale no Salvar da tela; nasce desligada; a ajuda diz que desligada nenhuma família reserva — a campanha mostra "reservas fechadas" —, nenhuma campanha se publica, e os pedidos já abertos continuam sendo confirmados); a InfiniteTag com o erro do servidor **no campo** (`aria-invalid`, URL colada ou espaço são recusados); "gerar segredo novo" marcado faz o Salvar abrir um `ConfirmDialog` "Gerar um segredo novo?" com **"Há N pedido(s) aguardando pagamento"** e o aviso de que o anterior vale 24 h — a caixa desmarca depois de salvar (antes cada Salvar trocava o segredo de novo). O erro geral do Salvar mostra a mensagem do servidor. Subir só o logo não mexe em mais nada (antes desligava os e-mails, o WhatsApp e a data de corte). **Feature 344** — no mesmo card, **"ID do Pixel da Meta"** (só números; erro no campo: "O ID do Pixel tem só números…"); vai no Salvar só quando mudou; vazio desliga — sem ele a loja não mostra aviso de cookies nem carrega nada da Meta |
 | `/admin/logs` | Logs | `SUPERADMIN` | `AuditLog` |
 | `/rh` | RH (`RhDashboardPage`, feature 363) | `SUPERADMIN` pelo papel **real** (`pode_gerir_rh`; item "RH" no menu, seção Sistema) | **Pendências**: só o que pede decisão — pedido de ajuste (com as tentativas recusadas do dia: hora, motivo, distância; "Aceitar" / "Recusar" com motivo), ausência a decidir (com "Ver anexo"), dia sem batida ("Manter como falta", "Descontar das férias", "Lançar batida"), dia incompleto ("Lançar batida") e batida a rever ("Marcar como revista"). Desde a 376, a batida registrada com motivo aparece a partir do dia seguinte como **"Batida fora do horário"**: uma linha por batida ("Saída às 15:00, 1h antes do previsto (16:00)"; sem previsto, só "Saída às 15:00") e o motivo entre aspas embaixo, com o botão **"Marcar como vista"** (a mesma ação do "revista"). Quando a batida está a rever por outro motivo (férias, evento cancelado), o título é o daquele motivo e os motivos escritos aparecem junto. O cabeçalho de cada pendência leva ao mês da pessoa. **Equipe**: quem tem salário vigente ou jornada, com resumo da jornada (363b: a que começa depois aparece com "a partir de DD/MM/AAAA", e o dia eventual sem batida conta como "Sem jornada hoje"), o dia de hoje, saldo de férias e pendências. Faixa "Defina o local de trabalho" enquanto a sede não existe. Atalhos "Local e feriados" e "Gerenciar usuários" |
-| `/rh/pessoas/:id` | Pessoa no RH (`RhPessoaPage`, feature 363) | `SUPERADMIN` real | Abas (abre na pedida por `?aba=`; `?mes=AAAA-MM` no ponto): **Jornada** (resumo, carga semanal calculada, `JornadaForm` por dia da semana com "Vale a partir de" e, desde a 363b, a caixa "Nem toda semana" em cada dia (dia eventual: fora da carga semanal; sem batida é folga) e os campos de hora em duas colunas no celular, "Encerrar jornada", vigências antigas; **Ficha de artista**: sugestões por nome e e-mail, busca no Banco de Talentos pelo `Combobox`, "Remover ligação") · **Ponto do mês** (`EspelhoDoMes` com tentativas recusadas, marcações anuladas, "Anular" por batida com motivo, "Lançar batida", "Manter como falta", "Descontar das férias", "Marcar como revista"; desde a 376, "Motivo: …" sob a batida justificada, "Almoço não batido: 1h descontada." no dia em que o intervalo foi descontado, e o dia com batida justificada não vista diz "Batida fora do horário", com as linhas da batida e o motivo entre aspas e o botão "Marcar como vista"; cartões "Esta semana" e "No mês") · **Ausências** (decidir) · **Férias** (regra: início na empresa e dias por ano, com a sugestão do primeiro salário; saldo; lançar período, com confirmação quando passa do saldo; ajustar saldo com motivo; "Remover" com `ConfirmDialog`) |
+| `/rh/pessoas/:id` | Pessoa no RH (`RhPessoaPage`, feature 363) | `SUPERADMIN` real | Abas (abre na pedida por `?aba=`; `?mes=AAAA-MM` no ponto): **Jornada** (resumo, carga semanal calculada, `JornadaForm` por dia da semana com "Vale a partir de" e, desde a 363b, a caixa "Nem toda semana" em cada dia (dia eventual: fora da carga semanal; sem batida é folga) e os campos de hora em duas colunas no celular, "Encerrar jornada", vigências antigas; **Ficha de artista**: sugestões por nome e e-mail, busca no Banco de Talentos pelo `Combobox`, "Remover ligação") · **Ponto do mês** (`EspelhoDoMes` com tentativas recusadas, marcações anuladas, "Anular" por batida com motivo, "Lançar batida", "Manter como falta", "Descontar das férias", "Marcar como revista"; desde a 376, "Motivo: …" sob a batida justificada, "Almoço não batido: 1h descontada." no dia em que o intervalo foi descontado, e o dia com batida justificada não vista diz "Batida fora do horário", com as linhas da batida e o motivo entre aspas e o botão "Marcar como vista"; cartões "Esta semana" e "No mês") · **Ausências** (decidir; desde a 396, "Lançar folga" no topo: primeiro e último dia, motivo opcional; a folga entra aceita, não desconta férias e é recusada sobre período de férias, apontando as datas) · **Férias** (regra: início na empresa e dias por ano, com a sugestão do primeiro salário; saldo; lançar período, com confirmação quando passa do saldo; ajustar saldo com motivo; "Remover" com `ConfirmDialog`) |
 | `/rh/configuracao` | Local e feriados (`RhConfiguracaoPage`, feature 363) | `SUPERADMIN` real | **Local de trabalho** (`SedeForm`): "Estou na sede agora" (lê a posição do aparelho) ou "Usar o endereço cadastrado" (geocode de `manto_address`, não grava), "Conferir no mapa", raios da sede e do evento (50 a 5000 m), "Salvar local de trabalho". **Regras do ponto** (376, `RegrasDoPontoForm`, entre o local e os feriados): "Pedir o motivo acima de (minutos)" (5 a 120, padrão 15; a ajuda diz que entrada ou saída na sede com diferença maior que o limite só é registrada com o motivo) e "Lembrete do almoço às" (padrão 12:00); "Salvar regras" e "Regras salvas."; erro no campo, vindo do servidor ("Informe um número de 5 a 120.", "Informe a hora do lembrete, como 12:00."), com o foco no primeiro campo recusado e a borda vermelha nele, até a pessoa mexer no campo; uma coluna no celular. **Dias sem expediente**: cadastrar (dia e nome), lista por ano, "Excluir" com confirmação |
 | `/ponto` | Meu ponto (`MeuPontoPage`, feature 363) | qualquer usuário com **jornada vigente** (`bate_ponto`; item "Meu ponto" no menu); sem jornada a tela explica e não mostra nada | Feita para o celular (uma coluna, 390 px, botões de 56 px). `BaterPontoCard`: situação do dia (363b, no dia eventual ainda sem batida: "Hoje não é dia fixo da sua jornada. Bata o ponto só se for trabalhar."), um botão por batida aceita agora ("Bater entrada", "Sair para o almoço", "Voltar do almoço", "Bater saída"), bloco do evento do dia para quem tem ficha ligada ("Bater saída no evento"). A posição é lida dentro do toque (`lib/geolocalizacao.ts`); o botão mostra "Lendo sua localização…" e "Registrando…". Recusa (`RecusaDaBatida`): a mensagem da API, a distância e o limite, "Tentar novamente" e "Pedir ajuste". Antes da primeira batida, `AvisoDeLocalizacao` ("Entendi" grava a ciência). Abaixo: "Pedir ajuste" e "Avisar ausência" (modal com `FileUpload`), "Esta semana" (`ResumoDaSemana`, pedido de 30/11: a frase do saldo — "Você deve 30 min nesta semana.", "Você tem 20 min a mais nesta semana." ou "Sua semana está em dia." —, a linha "Para fechar a semana em dia, saia hoje às 17:30." quando o débito é de até 2 horas, cada dia de segunda a domingo com o seu saldo, e previstas, feitas e saldo fechado; o atraso de hoje entra na conta antes da saída), pedidos de ajuste e ausências com a situação ("Cancelar pedido", "Inserir atestado", "Cancelar aviso"), o mês (`EspelhoDoMes`, navegação por mês) e `FeriasCard`. O mesmo cartão de bater aparece no topo do **Início** (`PontoNoInicio`) para quem tem jornada, e o ícone do app instalado ganhou o atalho "Bater ponto" (`manifest.webmanifest`). **Feature 376** — *Pedido do motivo* (`JustificarBatidaModal`, no cartão do Início e de "Meu ponto", logo depois do toque): quando o servidor responde `justificativa_obrigatoria`, abre um diálogo com o título por tipo e sentido ("Entrada antes do horário", "Entrada depois do horário", "Saída antes do horário", "Saída depois do horário"), o corpo "Sua saída está prevista para as 17:00 e agora são 16:00. Informe o motivo para registrar a batida.", o campo "Motivo" (até 500 caracteres; exemplo "Ex.: consulta médica, combinado com o RH") e os botões "Cancelar" e o verbo da batida ("Bater saída"), que só habilita com texto. A batida reenviada é a mesma, com a posição já lida; cancelar não registra nada. Sem os dados do previsto, o título vira "Entrada fora do horário" / "Saída fora do horário" e o corpo só "Informe o motivo para registrar a batida.". Erro do campo fica sob o campo, com o texto escrito; recusa de outro tipo no reenvio (saiu do raio) fecha o pedido e aparece no cartão como qualquer recusa, e o texto se perde. *Lembretes* (`LembretesDoPonto`): no cartão (Início e "Meu ponto"), depois do "Entendi" do aviso da localização, a oferta "Receba um lembrete na hora de bater o ponto" / "O celular avisa na entrada, no almoço e na saída." com "Ativar lembretes" (pede a permissão de notificação dentro do toque) e "Agora não" (guardado no aparelho, sem prazo); ativado, o cartão mostra "Lembretes ativados neste aparelho." por alguns segundos. Em "Meu ponto", abaixo dos botões de pedido e ausência, uma linha discreta de estado: "Lembretes ativados neste aparelho." com "Desativar lembretes" (depois, "Lembretes desativados."); "Ativar lembretes" depois do "Agora não" ou de desativar; "O navegador bloqueou as notificações. Libere nas configurações do navegador para receber os lembretes."; no iPhone fora da Tela de Início, a instrução de adicionar ("Toque em Compartilhar, depois em Adicionar à Tela de Início, e abra por lá."); "Este navegador não recebe lembretes.". Sem envio configurado no servidor, nada disso aparece. Falhas: "Não foi possível ativar os lembretes. Tente novamente." e "Não foi possível desativar os lembretes. Tente novamente.". *Mês*: "Motivo: …" sob a batida justificada e "Almoço não batido: 1h descontada." no dia em que o intervalo foi descontado. Tocar numa notificação de lembrete abre esta tela |
 | `/admin/desempenho` | Desempenho | `SUPERADMIN` | métricas por vendedor/período; **feature 306**: o cancelado sai do total do vendedor, e o retido do período aparece à parte, "+ R$ X retidos de N cancelamento(s)" |
@@ -3196,7 +3298,9 @@ pendente cai na mesma trava.
 **Shell.** Header com foto/nome (atalho para o perfil) + botão Sair; navegação inferior fixa de
 4 abas com contador de pendências em Convites (convites a responder) e Histórico (eventos a
 avaliar). Desde a 385 a barra é a mesma `BarraInferior` do app interno (mesmo visual e área
-segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
+segura) e sai da frente com o teclado aberto. Desde a 399, quem tem cobrança de material ganha uma quinta
+aba, "Cobranças", antes do Perfil, com contador das que ainda não receberam "Estou ciente"; quem não tem
+cobrança segue com quatro. Alvos de toque ≥44px, nada abaixo de 12px, sem rolagem horizontal de 320px a 430px
 (Princípio VIII).
 
 | Rota (React) | Objetivo | UX e vínculos |
@@ -3210,6 +3314,7 @@ segura) e sai da frente com o teclado aberto. Alvos de toque ≥44px, nada abaix
 | `/portal/agenda` | **Só os próximos eventos** (a seção Histórico saiu na 302) | Dia da semana, **faixa horária** `20:00 às 23:00` (com o dia junto quando o evento vira a meia-noite) e "amanhã"/"em 5 dias"; **Função:** para cargo e **Personagem:** para personagem (302); alerta de alteração com botão **Ciente**; bloco **"Antes do evento"** recolhido, com ensaio, maquiagem e saída — **não existe** quando não há nenhum dos três (302); link para a ficha de figurino **só quando há ficha para aquela pessoa ver** (`has_figurino`, feature 227); lista escalação **não recusada** (aceita, pendente ou sem convite — feature 230). **A 302 removeu daqui a seção Histórico e, com ela, o `RatingLink` que a 229 tinha posto nos itens do histórico**: a causa que a 229 tratava era a duplicação de nome entre duas listas chamadas "Histórico", e agora existe uma só — o contador de "eventos a avaliar" na barra inferior é o caminho. **Feature 303**: evento em confirmação (`em_confirmacao`) mostra "Evento em confirmação — entre em contato com a produção" (`AvisoEmConfirmacao`) como primeira caixa depois do cabeçalho, acima do alerta de alteração; sem botão, não se dispensa, some quando a marca sai, e o texto não cita o motivo. **Feature 315**: o mesmo aviso aparece quando há pedido de cancelamento pendente — do dia ou, num pedido de "todos os dias", do 1º dia da venda —, sem campo novo e sem dizer que é pedido. **Correção 327**: o cartão do **coordenador com convite aceito** ganha "Cliente: <nome>" sob a Função — só o nome, e só depois do aceite (a aba Convites não mostra); o resto do elenco não vê. **Feature 347**: o endereço sai do fim da linha da data ("· endereço") para uma linha própria, depois do "hoje"/"em 3 dias", com ícone de local e alvo de 44px; o toque abre "Abrir endereço" com Google Maps, Apple Mapas e Waze (`EnderecoNoMapa`, o mesmo da página do evento no app interno) |
 | `/portal/convites` | Convites de casting pendentes | Botões **Aceitar** / **Recusar** (recusa pede confirmação); alimenta o contador da aba; **faixa horária**, rótulo Função/Personagem e o bloco **"Antes do evento"** iguais aos da Agenda (302) — é onde saber do ensaio muda uma decisão que ainda não foi tomada. **Feature 303**: o aviso "Evento em confirmação — entre em contato com a produção" entra acima do cachê e dos botões, que continuam (o convite segue podendo ser respondido). **Feature 347**: o endereço é tocável, na mesma posição e com o mesmo componente da Agenda (depois do dia relativo, alvo de 44px) — dá para ver onde é antes de aceitar |
 | `/portal/historico` | Histórico completo de apresentações — **é o único lugar dele desde a 302** | Somatórios recebido / a receber / total; cachê + deslocamento por evento; link para avaliar via `RatingLink`; rótulo Função/Personagem (302). **Feature 383**: com uma diferença ainda não paga, o selo diz "Pago em parte" e a linha "A receber: R$ X"; os somatórios somam o recebido e o a receber de cada vaga (o cartão da agenda mostra "R$ X recebidos · R$ Y a receber"). A linha mostra **só a data**, sem hora, e a omissão é deliberada: aqui nunca houve horário nenhum, então pôr a faixa significaria acrescentar o horário de **início** de um evento que já aconteceu. **Feature 303**: o aviso "Evento em confirmação" fica abaixo de título e cachê e acima de "Avaliar", fora do bloco do título (que é `truncate`), para quebrar linha em 320 px |
+| `/portal/cobrancas` | **Feature 399** — as cobranças de material da pessoa | "Total em aberto" e um cartão por cobrança aprovada: material, o que houve, evento, Valor / Já quitado / Falta, como é quitada, "O que já foi quitado" (desconto em cachê com o evento, ou pagamento direto) e o botão **Estou ciente** (44 px), que vira "Você marcou ciência em …". Sem fotos, sem comprovante e sem nomes da equipe. O desconto também aparece junto do cachê (`DescontoDeMaterial`): no **convite**, "Você recebe" já é o valor com o desconto previsto e a linha diz o valor combinado; na **Agenda** e no **Histórico**, o cachê combinado e, abaixo, "Desconto de R$ X por cobrança de material. Você recebeu R$ Y." Toda linha leva a esta tela |
 | `/portal/perfil` | Dados pessoais, **medidas corporais**, PIX e portfólio | Medidas alimentam o módulo de Figurino; até 3 fotos de atuação + links (Vimeo/YouTube) |
 | `/portal/fotos-documentos` | Foto de rosto, corpo inteiro, foto do documento (RG/CPF/CNH — card novo da feature 264) e CNH | Preview do arquivo atual antes de substituir (fotos); documento e CNH mostram sucesso apos envio |
 | `/portal/eventos/:id/figurino` | Ficha de figurino do papel no evento | **Nome e data do evento no topo** (302) — a ficha abria sem nenhuma referência, e quem tem duas escalações na semana não sabia qual estava vendo; só a data, sem hora, que está no card de onde a pessoa veio. Peças, orientações e fotos; foto vem de `/portal/photo/<file>` (mesma sessão). **Coordenador vê o elenco inteiro** com o nome de quem interpreta cada personagem (feature 227). **Feature 312**: de evento cancelado, "Este evento foi cancelado." no lugar da ficha (a frase é do servidor; quem não está escalado continua lendo "Você não está escalado neste evento.") |

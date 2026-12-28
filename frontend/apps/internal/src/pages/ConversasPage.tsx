@@ -169,7 +169,7 @@ export function ConversasPage() {
 
   return (
     // Altura da janela menos a barra do topo do celular (56 px); no computador não há barra.
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-[420px] flex-col md:h-[100dvh]">
+    <div className="teclado-tela flex h-[calc(100dvh-3.5rem)] bg-bg min-h-[420px] flex-col md:h-[100dvh]">
       {lista.data?.envio_travado ? (
         <p role="status" className="border-b border-gold bg-gold-50 px-4 py-2 text-xs text-gold-ink">
           {lista.data.canais_ligados?.includes("instagram")

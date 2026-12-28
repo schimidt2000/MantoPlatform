@@ -1,10 +1,11 @@
 import { Outlet, NavLink, Link, useLocation } from "react-router-dom";
-import { CalendarDays, History, MailQuestion, User } from "lucide-react";
+import { CalendarDays, History, MailQuestion, PackageX, User } from "lucide-react";
 import { assetUrl } from "@manto/api-client";
 import { BarraInferior, Button, Foto, ThemeSwitch, useTecladoAberto } from "@manto/ui";
 import { useCurrentTalent, usePortalLogout } from "../lib/portalAuth";
 import { useAgenda } from "../lib/portalAgenda";
 import { usePendingRatings } from "../lib/portalRatings";
+import { semCiencia, useCobrancasDoPortal } from "../lib/portalCobrancas";
 
 const NAV_ITEMS = [
   { to: "/agenda", label: "Agenda", icon: CalendarDays },
@@ -12,6 +13,8 @@ const NAV_ITEMS = [
   { to: "/historico", label: "Histórico", icon: History },
   { to: "/perfil", label: "Perfil", icon: User },
 ];
+
+const ITEM_COBRANCAS = { to: "/cobrancas", label: "Cobranças", icon: PackageX };
 
 /** Shell mobile-first do Portal do Artista: header + conteúdo + navegação inferior fixa. */
 export function PortalShell() {
@@ -22,10 +25,18 @@ export function PortalShell() {
   const { pathname } = useLocation();
   const tecladoAberto = useTecladoAberto();
 
+  const { data: cobrancas } = useCobrancasDoPortal();
+
   const pendingByRoute: Record<string, number> = {
     "/convites": agenda?.pending_invites.length ?? 0,
     "/historico": ratings?.rateable_event_ids.length ?? 0,
+    "/cobrancas": semCiencia(cobrancas),
   };
+  // Feature 399: "Cobranças" só entra na barra de quem tem cobrança aprovada — a maioria dos
+  // artistas nunca tem, e um quinto ícone vazio seria ruído. Entra antes do Perfil.
+  const itensDaBarra = cobrancas?.items.length
+    ? [...NAV_ITEMS.slice(0, 3), ITEM_COBRANCAS, ...NAV_ITEMS.slice(3)]
+    : NAV_ITEMS;
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -71,7 +82,7 @@ export function PortalShell() {
       {/* Feature 385: a mesma barra do sistema interno (mesmo visual, mesma área segura). */}
       <BarraInferior
         escondida={tecladoAberto}
-        itens={NAV_ITEMS.map(({ to, label, icon: Icon }) => ({
+        itens={itensDaBarra.map(({ to, label, icon: Icon }) => ({
           key: to,
           label,
           href: to,

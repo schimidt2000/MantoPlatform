@@ -201,7 +201,8 @@ def _salary_cost(start_date: date, end_date: date, is_full_month: bool) -> Decim
 
 
 def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
-                 gastos_recorrentes: Decimal = Decimal("0"), cancelamentos: dict | None = None) -> dict:
+                 gastos_recorrentes: Decimal = Decimal("0"), cancelamentos: dict | None = None,
+                 creditos: dict | None = None) -> dict:
     """Cascata da DRE Gerencial para um conjunto de eventos.
 
     Isola permutas/cortesias: o cachê delas não entra no CPV (não distorce a margem),
@@ -212,7 +213,14 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     o BV que conta no CPV e a comissão do retido nas comissões. A condição é a **quantidade**, não
     o valor: somar `Decimal("0.00")` muda o expoente e a DRE de um mês sem cancelado deixaria de
     sair idêntica à de hoje. `retido_cancelamentos` e `n_cancelados` saem sempre.
+
+    Feature 397: `iss_retido` (o ISS que o tomador reteve nas vendas do conjunto, pela data do
+    evento) sai sempre; os `impostos` só crescem na venda cujo ISS retido passa da provisão dela.
+
+    Feature 400: `creditos` (`credito_ops.encerrados_do_periodo`) soma o crédito encerrado sem uso na
+    receita e a comissão dele nas comissões, no mês do encerramento, pela mesma condição.
     """
+    encerrou = bool(creditos and creditos["quantidade"])
     houve = bool(cancelamentos and cancelamentos["quantidade"])
     tax_rate = _get_tax_rate(settings)
     # Satélites não entram como linha própria: seu cachê é somado ao grupo via _group_cost
@@ -223,6 +231,8 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     receita_bruta = sum((Decimal(e.sale_value or 0) for e in normais), Decimal("0"))
     if houve:
         receita_bruta += cancelamentos["retido"]
+    if encerrou:
+        receita_bruta += creditos["receita"]
     impostos = sum(
         (Decimal(e.sale_value or 0) * tax_rate / Decimal("100") for e in normais if e.with_invoice),
         Decimal("0"),
@@ -230,6 +240,32 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
     if houve:
         # O imposto do cancelado é o informado no ato (D32), nunca alíquota × retido.
         impostos += cancelamentos["imposto"]
+    # Feature 397: o ISS que o tomador reteve é imposto já recolhido. Não soma por cima da provisão
+    # (a alíquota é a carga total e já o inclui): o imposto de cada venda é a provisão ou o ISS
+    # retido dela, o que for maior — na venda sem a marca "com nota", é o próprio ISS retido. A
+    # receita continua cheia. Só mexe no número quando há excesso (somar zero muda o expoente).
+    from app.financeiro import iss_retido_ops
+
+    iss_retido = Decimal("0")
+    iss_por_venda = iss_retido_ops.por_venda([e.id for e in normais])
+    if iss_por_venda:
+        excesso = Decimal("0")
+        for e in normais:
+            retido = iss_por_venda.get(e.id)
+            if not retido:
+                continue
+            iss_retido += retido
+            provisao = (
+                (Decimal(e.sale_value or 0) * tax_rate / Decimal("100")).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                if e.with_invoice
+                else Decimal("0")
+            )
+            if retido > provisao:
+                excesso += retido - provisao
+        if excesso:
+            impostos += excesso
     receita_liquida = receita_bruta - impostos
 
     # BV é repasse a terceiros: entra como custo (não é lucro da Manto) — feature 099.
@@ -248,6 +284,8 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
         comissoes += do_vendedor
     if houve:
         comissoes += cancelamentos["comissao_retido"]
+    if encerrou:
+        comissoes += creditos["comissoes"]
     pessoal = Decimal(salary_cost)
     ebitda = lucro_bruto - marketing - comissoes - pessoal
 
@@ -275,6 +313,9 @@ def _compute_drg(events, settings, salary_cost: Decimal, gastos_extras: Decimal,
         "n_permutas": len(permutas),
         "retido_cancelamentos": cancelamentos["retido"] if houve else Decimal("0"),
         "n_cancelados": cancelamentos["quantidade"] if houve else 0,
+        # Feature 397: quanto dos impostos a cliente já recolheu (ISS retido pelo tomador).
+        "iss_retido": iss_retido,
+        "creditos_encerrados": creditos["receita"] if encerrou else Decimal("0"),
     }
 
 
@@ -315,13 +356,14 @@ def dashboard():
     salary_cost = _salary_cost(start_date, end_date, is_full_month)
     # Feature 306: a fonte única da API e daqui — sem a devolução do cancelado (já no retido).
     from app.calendar import cancel_ops
-    from app.financeiro import dre_ops
+    from app.financeiro import credito_ops, dre_ops
 
     gastos_extras = dre_ops.gastos_extras_do_periodo(start_date, end_date)
     # O dinheiro dos cancelados do período, pelo mês do cancelamento (FR-041). Pelo módulo: a
     # mutação do cenário 23 troca `totais_cancelamentos`.
     cancelados = cancel_ops.cancelados_do_periodo(start_date, end_date)
     cancelamentos = cancel_ops.totais_cancelamentos(cancelados)
+    creditos_encerrados = credito_ops.encerrados_do_periodo(start_date, end_date)
 
     # Gastos recorrentes do período (feature 110): competência pelo mês de referência.
     from app.gastos.gastos_ops import ensure_recurring_entries
@@ -338,12 +380,14 @@ def dashboard():
     # ── DRE Gerencial: realizado, projetado e total (consolidado do período) ──
     # O cancelado já aconteceu: o retido entra no Realizado e no Total, nunca no Projetado.
     drg_realizado = _compute_drg(
-        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
     # Projetado mostra só a contribuição operacional dos eventos futuros (sem custo fixo).
     drg_projetado = _compute_drg(projetados, settings, Decimal("0"), Decimal("0"))
     drg_total = _compute_drg(
-        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
 
     # ── KPIs (sobre o consolidado do período) ─────────────────────────────────
@@ -379,6 +423,12 @@ def dashboard():
         .filter(EventPayment.event_id.in_([e.id for e in eventos_com_venda] or [0]))
         .group_by(EventPayment.event_id)
         .all()
+    )
+    # Feature 397: o ISS retido pelo tomador conta como coberto (mesma regra da API).
+    from app.financeiro import iss_retido_ops
+
+    _recebido_por_evento = iss_retido_ops.cobertos(
+        _recebido_por_evento, [e.id for e in eventos_com_venda]
     )
     a_receber_clientes = sum(
         max(float(e.sale_value) - float(_recebido_por_evento.get(e.id, 0)), 0)
@@ -1326,13 +1376,26 @@ def set_payment_status():
             return _bad()
         db.session.commit()
     else:
-        role = EventRole.query.get(int(item_id))
-        if role:
-            old = role.payment_status
-            role.payment_status = status
+        # Feature 399: esta tela (legada) não mostra o desconto de material. A marcação passa pela
+        # mesma função das outras portas, que recusa o cachê com desconto previsto.
+        from app.financeiro import cobranca_material_ops
+
+        marcacao = cobranca_material_ops.marcar_caches(
+            [int(item_id)],
+            status,
+            esperados=None,
+            autor_id=current_user.id,
+            autor_nome=current_user.name,
+        ).get(int(item_id))
+        if marcacao is not None and marcacao.recusa:
+            db.session.rollback()
+            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            return _bad()
+        if marcacao is not None:
+            role = marcacao.role
             talent_name = role.talent.full_name if role.talent else "—"
             audit("payment", "event_role", role.id, talent_name,
-                  f"Pagamento: {old} → {status} | {role.character_name}")
+                  f"Pagamento: {marcacao.anterior} → {status} | {role.character_name}")
             db.session.commit()
 
     return _done(status)
@@ -1504,15 +1567,28 @@ def bulk_payment_action():
         db.session.commit()
         flash(f"{changed} item(ns) excluído(s).", "success")
     elif action in _VALID_PAYMENT_STATUS:
-        for rid in r_ids:
-            role = EventRole.query.get(rid)
-            if role:
-                old = role.payment_status
-                role.payment_status = action
-                changed += 1
-                audit("payment", "event_role", role.id,
-                      role.talent.full_name if role.talent else "—",
-                      f"Bulk: {old} → {action} | {role.character_name}")
+        # Feature 399: como na linha, o cachê com desconto de material previsto fica de fora.
+        from app.financeiro import cobranca_material_ops
+
+        marcacoes = cobranca_material_ops.marcar_caches(
+            r_ids, action, esperados=None,
+            autor_id=current_user.id, autor_nome=current_user.name,
+        )
+        com_desconto = 0
+        for rid in dict.fromkeys(r_ids):
+            marcacao = marcacoes.get(rid)
+            if marcacao is None:
+                continue
+            if marcacao.recusa:
+                com_desconto += 1
+                continue
+            role = marcacao.role
+            changed += 1
+            audit("payment", "event_role", role.id,
+                  role.talent.full_name if role.talent else "—",
+                  f"Bulk: {marcacao.anterior} → {action} | {role.character_name}")
+        if com_desconto:
+            skipped.append(f"{com_desconto} cachê(s) com desconto de material — marque pela Planilha de Pagamentos")
         for sid in s_ids:
             sp = SalaryPayment.query.get(sid)
             if sp:

@@ -113,6 +113,8 @@ export interface PendingPayment {
   received: number;
   /** Feature 306: a devolução à cliente do grupo (o `saldo` já a desconta). */
   devolvido?: number;
+  /** Feature 397: ISS que a cliente reteve (o `saldo` já o desconta; `received` não o inclui). */
+  iss_retido?: number;
   saldo: number;
   severity: "atrasado" | "vencido" | "urgent" | "warn" | "info";
   due_date: string | null;

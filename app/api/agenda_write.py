@@ -709,7 +709,10 @@ def api_impacto_exclusao(event_id: int) -> Any:
     if "devolucao" in request.args:
         try:
             efeito = previa_cancelamento(
-                event, request.args.get("devolucao"), request.args.get("venda_nova")
+                event,
+                request.args.get("devolucao"),
+                request.args.get("venda_nova"),
+                request.args.get("credito"),
             )
         except CancelValidationError as exc:
             return _recusa_do_cancelado(exc)
@@ -816,6 +819,8 @@ def api_cancelar_evento(event_id: int) -> Any:
             # H6: os ensaios que caíram e quantos foram avisados (e-mail, Ensaio, Casting).
             "ensaios_cancelados": resultado["ensaios_cancelados"],
             "avisados": resultado["avisados"],
+            # Feature 400: o crédito que nasceu, já com os dados do certificado.
+            "credito": resultado["credito"],
         }
     )
 
@@ -2410,16 +2415,33 @@ def api_add_payment(event_id: int) -> Any:
         pagamento = db.session.get(EventPayment, anexar_a)
         if pagamento is None or not _pagamento_de_pix_sem_arquivo_do_grupo(event, pagamento):
             return json_error("Esse pagamento não aceita anexo.", 400, fields={"anexar_a": "Inválido"})
+        from app.financeiro import iss_retido_ops
+
+        iss_antes = pagamento.iss_retido
         try:
+            # Feature 397: o ISS retido digitado junto vai para o pagamento que já existia.
             gravar_comprovante_no_grupo(
-                event, "anexar", actor=current_user, arquivo=file_storage, comprovante=pagamento
+                event,
+                "anexar",
+                actor=current_user,
+                arquivo=file_storage,
+                comprovante=pagamento,
+                iss_retido=request.form.get("iss_retido"),
             )
         except CancelValidationError as exc:
             db.session.rollback()
             return _recusa_do_cancelado(exc)
         except DBAPIError as exc:
             return _recusa_do_banco(exc)
-        _log_anexo(event.id, f"Anexou o comprovante ao pagamento de PIX de R$ {pagamento.amount}")
+        _log_anexo(
+            event.id,
+            f"Anexou o comprovante ao pagamento de PIX de R$ {pagamento.amount}"
+            + (
+                iss_retido_ops.trecho_do_historico(pagamento.iss_retido)
+                if pagamento.iss_retido != iss_antes
+                else ""
+            ),
+        )
         db.session.commit()
         return _event_detail_json(event), 200
     if conta_id is not None and db.session.get(ContaRecebimento, conta_id) is None:
@@ -2428,8 +2450,12 @@ def api_add_payment(event_id: int) -> Any:
     # Feature 306 (decisão (c)): o núcleo trava o grupo, recusa o cancelado antes de salvar o
     # arquivo, grava e refaz o principal cancelado pelo pago do grupo. Feature 318: sob a mesma
     # trava, devolve 409 `possivel_duplicata` se um PIX de mesmo valor já entrou (`checar_pix`).
+    # Feature 397: o ISS que o tomador reteve neste pagamento (campo opcional; vazio = sem
+    # retenção). O núcleo normaliza e valida sob a trava do grupo, antes de salvar o arquivo.
+    from app.financeiro import iss_retido_ops
+
     try:
-        gravar_comprovante_no_grupo(
+        pagamento = gravar_comprovante_no_grupo(
             event,
             "adicionar",
             actor=current_user,
@@ -2437,13 +2463,18 @@ def api_add_payment(event_id: int) -> Any:
             arquivo=file_storage,
             conta_id=conta_id,
             checar_pix=request.form.get("forcar_novo") != "1",
+            iss_retido=request.form.get("iss_retido"),
         )
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
     except DBAPIError as exc:
         return _recusa_do_banco(exc)
-    _log_anexo(event.id, f"Adicionou pagamento recebido de R$ {amount}")
+    _log_anexo(
+        event.id,
+        f"Adicionou pagamento recebido de R$ {amount}"
+        + iss_retido_ops.trecho_do_historico(pagamento.iss_retido),
+    )
     # `_add_payment_record` só faz `db.session.add` — quem commitava era o dispatcher do Jinja.
     # Sem esta linha o INSERT é desfeito no fim do request e o comprovante some no refresh
     # (a resposta ainda o mostrava por causa do autoflush do serializador).
@@ -2451,16 +2482,33 @@ def api_add_payment(event_id: int) -> Any:
     return _event_detail_json(event), 201
 
 
+def _recusa_do_credito(payment: EventPayment) -> Any:
+    """409 para o lançamento de crédito da cliente (feature 400), que não é comprovante; ou `None`."""
+    from app.constants import CODIGO_CREDITO
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)
+    return json_error(frase, 409, codigo=CODIGO_CREDITO) if frase else None
+
+
 @api_bp.route("/payments/<int:payment_id>", methods=["PATCH"])
 @api_login_required
 def api_edit_payment(payment_id: int) -> Any:
     """Corrige o valor de um comprovante de pagamento (feature 153). RBAC: só superadmin
-    (paridade com `_handle_edit_payment`)."""
+    (paridade com `_handle_edit_payment`).
+
+    Feature 397: a chave `iss_retido` informa, altera ou retira (`null`/zero) o ISS retido do
+    comprovante; **ausente**, o gravado fica como está (a tela antiga manda só `amount`). Com ela,
+    `amount` deixa de ser obrigatório.
+    """
     payment = EventPayment.query.get(payment_id)
     if payment is None:
         return json_error("Comprovante não encontrado", 404)
     if not _is_superadmin():
         return json_error("Apenas o Superadmin pode editar comprovantes", 403)
+    recusa = _recusa_do_credito(payment)
+    if recusa is not None:
+        return recusa
     event = CalendarEvent.query.get(payment.event_id)
 
     body = request.get_json(silent=True) or {}
@@ -2469,18 +2517,39 @@ def api_edit_payment(payment_id: int) -> Any:
     from sqlalchemy.exc import DBAPIError
 
     from app.calendar.cancel_ops import CancelValidationError, gravar_comprovante_no_grupo
+    from app.financeiro import iss_retido_ops
+    from app.money import format_brl
 
     valor_anterior = payment.amount or 0
+    iss_anterior = payment.iss_retido
     try:
         gravar_comprovante_no_grupo(
-            event, "editar", actor=current_user, valor=amount, comprovante=payment
+            event,
+            "editar",
+            actor=current_user,
+            valor=amount,
+            comprovante=payment,
+            iss_retido=body["iss_retido"] if "iss_retido" in body else iss_retido_ops.MANTER,
         )
     except CancelValidationError as exc:
         db.session.rollback()
         return _recusa_do_cancelado(exc)
     except DBAPIError as exc:
         return _recusa_do_banco(exc)
-    _log_anexo(payment.event_id, f"Corrigiu valor de comprovante: R$ {valor_anterior} → R$ {amount}")
+    if amount is not None:
+        _log_anexo(
+            payment.event_id, f"Corrigiu valor de comprovante: R$ {valor_anterior} → R$ {amount}"
+        )
+    if payment.iss_retido != iss_anterior:
+        de, para = (
+            format_brl(v, prefix=True) if v else "sem retenção"
+            for v in (iss_anterior, payment.iss_retido)
+        )
+        _log_anexo(
+            payment.event_id,
+            f"Corrigiu o ISS retido do comprovante de {format_brl(payment.amount, prefix=True)}: "
+            f"{de} → {para}",
+        )
     db.session.commit()
     return _event_detail_json(event)
 
@@ -2495,6 +2564,9 @@ def api_delete_payment(payment_id: int) -> Any:
         return json_error("Comprovante não encontrado", 404)
     if not _is_superadmin():
         return json_error("Apenas o Superadmin pode excluir comprovantes", 403)
+    recusa = _recusa_do_credito(payment)
+    if recusa is not None:
+        return recusa
     event = CalendarEvent.query.get(payment.event_id)
     # Feature 318: pagamento ligado a um PIX lido do banco sai pelo "Desfazer" da tela PIX recebidos
     # — excluir aqui deixaria o PIX "ligado" sem dinheiro e fora da fila para sempre.
@@ -2671,9 +2743,17 @@ def api_set_role_payment_status(role_id: int) -> Any:
     if negado:
         return negado
     from app.calendar.event_ops import set_payment_status
+    from app.financeiro.cobranca_material_ops import CobrancaErro
 
     status = (request.get_json(silent=True) or {}).get("payment_status", "")
-    if not set_payment_status(event, role, status=status):
+    try:
+        gravou = set_payment_status(
+            event, role, status=status, autor_id=current_user.id, autor_nome=current_user.name
+        )
+    except CobrancaErro as erro:
+        # Feature 399: cachê com desconto de material só sai de Não pago pela Planilha.
+        return json_error(erro.mensagem, erro.status, code=erro.codigo)
+    if not gravou:
         return json_error(
             "Situação de pagamento inválida.", 400, {"payment_status": "Valor não aceito"}
         )

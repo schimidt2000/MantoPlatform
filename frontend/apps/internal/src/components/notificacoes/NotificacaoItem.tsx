@@ -10,6 +10,7 @@ import {
   Star,
   UserMinus,
   UserX,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@manto/ui";
@@ -37,6 +38,10 @@ const ICONE_POR_KIND: Record<string, LucideIcon> = {
   // Feature 374 — hora extra no dia: o Casting confirmou o elenco; a Comercial aplicou ou descartou.
   "evento.hora_extra_elenco": Clock,
   "evento.hora_extra_decidida": Clock,
+  // Feature 400 — o crédito perto de vencer e a redução da festa (pedida e decidida).
+  "credito.vencendo": Wallet,
+  "evento.pedido_reducao": Wallet,
+  "evento.reducao_decidida": Wallet,
 };
 
 interface NotificacaoItemProps {

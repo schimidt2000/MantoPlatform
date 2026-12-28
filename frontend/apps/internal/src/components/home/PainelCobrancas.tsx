@@ -53,7 +53,8 @@ function LinhaCobranca({ linha }: { linha: PendingPayment }) {
           )}
           <span className="block tabular-nums">
             Recebido R$ {formatBRL(linha.received)}
-            {(linha.devolvido ?? 0) > 0 && ` (devolvidos R$ ${formatBRL(linha.devolvido ?? 0)})`} de R${" "}
+            {(linha.devolvido ?? 0) > 0 && ` (devolvidos R$ ${formatBRL(linha.devolvido ?? 0)})`}
+            {(linha.iss_retido ?? 0) > 0 && ` + ISS retido R$ ${formatBRL(linha.iss_retido ?? 0)}`} de R${" "}
             {formatBRL(linha.sale)} — falta R$ {formatBRL(linha.saldo)}
           </span>
         </>

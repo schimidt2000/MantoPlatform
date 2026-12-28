@@ -113,6 +113,38 @@ deixaria de sair idêntica à de antes. `retido_cancelamentos` e `n_cancelados` 
 - O dashboard calcula três visões: realizado (eventos ocorridos, com custo fixo), projetado (futuros,
   **sem** custo fixo) e total (`:459-462`).
 
+### ISS retido pela cliente (feature 397)
+
+Shopping e associação de lojistas pagam a nota já sem o ISS (em geral 2,5%): o
+imposto fica "retido pelo tomador", que o recolhe no lugar da Manto. O dinheiro que entra é menor que
+a venda, e a diferença **não é dívida da cliente nem desconto**: é imposto nosso, pago por ela.
+Decisão: [o ISS retido mora no comprovante](../decisoes/2026-12-21-iss-retido-mora-no-comprovante.md).
+
+- **Onde mora**: `event_payments.iss_retido`, um valor por comprovante (NULL = sem retenção). Informa-se
+  ao inserir o comprovante, ao anexar o arquivo a um PIX que já entrou, ou na correção do comprovante
+  (Superadmin). Núcleo: `app/financeiro/iss_retido_ops.py`; escrita só pela porta única
+  `cancel_ops.gravar_comprovante_no_grupo`, sob a trava do grupo.
+- **A conta do que falta**: `VendaResumo.coberto` = recebido − devolvido + ISS retido, somando o grupo
+  inteiro. Saldo, "Quitado", sinal pendente, parcela descoberta, vencimento e o PIX esperado
+  (`pix_ops._alvos`) usam o **coberto**; `recebido` e `recebido_liquido` continuam sendo dinheiro.
+  Mesma conta na página do evento, na Home, no "A receber de clientes" do Painel Financeiro e na
+  situação de recebimento do Dashboard Comercial.
+- **Limites** (recusa 400 no campo, nada gravado): o ISS retido da venda inteira não passa de 5% do valor
+  dela (`ISS_ALIQUOTA_MAXIMA`, o teto da LC 116/2003); não se informa em cortesia ou permuta, em venda sem
+  valor nem em evento cancelado. Valor zero ou vazio é "sem retenção".
+- **DRE**: a receita bruta fica cheia. O imposto de cada venda é **o maior** entre a provisão (alíquota ×
+  venda, só nas vendas "com nota") e o ISS retido dela: na venda com nota a provisão de 16% já cobre o
+  ISS e nada muda; na venda **sem** a marca "com nota", o ISS retido entra como imposto (é imposto pago
+  de verdade). `iss_retido` sai sempre no payload, como linha informativa. Como no retido de
+  cancelamento, só se soma quando há excesso: somar `Decimal("0.00")` mudaria o expoente da DRE dos meses
+  sem retenção.
+- **O que não é ISS retido**: desconto à vista ou comercial (corrige-se o valor da venda e guarda-se a
+  tabela em `sale_value_gross`), outras retenções (IRRF, INSS, CSRF — fora do escopo) e o campo "ISS
+  retido" sim/não dos dados da nota (`nota_iss_retido`, feature 342), que descreve a nota a emitir e não
+  entra em conta nenhuma.
+- **Fora da conta, de propósito**: o evento cancelado (a régua dele é o retido do cancelamento, invariante
+  6) e a comissão (segue sobre a venda cheia).
+
 ### Planilha de Pagamentos (`pagamentos()`, `routes.py:1120`)
 
 Une 6 fontes num único `items[]` com formato comum (`type`, `id`, `date`, `amount`, `status`,
@@ -204,6 +236,59 @@ aprovação fica sem caixa (383). Invariantes:
 - **Excluir em lote não apaga BV nem conta recorrente.** O BV se remove no evento; a conta recorrente, em
   Gastos recorrentes. O lote pula os dois e diz por quê.
 
+### Cobrança de material perdido ou danificado (feature 399)
+
+Núcleo: `app/financeiro/cobranca_material_ops.py`. Contrato: `specs/399-cobranca-de-material/contracts/api.md`.
+Decisão: [previsto e gravado](../decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md).
+
+**O fluxo.** Figurino, Casting ou Financeiro registram a cobrança contra a ficha de artista (o que foi,
+perdido ou danificado, evento opcional, valor, fotos). Ela fica **aguardando aprovação** e os Superadmins
+recebem um aviso interno. O Superadmin confere o valor e **aprova** (cobrança registrada por Superadmin já
+nasce aprovada). Aprovada, a pessoa é avisada pelo e-mail da ficha, vê a cobrança no Portal do Artista e o
+saldo é quitado por **desconto nos cachês** e/ou **pagamento direto** com comprovante. Regras do dono
+(21/12/2026): o valor por cachê é definido em cada cobrança; nada desconta antes de um Superadmin aprovar;
+o desconto não espera o "Estou ciente" da pessoa.
+
+**Situação** não é coluna: aguardando aprovação (sem `aprovada_em`), em aberto (aprovada com saldo),
+quitada (saldo zero), cancelada (`cancelada_em`). Saldo = valor menos a soma dos lançamentos.
+
+**Invariantes.**
+- **A soma dos lançamentos nunca passa do valor da cobrança.** Toda escrita trava a linha da cobrança
+  (`FOR UPDATE`) antes de somar; duas marcações simultâneas não descontam duas vezes o mesmo saldo.
+- **O desconto previsto não existe no banco.** Enquanto a vaga está "Não pago", ele é calculado a cada
+  leitura (`prever`): por pessoa, do cachê mais antigo para o mais novo (a partir de
+  `PLANILHA_ATRASADOS_DESDE`), `valor_por_cache` de cada cobrança em aberto (ou o cachê inteiro), sem passar
+  do cachê nem do saldo. Só desconta a cobrança aprovada, não cancelada e com a forma "Desconto nos
+  cachês" (a de "Pagamento direto" não mexe em cachê); com duas cobranças, a aprovada primeiro desconta
+  primeiro. A base é a do item da Planilha: `cache_lancado`, senão `cache_value`.
+- **O desconto é gravado quando a vaga sai de "Não pago"** (No banco ou Pago) e apagado quando ela volta.
+  Quem grava a situação de uma vaga chama `marcar_caches`: linha e lote da Planilha, e a página do evento.
+- **O valor do Pix é o que a tela mostrou.** A Planilha envia o desconto de cada vaga (`desconto_esperado`,
+  `role_descontos`); se o servidor calcular outro, recusa (`desconto_mudou`) e nada é gravado. A página do
+  evento, que não conhece o desconto, recusa a vaga com desconto previsto (`desconto_material`).
+- **O desconto é caixa, nunca custo.** DRE, custo do evento, teto de cachê e comissão leem o `cache_value`
+  cheio. Só o item de cachê da Planilha (`amount` líquido, `cache_cheio`, `desconto_material`), o CSV e o
+  lote do Cora valem o líquido. O valor recuperado **não entra na DRE** (pendente de decisão do dono).
+- **Pagamento direto**: só Financeiro e Superadmin, com comprovante obrigatório, até o saldo, com data até
+  hoje. Excluir o pagamento reabre o saldo. Desconto de cachê não se exclui pela cobrança: volta-se a vaga
+  a "Não pago".
+- **Cancelar** é do Superadmin, com motivo, e não tem volta. O que já foi quitado fica como histórico; o
+  que falta deixa de ser cobrado e o desconto previsto some. Excluir só existe enquanto a cobrança aguarda
+  aprovação (o autor e o Superadmin).
+- **Vaga excluída ou com pessoa trocada depois de descontada**: o lançamento fica na cobrança e solta a
+  referência à vaga (`soltar_da_vaga`). O dinheiro já saiu descontado.
+- **Auditoria**: registrar, alterar valor ou forma, aprovar, cancelar, excluir, pagamento e exclusão de
+  pagamento vão para o log (`entity_type = "cobranca_de_material"`).
+
+**Armadilhas.**
+- Cachê com desconto não pode ser marcado "Fora do banco" pela página do evento (a porta recusa). Quem
+  paga em dinheiro marca pela Planilha.
+- "Ver como" muda o menu, não o papel: aprovar e cancelar leem o papel real do usuário.
+- O e-mail de aprovação só sai para quem tem e-mail na ficha; sem e-mail, a pessoa descobre pelo Portal.
+- Desconto em salário (CLT) está fora: a cobrança é só contra ficha de artista e só desconta cachê.
+- Risco que não é de sistema: descontar de cachê sem um combinado escrito com a pessoa pode ser
+  contestado. A tela não exige termo assinado; a ciência do Portal é só um registro de leitura.
+
 ### Armadilhas
 
 - ✅ **Hotfix 267c — comissão paga não volta pelo lote.** `liquidar_periodo` mexe só nas linhas
@@ -281,6 +366,25 @@ aprovação fica sem caixa (383). Invariantes:
 - **Campo condicional dos formulários**: `campo_visivel` é a régua única do servidor (validação e gravação);
   a tela só esconde.
 
+### O crédito da cliente (feature 400)
+
+O que a cliente já pagou e deixou para outra festa. Nasce num cancelamento ou numa redução, sempre por
+decisão de alguém: **recebido maior que a venda nunca vira crédito sozinho**.
+
+- **Divisão livre**: o pago se reparte entre crédito, devolução por PIX e o que fica com a Manto. O
+  retido do cancelado é pago − devolvido − crédito.
+- **Partida dobrada** em `event_payments` (`origem = 'credito'`): negativo na origem, positivo na festa
+  que usou ([decisão](../decisoes/2026-12-22-credito-em-partida-dobrada.md)). Não se edita nem se exclui
+  pelas portas de comprovante: o uso sai por "Desfazer".
+- **Receita e comissão**: o crédito não é receita nem comissão ao nascer. Conta na festa nova, pela
+  venda dela. Se a comissão da festa antiga já foi paga, a diferença sai do próximo pagamento.
+- **Validade**: 12 meses, editável. O sistema avisa 30 dias antes. Vencido, nada acontece sozinho: o
+  Superadmin prorroga, devolve por PIX ou encerra.
+- **Encerrar** transforma o saldo em receita do mês e **gera comissão**, na proporção da venda de
+  origem, no primeiro repasse aberto (`source = 'credito_encerrado'`).
+- **Quem faz**: Comercial e Superadmin veem, usam e desfazem o uso; criar, prorrogar, devolver e
+  encerrar é do Superadmin.
+
 ### Invariantes que valem para todo relatório financeiro
 
 1. **Satélites nunca são linha própria.** Venda e comissão vivem só no líder; os cachês entram via
@@ -352,3 +456,7 @@ aprovação fica sem caixa (383). Invariantes:
     recalcula a cheia pelos insumos congelados); o comprovante não recalcula a cheia, para que
     Configurações mudadas depois do ato não alcancem o cancelado. Trocar o vendedor passa o retido e a
     comissão do retido ao novo; o antigo devolve o que recebeu, no primeiro repasse aberto dele.
+11. **ISS retido pela cliente cobre a venda, mas não é dinheiro nem desconto** (feature 397). O que
+    falta de uma venda é **venda − (recebido − devolvido + ISS retido)**; "recebido" continua sendo só o
+    que entrou no caixa, em toda tela e relatório. A receita não diminui e a comissão não muda (seguem
+    sobre a venda cheia). Regra completa na seção "ISS retido pela cliente", acima.

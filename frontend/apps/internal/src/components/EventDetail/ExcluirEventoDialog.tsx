@@ -24,6 +24,9 @@ import {
   type EfeitoCancelamento,
   type ImpactoExclusao,
 } from "../../lib/eventOps";
+import { dataBr, type Credito } from "../../lib/creditos";
+import { CertificadoCreditoDialog } from "../creditos/CertificadoCreditoDialog";
+import { CREDITO_VAZIO, CreditoBloco, restante, type CreditoState } from "../creditos/CreditoBloco";
 import { CancelamentoBvBloco, type BvEntrada } from "./CancelamentoBvBloco";
 import { CancelamentoDevolucaoBloco, type DevolucaoState } from "./CancelamentoDevolucaoBloco";
 import { CancelamentoDiasBloco } from "./CancelamentoDiasBloco";
@@ -197,6 +200,9 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
   // fica aberto com o aviso — fechado, ele se perdia e o ensaio que sobrou lá voltava como órfão.
   const [concluido, setConcluido] = useState<string | null>(null);
   const sugeriu = useRef(false);
+  const [credito, setCredito] = useState<CreditoState>(CREDITO_VAZIO);
+  // Fora da limpeza do fechamento: o certificado abre depois que este diálogo fecha.
+  const [gerado, setGerado] = useState<{ credito: Credito; aviso: string | null } | null>(null);
 
   const dados = impacto.data;
 
@@ -224,6 +230,7 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
       setVendaNova(0);
       setVendaEditada(false);
       setMultas({});
+      setCredito(CREDITO_VAZIO);
       setConcluido(null);
     }
   }, [open]);
@@ -297,12 +304,14 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
         : devolucao.modo === "nada"
           ? 0
           : null;
+  const deCredito = comDevolucao && credito.ligado ? credito.valor : 0;
+  const maximoDeCredito = restante(maxDevolucao, devolve ?? 0);
   const previa = usePreviaCancelamento(
     eventId,
     devolve,
     open && Boolean(cancelando) && comDevolucao && devolve != null && (!outrosVivos || alcance !== null) &&
       (!corta || vendaNovaValida),
-    { vendaNova: corta ? vendaNova : null, alcance },
+    { vendaNova: corta ? vendaNova : null, alcance, credito: deCredito },
   );
   const efeito = devolve != null ? previa.data?.efeito : undefined;
   // A prévia que esbarra no estado de agora (o dia já foi cancelado, ou ficou sem outro dia vivo)
@@ -321,6 +330,8 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
   );
   const erroDoValorNaPrevia =
     previa.error instanceof ApiRequestError ? previa.error.fields?.devolucao : undefined;
+  const erroDoCreditoNaPrevia =
+    previa.error instanceof ApiRequestError ? previa.error.fields?.credito : undefined;
   const errosDaDevolucao = useMemo(
     () => (erroDoValorNaPrevia ? { devolucao_valor: erroDoValorNaPrevia, ...erros } : erros),
     [erroDoValorNaPrevia, erros],
@@ -340,6 +351,10 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
       return "Informe quem recebe a devolução e o PIX.";
     if (devolucao.modo === "parte" && devolucao.valor > maxDevolucao)
       return `Acima do máximo a devolver (${brl(maxDevolucao)}).`;
+    if (credito.ligado && credito.valor <= 0) return "Informe o valor do crédito.";
+    if (credito.ligado && !credito.validade) return "Informe a validade do crédito.";
+    if (credito.ligado && credito.valor > maximoDeCredito)
+      return `Acima do que pode virar crédito (${brl(maximoDeCredito)}).`;
     // A prévia recusou (o valor passou do pago, a venda mudou, o dia foi cancelado no meio): a frase
     // do servidor, em qualquer modo — nunca o efeito sumindo calado com o botão habilitado, nem
     // "conferindo" para sempre no corte.
@@ -355,8 +370,8 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
     if (corta) {
       if (efeito.devolucao_minima === undefined) return "Conferindo a devolução mínima…";
       const minima = efeito.devolucao_minima;
-      return (devolve ?? 0) < minima
-        ? `Devolva pelo menos ${brl(minima)} ou aumente o novo valor da venda.`
+      return Math.round(((devolve ?? 0) + deCredito) * 100) < Math.round(minima * 100)
+        ? `Devolva ou deixe de crédito pelo menos ${brl(minima)}, ou aumente o novo valor da venda.`
         : null;
     }
     if (dados.com_nota && !impostoInformado) return "Informe o imposto retido (0 se não houve).";
@@ -381,6 +396,9 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
     vendaNovaValida,
     devolucao,
     devolve,
+    credito,
+    deCredito,
+    maximoDeCredito,
     efeito,
     previa.emDia,
     previa.isFetching,
@@ -416,6 +434,7 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
       input.devolucao.pix = devolucao.pix.trim();
       if (devolucao.observacao.trim()) input.devolucao.observacao = devolucao.observacao.trim();
     }
+    if (credito.ligado) input.credito = { valor: credito.valor, validade: credito.validade };
     if (corta) return input; // no corte, sem imposto e sem PIX de BV
     if (dados?.com_nota) input.imposto_retido = imposto;
     const completados = Object.entries(bvs)
@@ -443,7 +462,10 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
     if (pendencia) return;
     cancelar.mutate(corpo(), {
       onSuccess: (r) => {
-        if (r.aviso) setConcluido(r.aviso);
+        if (r.credito) {
+          setGerado({ credito: r.credito, aviso: r.aviso ?? null });
+          onOpenChange(false);
+        } else if (r.aviso) setConcluido(r.aviso);
         else onOpenChange(false);
       },
       onError: (e) => {
@@ -496,6 +518,13 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
     ) : null;
 
   return (
+    <>
+    <CertificadoCreditoDialog
+      certificado={gerado?.credito.certificado ?? null}
+      aviso={gerado?.aviso}
+      open={gerado !== null}
+      onOpenChange={(aberto) => !aberto && setGerado(null)}
+    />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent open={open} className="max-w-xl">
         <DialogHeader>
@@ -622,8 +651,41 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
                       comprovantesSemValor={dados.comprovantes_sem_valor ?? 0}
                       erros={errosDaDevolucao}
                       semTudo={corta}
+                      comCredito={credito.ligado}
                       minima={corta ? (efeito?.devolucao_minima ?? 0) : 0}
                     />
+                    {dados.credito && maxDevolucao > 0 && (
+                      <CreditoBloco
+                        prefixo="cancelar"
+                        state={credito}
+                        onChange={(patch) => {
+                          setCredito((c) => ({ ...c, ...patch }));
+                          // Com crédito, "tudo" não cabe: sem escolha feita, nenhum valor volta por PIX.
+                          if (patch.ligado && (devolucao.modo === null || devolucao.modo === "tudo")) {
+                            setDevolucao((d) => ({ ...d, modo: "nada" }));
+                            setCredito((c) => ({ ...c, valor: maxDevolucao }));
+                          }
+                        }}
+                        maximo={maximoDeCredito}
+                        validadePadrao={dados.credito.validade_original ?? dados.credito.validade_padrao}
+                        cliente={dados.credito.cliente?.nome}
+                        motivoBloqueio={
+                          dados.credito.cliente
+                            ? null
+                            : "Associe a cliente ao evento, na aba Comercial, para deixar crédito."
+                        }
+                        nota={
+                          dados.credito.usado > 0
+                            ? `${brl(dados.credito.usado)} desta festa vieram de um crédito anterior${
+                                dados.credito.validade_original
+                                  ? `, válido até ${dataBr(dados.credito.validade_original)}`
+                                  : ""
+                              }.`
+                            : null
+                        }
+                        erros={erroDoCreditoNaPrevia ? { credito_valor: erroDoCreditoNaPrevia, ...erros } : erros}
+                      />
+                    )}
                     {!corta && (
                     <CancelamentoBvBloco
                       bvs={dados.bvs ?? []}
@@ -735,5 +797,6 @@ export function ExcluirEventoDialog({ eventId, eventTitle, open, onOpenChange, p
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

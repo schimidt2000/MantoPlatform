@@ -577,6 +577,7 @@ def _compute_kpi(event: CalendarEvent) -> dict[str, Any]:
     from app.calendar.casting_ops import e_vaga_de_presenca
     from app.calendar.group_ops import dias_vivos
     from app.calendar.routes import _group_events
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
 
     settings = SiteSetting.query.get(1)
     default_rate = Decimal(str(
@@ -608,6 +609,8 @@ def _compute_kpi(event: CalendarEvent) -> dict[str, Any]:
             for e in SpecialExpense.query.filter(
                 SpecialExpense.event_id.in_([ge.id for ge in vivos]),
                 SpecialExpense.status == "aprovado",
+                # Feature 400: a devolução da redução já saiu da venda; descontá-la aqui seria de novo.
+                SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
             ).all()
         ),
         Decimal("0"),
@@ -677,6 +680,9 @@ def _compute_cobranca(event: CalendarEvent, venda: "VendaResumo") -> dict[str, A
         "recebido": _money(venda.recebido),
         # Feature 306: a devolução à cliente do grupo, à parte (o saldo já a desconta do recebido).
         "devolvido": _money(venda.devolvido),
+        # Feature 397: o ISS que a cliente reteve nos comprovantes do grupo, à parte. O saldo
+        # (`outstanding`), o `quitado` e o `sinal_pendente` já o descontam; o `recebido`, não.
+        "iss_retido": _money(venda.iss_retido),
         "quitado": venda.quitada,
         # Cortesia ou permuta não é venda: a página não diz "falta R$ 0,00" nem "Quitado".
         "cortesia": venda.cortesia,
@@ -1447,6 +1453,8 @@ def serialize_event_detail(
                     "conta": p.conta.apelido if p.conta is not None else None,
                     "pix": pix_por_pagamento.get(p.id),
                     "link_cartao": link_por_pagamento.get(p.id),
+                    # Feature 397: ISS retido pelo tomador neste pagamento; `null` sem retenção.
+                    "iss_retido": _money(p.iss_retido),
                 }
                 for p in payments
             ],
@@ -1456,6 +1464,8 @@ def serialize_event_detail(
                 for c in ContaRecebimento.query.filter_by(ativa=True).order_by(ContaRecebimento.id)
             ],
             "received_total": _money(sum((p.amount or 0 for p in payments), Decimal("0"))),
+            # Feature 397: o ISS retido dos comprovantes DESTE evento (o da venda está em `cobranca`).
+            "iss_retido_total": _money(sum((p.iss_retido or 0 for p in payments), Decimal("0"))),
             # Feature 299: os comprovantes dos OUTROS eventos do grupo, um resumo por evento — o
             # "Recebido" da venda soma todos eles, e a tela diz de onde veio cada parte.
             "outros_do_grupo": cobranca_ops.outros_do_grupo(venda_do_evento, event.id),

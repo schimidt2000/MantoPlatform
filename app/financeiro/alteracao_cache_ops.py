@@ -159,7 +159,13 @@ def registrar(
         A alteração gravada, ou `None` quando não havia o que registrar (situação Não pago, vaga sem
         pessoa, mesma pessoa e mesmo valor).
     """
-    from app.financeiro import diferenca_cache_ops
+    from app.financeiro import cobranca_material_ops, diferenca_cache_ops
+
+    # Feature 399: a pessoa saiu da vaga (trocada, tirada ou vaga excluída). O desconto de material
+    # já gravado fica na cobrança de quem saiu e se desliga da vaga, para quem entra não herdar.
+    # Roda em qualquer situação da vaga — o `tipo` abaixo só cobre No banco e Paga.
+    if role is None or role.talent_id != foto.talento_id:
+        cobranca_material_ops.soltar_da_vaga(foto.role_id)
 
     tipo = _tipo_da_mudanca(role, foto)
     agora = agora or now_sp()

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Button,
@@ -266,7 +266,6 @@ export function FigurinoListPage() {
   const query = useFigurinoSheets();
   const { data: user } = useCurrentUser();
   const canEdit = Boolean(user?.is_superadmin || user?.roles.includes("FIGURINO"));
-  const [q, setQ] = useState("");
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [linkingSheet, setLinkingSheet] = useState<FigurinoSheetItem | null>(null);
   // "Sem foto" mora no endereço (feature 337): a ficha nasce sem foto quando o catálogo ainda não
@@ -274,6 +273,11 @@ export function FigurinoListPage() {
   // quem vai fotografar.
   const [searchParams, setSearchParams] = useSearchParams();
   const soSemFoto = searchParams.get("sem_foto") === "1";
+  // `?q=` é como a busca geral (feature 395) abre esta lista já filtrada ("Ver todos em Figurinos").
+  const qDoEndereco = searchParams.get("q") ?? "";
+  const [q, setQ] = useState(qDoEndereco);
+  // A lista pode já estar aberta quando o endereço muda (outra busca, mesma tela).
+  useEffect(() => setQ(qDoEndereco), [qDoEndereco]);
 
   const elencoBusca = useCatalogElencoBusca();
   const linkCharacter = useLinkCharacterFigurino();

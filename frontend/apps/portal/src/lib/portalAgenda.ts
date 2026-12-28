@@ -30,6 +30,13 @@ export interface PortalRole {
   cache_recebido?: number;
   cache_a_receber?: number;
   /**
+   * Feature 399: desconto de cobrança de material neste cachê. `cache_descontado` já saiu do
+   * recebido / a receber; `cache_desconto_previsto` é o que será descontado quando o cachê for
+   * pago (o "a receber" ainda está cheio). Nunca os dois ao mesmo tempo. Opcionais como os de cima.
+   */
+  cache_descontado?: number;
+  cache_desconto_previsto?: number;
+  /**
    * Há ficha de figurino que ESTA pessoa pode ver neste evento — como intérprete (personagem
    * dela) ou como coordenadora (elenco inteiro). `false` esconde o link: mandar o artista para
    * uma tela que diz "ainda não há ficha" é o que fazia parecer que o figurino não subiu.

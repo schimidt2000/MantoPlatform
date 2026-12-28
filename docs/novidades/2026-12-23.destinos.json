@@ -1,0 +1,95 @@
+{
+  "_como": "Uma linha por mudança. 'para' diz como cada destinatário recebe: video, texto, mais (linha no 'E mais' do vídeo e no texto) ou combinações com +. Quem não está em 'para' não recebe. 'evidencia' é o portão no código, não o palpite.",
+  "itens": {
+    "400-credito-da-cliente": {
+      "titulo": "Crédito da cliente e festa que diminui",
+      "peso": "muda",
+      "evidencia": "app/api/creditos_*.py: _can_request_delete (Comercial, Superadmin); aprovar é _can_delete (Superadmin)",
+      "para": {
+        "vendas": "video+texto",
+        "maria-gabriella": "video+texto"
+      }
+    },
+    "395-busca-geral": {
+      "titulo": "Busca geral",
+      "peso": "muda",
+      "evidencia": "GET /api/busca: toda pessoa com acesso; cada tipo aplica o portão do seu módulo",
+      "para": {
+        "geral": "video+texto",
+        "maria-gabriella": "video+texto"
+      }
+    },
+    "395-computador": {
+      "titulo": "Busca no computador",
+      "peso": "ajuda",
+      "evidencia": "components/AppShell.tsx: o campo do menu lateral, para todos",
+      "mais": {
+        "titulo": "No computador",
+        "texto": "Buscar… no alto do menu, ou Ctrl + K.",
+        "fala": "no computador, o Buscar fica no alto do menu."
+      },
+      "para": {
+        "geral": "mais"
+      },
+      "de": "395-busca-geral"
+    },
+    "385b-teclado": {
+      "titulo": "Teclado do celular",
+      "peso": "correcao",
+      "evidencia": "packages/ui (as três SPAs): todo mundo que usa celular",
+      "mais": {
+        "titulo": "Teclado do celular",
+        "texto": "Não cobre mais o campo nem o botão.",
+        "fala": "E o teclado do celular não cobre mais o campo nem o botão."
+      },
+      "para": {
+        "geral": "mais+texto",
+        "maria-gabriella": "texto"
+      }
+    },
+    "397-iss-retido": {
+      "titulo": "ISS retido no comprovante",
+      "peso": "ajuda",
+      "evidencia": "POST /api/events/<id>/payments usa _CAN_EDIT_EVENT, mas o campo só aparece na aba Comercial: quem insere comprovante é a vendedora",
+      "mais": {
+        "titulo": "ISS retido",
+        "texto": "Campo novo ao inserir o comprovante de nota paga já sem o imposto.",
+        "fala": "o comprovante tem um campo novo, para o ISS retido."
+      },
+      "para": {
+        "vendas": "mais+texto",
+        "maria-gabriella": "texto"
+      }
+    },
+    "400-cancelamento": {
+      "titulo": "Cancelar deixando crédito",
+      "peso": "ajuda",
+      "evidencia": "components/EventDetail/PedirCancelamentoDialog.tsx usa o mesmo bloco de crédito",
+      "mais": {
+        "titulo": "Cancelamento com crédito",
+        "texto": "Solicitar cancelamento também deixa crédito para outra festa.",
+        "fala": "E o cancelamento também pode deixar crédito."
+      },
+      "para": {
+        "vendas": "mais"
+      },
+      "de": "400-credito-da-cliente"
+    },
+    "396-folgas": {
+      "titulo": "Folgas na agenda",
+      "peso": "ajuda",
+      "evidencia": "GET /api/rh/folgas e POST …/folgas: só Superadmin",
+      "para": {
+        "maria-gabriella": "texto"
+      }
+    },
+    "399-cobranca-de-material": {
+      "titulo": "Cobrança de material",
+      "peso": "muda",
+      "evidencia": "PAPEIS_EQUIPE: Figurino, Casting, Financeiro e Superadmin; assunto sensível (desconto no cachê): só Superadmin até o dono autorizar",
+      "para": {
+        "maria-gabriella": "texto"
+      }
+    }
+  }
+}

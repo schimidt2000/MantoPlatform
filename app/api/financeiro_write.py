@@ -296,21 +296,44 @@ def api_set_payment_status() -> Any:
         # Feature 383: ramo próprio ANTES do cachê, pelo mesmo motivo da parcela.
         return _marcar_diferenca(_to_int(item_id), status)
 
-    role = EventRole.query.get(_to_int(item_id))
-    if not role:
+    # Feature 399: a situação do cachê é gravada junto com o desconto de material — saindo de Não
+    # pago o desconto previsto vira lançamento; voltando, é desfeito. `desconto_esperado` é o que a
+    # Planilha mostrou: se mudou no meio do caminho, nada é gravado e a tela recarrega.
+    from app.financeiro import cobranca_material_ops as cobranca_ops
+
+    rid = _to_int(item_id)
+    marcacao = cobranca_ops.marcar_caches(
+        [rid] if rid is not None else [],
+        status,
+        esperados={rid: body.get("desconto_esperado")},
+        autor_id=current_user.id,
+        autor_nome=current_user.name,
+    ).get(rid)
+    if marcacao is None:
         return json_error("Item não encontrado", 400)
-    old = role.payment_status
-    role.payment_status = status
+    if marcacao.recusa:
+        db.session.rollback()
+        return json_error(cobranca_ops.MSG_DESCONTO_MUDOU, 409, code=marcacao.recusa)
+    role = marcacao.role
     talent_name = role.talent.full_name if role.talent else "—"
     audit(
         "payment",
         "event_role",
         role.id,
         talent_name,
-        f"Pagamento: {old} → {status} | {role.character_name} (API)",
+        f"Pagamento: {marcacao.anterior} → {status} | {role.character_name}"
+        f"{_detalhe_do_desconto(marcacao, status)} (API)",
     )
     db.session.commit()
-    return jsonify({"status": status})
+    return jsonify({"status": status, "desconto_material": float(marcacao.desconto)})
+
+
+def _detalhe_do_desconto(marcacao: Any, status: str) -> str:
+    """Trecho da auditoria quando a marcação gravou ou desfez desconto de material (399)."""
+    if not marcacao.desconto:
+        return ""
+    verbo = "desfeito" if status == "nao_pago" else "gravado"
+    return f" | desconto de material {verbo}: R$ {marcacao.desconto}"
 
 
 def _marcar_recorrente(entry: RecurringExpenseEntry, status: str, rotulo: str) -> None:
@@ -455,19 +478,44 @@ def api_bulk_payment_action() -> Any:
         )
         db.session.commit()
     elif action in _VALID_PAYMENT_STATUS:
-        for rid in r_ids:
-            role = EventRole.query.get(rid)
-            if role:
-                old = role.payment_status
-                role.payment_status = action
-                changed += 1
-                audit(
-                    "payment",
-                    "event_role",
-                    role.id,
-                    role.talent.full_name if role.talent else "—",
-                    f"Bulk: {old} → {action} | {role.character_name} (API)",
-                )
+        # Feature 399: o lote grava o desconto de material de cada cachê, como a linha. A vaga
+        # cujo desconto mudou desde que a Planilha abriu fica de fora (como o BV, 387).
+        from app.financeiro import cobranca_material_ops as cobranca_ops
+
+        esperados = {
+            _to_int(d.get("id")): d.get("desconto_esperado")
+            for d in (body.get("role_descontos") or [])
+            if isinstance(d, dict)
+        }
+        marcacoes = cobranca_ops.marcar_caches(
+            r_ids,
+            action,
+            esperados=esperados,
+            autor_id=current_user.id,
+            autor_nome=current_user.name,
+        )
+        divergentes = 0
+        for rid in dict.fromkeys(r_ids):
+            marcacao = marcacoes.get(rid)
+            if marcacao is None:
+                continue
+            if marcacao.recusa:
+                divergentes += 1
+                continue
+            role = marcacao.role
+            changed += 1
+            audit(
+                "payment",
+                "event_role",
+                role.id,
+                role.talent.full_name if role.talent else "—",
+                f"Bulk: {marcacao.anterior} → {action} | {role.character_name}"
+                f"{_detalhe_do_desconto(marcacao, action)} (API)",
+            )
+        if divergentes:
+            skipped.append(
+                f"{divergentes} cachê(s) com desconto de material alterado — recarregue a Planilha"
+            )
         for sid in s_ids:
             sp = SalaryPayment.query.get(sid)
             if sp:
@@ -770,20 +818,33 @@ def api_export_pagamentos() -> Any:
     if month == today.strftime("%Y-%m"):
         roles = caches_em_aberto_anteriores(today.replace(day=1)) + roles
 
+    # Feature 399: "Valor" é o que se paga (líquido do desconto de material); o desconto vai numa
+    # coluna nova, no fim, para a planilha de quem já importa este arquivo não mudar de ordem.
+    from app.financeiro import cobranca_material_ops as cobranca_ops
+
+    descontos = cobranca_ops.descontos_das_vagas([r.id for r in roles])
+
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Data", "Evento", "Função", "Nome", "Valor", "Pix", "Situação"])
+    writer.writerow(
+        ["Data", "Evento", "Função", "Nome", "Valor", "Pix", "Situação", "Desconto de material"]
+    )
     for r in roles:
+        # 383: com o cachê alterado depois do banco, o item da vaga é o que foi lançado.
+        valor = r.cache_lancado if r.cache_lancado is not None else r.cache_value
+        desconto = descontos[r.id].valor if r.id in descontos else None
+        if desconto and valor is not None:
+            valor = max(Decimal("0.00"), Decimal(valor).quantize(Decimal("0.01")) - desconto)
         writer.writerow(
             [
                 r.event.start_at.strftime("%d/%m/%Y") if r.event.start_at else "",
                 r.event.title,
                 r.character_name,
                 r.talent.full_name if r.talent else "",
-                # 383: com o cachê alterado depois do banco, o item da vaga é o que foi lançado.
-                (r.cache_lancado if r.cache_lancado is not None else r.cache_value) or "",
+                valor if (valor or desconto) else "",
                 r.talent.pix_key if r.talent else "",
                 _STATUS_LABELS.get(r.payment_status, r.payment_status),
+                desconto or "",
             ]
         )
     # 383: as diferenças de cachê do mês (e as em aberto dos anteriores, no mês atual).
@@ -808,6 +869,7 @@ def api_export_pagamentos() -> Any:
                 "Aguardando aprovação"
                 if item["status"] == dif_ops.STATUS_AGUARDANDO
                 else _STATUS_LABELS.get(item["status"], item["status"]),
+                "",
             ]
         )
 

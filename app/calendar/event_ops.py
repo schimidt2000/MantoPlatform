@@ -1816,20 +1816,48 @@ def talent_availability(event: Any, talent_ids: list[int]) -> dict[int, dict[str
     return availability
 
 
-def set_payment_status(event: Any, role: Any, *, status: str) -> bool:
+def set_payment_status(
+    event: Any,
+    role: Any,
+    *,
+    status: str,
+    autor_id: int | None = None,
+    autor_nome: str = "—",
+) -> bool:
     """Grava o status de pagamento do cachê de um cargo. Núcleo de `_handle_set_payment_status`.
+
+    Feature 399: a gravação passa por `cobranca_material_ops.marcar_caches`, a função única das
+    portas que marcam o cachê. A página do evento não mostra o desconto de material, então o cachê
+    com desconto previsto não sai de Não pago por aqui (vai pela Planilha de Pagamentos, que mostra
+    o valor a pagar); voltar a Não pago desfaz o desconto gravado.
 
     Args:
         event: Evento dono do cargo (usado só para validar o vínculo).
         role: O `EventRole` a atualizar.
         status: Um de ``nao_pago``/``pago``/``no_banco``/``fora_do_banco``.
+        autor_id: Quem marcou (entra no lançamento de desconto, quando há).
+        autor_nome: Nome de quem marcou.
 
     Returns:
         True se gravou; False se o status é inválido ou o cargo não é do evento.
+
+    Raises:
+        CobrancaErro: 409 ``desconto_material`` — o cachê tem desconto de material previsto.
     """
+    from app.financeiro import cobranca_material_ops
+
     if status not in _VALID_PAYMENT_STATUS or role.event_id != event.id:
         return False
-    role.payment_status = status
+    marcacao = cobranca_material_ops.marcar_caches(
+        [role.id], status, esperados=None, autor_id=autor_id, autor_nome=autor_nome
+    ).get(role.id)
+    if marcacao is None:
+        return False
+    if marcacao.recusa:
+        db.session.rollback()
+        raise cobranca_material_ops.CobrancaErro(
+            cobranca_material_ops.MSG_PELA_PLANILHA, 409, marcacao.recusa
+        )
     db.session.commit()
     return True
 

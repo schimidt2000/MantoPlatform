@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button, CopyButton, cn } from "@manto/ui";
 import {
   STATUS_AGUARDANDO,
+  descontoEsperado,
   rotuloDoCiclo,
   rotuloDoTipoDaLinha,
   useAprovarDiferenca,
@@ -183,6 +184,17 @@ function StatusSelect({
     }
     // Feature 305: o BV a pagar acompanha a venda — marcar pago confere o valor que está na tela.
     // Feature 306: a devolução de um cancelado também (o "Alterar devolução" pode tê-la mudado).
+    // Feature 399: o cachê leva o desconto de material que está na tela. Se o previsto mudou (outra
+    // cobrança aprovada, outro cachê da pessoa pago antes), o backend recusa e a Planilha recarrega.
+    if (item.type === "cache") {
+      setStatus.mutate({
+        item_type: item.type,
+        item_id: item.id,
+        status,
+        desconto_esperado: descontoEsperado(item),
+      });
+      return;
+    }
     setStatus.mutate(
       item.type === "bv" || item.type === "expense"
         ? { item_type: item.type, item_id: item.id, status, valor_esperado: item.amount }
@@ -316,7 +328,9 @@ function AlteracaoHint({ item }: { item: PagamentoItem }) {
   const trocou = alt.era_pessoa != null && item.person_name != null && alt.era_pessoa !== item.person_name;
   // Feature 383: com o cachê alterado depois do banco, o `amount` do item é o que foi lançado; o
   // "agora" é o cachê de hoje.
-  const agora = item.cache_atual ?? item.amount;
+  // "agora" é o cachê de hoje. Com desconto de material (399) o `amount` é o líquido, então o cachê
+  // é o `cache_cheio`.
+  const agora = item.cache_atual ?? item.cache_cheio ?? item.amount;
   const texto = trocou
     ? `Pessoa trocada ${onde}: era ${alt.era_pessoa}, ${brl(alt.era_valor ?? 0)}`
     : `Valor alterado ${onde}: era ${brl(alt.era_valor ?? 0)}, agora ${brl(agora)}`;
@@ -362,6 +376,35 @@ function DiferencaHint({ item }: { item: PagamentoItem }) {
     );
   }
   return null;
+}
+
+/**
+ * Feature 399: o cachê tem desconto de material. O valor da linha já é o que sai para a pessoa; a
+ * marca mostra o cachê de antes, quanto sai dele e de qual cobrança (o nome abre a cobrança). Com o
+ * cachê em "Não pago" o desconto é previsto; ele é gravado quando a situação muda.
+ */
+function DescontoMaterialHint({ item }: { item: PagamentoItem }) {
+  const desconto = item.desconto_material;
+  if (item.type !== "cache" || !desconto || desconto.valor <= 0) return null;
+  const cheio = item.cache_cheio ?? item.amount + desconto.valor;
+  return (
+    <div
+      className="mt-1 w-fit max-w-[17rem] whitespace-normal rounded-md bg-blue-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-blue"
+      role="note"
+    >
+      Cachê {brl(cheio)} · desconto de material {brl(desconto.valor)}
+      <span className="block font-normal">
+        {desconto.cobrancas.map((c, i) => (
+          <span key={c.id}>
+            {i > 0 ? ", " : ""}
+            <Link to={`/financeiro/cobrancas-de-material?cobranca=${c.id}`} className="underline">
+              {c.material}
+            </Link>
+          </span>
+        ))}
+      </span>
+    </div>
+  );
 }
 
 /** Linha da tabela — desktop (`xl` e acima, onde os 1040px da tabela cabem). */
@@ -438,6 +481,7 @@ export function PagamentoRow({
         <CommissionLines item={item} />
         <AdvanceHint item={item} />
         <div className="flex flex-col items-end">
+          <DescontoMaterialHint item={item} />
           <AlteracaoHint item={item} />
           <DiferencaHint item={item} />
         </div>
@@ -558,6 +602,7 @@ export function PagamentoCard({
           </div>
           <CommissionLines item={item} toque />
           <AdvanceHint item={item} />
+          <DescontoMaterialHint item={item} />
           <AlteracaoHint item={item} />
           <DiferencaHint item={item} />
         </div>

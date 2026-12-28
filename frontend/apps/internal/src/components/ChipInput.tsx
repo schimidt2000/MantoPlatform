@@ -1,4 +1,5 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from "react";
+import { useListaVisivel } from "@manto/ui";
 
 interface ChipInputProps {
   value: string[];
@@ -44,6 +45,7 @@ export const ChipInput = forwardRef<ChipInputHandle, ChipInputProps>(function Ch
 ) {
   const [draft, setDraft] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const listaVisivel = useListaVisivel();
 
   const filteredSuggestions = useMemo(() => {
     const term = draft.trim().toLowerCase();
@@ -135,7 +137,7 @@ export const ChipInput = forwardRef<ChipInputHandle, ChipInputProps>(function Ch
         />
       </div>
       {showSuggestions && filteredSuggestions.length > 0 && (
-        <ul className="absolute z-10 mt-1 w-full rounded-md border border-line bg-panel py-1 shadow-md">
+        <ul {...listaVisivel} className="absolute z-10 mt-1 w-full overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-md">
           {filteredSuggestions.map((s) => (
             <li key={s}>
               <button

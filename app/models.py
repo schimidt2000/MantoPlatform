@@ -815,6 +815,128 @@ class DiferencaDeCache(db.Model):
     atualizado_em = db.Column(db.DateTime, nullable=False)
 
 
+class CobrancaDeMaterial(db.Model):
+    """O que uma pessoa deve à Manto por um material que perdeu ou danificou (feature 399).
+
+    Nasceu em 21/12/2026: uma coordenadora perdeu um figurino e não havia onde registrar a cobrança
+    nem como acompanhar se ela foi paga. A cobrança é contra a ficha de artista (é nela que o cachê
+    mora), espera a aprovação de um Superadmin (`aprovada_em IS NULL` = aguardando) e é quitada por
+    lançamentos (`CobrancaMaterialLancamento`): desconto em cachê e/ou pagamento direto.
+
+    Saldo e situação são **derivados** dos lançamentos, nunca gravados — duas colunas que poderiam
+    divergir. Sem relationship com `Talent`/`CalendarEvent`: nomes guardados em texto e `SET NULL`,
+    porque a cobrança é histórico de caixa e sobrevive à ficha e ao evento. Nunca é custo nem
+    receita: DRE e custo do evento leem o `cache_value` cheio.
+    Núcleo: `app/financeiro/cobranca_material_ops.py`.
+    """
+    __tablename__ = "cobrancas_de_material"
+    __table_args__ = (
+        db.Index("ix_cobrancas_de_material_talento_id", "talento_id"),
+        db.Index("ix_cobrancas_de_material_situacao", "aprovada_em", "cancelada_em"),
+        db.CheckConstraint("tipo IN ('perdido', 'danificado')", name="ck_cobrancas_de_material_tipo"),
+        db.CheckConstraint(
+            "forma IN ('desconto_cache', 'pagamento_direto')", name="ck_cobrancas_de_material_forma"
+        ),
+        db.CheckConstraint("valor > 0", name="ck_cobrancas_de_material_valor"),
+        db.CheckConstraint(
+            "valor_por_cache IS NULL OR valor_por_cache > 0",
+            name="ck_cobrancas_de_material_valor_por_cache",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    talento_id = db.Column(db.Integer, db.ForeignKey("talents.id", ondelete="SET NULL"), nullable=True)
+    talento_nome = db.Column(db.String(160), nullable=False)
+    material = db.Column(db.String(160), nullable=False)
+    tipo = db.Column(db.String(12), nullable=False)  # perdido | danificado
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    evento_titulo = db.Column(db.String(255), nullable=True)
+    evento_data = db.Column(db.Date, nullable=True)
+    valor = db.Column(db.Numeric(12, 2), nullable=False)
+    forma = db.Column(db.String(20), nullable=False)  # desconto_cache | pagamento_direto
+    valor_por_cache = db.Column(db.Numeric(12, 2), nullable=True)  # NULL = o cachê inteiro
+    observacao = db.Column(db.Text, nullable=True)
+    fotos = db.Column(db.Text, nullable=True)  # JSON: ["cobrancas_material/ab12.jpg", …]
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    autor_nome = db.Column(db.String(120), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+    atualizado_em = db.Column(db.DateTime, nullable=False)
+    aprovada_em = db.Column(db.DateTime, nullable=True)  # NULL = aguardando aprovação
+    aprovada_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    aprovada_por_nome = db.Column(db.String(120), nullable=True)
+    cancelada_em = db.Column(db.DateTime, nullable=True)
+    cancelada_por = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    cancelada_por_nome = db.Column(db.String(120), nullable=True)
+    cancelamento_motivo = db.Column(db.Text, nullable=True)
+    ciente_em = db.Column(db.DateTime, nullable=True)  # "Estou ciente" do Portal do Artista
+
+    @property
+    def fotos_list(self) -> list[str]:
+        """Caminhos das fotos, ou ``[]`` se o JSON estiver ausente ou corrompido."""
+        import json as _json
+
+        try:
+            dados = _json.loads(self.fotos) if self.fotos else []
+        except (ValueError, TypeError):
+            return []
+        return [f for f in dados if isinstance(f, str)] if isinstance(dados, list) else []
+
+
+class CobrancaMaterialLancamento(db.Model):
+    """Cada valor que abate o saldo de uma `CobrancaDeMaterial` (feature 399).
+
+    `desconto`: tirado de um cachê. Nasce quando a vaga sai de Não pago e é apagado quando ela volta
+    — enquanto a vaga está Não paga o desconto é só *previsto* (calculado a cada leitura). Guarda
+    evento, personagem e data em texto e sobrevive à vaga pelo `SET NULL`: o Pix líquido já saiu.
+    `pagamento`: a pessoa pagou direto à Manto, com comprovante.
+
+    No máximo um desconto por cobrança em cada vaga — índice único parcial aqui E na migration
+    `f399a1b2c3d4` (segunda barreira do clique duplo; a primeira é a trava da cobrança).
+    """
+    __tablename__ = "cobranca_material_lancamentos"
+    __table_args__ = (
+        db.Index("ix_cobranca_material_lancamentos_cobranca_id", "cobranca_id"),
+        db.Index("ix_cobranca_material_lancamentos_event_role_id", "event_role_id"),
+        db.Index(
+            "uq_cobranca_material_lancamentos_cobranca_vaga", "cobranca_id", "event_role_id",
+            unique=True,
+            postgresql_where=db.text("event_role_id IS NOT NULL"),
+            sqlite_where=db.text("event_role_id IS NOT NULL"),
+        ),
+        db.CheckConstraint(
+            "tipo IN ('desconto', 'pagamento')", name="ck_cobranca_material_lancamentos_tipo"
+        ),
+        db.CheckConstraint("valor > 0", name="ck_cobranca_material_lancamentos_valor"),
+        db.CheckConstraint(
+            "tipo = 'desconto' OR event_role_id IS NULL",
+            name="ck_cobranca_material_lancamentos_vaga_so_no_desconto",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    cobranca_id = db.Column(
+        db.Integer, db.ForeignKey("cobrancas_de_material.id", ondelete="CASCADE"), nullable=False
+    )
+    tipo = db.Column(db.String(12), nullable=False)  # desconto | pagamento
+    valor = db.Column(db.Numeric(12, 2), nullable=False)
+    data = db.Column(db.Date, nullable=False)
+    event_role_id = db.Column(
+        db.Integer, db.ForeignKey("event_roles.id", ondelete="SET NULL"), nullable=True
+    )
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    evento_titulo = db.Column(db.String(255), nullable=True)
+    evento_data = db.Column(db.Date, nullable=True)
+    personagem = db.Column(db.String(120), nullable=True)
+    comprovante = db.Column(db.String(255), nullable=True)
+    autor_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    autor_nome = db.Column(db.String(120), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False)  # hora de parede de SP (now_sp)
+
+
 class HoraExtraDoEvento(db.Model):
     """Uma conta de hora extra pedida no dia do evento (feature 374).
 
@@ -1013,7 +1135,7 @@ class EventPayment(db.Model):
     __table_args__ = (
         db.Index("ix_event_payments_event_id", "event_id"),
         db.CheckConstraint(
-            "file_path IS NOT NULL OR origem IN ('pix_email','link_cartao')",
+            "file_path IS NOT NULL OR origem IN ('pix_email','link_cartao','credito')",
             name="ck_event_payments_arquivo_ou_aviso",
         ),
     )
@@ -1033,10 +1155,16 @@ class EventPayment(db.Model):
         db.Integer, db.ForeignKey("contas_recebimento.id", ondelete="SET NULL"), nullable=True
     )
     # "comprovante" (anexado à mão), "pix_email" (criado/conciliado pelo PIX lido do e-mail) ou
-    # "link_cartao" (lançado pelo link de cartão pago, feature 382).
+    # "link_cartao" (lançado pelo link de cartão pago, feature 382). "credito" (feature 400): o crédito
+    # da cliente — negativo na festa de origem, positivo na que o usou; não é dinheiro que entrou.
     origem = db.Column(
         db.String(20), nullable=False, default="comprovante", server_default="comprovante"
     )
+    # Feature 397: ISS que o tomador reteve NESTE pagamento (shopping paga a nota já sem o imposto
+    # e o recolhe). NULL = sem retenção; nunca zero nem negativo. Não é dinheiro que entrou: fica
+    # fora do `amount` e conta só para o saldo da venda (`cobranca_ops.VendaResumo.coberto`). O
+    # cancelado não lê esta coluna.
+    iss_retido = db.Column(db.Numeric(12, 2), nullable=True)
 
     event = db.relationship("CalendarEvent", lazy=True)
     conta = db.relationship("ContaRecebimento", lazy=True)
@@ -3344,6 +3472,154 @@ class Event3DDismissal(db.Model):
         backref=db.backref("dispensa_3d", uselist=False, cascade="all, delete-orphan"),
     )
     dismisser = db.relationship("User", lazy=True, foreign_keys=[dismissed_by])
+
+
+class ClientCredit(db.Model):
+    """O que a cliente já pagou e deixou para outra festa (feature 400).
+
+    O saldo não é coluna: é a soma de `ClientCreditMove.amount`. `payment_id` é o lançamento negativo
+    na festa de origem (`EventPayment.origem = "credito"`). `sale_base` e `commissions`
+    (`[{user_id, cheia}]`) são a venda e as comissões cheias de quando o crédito nasceu: o encerramento
+    paga a comissão na proporção delas. Horários em São Paulo sem fuso (`now_sp`).
+    """
+
+    __tablename__ = "client_credits"
+    __table_args__ = (
+        db.UniqueConstraint("numero", name="uq_client_credits_numero"),
+        db.CheckConstraint("amount > 0", name="ck_client_credits_amount"),
+        db.Index("ix_client_credits_client_id", "client_id"),
+        db.Index("ix_client_credits_origin_event_id", "origin_event_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    numero = db.Column(db.Integer, nullable=False)
+    client_id = db.Column(db.Integer, db.ForeignKey("clients.id"), nullable=False)
+    origin_event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    # Cópias: o certificado repete a festa de origem mesmo se o título mudar depois.
+    origin_title = db.Column(db.String(500), nullable=False)
+    origin_date = db.Column(db.Date, nullable=True)
+    kind = db.Column(db.String(14), nullable=False)
+    amount = db.Column(db.Numeric(12, 2), nullable=False)
+    valid_until = db.Column(db.Date, nullable=False)
+    payment_id = db.Column(
+        db.Integer, db.ForeignKey("event_payments.id", ondelete="SET NULL"), nullable=True
+    )
+    sale_base = db.Column(db.Numeric(12, 2), nullable=True)
+    commissions = db.Column(db.JSON, nullable=True)
+    created_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_name = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=now_sp, nullable=False)
+
+    client = db.relationship("Client", lazy=True)
+    origin_event = db.relationship("CalendarEvent", lazy=True)
+    moves = db.relationship(
+        "ClientCreditMove", lazy=True, order_by="ClientCreditMove.id", back_populates="credit"
+    )
+
+    @property
+    def codigo(self) -> str:
+        return f"CR-{self.numero:04d}"
+
+
+class ClientCreditMove(db.Model):
+    """Uma linha do extrato do crédito (feature 400). `amount` tem sinal; a prorrogação vale 0."""
+
+    __tablename__ = "client_credit_moves"
+    __table_args__ = (
+        db.UniqueConstraint("reverses_id", name="uq_client_credit_moves_reverses_id"),
+        db.Index("ix_client_credit_moves_credit_id", "credit_id"),
+        db.Index("ix_client_credit_moves_event_id", "event_id"),
+        db.Index("ix_client_credit_moves_expense_id", "special_expense_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    credit_id = db.Column(
+        db.Integer, db.ForeignKey("client_credits.id", ondelete="CASCADE"), nullable=False
+    )
+    kind = db.Column(db.String(14), nullable=False)
+    amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="SET NULL"), nullable=True
+    )
+    payment_id = db.Column(
+        db.Integer, db.ForeignKey("event_payments.id", ondelete="SET NULL"), nullable=True
+    )
+    special_expense_id = db.Column(
+        db.Integer, db.ForeignKey("special_expenses.id", ondelete="SET NULL"), nullable=True
+    )
+    reverses_id = db.Column(
+        db.Integer, db.ForeignKey("client_credit_moves.id", ondelete="CASCADE"), nullable=True
+    )
+    valid_from = db.Column(db.Date, nullable=True)
+    valid_to = db.Column(db.Date, nullable=True)
+    reason = db.Column(db.Text, nullable=True)
+    commission_total = db.Column(db.Numeric(12, 2), nullable=True)
+    created_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_by_name = db.Column(db.String(120), nullable=True)
+    created_at = db.Column(db.DateTime, default=now_sp, nullable=False)
+
+    credit = db.relationship("ClientCredit", lazy=True, back_populates="moves")
+    event = db.relationship("CalendarEvent", lazy=True)
+    payment = db.relationship("EventPayment", lazy=True)
+
+
+class EventSaleReduction(db.Model):
+    """A festa que diminuiu: o pedido do Comercial e o ato do Superadmin na mesma linha (feature 400).
+
+    `status`: `pendente` (só pedido), `aprovado` (a venda mudou) ou `recusado`. Um pendente por evento
+    (índice único parcial). `special_expense_id` é a devolução por PIX do ato, que a DRE não conta: a
+    venda nova já não tem esse dinheiro.
+    """
+
+    __tablename__ = "event_sale_reductions"
+    __table_args__ = (
+        db.Index("ix_event_sale_reductions_event_id", "event_id"),
+        db.Index("ix_event_sale_reductions_expense_id", "special_expense_id"),
+        db.Index(
+            "uq_event_sale_reductions_pendente",
+            "event_id",
+            unique=True,
+            postgresql_where=db.text("status = 'pendente'"),
+            sqlite_where=db.text("status = 'pendente'"),
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(
+        db.Integer, db.ForeignKey("calendar_events.id", ondelete="CASCADE"), nullable=False
+    )
+    status = db.Column(db.String(10), nullable=False)
+    sale_before = db.Column(db.Numeric(12, 2), nullable=False)
+    sale_after = db.Column(db.Numeric(12, 2), nullable=False)
+    credit_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    credit_valid_until = db.Column(db.Date, nullable=True)
+    refund_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    refund_name = db.Column(db.String(200), nullable=True)
+    refund_pix = db.Column(db.String(120), nullable=True)
+    reason = db.Column(db.Text, nullable=False)
+    requested_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    requested_at = db.Column(db.DateTime, nullable=True)
+    decided_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at = db.Column(db.DateTime, nullable=True)
+    refusal_reason = db.Column(db.Text, nullable=True)
+    credit_id = db.Column(
+        db.Integer, db.ForeignKey("client_credits.id", ondelete="SET NULL"), nullable=True
+    )
+    special_expense_id = db.Column(
+        db.Integer, db.ForeignKey("special_expenses.id", ondelete="SET NULL"), nullable=True
+    )
+
+    requested_by = db.relationship("User", lazy=True, foreign_keys=[requested_by_id])
 
 
 class EventCancellation(db.Model):

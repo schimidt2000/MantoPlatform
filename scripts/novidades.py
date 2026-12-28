@@ -11,13 +11,19 @@ Uso (na raiz do repositório):
     python scripts/novidades.py --contar        # só o número (o hook pre-push usa)
     python scripts/novidades.py --marcar        # grava a main atual como "avisada"
     python scripts/novidades.py --desde <ref> --ate <ref> [--json]
+    python scripts/novidades.py --conferir docs/novidades/<hoje>.destinos.json   # a tabela da rodada
 
 O marco "até onde a equipe já foi avisada" fica em `docs/novidades/ULTIMO_AVISO`
 (última linha não comentada: `<hash> <data> <arquivo do comunicado>`). O script
 anda pela primeira linha de pais da `main` (`--first-parent`): cada merge
 `merge: NNN — título` é uma mudança; commit solto que não seja `docs…` também
 conta. Para cada mudança ele acha `specs/NNN-*/spec.md`, lê o cabeçalho de
-situação e a seção "O pedido", e dá pistas de grupo pelos arquivos tocados.
+situação e a seção "O pedido", e mostra a EVIDÊNCIA de quem usa a mudança: os papéis
+citados na seção RBAC da spec e os papéis dos portões que o código ganhou (feature 404).
+O palpite pelo nome dos arquivos só aparece quando não há evidência nenhuma.
+
+`--conferir` lê a tabela "quem recebe o quê" da rodada (`docs/novidades/<data>.destinos.json`):
+acusa mudança sem destino, destino desconhecido e excesso por pessoa, e imprime a tabela.
 """
 
 from __future__ import annotations
@@ -50,6 +56,36 @@ PISTAS = [
     (r"cancel", "vendas · casting"),
     (r"email_service|notific", "(aviso por e-mail ou sino)"),
 ]
+
+# Papel no sistema -> destinatário (a tabela da skill). Financeiro e Superadmin não têm grupo.
+PAPEL_DESTINO = {
+    "COMERCIAL": "vendas",
+    "CASTING": "casting",
+    "ENSAIO": "ensaios",
+    "FIGURINO": "figurinos",
+    "MARKETING": "redes sociais",
+    "FINANCEIRO": "Maria Gabriella",
+    "SUPERADMIN": "Maria Gabriella",
+}
+# Como a spec escreve o papel na seção RBAC (prosa) -> papel.
+RE_PAPEL_NA_SPEC = re.compile(r"\b(comercial|casting|ensaios?|figurino|marketing|financeiro|superadmin)\b", re.IGNORECASE)
+RE_TODOS_NA_SPEC = re.compile(r"tod[ao]s? (?:a )?(?:pessoa|usuári|o mundo|logad)|qualquer (?:pessoa|usuári)", re.IGNORECASE)
+# Portão em linha NOVA do diff: `RoleName.X` (backend) e `hasRole(user, "X", …)` (frontend).
+RE_PAPEL_PY = re.compile(r"RoleName\.([A-Z_0-9]+)")
+RE_HASROLE = re.compile(r"hasRole\([^)]*\)")
+RE_PAPEL_TS = re.compile(r"\"([A-Z_0-9]{4,})\"")
+# Portão com nome (`_CAN_REQUEST_DELETE = {RoleName.…}`): a spec e o diff costumam citar só o nome.
+ARQUIVO_DOS_PORTOES = "app/calendar/routes.py"
+RE_PORTAO = re.compile(r"^(_CAN_\w+)\s*=\s*\{([^}]*)\}", re.MULTILINE)
+# Superfície que alcança todo mundo, seja qual for o papel.
+RE_TODOS_NO_CODIGO = re.compile(r"frontend/packages/ui/src/")
+RE_PORTAL = re.compile(r"frontend/apps/portal/")
+
+# Destinatários da tabela da rodada (`--conferir`) e os tetos por pessoa: acima disso ninguém lê.
+DESTINOS = ("vendas", "casting", "ensaios", "figurinos", "redes-sociais", "geral", "maria-gabriella")
+MODOS = {"video", "texto", "mais"}
+PESOS = {"muda", "ajuda", "correcao", "nao-avisar"}
+MAX_VIDEOS, MAX_ITENS, MAX_MAIS = 2, 3, 4
 
 # Nomes reais dos grupos no WhatsApp (dono, 28/10). Financeiro não tem grupo: a tabela grupo ×
 # papel está na skill manto-novidades. A Maria Gabriella (Superadmin, assistente do dono) recebe
@@ -180,6 +216,138 @@ def pistas(arquivos: list[str]) -> list[str]:
     return achadas
 
 
+def rbac_da_spec(pasta: Path | None) -> list[str]:
+    """As linhas da seção RBAC da spec (até o próximo título). É a fala de quem desenhou o portão."""
+    arquivo = pasta / "spec.md" if pasta else None
+    if arquivo is None or not arquivo.exists():
+        return []
+    achadas: list[str] = []
+    dentro = False
+    for linha in arquivo.read_text(encoding="utf-8", errors="replace").splitlines():
+        if linha.startswith("#"):
+            if dentro:
+                break
+            dentro = "rbac" in linha.lower()
+            continue
+        if dentro and linha.strip():
+            achadas.append(linha.rstrip())
+    return achadas
+
+
+_PORTOES: dict[str, set[str]] | None = None
+
+
+def portoes() -> dict[str, set[str]]:
+    """Os portões com nome e os papéis de cada um, lidos do código (nada de lista repetida aqui)."""
+    global _PORTOES
+    if _PORTOES is None:
+        arquivo = RAIZ / ARQUIVO_DOS_PORTOES
+        texto = arquivo.read_text(encoding="utf-8", errors="replace") if arquivo.exists() else ""
+        _PORTOES = {nome: set(RE_PAPEL_PY.findall(corpo)) for nome, corpo in RE_PORTAO.findall(texto)}
+    return _PORTOES
+
+
+def papeis_dos_portoes(texto: str) -> set[str]:
+    """Papéis dos portões citados pelo nome (`_CAN_X` ou a função `_can_x()` que o consulta)."""
+    achados: set[str] = set()
+    for nome, papeis in portoes().items():
+        if re.search(rf"{nome}\b", texto, re.IGNORECASE):
+            achados |= papeis
+    return achados
+
+
+def papeis_do_texto(linhas: list[str]) -> list[str]:
+    texto = "\n".join(linhas)
+    achados = {m.upper().rstrip("S") if m.lower() == "ensaios" else m.upper() for m in RE_PAPEL_NA_SPEC.findall(texto)}
+    achados |= papeis_dos_portoes(texto)
+    return (["TODOS"] if RE_TODOS_NA_SPEC.search(texto) else []) + sorted(achados)
+
+
+def papeis_do_diff(diff: str) -> list[str]:
+    """Papéis citados nas linhas ACRESCENTADAS de código (o portão que nasceu ou mudou)."""
+    achados: set[str] = set()
+    for linha in diff.splitlines():
+        if not linha.startswith("+") or linha.startswith("+++"):
+            continue
+        achados.update(RE_PAPEL_PY.findall(linha))
+        achados |= papeis_dos_portoes(linha)
+        for chamada in RE_HASROLE.findall(linha):
+            achados.update(RE_PAPEL_TS.findall(chamada))
+    return sorted(p for p in achados if p in PAPEL_DESTINO)
+
+
+def evidencia(num_pasta: Path | None, sha: str, merge: bool, arquivos: list[str]) -> dict:
+    """Quem usa a mudança, por prova: papéis na spec, papéis no código e superfície tocada."""
+    linhas = rbac_da_spec(num_pasta)
+    base = [f"{sha}^1", sha] if merge else [f"{sha}^", sha]
+    diff = git("diff", "--unified=0", *base, "--", "app", "frontend/apps/internal/src", "frontend/packages")
+    na_spec, no_codigo = papeis_do_texto(linhas), papeis_do_diff(diff)
+    destinos: list[str] = []
+    if "TODOS" in na_spec or any(RE_TODOS_NO_CODIGO.search(a) for a in arquivos):
+        destinos.append("geral")
+    for papel in dict.fromkeys([*na_spec, *no_codigo]):
+        destino = PAPEL_DESTINO.get(papel)
+        if destino and destino not in destinos:
+            destinos.append(destino)
+    if any(RE_PORTAL.search(a) for a in arquivos):
+        destinos.append("artistas (só se o dono pedir)")
+    return {"rbac": linhas, "papeis_spec": na_spec, "papeis_codigo": no_codigo, "destinos": destinos}
+
+
+def conferir(caminho: Path, lista: list[dict]) -> list[str]:
+    """Confere a tabela da rodada contra as mudanças da `main` e imprime "Quem recebe o quê"."""
+    itens = json.loads(caminho.read_text(encoding="utf-8"))["itens"]
+    problemas: list[str] = []
+    numeros = {chave.split("-")[0] for chave in itens}
+    for it in lista:
+        if it["num"] and it["num"] not in numeros:
+            problemas.append(f"{it['num']} ({it['titulo']}) não está na tabela: diga quem recebe ou use peso \"nao-avisar\"")
+    por_destino: dict[str, dict[str, list[str]]] = {d: {m: [] for m in MODOS} for d in DESTINOS}
+    for chave, item in itens.items():
+        if item.get("peso") not in PESOS:
+            problemas.append(f"{chave}: peso {item.get('peso')!r} (use {', '.join(sorted(PESOS))})")
+        if not item.get("evidencia"):
+            problemas.append(f"{chave}: falta a evidência (o portão no código ou o efeito que a pessoa sente)")
+        para = item.get("para", {})
+        if item.get("peso") == "nao-avisar":
+            if para:
+                problemas.append(f"{chave}: \"nao-avisar\" com destinatário")
+            continue
+        if "maria-gabriella" not in para and "de" not in item:
+            problemas.append(f"{chave}: a Maria Gabriella recebe tudo; inclua ou aponte o item de que ele faz parte (\"de\")")
+        for destino, modo in para.items():
+            if destino not in DESTINOS:
+                problemas.append(f"{chave}: destino {destino!r} não existe")
+                continue
+            for m in modo.split("+"):
+                if m not in MODOS:
+                    problemas.append(f"{chave}: modo {m!r} não existe")
+                    continue
+                por_destino[destino][m].append(item["titulo"])
+                if m == "mais" and not item.get("mais", {}).get("titulo"):
+                    problemas.append(f"{chave}: vai no \"E mais\" e não tem a linha (campo \"mais\")")
+            if "video" in modo and item.get("peso") != "muda":
+                problemas.append(f"{chave}: vídeo só para o que muda o jeito de trabalhar (peso \"muda\")")
+    for destino, modos in por_destino.items():
+        principais = {i for i in modos["texto"] + modos["video"] if i not in modos["mais"]}
+        for quem, quantos, teto in (
+            ("vídeos", len(modos["video"]), MAX_VIDEOS),
+            ("itens principais", len(principais), MAX_ITENS),
+            ("linhas no \"E mais\"", len(modos["mais"]), MAX_MAIS),
+        ):
+            if destino != "maria-gabriella" and quantos > teto:
+                problemas.append(f"{destino}: {quantos} {quem} (teto {teto})")
+        if modos["mais"] and not modos["video"]:
+            problemas.append(f"{destino}: tem linha no \"E mais\" e nenhum vídeo; passe para texto")
+    print("| Para quem | Vídeo | Texto | \"E mais\" no fim do vídeo |\n|---|---|---|---|")
+    for destino, m in por_destino.items():
+        if any(m.values()):
+            print(f"| {destino} | {'; '.join(m['video']) or '—'} | {'; '.join(m['texto']) or '—'} | {'; '.join(m['mais']) or '—'} |")
+        else:
+            print(f"| {destino} | não recebe nesta rodada | | |")
+    return problemas
+
+
 def mudancas(desde: str, ate: str) -> list[dict]:
     """Mudanças na primeira linha de pais entre `desde` (exclusivo) e `ate` (inclusivo)."""
     formato = "%H%x1f%h%x1f%ad%x1f%P%x1f%s"
@@ -188,7 +356,8 @@ def mudancas(desde: str, ate: str) -> list[dict]:
     for linha in saida.splitlines():
         sha, curto, data, pais, assunto = linha.split("\x1f")
         merge = len(pais.split()) > 1
-        if assunto.startswith(("docs", "chore")):
+        # `fix(lote-…)` é o ajuste da junção das branches: a novidade é a da branch, que já está na lista
+        if assunto.startswith(("docs", "chore", "fix(lote-")):
             continue
         m = RE_MERGE.match(assunto)
         if m:
@@ -207,7 +376,9 @@ def mudancas(desde: str, ate: str) -> list[dict]:
             "arquivos": len(arquivos),
             "pistas": pistas(arquivos),
         }
-        item.update(ler_spec(pasta_da_spec(num) if num else None))
+        pasta = pasta_da_spec(num) if num else None
+        item.update(ler_spec(pasta))
+        item["evidencia"] = evidencia(pasta, sha, merge, arquivos)
         item.update(ler_docs03(num))
         lista.append(item)
     return lista
@@ -221,8 +392,12 @@ def imprimir(lista: list[dict], desde: str, ate: str) -> None:
         print(f"- {num:>5}  {it['data']}  {it['sha']}  {it['titulo']}{producao}")
         if it["alerta"]:
             print(f"         ⚠ {it['alerta']}")
-        if it["pistas"]:
-            print(f"         grupos prováveis: {', '.join(it['pistas'])}")
+        ev = it["evidencia"]
+        if ev["destinos"]:
+            print(f"         quem usa (evidência): {', '.join(ev['destinos'])}")
+            print(f"           papéis na spec: {', '.join(ev['papeis_spec']) or '—'} · no código: {', '.join(ev['papeis_codigo']) or '—'}")
+        elif it["pistas"]:
+            print(f"         sem evidência de papel; palpite pelos arquivos: {', '.join(it['pistas'])}")
 
 
 def rascunho(lista: list[dict], desde: str, ate: str, hoje: dt.date) -> Path:
@@ -258,8 +433,17 @@ def rascunho(lista: list[dict], desde: str, ate: str, hoje: dt.date) -> Path:
             linhas.append("- sem entrada no docs/03 (conferir se está em produção)")
         if it["alerta"]:
             linhas.append(f"- ⚠ {it['alerta']}")
-        if it["pistas"]:
-            linhas.append(f"- grupos prováveis (pelos arquivos): {', '.join(it['pistas'])}")
+        ev = it["evidencia"]
+        if ev["destinos"]:
+            linhas.append(
+                f"- quem usa (evidência): {', '.join(ev['destinos'])} — papéis na spec: "
+                f"{', '.join(ev['papeis_spec']) or 'nenhum'}; no código: {', '.join(ev['papeis_codigo']) or 'nenhum'}"
+            )
+        elif it["pistas"]:
+            linhas.append(f"- sem evidência de papel; palpite pelos arquivos: {', '.join(it['pistas'])}")
+        if ev["rbac"]:
+            linhas.append("- RBAC, na spec:")
+            linhas += [f"  > {linha}" for linha in ev["rbac"][:10]]
         if it["pedido"]:
             linhas.append("- O pedido, na spec:")
             linhas += [f"  > {linha}" for linha in it["pedido"]]
@@ -295,6 +479,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--marcar", action="store_true", help="grava --ate como avisado no ULTIMO_AVISO")
     p.add_argument("--arquivo", help="com --marcar: o comunicado enviado (docs/novidades/AAAA-MM-DD.md)")
     p.add_argument("--json", action="store_true", help="saída em JSON")
+    p.add_argument("--conferir", type=Path, help="tabela da rodada (docs/novidades/AAAA-MM-DD.destinos.json)")
     p.add_argument("--hoje", help="AAAA-MM-DD (testes)")
     a = p.parse_args(argv)
 
@@ -327,6 +512,12 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
         return 0
+    if a.conferir:
+        problemas = conferir(a.conferir, lista)
+        for problema in problemas:
+            print(f"✗ {problema}")
+        print(f"\n{len(problemas)} problema(s) na tabela." if problemas else "\nTabela conferida.")
+        return 1 if problemas else 0
     if a.contar:
         print(len(lista))
         return 0

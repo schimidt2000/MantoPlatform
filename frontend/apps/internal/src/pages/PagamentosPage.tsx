@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Search, Trash2, X } from "lucide-react";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@manto/ui";
 import {
   STATUS_AGUARDANDO,
+  descontoEsperado,
   usePagamentos,
   useBulkPaymentAction,
   useExportPagamentosCsv,
@@ -348,6 +349,11 @@ export function PagamentosPage() {
       {
         action,
         role_ids: selectedItems.filter((i) => i.type === "cache").map((i) => Number(i.id)),
+        // 399: o desconto de material que a tela mostrou em cada cachê. Se o previsto mudou, o
+        // backend pula a vaga e avisa — o Pix não sai com um valor e o sistema grava outro.
+        role_descontos: selectedItems
+          .filter((i) => i.type === "cache")
+          .map((i) => ({ id: Number(i.id), desconto_esperado: descontoEsperado(i) })),
         salary_ids: selectedItems.filter((i) => i.type === "salary").map((i) => Number(i.id)),
         expense_ids: selectedItems.filter((i) => i.type === "expense").map((i) => Number(i.id)),
         parcela_ids: selectedItems.filter((i) => i.type === "expense_parcela").map((i) => Number(i.id)),
@@ -555,6 +561,19 @@ export function PagamentosPage() {
               />
             ))}
           </div>
+
+          {/* Feature 399: os cachês com desconto de material já entram líquidos em todos os totais;
+              a faixa diz quanto saiu deles, para o total bater com a soma dos cachês cheios. */}
+          {(data.totals.desconto_material ?? 0) > 0 && (
+            <p className="rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-muted" role="note">
+              Desconto de material nos cachês deste mês:{" "}
+              <strong className="tabular-nums text-ink">{brl(data.totals.desconto_material)}</strong>. Os
+              valores a pagar já estão com o desconto.{" "}
+              <Link to="/financeiro/cobrancas-de-material" className="font-semibold text-blue hover:underline">
+                Ver cobranças de material
+              </Link>
+            </p>
+          )}
 
           <AlteracoesDepoisDoBanco
             alteracoes={data.alteracoes_pendentes ?? []}

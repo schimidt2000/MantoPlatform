@@ -23,6 +23,7 @@
 
 | Decisão | Data | Situação |
 |---|---|---|
+| [O teclado do celular tem uma medição só](2026-12-23-teclado-do-celular-uma-medicao.md) | 2026-12-23 | vigente |
 | [Flask como API JSON e três SPAs React](2026-07-20-api-json-e-tres-spas-react.md) | 2026-07-20 | vigente |
 | [Remoção do Jinja pausada](PARADA_REMOCAO_JINJA.md) (documento anterior ao formato) | 2026-08-20 | vigente |
 | [Núcleo em `*_ops.py`; endpoint só valida RBAC; sem repositório](2026-07-21-nucleo-em-ops-sem-repositorio.md) | 2026-07-21 | vigente |
@@ -50,6 +51,7 @@
 | [`produtos_total` é a parte fixa do orçamento: produtos de tabela + coral](2026-11-24-produtos-total-e-a-parte-fixa-do-orcamento.md) | financeiro | 2026-11-24 | vigente |
 | [Cachê de vaga No banco ou Paga pode mudar, mas deixa rastro próprio e avisa os Superadmins](2026-12-01-alteracao-de-cache-depois-do-banco.md) | financeiro | 2026-12-01 | vigente |
 | [Cachê que sobe depois de pago vira linha própria de diferença, que só conta depois da aprovação do Superadmin](2026-12-10-diferenca-de-cache-linha-propria.md) | financeiro | 2026-12-10 | vigente |
+| [O crédito da cliente é um pagamento negativo na festa de origem e positivo na festa nova](2026-12-22-credito-em-partida-dobrada.md) | financeiro | 2026-12-22 | vigente |
 | [Ponto fora do local é bloqueado; o ajuste passa só pelo RH](2026-11-25-ponto-bloqueia-fora-do-local.md) | rh | 2026-11-25 | vigente |
 | [Férias em dias corridos, com saldo por lançamentos, e só o RH lança](2026-11-25-ferias-em-dias-corridos-lancadas-pelo-rh.md) | rh | 2026-11-25 | provisória |
 | [Frentes por ocasião; a sugestão lê o formulário ligado](2026-12-01-frentes-por-ocasiao.md) | marketing | 2026-12-01 | vigente |
@@ -63,8 +65,12 @@
 | [O link de cartão da venda usa a caixa de avisos e a fila da loja, roteado pelo identificador](2026-12-09-aviso-do-link-de-cartao-pela-caixa-da-loja.md) | financeiro | 2026-12-09 | vigente |
 | [O pagamento do link de cartão entra pela porta do comprovante, pelo valor do link e sem arquivo](2026-12-09-pagamento-do-link-pela-porta-do-comprovante.md) | financeiro | 2026-12-09 | vigente |
 | [No celular, a navegação é uma barra de ícones embaixo, com um atalho por papel](2026-12-10-barra-inferior-no-celular.md) | arquitetura | 2026-12-10 | vigente |
+| [O ISS retido pelo tomador mora no comprovante; a venda fecha por recebido + ISS retido, e a receita continua cheia](2026-12-21-iss-retido-mora-no-comprovante.md) | financeiro | 2026-12-21 | vigente |
+| [Busca geral: uma fonte por tipo, o servidor decide, e só casa pelo campo que a pessoa vê](2026-12-18-busca-geral-uma-fonte-por-tipo.md) | arquitetura | 2026-12-18 | vigente |
 | [Horários separados viram um valor só, igual nas quatro colunas, e cada vaga leva o limite das horas dela](2026-12-18-horarios-separados-valor-unico.md) | agenda | 2026-12-18 | vigente |
+| [A agenda mostra quem está fora lendo o RH; folga lançada pelo RH é ausência aceita](2026-12-21-folgas-na-agenda-leem-o-rh.md) | agenda | 2026-12-21 | vigente |
 | [As fotos da luminária moram no Drive da Manto; a plataforma guarda só o link e repassa o download em fluxo](2026-12-16-fotos-da-luminaria-no-drive.md) | arquitetura | 2026-12-16 | vigente |
+| [O desconto de material no cachê é previsto na leitura e só é gravado quando o cachê sai de "Não pago"](2026-12-21-desconto-de-material-previsto-e-gravado.md) | financeiro | 2026-12-21 | vigente |
 
 ## De onde vieram
 

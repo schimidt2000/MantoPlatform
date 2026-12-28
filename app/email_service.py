@@ -442,6 +442,59 @@ def send_removal_email(talent, event, character_name: str) -> bool:
     )
 
 
+# ── Email de cobrança de material (feature 399) ───────────────────────────────
+
+def send_cobranca_material_email(talent, cobranca) -> bool:
+    """Avisa a pessoa de que uma cobrança de material foi aprovada em nome dela.
+
+    Sai uma vez, na aprovação (ou no registro feito por Superadmin). Diz o que foi, quanto é e
+    como será quitada; o saldo e os descontos ficam no Portal. O desconto não espera a leitura.
+    """
+    if not talent or not cobranca or not talent.email_contact:
+        return False
+
+    first_name = (talent.artistic_name or talent.full_name or "").split()[0]
+    if cobranca.forma == "pagamento_direto":
+        como = "Pagamento direto à Manto (Pix)"
+    elif cobranca.valor_por_cache is None:
+        como = "Desconto nos seus próximos cachês, até quitar"
+    else:
+        como = (
+            f"Desconto de {format_brl(cobranca.valor_por_cache, prefix=True)} em cada um dos seus "
+            "próximos cachês, até quitar"
+        )
+
+    rows = _info_row("Material", escape(cobranca.material or ""))
+    rows += _info_row("O que houve", "Perdido" if cobranca.tipo == "perdido" else "Danificado")
+    if cobranca.evento_titulo:
+        quando = f" · {cobranca.evento_data:%d/%m/%Y}" if cobranca.evento_data else ""
+        rows += _info_row("Evento", escape(cobranca.evento_titulo) + quando)
+    rows += _info_row("Valor", format_brl(cobranca.valor, prefix=True))
+    rows += _info_row("Como será quitada", como)
+
+    content = (
+        _greeting(escape(first_name))
+        + _paragraph(
+            "Registramos uma cobrança referente a um material da Manto que estava sob a sua "
+            "responsabilidade."
+        )
+        + _info_box(rows)
+        + _paragraph(
+            "No portal você acompanha quanto já foi quitado e quanto falta. Se algo não estiver "
+            "certo, fale com a nossa equipe antes do próximo pagamento."
+        )
+        + _btn("Ver no portal →", f"{_portal_url()}/cobrancas")
+    )
+
+    return _send(
+        to=talent.email_contact,
+        subject=f"Cobrança de material — {cobranca.material}",
+        html=_html_wrap(
+            content, preheader=f"Cobrança de {format_brl(cobranca.valor, prefix=True)} registrada."
+        ),
+    )
+
+
 # ── Email de alteração de evento ──────────────────────────────────────────────
 
 def send_event_changed_email(role, changes: list[str]) -> bool:

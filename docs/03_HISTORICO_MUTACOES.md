@@ -4,7 +4,22 @@
 > seção "Registro", e uma linha **no topo** da tabela do índice. Nunca reescrever entradas antigas
 > (elas são o histórico); correções entram como nova entrada referenciando a anterior.
 >
-> Última atualização: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
+> Última atualização: **2026-12-23** · Estado do repositório: pós-**deploy em lote de 23/12/2026 ~01h45**, a pedido do
+> dono ("pode publicar e enviar para os grupos"): `lote-2312` → `main` (avanço direto, ponta `686f6f07`), merges
+> **395-busca-geral** (`3ea265a5`), **396-folgas-na-agenda** (`b7897af6`), **397-iss-retido-no-comprovante**
+> (`7cbff5bc`), **399-cobranca-de-material** (`6d23a0f1`), **400-credito-da-cliente** (`2a3d60a6`) e
+> **385b-teclado-no-celular** (`6f9acc48`), mais a **404-politica-de-quem-recebe** (harness). Backend + frontend, três
+> migrations aditivas reencadeadas no lote (`f392` → `f397` → `f399` → `f400`); head **`f400a1b2c3d4`**. Ensaio com
+> `flask db upgrade` + `seed.py` no espelho do dump de 22/12. Consertos de junção: a prévia da redução desconta o ISS
+> retido (397 × 400, `6592666c`); a busca geral encolhe com o teclado aberto e o `verify_385b` passou a mirar nela
+> (385b × 395, `61fca6d8`); as dívidas 316 a 320 da 397 viraram 325 a 329. No espelho `manto_lote2312`: `verify_395`
+> 36/36, `396` 11/11, `397` 11/11, `399` 18/18, `400` 27/27, `385b` todo verde, `404` 7/7, `306` 67/69 (14b e 20, como
+> na `main` antes do lote) e os vizinhos; build das três SPAs limpo em clone novo com `npm ci`. Sondas:
+> `/api/busca` 404 → 502 (~01h46m26 a 01h46m50) → 401 em JSON às 01h46m58; pacote novo do frontend
+> (`index-pGDAA04L.js`) às 01h47. Falta: crédito real do evento 1555, ISS retido das dez vendas
+> (`specs/397-iss-retido-no-comprovante/dados-2026.md`), ver em iPhone e Android de verdade (dívidas 313 e 324). O menu
+> do Superadmin foi a 29 itens (o SC-001 da 367 dizia 28).
+> Antes: **2026-12-18** · Estado do repositório: pós-**deploy em lote de 18/12/2026 ~16h31**, em horário
 > de expediente, a pedido do dono ("Pode publicar agora, por gentileza, porque eu já quero mandar pro pessoal"):
 > `lote-1812` → `main` (avanço direto, ponta `a1251884`), merges **374b-dialogo-rola-no-celular** (`ce246db2`),
 > **393-vaga-fantasma-caixa** (`18ff00c2`), **394-luminaria-abertura-e-videos-recolhidos** (`8e8e2043`),
@@ -421,6 +436,13 @@ Legenda de arquivo: **(aqui)** = neste documento · **H2** = `docs/historico/200
 
 | Feature | Título | Data | Migration | Arquivo | Linha |
 |---|---|---|---|---|---|
+| **404-politica-de-quem-recebe** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem recebe cada novidade sai da evidência (seção RBAC da spec e portões do código), com peso, tetos por grupo e tabela por rodada. Só harness | 2026-12-23 | — | (aqui) | ver Registro |
+| **385b-teclado-no-celular** | *(EM PRODUÇÃO 23/12 ~01h47)* O teclado do celular não esconde mais campo, resultado nem botão: folha "Mais", "Buscar", diálogos e listas de sugestão encolhem até a área livre. Só front-end | 2026-12-23 | — | (aqui) | ver Registro |
+| **400-credito-da-cliente** | *(EM PRODUÇÃO 23/12 ~01h47)* Crédito da cliente: quem cancela ou diminui a festa deixa o que pagou para outra festa, com certificado em imagem; redução pedida pelo Comercial e aprovada pelo Superadmin; página de Créditos | 2026-12-22 | `f400a1b2c3d4` | (aqui) | ver Registro |
+| **399-cobranca-de-material** | *(EM PRODUÇÃO 23/12 ~01h47)* Cobrança de material perdido ou danificado pela equipe: a equipe registra, o Superadmin aprova, e o saldo é quitado por desconto nos próximos cachês (na Planilha de Pagamentos) e/ou pagamento direto com comprovante; a pessoa acompanha no Portal do Artista | 2026-12-21 | `f399a1b2c3d4` | (aqui) | ver Registro |
+| **397-iss-retido-no-comprovante** | *(EM PRODUÇÃO 23/12 ~01h47)* ISS retido pela cliente informado no comprovante: a venda fecha por recebido + ISS retido, sai das cobranças e do "a receber"; a receita da DRE segue cheia e o ISS retido aparece nos impostos | 2026-12-21 | `f397a1b2c3d4` | (aqui) | ver Registro |
+| **396-folgas-na-agenda** | *(EM PRODUÇÃO 23/12 ~01h47)* Quem está fora na agenda do Superadmin: faixas de vários dias no Mês (Férias, Folga, Ausência, dia sem expediente), "Fora hoje" no Dia; o RH lança folga combinada direto na ficha | 2026-12-21 | — | (aqui) | ver Registro |
+| **395-busca-geral** | *(EM PRODUÇÃO 23/12 ~01h47)* Busca geral: o "Buscar" da barra de baixo e o Ctrl+K encontram evento (com o número), cliente, talento, figurino, orçamento, pré-contrato, conversa, tema, fornecedor, usuário, pedido de figurino e tela, cada papel só o que pode ver; o "Mais" fica sem campo de busca | 2026-12-18 | — | (aqui) | ver Registro |
 | **392-avisar-grupo** | *(EM PRODUÇÃO 18/12 ~16h33)* Botão "Avisar grupo" no evento: imagem para colar no WhatsApp da equipe (personagens, data, local, sobre, figurino com foto, observações) e o aviso fica salvo no evento | 2026-12-18 | `f392a1b2c3d4` | (aqui) | ver Registro |
 | **391-horarios-separados** | *(EM PRODUÇÃO 18/12 ~16h33)* Calculadora com "Horários separados": cada personagem pelas horas do turno dele, o coordenador pelo período inteiro (do primeiro início ao último fim), hora quebrada = a cheia de cima, um valor só; o Novo evento nasce cobrindo o período, com os turnos na descrição e o limite de cada vaga pelas horas dela | 2026-12-18 | — | (aqui) | — |
 | **390-mesmo-personagem** | *(EM PRODUÇÃO 18/12 ~16h33)* "É o mesmo personagem" na faixa Vaga a mais: a vaga ocupada assume o nome novo do título (PATO DONALD → PATO DONALD NATAL), com a mesma pessoa, cachê e convite | 2026-12-16 | — | (aqui) | ver Registro |
@@ -697,6 +719,249 @@ Rotas e endpoints novos/alterados · Riscos e pegadinhas
 ---
 
 ## Registro
+
+### 404 — Quem recebe cada novidade: por evidência, não por palpite   (404-politica-de-quem-recebe · 2026-12-23 · sem migration)
+
+> **EM PRODUÇÃO desde 23/12/2026 ~01h47** (lote). Nível 2, harness. Spec: `specs/404-politica-de-quem-recebe/spec.md`.
+
+**O pedido.** O dono, em 23/12: revisar a classificação de quem recebe cada novidade, e citar as mini correções só
+no fim do vídeo, quando interessam a quem recebe.
+
+**O que mudou.** `scripts/novidades.py` troca o palpite pelo nome do arquivo pela evidência: papéis da seção RBAC da
+spec e dos portões que o código ganhou. A skill `manto-novidades` ganhou a política (quem usa ou sente, peso, se pode
+ir ao grupo, tetos). A decisão da rodada mora em `docs/novidades/<data>.destinos.json`, que alimenta o texto e o "E
+mais" do vídeo, e o `--conferir` acusa o que faltou.
+
+**Pegadinha.** Portão largo não prova uso: inserir comprovante passa por `_CAN_EDIT_EVENT`, com Casting e Figurino,
+mas o campo só existe na aba Comercial. O script mostra quem **pode**; quem escreve confere se a tela mostra.
+
+**Verificação.** `verify_404` 7/7, sem banco. `ruff check` limpo.
+
+**Na rodada de 23/12**, aprovada pelo dono, Casting, Ensaios, Figurinos e Redes Sociais ficaram só com o grupo geral.
+
+------
+### 385b — O teclado do celular não esconde mais o que se digita   (385b-teclado-no-celular · 2026-12-23 · sem migration)
+
+> **PRONTA NA BRANCH 23/12, sem push** (`C:\tmp\mp385b`). Nível 2, hotfix da 385: sobe só o `manto-frontend`, sem
+> queda. Spec: `specs/385b-teclado-no-celular/spec.md`. Decisão:
+> [uma medição só do teclado](decisoes/2026-12-23-teclado-do-celular-uma-medicao.md).
+
+**O pedido.** O dono: na busca do celular o teclado abre e o que se digita fica atrás dele; revisar todos os
+momentos de texto.
+
+**Pegadinha.** O teclado do iPhone cobre a página sem encolhê-la. A folha do "Mais" era presa ao pé e media pelo
+conteúdo: menos resultados, folha mais baixa, campo atrás do teclado. O Browser pane não tem teclado virtual, por
+isso a 385 passou na conferência.
+
+**O que mudou.** Medição única em `lib/teclado.ts`, classes em `teclado.css`, `useListaVisivel` nas listas de
+sugestão, campos com 16 px no toque (o iPhone dava zoom na página). Vale para as três SPAs; computador igual.
+
+**Verificação.** `verify_385b.mjs` verde (teclado simulado; os nove cenários falham com a correção muda),
+`verify_385` verde, typecheck e build das três SPAs limpos. Não conferido: iPhone e Android reais (dívida 324).
+
+### 400 — Crédito da cliente   (400-credito-da-cliente · 2026-12-22 · migration `f400a1b2c3d4`)
+
+> **PRONTA NA BRANCH 22/12, sem push** (`C:\tmp\mp400`). Backend + frontend; migration aditiva sobre
+> `f392a1b2c3d4`. As branches 397 e 399 também descem de `f392`: quem subir depois reencadeia a sua.
+
+**Motivação.** Uma cliente quis diminuir a festa e deixar o que já pagou para outra. O sistema só sabia
+devolver ou reter. O dono pediu o crédito no cancelamento e na redução, com um certificado em imagem.
+
+**O que mudou.**
+- Tabelas `client_credits`, `client_credit_moves` e `event_sale_reductions`; `event_payments.origem` aceita
+  `credito`. Núcleo em `app/financeiro/credito_ops.py` e `app/calendar/reducao_ops.py`
+  ([docs/01](01_SISTEMA_E_BANCO.md)).
+- Cancelar e pedir cancelamento aceitam crédito junto com a devolução. "Reduzir a festa" muda só a venda.
+- Página `/clientes/creditos`, painel no evento, cartão na ficha da cliente e linha na DRE para o crédito
+  encerrado ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Aviso no sino 30 dias antes do vencimento, no pedido de redução e na decisão.
+
+**Decisão.** [O crédito é um pagamento negativo na origem e positivo na festa
+nova](decisoes/2026-12-22-credito-em-partida-dobrada.md). Regras em
+[financeiro](regras-de-negocio/financeiro.md) e [agenda](regras-de-negocio/agenda-e-eventos.md).
+
+**Pegadinhas.** O crédito nunca nasce sozinho: 24 vendas ativas têm recebido acima da venda. Quem somar
+`event_payments` como dinheiro que entrou precisa excluir `origem = 'credito'`.
+
+**Verificação.** `verify_400` 27/27 no espelho `manto_400` (antes do núcleo, 1/27). `verify_315` 35/35. `verify_312`
+26/27 (9b) e `verify_306` com 14b e 20 em falha: as três falham igual na `main` sem a 400. Telas conferidas no
+espelho em 390 px: cancelar com crédito, usar, pedir e aprovar redução, pedir cancelamento e certificado.
+Prorrogar, devolver e encerrar foram provados pelo verify, não clicados na tela.
+
+**Falta.** Publicar; depois, gerar o crédito real do evento 1555.
+
+### 399 — Cobrança de material perdido ou danificado pela equipe   (399-cobranca-de-material · 2026-12-21 · migration `f399a1b2c3d4`)
+
+> **PRONTA NA BRANCH 21/12, sem push** (`C:\tmp\mp399`, da `main` `1938d997`). Nível 1: backend + frontend,
+> migration aditiva. Publicar é backend com disco (queda de ~1 min): fora do horário da equipe.
+
+**Motivação.** O dono, em 21/12/2026: "a coordenadora minha, ela perdeu um figurino, aí nós queremos cobrar
+dela... ou descontar nos próximos cachês, ou fazer ela pagar de forma integral... A gente não cobrava
+antes, mas nós estamos vendo que se faz necessário cobrar das pessoas os materiais danificados ou
+perdidos." Não havia onde registrar a cobrança, como descontar do cachê nem como acompanhar se foi paga.
+Três respostas dele fecharam o desenho: valor por cachê definido em cada cobrança; a equipe registra e o
+Superadmin aprova; a pessoa é avisada e vê no Portal, sem travar o desconto.
+
+**O que mudou.**
+- Tabelas `cobrancas_de_material` e `cobranca_material_lancamentos` (migration aditiva `f399a1b2c3d4`,
+  sobre `f392a1b2c3d4`); núcleo `app/financeiro/cobranca_material_ops.py`; endpoints
+  `/api/cobrancas-de-material*` e `/api/portal/cobrancas-de-material*`; campos novos na Planilha de
+  Pagamentos e nas escritas de situação de cachê ([docs/01](01_SISTEMA_E_BANCO.md) §2.6, §3.6.2, §3.15, §4.3).
+- Telas: página "Cobranças de material" no grupo Financeiro, desconto na Planilha e na aba Produção do
+  evento, aba "Cobranças" no Portal e o desconto junto do cachê no convite, na Agenda e no Histórico
+  ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regras: [financeiro](regras-de-negocio/financeiro.md) e [Portal do Artista](regras-de-negocio/portal-do-artista.md).
+- Decisão: [o desconto é previsto na leitura e só é gravado quando o cachê sai de "Não pago"](decisoes/2026-12-21-desconto-de-material-previsto-e-gravado.md).
+- Aviso interno aos Superadmins quando uma cobrança aguarda aprovação; e-mail à pessoa na aprovação.
+- De passagem: a recusa do seletor de pagamento na aba Produção do evento era silenciosa; agora a
+  mensagem aparece sob o seletor (`CastingSection.tsx`).
+
+**Verificação.** `verify_399` 18/18 no espelho `manto_399` (inclui 403 de Figurino/Casting/Financeiro ao
+aprovar, 403 de Comercial e Marketing, 409 do desconto que mudou, marcações simultâneas que não passam do
+saldo e 404 do Portal para a cobrança de outra pessoa); `verify_383` 14/14 e `verify_368` 11/11 no mesmo
+espelho; typecheck das três SPAs e `ruff check` limpos. Telas abertas com backend e Vite do worktree:
+página de cobranças em 390 px e no desktop (registrar com foto, aprovar, pagamento com comprovante,
+cancelar, alterar, bloqueio do Marketing), Planilha (previsto vira gravado e volta), aba Produção do evento
+(recusa com mensagem) e Portal de 320 a 430 px (cobranças, "Estou ciente", convite, Agenda, Histórico).
+
+**Pegadinhas.**
+- A migration desce de `f392a1b2c3d4` (head da `main` em 21/12). Há outras branches com migration sem
+  push: a que entrar na `main` depois reencadeia.
+- Porta nova que grave `EventRole.payment_status` tem de passar por `marcar_caches`; gravar direto deixa a
+  cobrança sem o lançamento.
+- O desconto é caixa, não custo: não "corrigir" DRE, custo do evento nem teto de cachê para o líquido.
+- A conferência de tela pegou o que o `tsc` não pega: no convite, "Você recebe R$ 400,00" e, logo abaixo,
+  "Você recebe R$ 300,00". O número grande passou a ser o líquido.
+- A busca de pessoa do formulário é por trecho contínuo do nome ("ana silva" não acha "Ana Paula Silva").
+- Pendências do dono antes do deploy: ler o texto do e-mail de aprovação (`send_cobranca_material_email`)
+  e decidir as dívidas 316 (valor recuperado fora da DRE) e 322 (desconto sem termo escrito) do
+  [docs/05](05_DIVIDA_TECNICA.md).
+
+
+### 397 — ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto   (397-iss-retido-no-comprovante · 2026-12-21 · migration `f397a1b2c3d4` · PRONTA NA BRANCH, sem push)
+
+**Motivação.** No fechamento de 2026 o dono viu que shopping e associação de lojistas pagam a nota já
+sem o ISS (2,5%, "retido pelo tomador"). O sistema guardava a venda cheia e somava só o que entrou: o
+evento dizia "falta R$ X" para sempre, ficava nas Cobranças da Home e inflava o "a receber". Eram dez
+vendas e R$ 13.888,10 em 21/12/2026. Pedido: "arrumar essa questão do ISS retido. Como podemos
+resolver isso no sistema?"
+
+**O que mudou.**
+- Coluna `event_payments.iss_retido` (migration aditiva `f397a1b2c3d4`, sobre `f392a1b2c3d4`); núcleo
+  `app/financeiro/iss_retido_ops.py`; `iss_retido` no `POST /api/events/<id>/payments` (inclusive ao
+  anexar o arquivo a um PIX) e no `PATCH /api/payments/<id>`; chaves novas no detalhe do evento, na
+  Home, no Painel Financeiro e no Dashboard Comercial ([docs/01](01_SISTEMA_E_BANCO.md), "Feature 397").
+- A conta do que falta passou a ser venda − (recebido − devolvido + ISS retido), numa fonte só
+  (`cobranca_ops.VendaResumo.coberto`); a DRE mantém a receita cheia e usa, por venda, o maior entre a
+  provisão e o ISS retido: [financeiro](regras-de-negocio/financeiro.md), "ISS retido pela cliente", e
+  [agenda e eventos](regras-de-negocio/agenda-e-eventos.md), item 12.
+- Tela: campo "ISS retido (opcional)" ao inserir o comprovante, correção com os dois valores, resumo
+  "Recebido X + ISS retido Y de Z", linha das Cobranças e linha "ISS retido pelas clientes" na DRE
+  ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md), "Feature 397").
+- Decisão: [o ISS retido mora no comprovante](decisoes/2026-12-21-iss-retido-mora-no-comprovante.md)
+  (e não num campo único da venda).
+- O que preencher em produção depois do deploy, comprovante a comprovante:
+  [dados-2026](../specs/397-iss-retido-no-comprovante/dados-2026.md). Dívidas 315 e 325 a 329 no
+  [docs/05](05_DIVIDA_TECNICA.md).
+
+**Verificação.** `verify_397` 11/11 no espelho `manto_397` (venda simples sem mudança, venda com
+retenção quitada, grupo, o caso que DEVE seguir em aberto, 403 do Comercial na correção, recusas com
+o campo apontado, parcela, painel e DRE, anexo ao PIX); escrito antes do núcleo (2/10). Typecheck das
+três SPAs limpo; `ruff check` sem aviso novo (7 anteriores, em arquivos antigos); tela aberta com
+dados descartáveis (desktop e 390 px): inserir com retenção, recusa acima de 5%, correção do
+Superadmin, Cobranças e DRE.
+
+**Pegadinhas.**
+- **Nada foi preenchido em produção.** Depois do deploy as vendas continuam "em aberto" até alguém
+  informar o ISS retido pela tela (lista em `dados-2026.md`).
+- `recebido` nunca inclui o ISS retido: quem precisar do que cobre a venda lê `coberto`. Somar os dois
+  num relatório de caixa infla a entrada.
+- No `PATCH`, chave `iss_retido` ausente **mantém** o gravado (sentinela `MANTER`): o bundle velho, que
+  manda só `amount`, não apaga retenção. O mesmo no anexo ao PIX: campo vazio não apaga.
+- A soma só entra na DRE quando há retenção: somar `Decimal("0.00")` mudaria o expoente e a DRE dos
+  meses sem retenção deixaria de sair idêntica.
+- O teto de 5% é pela **venda inteira** (grupo), não por comprovante: no #1326 e no #1504 a retenção
+  de mais de uma parcela veio descontada num pagamento só.
+- O sim/não "ISS retido" dos dados da nota (342) é outro campo e não entra na conta (dívida 326).
+- O alocador do Spec Kit devolveu 395 (já usado): a pasta e a branch 397 foram feitas à mão.
+
+### 396 — Quem está fora aparece na agenda; o RH lança folga   (396-folgas-na-agenda · 2026-12-21 · sem migration)
+
+**Motivação.** Ao fechar as férias de fim de ano, o dono pediu que o Superadmin visse na agenda "os dias que tem
+gente de folga. No estilo do google quando tem um evento que dura mais de um dia", e que tudo ficasse registrado
+no sistema. A folga do Ruan em 31/12 não tinha como entrar: só a pessoa avisava ausência.
+
+**O que mudou.**
+- `app/rh/folgas_ops.py` (novo): `no_periodo` e `lancar_folga`; `GET /api/rh/folgas?inicio=&fim=` e
+  `POST /api/rh/pessoas/<id>/folgas` ([docs/01](01_SISTEMA_E_BANCO.md)); `ausencia_ops._conferir_ferias` ganhou o
+  texto da recusa como parâmetro.
+- Tela: faixas na grade do Mês (`CalendarGrid`, prop `folgas`), "Fora hoje" no Dia (`ForaHoje`), "Lançar folga"
+  na aba Ausências de `/rh/pessoas/:id` (`LancarFolga`) ([docs/02](02_MAPA_DE_PAGINAS_E_UX.md)).
+- Regra: [RH, fluxo 9](regras-de-negocio/rh.md). Decisão:
+  [a agenda lê o RH](decisoes/2026-12-21-folgas-na-agenda-leem-o-rh.md).
+
+**Verificação.** `verify_396` 11/11 no espelho `manto_396` (dump de 21/12), com os dois 403 que devem falhar;
+`ruff check` e typecheck das três SPAs limpos; tela aberta com o plano de fim de ano semeado no espelho: Mês
+(desktop e 375 px, sem rolagem lateral da página), Dia 31/12 e a ficha do Ruan (recusa sobre férias e folga
+lançada).
+
+**Pegadinhas.**
+- A folga lançada pelo RH segue o limite da ausência: até 30 dias para trás e 365 para a frente.
+- Na lista de ausências da ficha ela aparece como "Falta combinada" (rótulo da 363 para o tipo `combinada`).
+- A semana com muita gente fora cresce em altura: cada faixa ocupa uma pista, como no Google.
+
+### 395 — Busca geral: um campo que encontra tudo o que a pessoa pode ver   (395-busca-geral · 2026-12-18 · sem migration · na branch, sem push)
+
+**Motivação.** Na barra de baixo do celular (385), "Buscar" e "Mais" abriam o mesmo menu com o campo
+"Ir para…", que só achava telas. O dono, em 18/12: "o buscar pode ser uma busca geral, buscar
+qualquer coisa: um artista, um figurino, um evento; se você precisa do ID do evento, ele aparece; se
+buscar uma cliente, ela aparece. Obviamente limitando a cada função: se uma pessoa do Casting
+procurar uma cliente, não vão aparecer os dados da cliente". E: "ela precisa ser excelente".
+
+**O que mudou.**
+- Backend: pacote `app/busca/` (regra única de texto, `Leitor` do papel efetivo, uma `Fonte` por
+  tipo) e `GET /api/busca` (`app/api/busca_read.py`), liberado ao revendedor-só. Contrato e matriz
+  papel × tipo: [docs/01](01_SISTEMA_E_BANCO.md) §3.2.1 e §4.3. Sem tabela, índice ou dependência nova.
+- Frontend: a camada "Buscar" do `AppLayout` (`@manto/ui`) ganha a prop `busca` e passa a existir
+  no computador (painel no centro, Ctrl+K); `components/busca/BuscaGeral.tsx`, `lib/busca.ts`,
+  `lib/buscaRecentes.ts`; o campo "Ir para…" saiu e as telas viraram o grupo "Telas"; Clientes e
+  Figurinos leem `?q=`. Tela: [docs/02](02_MAPA_DE_PAGINAS_E_UX.md), "Busca geral".
+- `frontend/server.js`: o termo não vai para o log do proxy.
+- Regras (campo visível, tipo proibido some, cancelado por último, `#N`):
+  [demais domínios](regras-de-negocio/demais-dominios.md), linha "Busca geral".
+- Decisão: [uma fonte por tipo, o servidor decide, só casa pelo campo visível](decisoes/2026-12-18-busca-geral-uma-fonte-por-tipo.md).
+
+**Impacto em RBAC.** Endpoint novo sem 403: o tipo que a pessoa não recebe some da resposta. A busca
+segue o "Ver como". Quem não vê cliente (Casting, Figurino, Ensaio, Marketing, Artista 3D,
+Revendedor) não encontra a cliente nem a festa dela por nome, telefone, e-mail ou CPF. Convenção
+nova no [docs/00](00_MAPA_DO_SISTEMA.md) §4 e §5.
+
+**Verificação.** `verify_395` 36/36 no espelho `manto_395` (matriz papel × tipo; onze cenários que
+DEVEM falhar; mutação: com os portões desligados por `mock.patch` os cenários de vazamento acusam;
+pior resposta 199 ms; `audit_logs` sem linha nova). `verify_385` verde. `verify_367` e `verify_359`
+com 1 falha cada, as duas já na `main` antes desta branch (dívida 314). Typecheck das três SPAs e `ruff check` limpos. Tela conferida no
+Browser pane em 390×844 e 1280×800, tema escuro, como Superadmin e em "Ver como Casting" (o Ensaio
+ficou só pelo verify; tema claro não foi aberto): abrir pela barra e por
+Ctrl+K, digitar, setas e Enter, "Ver todos em Agenda", Recentes, sem resultado, clique fora, foco
+de volta a quem abriu.
+
+**Premissas à espera do dono** (spec, seção Premissas): quem não vê cliente não encontra a festa
+pelo nome da cliente (a leitura mais frouxa seria mostrar a festa sem os dados); o computador
+também mudou (Ctrl+K); a busca da tela da Agenda ficou como está (dívida 309); o cancelado aparece,
+com selo e por último. O `/speckit-clarify` não foi rodado em conversa: as quatro entraram como
+premissa.
+
+**Pegadinhas.**
+- A conferência de tela mostrou que `#1638` trazia clientes com 1638 no CPF: com o `#` a busca
+  consulta só a fonte que tem número (`Fonte.tem_numero`); sem ele, `1638` segue casando telefone e
+  documento.
+- A fonte de eventos junta as clientes numa tabela derivada **uma vez** (`_das_clientes`); a
+  primeira versão usava subconsulta por evento e levava 1,7 s.
+- A camada da busca fica sempre montada e `inert`: o foco tem de cair no campo dentro do toque,
+  senão o iPhone não abre o teclado. Não troque por montagem condicional.
+- O destaque do termo é cor e peso, sem fundo: o fundo de um `<mark>` segue a métrica da fonte e
+  parecia fora do lugar.
+- Dívidas 309 a 314 no [docs/05](05_DIVIDA_TECNICA.md). Falta conferir num iPhone de verdade (313).
 
 ### 392 — "Avisar grupo": a imagem do evento para a equipe, salva no evento   (392-avisar-grupo · 2026-12-18 · migration `f392a1b2c3d4`)
 

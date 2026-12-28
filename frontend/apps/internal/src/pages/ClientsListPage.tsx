@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Button,
   Card,
@@ -64,7 +64,12 @@ function NewClientsChart({ months }: { months: ClientsMonthMetric[] }) {
 }
 
 export function ClientsListPage() {
-  const [q, setQ] = useState("");
+  // `?q=` é como a busca geral (feature 395) abre esta lista já filtrada ("Ver todos em Clientes").
+  const [params] = useSearchParams();
+  const qDoEndereco = params.get("q") ?? "";
+  const [q, setQ] = useState(qDoEndereco);
+  // A lista pode já estar aberta quando o endereço muda (outra busca, mesma tela).
+  useEffect(() => setQ(qDoEndereco), [qDoEndereco]);
   const query = useClients(q);
   const metrics = useClientsMetrics();
 

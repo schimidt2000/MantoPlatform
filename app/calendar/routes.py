@@ -1079,7 +1079,21 @@ def _handle_set_payment_status(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
     _VALID  = {"nao_pago", "pago", "no_banco", "fora_do_banco"}
     role = EventRole.query.filter_by(id=role_id, event_id=event.id).first()
     if role and status in _VALID:
-        role.payment_status = status
+        # Feature 399: mesma função das outras portas — o cachê com desconto de material previsto
+        # não sai de Não pago por esta tela, e voltar a Não pago desfaz o desconto gravado.
+        from app.financeiro import cobranca_material_ops
+
+        marcacao = cobranca_material_ops.marcar_caches(
+            [role.id],
+            status,
+            esperados=None,
+            autor_id=current_user.id,
+            autor_nome=current_user.name,
+        ).get(role.id)
+        if marcacao is not None and marcacao.recusa:
+            db.session.rollback()
+            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            return
         db.session.commit()
 
 
@@ -1127,6 +1141,12 @@ def _handle_edit_payment(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
     ).first()
     if not payment:
         return
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)  # feature 400: o crédito não se mexe como comprovante
+    if frase:
+        flash(frase, "error")
+        return
     amount = parse_brl(request.form.get("payment_amount"))
     if not amount or amount <= 0:
         flash("Informe um valor válido para o comprovante.", "error")
@@ -1152,6 +1172,12 @@ def _handle_delete_payment(event: CalendarEvent, tz_sp: ZoneInfo) -> None:
         id=request.form.get("payment_id"), event_id=event.id
     ).first()
     if not payment:
+        return
+    from app.financeiro.credito_ops import recusa_do_lancamento
+
+    frase = recusa_do_lancamento(payment)  # feature 400: o crédito não se mexe como comprovante
+    if frase:
+        flash(frase, "error")
         return
     from app.financeiro import pix_ops
 
@@ -1179,6 +1205,7 @@ def _add_payment_record(
     sem_arquivo: bool = False,
     conta_id: int | None = None,
     origem: str = EVENT_PAYMENT_ORIGEM_PIX,
+    iss_retido: Decimal | None = None,
 ) -> EventPayment | None:
     """Adiciona um comprovante de pagamento ao evento (feature 153).
 
@@ -1194,6 +1221,8 @@ def _add_payment_record(
         conta_id: conta da empresa que recebeu (feature 318), opcional.
         origem: a origem gravada no pagamento sem arquivo (o CHECK do banco só aceita as de
             `EVENT_PAYMENT_ORIGENS_SEM_ARQUIVO`).
+        iss_retido: ISS que o tomador reteve neste pagamento (feature 397), já validado por
+            `gravar_comprovante_no_grupo`; ``None`` = sem retenção.
 
     Returns:
         O ``EventPayment`` criado, ou None se faltar valor válido ou arquivo (ausente/> 10 MB).
@@ -1207,6 +1236,7 @@ def _add_payment_record(
             amount=amount,
             origem=origem,
             conta_id=conta_id,
+            iss_retido=iss_retido,
         )
         db.session.add(payment)
         return payment
@@ -1215,7 +1245,13 @@ def _add_payment_record(
     )
     if not file_path:
         return None
-    payment = EventPayment(event_id=event.id, file_path=file_path, amount=amount, conta_id=conta_id)
+    payment = EventPayment(
+        event_id=event.id,
+        file_path=file_path,
+        amount=amount,
+        conta_id=conta_id,
+        iss_retido=iss_retido,
+    )
     db.session.add(payment)
     return payment
 
@@ -1922,6 +1958,7 @@ def event_detail(event_id: int):
     # lucro = venda − cachês − gastos). Feature 306: pela régua do detalhe (`dias_dos_gastos`) — o
     # dia cancelado mostra os gastos dele, e o principal vivo, os dos dias vivos.
     from app.calendar.cancel_ops import dias_dos_gastos
+    from app.financeiro.credito_ops import ids_de_devolucao_fora_do_resultado
 
     event_expenses = (
         SpecialExpense.query
@@ -1937,7 +1974,12 @@ def event_detail(event_id: int):
     event_expenses_total = Decimal(
         str(
             db.session.query(db.func.coalesce(db.func.sum(SpecialExpense.amount), 0))
-            .filter(SpecialExpense.event_id.in_([ge.id for ge in group_events]), SpecialExpense.status == "aprovado")
+            .filter(
+                SpecialExpense.event_id.in_([ge.id for ge in group_events]),
+                SpecialExpense.status == "aprovado",
+                # Feature 400: a devolução da redução já saiu da venda.
+                SpecialExpense.id.notin_(ids_de_devolucao_fora_do_resultado()),
+            )
             .scalar()
         )
     )

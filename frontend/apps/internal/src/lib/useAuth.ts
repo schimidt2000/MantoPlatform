@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@manto/api-client";
 import { desativarAoSair } from "./avisos";
+import { limparRecentesDeTodos } from "./buscaRecentes";
 import type { AuthUser } from "./types";
 
 export const ME_KEY = ["auth", "me"] as const;
@@ -65,6 +66,8 @@ export function useLogout() {
       return apiFetch<void>("/api/auth/logout", { method: "POST" });
     },
     onSuccess: () => {
+      // Feature 395: os Recentes da busca ficam no aparelho e podem trazer nome de cliente.
+      limparRecentesDeTodos();
       queryClient.setQueryData(ME_KEY, null);
     },
   });

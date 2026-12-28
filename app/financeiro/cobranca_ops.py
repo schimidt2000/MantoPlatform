@@ -7,6 +7,10 @@ dia, por exemplo) fica à parte em `devolvido`, e o saldo, a quitação, o sinal
 contam o recebido menos o devolvido — o recebido mostrado continua o bruto. Nada é movido de lugar:
 a soma é feita na leitura.
 
+Feature 397: o ISS que a cliente reteve (`EventPayment.iss_retido`) também conta para o saldo, sem
+ser dinheiro recebido. Quem decide **quanto falta** lê `coberto` (recebido − devolvido + ISS retido);
+`recebido` e `recebido_liquido` continuam sendo dinheiro.
+
 Fonte única da Home (`vendas_desde`, em lote, com consultas fixas) e da página do evento
 (`resumo_da_venda_do_evento`): as duas mostram o mesmo recebido, o mesmo saldo e o mesmo
 vencimento (SC-003). Antes eram duas cópias da regra (`dashboard_service` e `agenda_read`), e as
@@ -56,6 +60,7 @@ from app.constants import (
     SELO_VENCE_EM_N_DIAS,
     SELO_VENCE_HOJE,
 )
+from app.financeiro import iss_retido_ops
 from app.financeiro.vendas_ops import NON_SALE_EVENT_TYPE, contratante_name, is_loja_virtual
 from app.models import CalendarEvent, EventClient, EventPayment
 
@@ -118,6 +123,8 @@ class VendaResumo:
         corte: Data de início; `None` na página do evento, que mostra qualquer venda.
         mapa: (soma, quantidade) de comprovantes por evento, para a página listar os dos outros
             eventos do grupo sem outra consulta.
+        iss_retido: ISS retido pelo tomador nos comprovantes do grupo (feature 397); conta para o
+            saldo, não para o recebido.
     """
 
     principal: CalendarEvent
@@ -132,11 +139,21 @@ class VendaResumo:
     corte: date | None = None
     mapa: dict[int, tuple[Decimal, int]] = field(default_factory=dict, compare=False)
     devolvido: Decimal = Decimal("0.00")
+    iss_retido: Decimal = Decimal("0.00")
 
     @property
     def recebido_liquido(self) -> Decimal:
         """O que ficou com a Manto: o recebido menos o devolvido à cliente."""
         return _dinheiro(self.recebido - self.devolvido)
+
+    @property
+    def coberto(self) -> Decimal:
+        """O que já não se cobra da cliente: o recebido líquido mais o ISS que ela reteve (397).
+
+        O ISS retido é imposto da Manto que a cliente recolheu: não entrou no caixa, mas também
+        não é dívida dela. Saldo, quitação, sinal e parcela descoberta saem daqui.
+        """
+        return _dinheiro(self.recebido_liquido + self.iss_retido)
 
     @property
     def cortesia(self) -> bool:
@@ -145,8 +162,8 @@ class VendaResumo:
 
     @property
     def saldo(self) -> Decimal | None:
-        """Valor menos o recebido líquido do grupo; `None` sem valor. Negativo = recebeu acima."""
-        return None if self.valor is None else _dinheiro(self.valor - self.recebido_liquido)
+        """Valor menos o coberto do grupo; `None` sem valor. Negativo = recebeu acima."""
+        return None if self.valor is None else _dinheiro(self.valor - self.coberto)
 
     @property
     def sem_valor(self) -> bool:
@@ -170,7 +187,7 @@ class VendaResumo:
 
     @property
     def sinal_pendente(self) -> bool:
-        """Recebido abaixo da metade menos R$ 1,00 (FR-022).
+        """Coberto abaixo da metade menos R$ 1,00 (FR-022; o ISS retido conta, feature 397).
 
         Não vale com data combinada nem com cronograma de parcelas: as datas acertadas com a
         cliente substituem a regra da metade (decisão do dono no plan).
@@ -179,7 +196,7 @@ class VendaResumo:
             return False
         if self.principal.payment_due_date or self.principal.installments:
             return False
-        return self.recebido_liquido < self.valor / 2 - FOLGA_COBRANCA
+        return self.coberto < self.valor / 2 - FOLGA_COBRANCA
 
     @property
     def eventos_vivos(self) -> int:
@@ -289,8 +306,8 @@ def motivo_fora_da_venda(principal: CalendarEvent) -> str | None:
 
 
 def _primeira_parcela_descoberta(parcelas: list[Any], recebido: Decimal) -> date | None:
-    """Data da 1ª parcela que o recebido do grupo (líquido do devolvido) ainda não cobre, somando
-    pela ordem das datas.
+    """Data da 1ª parcela que o coberto do grupo (recebido líquido do devolvido, mais o ISS retido)
+    ainda não cobre, somando pela ordem das datas.
 
     A folga de centavos vale aqui também: o sinal pago com R$ 0,50 a menos cobre a parcela.
     """
@@ -332,12 +349,18 @@ def resumir_venda(
     *,
     corte: date | None = None,
     devolvidos: dict[int, Decimal] | None = None,
+    iss_retidos: dict[int, Decimal] | None = None,
 ) -> VendaResumo:
-    """Monta o `VendaResumo` de uma venda, sem I/O (os comprovantes e as devoluções chegam prontos)."""
+    """Monta o `VendaResumo` de uma venda, sem I/O (comprovantes, devoluções e ISS retido chegam
+    prontos, por evento)."""
     recebido = recebido_da_venda(eventos, mapa)
     devolvido = sum(((devolvidos or {}).get(evento.id, Decimal("0")) for evento in eventos), Decimal("0"))
+    iss_retido = sum(((iss_retidos or {}).get(evento.id, Decimal("0")) for evento in eventos), Decimal("0"))
     data_grupo = data_do_grupo(eventos)
-    vencimento, origem = vencimento_do_saldo(principal, data_grupo, _dinheiro(recebido - devolvido))
+    # A parcela paga com retenção está coberta: o vencimento olha recebido − devolvido + ISS retido.
+    vencimento, origem = vencimento_do_saldo(
+        principal, data_grupo, _dinheiro(recebido - devolvido + iss_retido)
+    )
     return VendaResumo(
         principal=principal,
         eventos=tuple(eventos),
@@ -351,6 +374,7 @@ def resumir_venda(
         corte=corte,
         mapa=mapa,
         devolvido=_dinheiro(devolvido),
+        iss_retido=_dinheiro(iss_retido),
     )
 
 
@@ -455,9 +479,15 @@ def vendas_desde(corte: date) -> list[VendaResumo]:
     ids = [evento.id for principal in principais for evento in (principal, *principal.satellites)]
     mapa = comprovantes_por_evento(ids)
     devolvidos = devolvido_por_evento(ids)
+    iss_retidos = iss_retido_ops.por_evento(ids)
     return [
         resumir_venda(
-            principal, [principal, *_por_data(principal.satellites)], mapa, corte=corte, devolvidos=devolvidos
+            principal,
+            [principal, *_por_data(principal.satellites)],
+            mapa,
+            corte=corte,
+            devolvidos=devolvidos,
+            iss_retidos=iss_retidos,
         )
         for principal in principais
     ]
@@ -488,6 +518,8 @@ def linha_da_cobranca(venda: VendaResumo, hoje: date) -> dict[str, Any]:
         "received": _float(venda.recebido),
         # Feature 306: a devolução à cliente do grupo, à parte (o saldo já a desconta).
         "devolvido": _float(venda.devolvido),
+        # Feature 397: o ISS que a cliente reteve, à parte (o saldo já o desconta; o recebido não).
+        "iss_retido": _float(venda.iss_retido),
         "saldo": _float(venda.saldo),
         "severity": _severity_antiga(cor, dias),
         "due_date": _iso(venda.vencimento),
@@ -582,7 +614,13 @@ def resumo_da_venda_do_evento(event: CalendarEvent) -> VendaResumo:
     principal = principal_da_venda(event)
     eventos = group_events(principal)
     ids = [evento.id for evento in eventos]
-    return resumir_venda(principal, eventos, comprovantes_por_evento(ids), devolvidos=devolvido_por_evento(ids))
+    return resumir_venda(
+        principal,
+        eventos,
+        comprovantes_por_evento(ids),
+        devolvidos=devolvido_por_evento(ids),
+        iss_retidos=iss_retido_ops.por_evento(ids),
+    )
 
 
 def escopo_do_evento(venda: VendaResumo, event: CalendarEvent) -> str:

@@ -76,6 +76,13 @@ export function ResultadoCancelamento({ data }: { data: EventoDetalhe }) {
               : "nenhuma devolução"
           }
         />
+        {(resumo.credito ?? 0) > 0 && (
+          <Card
+            label="Virou crédito"
+            value={brl(resumo.credito ?? 0)}
+            hint={(resumo.creditos ?? []).map((c) => c.numero).join(" · ")}
+          />
+        )}
         {!doGrupo && <Card label="Retido pela Manto" value={brl(resumo.retido)} />}
         {resumo.regime === "dia" && resumo.corte && (
           <Card

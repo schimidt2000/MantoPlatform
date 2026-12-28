@@ -262,12 +262,13 @@ def api_financeiro_dashboard() -> Any:
     salary_cost = _salary_cost(start_date, end_date, is_full_month)
     # Feature 306: a fonte única com o Jinja — sem a devolução do cancelado (já está no retido).
     from app.calendar import cancel_ops
-    from app.financeiro import dre_ops
+    from app.financeiro import credito_ops, dre_ops
 
     gastos_extras = dre_ops.gastos_extras_do_periodo(start_date, end_date)
     # Pelo módulo: a mutação do cenário 23 troca `totais_cancelamentos`.
     cancelados = cancel_ops.cancelados_do_periodo(start_date, end_date)
     cancelamentos = cancel_ops.totais_cancelamentos(cancelados)
+    creditos_encerrados = credito_ops.encerrados_do_periodo(start_date, end_date)
 
     ensure_recurring_entries(today.year, today.month)
     gastos_recorrentes = sum(
@@ -281,11 +282,13 @@ def api_financeiro_dashboard() -> Any:
 
     # O cancelado já aconteceu: o retido entra no Realizado e no Total, nunca no Projetado.
     drg_realizado = _compute_drg(
-        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        realizados, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
     drg_projetado = _compute_drg(projetados, settings, Decimal("0"), Decimal("0"))
     drg_total = _compute_drg(
-        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos
+        events, settings, salary_cost, gastos_extras, gastos_recorrentes, cancelamentos=cancelamentos,
+        creditos=creditos_encerrados,
     )
 
     from app.financeiro.vendas_ops import is_loja_virtual, resumo_loja_virtual
@@ -337,6 +340,13 @@ def api_financeiro_dashboard() -> Any:
         .group_by(EventPayment.event_id)
         .all()
     )
+    # Feature 397: o ISS que a cliente reteve não é pendência dela — conta como coberto no "a
+    # receber" e na situação de cada evento. Sem retenção no período o dict é o mesmo de antes.
+    from app.financeiro import iss_retido_ops
+
+    _recebido_por_evento = iss_retido_ops.cobertos(
+        _recebido_por_evento, [e.id for e in eventos_com_venda]
+    )
     a_receber_clientes = sum(
         max(float(e.sale_value) - float(_recebido_por_evento.get(e.id, 0)), 0)
         for e in eventos_com_venda
@@ -368,6 +378,8 @@ def api_financeiro_dashboard() -> Any:
     # Feature 306: o retido do período como barra própria, antes da ordenação e do máximo.
     if cancelamentos["quantidade"] and cancelamentos["retido"]:
         receita_por_tipo_dd[dre_ops.ROTULO_RETIDO] += cancelamentos["retido"]
+    if creditos_encerrados["receita"]:
+        receita_por_tipo_dd[dre_ops.ROTULO_CREDITO] += creditos_encerrados["receita"]
     receita_por_tipo = {
         k: float(v) for k, v in sorted(receita_por_tipo_dd.items(), key=lambda x: -x[1])
     }
@@ -666,6 +678,11 @@ def _serialize_pagamento_item(item: dict) -> dict:
         out["pago_a_mais"] = item.get("pago_a_mais")
     if item.get("diferenca"):
         out["diferenca"] = item["diferenca"]
+    # Feature 399: cachê com desconto de material — `amount` já é o valor a pagar; o cheio vai ao
+    # lado, como o salário com adiantamento. Item sem desconto sai como sempre saiu.
+    if item.get("desconto_material"):
+        out["cache_cheio"] = float(item["cache_cheio"])
+        out["desconto_material"] = item["desconto_material"]
     if item["type"] == "salary":
         out["gross_amount"] = float(item.get("gross_amount") or 0)
         out["advance_amount"] = float(item.get("advance_amount") or 0)
@@ -782,6 +799,11 @@ def api_financeiro_pagamentos() -> Any:
     alteracao_cache_ops.anotar_itens(items, pendentes)
     # Feature 383: o cachê atual e o "pago a mais" das vagas que mudaram depois do banco.
     pago_a_mais = diferenca_cache_ops.anotar_itens(items)
+    # Feature 399: o desconto de material entra por último (depois dos atrasados e do valor lançado
+    # da 383) e ANTES dos totais, que somam `amount` e por isso já saem líquidos.
+    from app.financeiro import cobranca_material_ops
+
+    desconto_material = cobranca_material_ops.anotar_itens(items)
 
     def _amt(item: dict) -> Decimal:
         v = item["amount"]
@@ -805,6 +827,8 @@ def api_financeiro_pagamentos() -> Any:
             sum(_amt(i) for i in anteriores if i["status"] != diferenca_cache_ops.STATUS_AGUARDANDO)
         ),
         "aguardando": float(sum(_amt(i) for i in aguardando)),
+        # 399: quanto os cachês desta Planilha levam de desconto de material (já fora dos totais).
+        "desconto_material": float(desconto_material),
     }
 
     alteracoes = []

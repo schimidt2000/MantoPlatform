@@ -36,6 +36,7 @@ from sqlalchemy import func, or_
 from app import db
 from app.constants import (
     EVENT_PAYMENT_ORIGEM_COMPROVANTE,
+    EVENT_PAYMENT_ORIGEM_CREDITO,
     EVENT_PAYMENT_ORIGEM_PIX,
     FOLGA_COBRANCA,
     PIX_ESTADO_CONTA_PROPRIA,
@@ -189,11 +190,13 @@ def _alvos(venda) -> list[tuple[str, Decimal]]:
     saldo = venda.saldo
     if saldo is not None and saldo > 0:
         alvos.append(("valor = saldo", saldo))
+    # Feature 397: o que já está coberto conta o ISS que a cliente reteve — a parcela paga com
+    # retenção não é mais um PIX esperado.
     if venda.sinal_pendente and venda.valor:
-        sinal = (venda.valor / 2 - venda.recebido_liquido).quantize(_CENTAVO)
+        sinal = (venda.valor / 2 - venda.coberto).quantize(_CENTAVO)
         if sinal > 0:
             alvos.append(("valor = sinal", sinal))
-    recebido, acumulado = venda.recebido_liquido, Decimal("0")
+    recebido, acumulado = venda.coberto, Decimal("0")
     for parcela in sorted(venda.principal.installments or [], key=lambda p: (p.due_date, p.id)):
         acumulado += Decimal(str(parcela.amount or 0))
         if acumulado > recebido + FOLGA_COBRANCA and parcela.amount:
@@ -944,7 +947,9 @@ def resumo_por_conta(meses: int) -> dict:
         .outerjoin(ContaRecebimento, ContaRecebimento.id == EventPayment.conta_id)
         .filter(
             EventPayment.created_at
-            >= datetime.combine(inicio, datetime.min.time()) + timedelta(hours=3)
+            >= datetime.combine(inicio, datetime.min.time()) + timedelta(hours=3),
+            # Feature 400: usar um crédito não é dinheiro entrando na conta de novo.
+            EventPayment.origem != EVENT_PAYMENT_ORIGEM_CREDITO,
         )
         .group_by(ContaRecebimento.apelido, mes)
         .all()

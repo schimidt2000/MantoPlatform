@@ -13,6 +13,7 @@ import { PortalFigurinoPage } from "./pages/PortalFigurinoPage";
 import { PortalFotosDocumentosPage } from "./pages/PortalFotosDocumentosPage";
 import { PortalProfilePage } from "./pages/PortalProfilePage";
 import { PortalHistoricoPage } from "./pages/PortalHistoricoPage";
+import { PortalCobrancasPage } from "./pages/PortalCobrancasPage";
 import { PortalRatePage } from "./pages/PortalRatePage";
 
 /**
@@ -47,6 +48,8 @@ export function App() {
           <Route path="/agenda" element={<PortalAgendaPage />} />
           <Route path="/convites" element={<PortalConvitesPage />} />
           <Route path="/historico" element={<PortalHistoricoPage />} />
+          {/* Feature 399 — o e-mail da cobrança aprovada aponta para cá. */}
+          <Route path="/cobrancas" element={<PortalCobrancasPage />} />
           <Route path="/perfil" element={<PortalProfilePage />} />
           <Route path="/fotos-documentos" element={<PortalFotosDocumentosPage />} />
           <Route path="/eventos/:eventId/figurino" element={<PortalFigurinoPage />} />

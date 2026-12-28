@@ -7,6 +7,10 @@ dominio: arquitetura
 
 # No celular, a navegação é uma barra de ícones embaixo, com um atalho por papel
 
+> **Mudou em parte na 395 (18/12/2026):** o "Buscar" abre a busca geral, não mais o "Ir para…"; o "Mais"
+> ficou sem campo de busca; e o computador ganhou a mesma busca (Ctrl+K). Ver
+> [busca geral: uma fonte por tipo](2026-12-18-busca-geral-uma-fonte-por-tipo.md). O resto desta nota vale.
+
 ## Contexto
 
 A equipe usa o sistema como app instalado no iPhone. Até a 385, no celular o menu era o ☰ do canto

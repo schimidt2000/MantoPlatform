@@ -335,6 +335,7 @@ def _role_summary(
     before_event: dict | None = None,
     pedido_da_venda: bool = False,
     cliente: str | None = None,
+    descontos: dict | None = None,
 ) -> dict:
     """Serializa uma escalação do próprio talento — inclui sempre o cachê dele.
 
@@ -357,6 +358,8 @@ def _role_summary(
             (feature 315). Também de fora, pelo lote `solicitacoes_da_venda`: uma consulta por lista.
         cliente: Nome da cliente, só para o coordenador que aceitou (feature 327). De fora, pelo
             lote `_cliente_para_o_coordenador`; `None` para todos os outros.
+        descontos: Os descontos de material das vagas da pessoa (feature 399), de
+            `cobranca_material_ops.descontos_do_talento` — de fora, uma leitura por lista.
 
     Returns:
         O dicionário da escalação, tal como o portal o recebe.
@@ -370,6 +373,19 @@ def _role_summary(
     # adicional de viagem acompanha a situação da vaga, como sempre.
     recebido, a_receber = recebido_da_vaga(role)
     viagem_recebida = travel_cache if role.payment_status == "pago" else 0.0
+    # Feature 399: o desconto de material GRAVADO sai do que a pessoa recebeu (vaga Paga) ou do que
+    # ainda vai receber (No banco). O PREVISTO (vaga Não paga) só é anunciado: ele muda enquanto o
+    # cachê não é pago, então o "a receber" segue cheio e a tela mostra o desconto ao lado.
+    desconto = (descontos or {}).get(role.id)
+    descontado = previsto = 0.0
+    if desconto is not None and desconto.previsto:
+        previsto = float(desconto.valor)
+    elif desconto is not None:
+        descontado = float(desconto.valor)
+        if role.payment_status == "pago":
+            recebido = max(recebido - desconto.valor, 0)
+        else:
+            a_receber = max(a_receber - desconto.valor, 0)
     return {
         "role_id": role.id,
         "event_id": event.id,
@@ -385,6 +401,8 @@ def _role_summary(
         "cache_total": cache_value + travel_cache,
         "cache_recebido": float(recebido) + viagem_recebida,
         "cache_a_receber": float(a_receber) + (travel_cache - viagem_recebida),
+        "cache_descontado": descontado,
+        "cache_desconto_previsto": previsto,
         # `None` quando o cachê ainda não foi definido pela produção — a tela precisa distinguir
         # "combinado R$ 0,00" de "ainda não informado" para não anunciar um valor que não existe.
         "cache_defined": role.cache_value is not None,
@@ -483,6 +501,10 @@ def get_agenda(talent: Talent) -> dict:
     # Feature 327: só os próximos. O convite pendente não tem aceite, e o histórico não é desenhado
     # nesta tela — passar por ele carregaria a cliente de cada evento passado de um coordenador antigo.
     clientes = _cliente_para_o_coordenador(upcoming)
+    # Feature 399: os descontos de material das vagas da pessoa, numa leitura para as três listas.
+    from app.financeiro.cobranca_material_ops import descontos_do_talento
+
+    descontos = descontos_do_talento(talent.id)
 
     # `cache_total`/`payment_status` já vêm de `_role_summary` — antes eram anexados só aqui, que
     # era exatamente a razão de o cachê sumir nas outras duas listas.
@@ -493,6 +515,7 @@ def get_agenda(talent: Talent) -> dict:
             before_event=antes.get(role.event_id) if preparacao else None,
             pedido_da_venda=role.event_id in da_venda,
             cliente=clientes.get(role.id),
+            descontos=descontos,
         )
 
     return {
@@ -1024,6 +1047,9 @@ def get_historico(talent: Talent) -> dict[str, Any]:
     from app.calendar.solicitacao_ops import solicitacoes_da_venda
 
     da_venda = solicitacoes_da_venda([r.event for r in past])
+    from app.financeiro.cobranca_material_ops import descontos_do_talento
+
+    descontos = descontos_do_talento(talent.id)
 
     items = []
     total_paid = 0.0
@@ -1031,7 +1057,10 @@ def get_historico(talent: Talent) -> dict[str, Any]:
     for role in past:
         # Campos de cachê vêm de `_role_summary` (fonte única); aqui só somamos os totais.
         item = _role_summary(
-            role, has_figurino=role.event_id in com_ficha, pedido_da_venda=role.event_id in da_venda
+            role,
+            has_figurino=role.event_id in com_ficha,
+            pedido_da_venda=role.event_id in da_venda,
+            descontos=descontos,
         )
         # Feature 383: por partes — a vaga paga com diferença a receber entra nos dois totais.
         total_paid += item["cache_recebido"]

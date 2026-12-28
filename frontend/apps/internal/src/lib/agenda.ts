@@ -1,3 +1,4 @@
+import type { Credito } from "./creditos";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@manto/api-client";
 import type { ContratoDaVenda } from "./contratos";
@@ -473,6 +474,9 @@ export interface ResumoCancelado {
   /** Do grupo inteiro, ao vivo. */
   pago: number;
   devolvido: number;
+  /** Feature 400: o que virou crédito (o `pago` acima já o inclui) e os créditos que nasceram. */
+  credito?: number;
+  creditos?: Credito[];
   devolucoes: DevolucaoDoCancelado[];
   /** 0 em satélite, dia e virtual. */
   retido: number;
@@ -559,6 +563,8 @@ export interface EventoDetalhe {
       reason?: string | null;
       /** Valores em texto decimal ("600.00"). Sem `nome`/`pix` para quem não os lê. */
       devolucao?: { modo?: ModoDevolucao | null; valor?: string; nome?: string; pix?: string } | null;
+      /** Feature 400: o crédito combinado, em texto decimal. */
+      credito?: { valor: string; validade?: string } | null;
       venda_nova?: string | null;
     } | null;
     /** Feature 315: por que este dia não recebe pedido — o menu mostra a frase desabilitado. */
@@ -807,6 +813,11 @@ export interface EventoDetalhe {
     recebido?: number | null;
     /** Feature 306: a devolução à cliente do grupo (o `outstanding` já a desconta). */
     devolvido?: number | null;
+    /**
+     * Feature 397: ISS que a cliente reteve nos comprovantes do grupo. Não é dinheiro recebido
+     * (`recebido` não o inclui), mas o `outstanding` e o `quitado` já o descontam.
+     */
+    iss_retido?: number | null;
     quitado?: boolean;
     /** Cortesia ou permuta: não é venda — sem "falta" nem "Quitado". */
     cortesia?: boolean;
@@ -851,7 +862,7 @@ export interface EventoDetalhe {
       /** Feature 318: `null` no pagamento de PIX ainda sem arquivo (a prova é o aviso do banco). */
       file_path: string | null;
       created_at: string | null;
-      origem?: "comprovante" | "pix_email" | "link_cartao";
+      origem?: "comprovante" | "pix_email" | "link_cartao" | "credito";
       /** Feature 382: o link de cartão que originou o lançamento (parcelas e recibo). */
       link_cartao?: LinkDoPagamento | null;
       conta_id?: number | null;
@@ -864,10 +875,14 @@ export interface EventoDetalhe {
         decidido_por: string | null;
         conta: string | null;
       } | null;
+      /** Feature 397: ISS retido pelo tomador neste pagamento; `null` sem retenção. */
+      iss_retido?: number | null;
     }[];
     /** Feature 318: as contas para o campo opcional "Conta que recebeu". */
     contas?: { id: number; apelido: string }[];
     received_total: number | null;
+    /** Feature 397: ISS retido dos comprovantes deste evento (o da venda está em `cobranca`). */
+    iss_retido_total?: number | null;
     /**
      * Feature 299 — um resumo por evento dos comprovantes dos OUTROS eventos do grupo (no
      * satélite, inclui o principal), sem arquivo. Vazio no avulso; ausente no servidor antigo.

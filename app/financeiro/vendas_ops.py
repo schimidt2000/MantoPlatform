@@ -65,7 +65,7 @@ def event_payment_status(
 
     Args:
         sale_value: Valor de venda do evento, em R$.
-        received: Soma dos ``EventPayment`` do evento, em R$.
+        received: Soma dos ``EventPayment`` do evento mais o ISS retido deles (feature 397), em R$.
         is_permuta: Se o evento é cortesia/permuta (venda tratada como 0).
         cancelado: O evento foi cancelado (feature 306): o status é "cancelado", antes de tudo.
 
@@ -163,6 +163,18 @@ def received_map(event_ids: list[int]) -> dict[int, float]:
         .all()
     )
     return {event_id: float(total or 0) for event_id, total in rows}
+
+
+def coberto_map(event_ids: list[int]) -> dict[int, float]:
+    """Recebido mais o ISS retido pelo tomador, por evento (feature 397).
+
+    É o que decide a situação de recebimento ("Pago total", "Parcial"): o ISS que a cliente reteve
+    não entrou no caixa, mas também não é pendência dela. Sem retenção, é o `received_map`.
+    """
+    from app.financeiro import iss_retido_ops
+
+    cobertos = iss_retido_ops.cobertos(received_map(event_ids), event_ids)
+    return {event_id: float(total) for event_id, total in cobertos.items()}
 
 
 def list_closed_sales(
@@ -418,7 +430,8 @@ def serialize_sales(sales: list[CalendarEvent], settings: Any) -> list[dict[str,
     """Serializa a lista inteira resolvendo contrato e recebimento em duas consultas agregadas."""
     event_ids = [e.id for e in sales]
     contracts = contract_status_map(event_ids)
-    received = received_map(event_ids)
+    # Feature 397: a situação conta o ISS retido como coberto (o payload não leva o recebido).
+    received = coberto_map(event_ids)
     return [
         serialize_sale(
             event,

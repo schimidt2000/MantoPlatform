@@ -12,10 +12,11 @@ from flask_login import current_user
 
 from app import db
 from app.api import api_bp
-from app.api_utils import api_login_required, json_error
+from app.api_utils import api_login_required, json_error, json_recusa_rh
 from app.models import User
-from app.rh import ausencia_ops, cadastro_ops, ferias_ops, rh_leitura
+from app.rh import ausencia_ops, cadastro_ops, ferias_ops, folgas_ops, rh_leitura
 from app.rh.acesso import pode_gerir_rh
+from app.rh.erros import RhRecusa
 
 
 def _require_rh() -> Any | None:
@@ -120,3 +121,18 @@ def api_rh_dias_sem_expediente() -> Any:
     if denied is not None:
         return denied
     return jsonify({"dias": cadastro_ops.dias_sem_expediente(request.args.get("ano", type=int))})
+
+
+@api_bp.route("/rh/folgas")
+@api_login_required
+def api_rh_folgas() -> Any:
+    """Quem está fora entre ``inicio`` e ``fim`` (férias, ausência aceita de dia inteiro, dia sem
+    expediente), para as faixas da agenda (feature 396). Nunca leva o motivo da ausência."""
+    denied = _require_rh()
+    if denied is not None:
+        return denied
+    try:
+        folgas = folgas_ops.no_periodo(request.args.get("inicio"), request.args.get("fim"))
+    except RhRecusa as exc:
+        return json_recusa_rh(exc)
+    return jsonify({"folgas": folgas})

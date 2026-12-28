@@ -1224,3 +1224,68 @@ renumerar no merge).
 |---|---|---|---|---|
 | 307 | **P4** | 391, convite e Portal do Artista | o horário do turno chega ao Casting no "perfil vendido" e na descrição do evento, mas o convite e o portal mostram o horário do evento inteiro | levar o horário da vaga ao convite quando o dono pedir |
 | 308 | **P5** | 391, memória de cálculo | a linha "× Markup" mostra o markup efetivo arredondado em duas casas (2,5× para 2,505); cada linha de pessoa traz o markup dela no detalhe | trocar a linha por uma informativa se confundir alguém |
+
+## Baixa da correção 385b-teclado-no-celular (2026-12-23, branch)
+
+**Nada quitado.** **Criada** a 324 (309 a 323 estão reservadas por branches sem push; se outra feature subir antes,
+renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 324 | **P3** | 385b, `lib/teclado.ts`, `teclado.css` e `useListaVisivel` | provado com o teclado do iOS simulado no Chromium, nunca num aparelho; a tela de Conversas foi provada numa bancada, não com uma conversa aberta | depois do deploy, no iPhone como app instalado e num Android: digitar em "Mais", em "Buscar", num diálogo com lista de cliente e numa conversa |
+| 330 | **P4** | lote de 23/12, `FinanceiroDashboardPage.tsx` | no celular o Painel financeiro alarga a página para 1245 px: a tabela de 860 px (`min-w-[860px]`) empurra a coluna da grade `lg:grid-cols-3`, que não tem `min-w-0`. Já era assim na `main` antes do lote; visto ao abrir a DRE em 390 px | `min-w-0` nas colunas da grade; conferir em 390 px |
+
+## Baixa da feature 400-credito-da-cliente (2026-12-22, branch)
+
+**Nada quitado.** **Criada** a 323 (até a 322 estão reservadas por branches sem push: 395, 396, 397 e 399;
+se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 323 | **P4** | 400, `app/calendar/routes.py` (comprovantes pela tela Jinja antiga) | as rotas velhas de comprovante recusam só o próprio lançamento de crédito; mexer em outro comprovante de uma festa com crédito não passa pela conferência que a API faz (`cancel_ops.reaplicar_por_dinheiro`) | levar a mesma conferência às rotas velhas, ou removê-las quando a remoção do Jinja voltar |
+
+## Baixa da feature 399-cobranca-de-material (2026-12-21, branch)
+
+**Nada quitado.** **Criadas** da 316 à 322 (da 309 à 315 estão reservadas por branches sem push: 395, 396 e
+397; se outra feature subir antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 316 | **P2** | 399, DRE e painel financeiro | o valor recuperado por cobrança de material (desconto em cachê e pagamento direto) não entra em lugar nenhum da DRE: o cachê segue como custo cheio e o que voltou para o caixa não aparece como receita nem como redução de custo | o dono decide com o contador como tratar (receita, recuperação de custo ou fora do resultado); até lá, o total está na página das cobranças |
+| 317 | **P3** | 399, cards "A Pagar / Pago (talentos)" do `/financeiro` e projeção de caixa | leem o `cache_value` cheio: com desconto de material, o "a pagar" do painel fica maior do que o que sai da conta | subtrair `cobranca_material_ops.descontos_das_vagas` nos cards de caixa (não na DRE) |
+| 318 | **P4** | 399, `POST /api/roles/<id>/payment-status` (página do evento) | a porta recusa toda vaga com desconto previsto, inclusive "Fora do banco": quem paga em dinheiro no dia tem de ir à Planilha | levar o desconto ao detalhe do evento e enviar `desconto_esperado` também por ali |
+| 319 | **P4** | 399, `lib/navigation.tsx` × `cobrancas_material_write` | "Ver como" muda o menu e os botões da tela (`effectiveRoles`), mas aprovar e cancelar leem o papel real: o Superadmin "vendo como Figurino" não vê o botão Aprovar, embora a rota aceitasse | é o padrão do financeiro (173); só registrar |
+| 320 | **P4** | 399, `_avisar_a_pessoa` | o aviso da aprovação só sai para quem tem `email_contact`; quem não tem só descobre pelo Portal, e a tela não diz que o e-mail não saiu | mostrar na cobrança "sem e-mail na ficha" e oferecer o texto para copiar no WhatsApp |
+| 321 | **P5** | 399, Planilha e evento em Jinja (`app/financeiro/routes.py`, `app/calendar/routes.py`, não servidas em produção) | as telas antigas mostram o cachê cheio, sem o desconto; as escritas delas passam por `marcar_caches` e recusam a vaga com desconto | some com a remoção do Jinja (pausada); até lá, não usar aquelas páginas |
+| 322 | **P3** | 399, regra de negócio | o sistema desconta do cachê sem exigir um combinado escrito com a pessoa; o "Estou ciente" do Portal é registro de leitura, não aceite | o dono confirma com o jurídico se basta o aviso ou se a cobrança deve exigir um termo anexado antes da aprovação |
+
+## Baixa da feature 397-iss-retido-no-comprovante (2026-12-21, branch)
+
+**Nada quitado.** **Criadas** a 315 e da 325 à 329 (nasceram 316 a 320 na branch e foram renumeradas no lote de
+23/12: a 399 usa os mesmos números, e a dela é a que as mensagens ao dono citam).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 315 | **P3** | `app/api/financeiro_read.py` e `app/financeiro/routes.py`, o "A receber de clientes" do Painel Financeiro | a conta é por evento principal do período (venda − comprovantes **daquele** evento), enquanto a Home e a página do evento somam o grupo inteiro (`cobranca_ops.VendaResumo`): comprovante lançado num outro dia do grupo deixa o painel devendo o que a Home já deu por quitado. Anterior à 397, que só acrescentou o ISS retido às duas contas | trocar a conta do painel por `cobranca_ops` (uma fonte só), conferindo antes os números de um mês fechado |
+| 325 | **P3** | 397, `PATCH /api/payments/<id>` (`_is_superadmin()`) e o "Novo evento" / "Editar tudo" (`PagamentoBlock.tsx`) | o ISS retido de comprovante **já lançado** só o Superadmin informa; o Comercial e o Financeiro informam ao inserir ou ao anexar o arquivo a um PIX. O comprovante anexado na criação do evento nasce sem o campo | o dono decide se o Financeiro também corrige; levar o campo ao `PagamentoBlock` se a criação com retenção virar rotina |
+| 326 | **P4** | 397 × 342, `calendar_events.nota_iss_retido` ("ISS: Retido / Não retido" nos dados da nota) | o sim/não da nota e o valor retido do comprovante não se conferem: em 21/12/2026, #1572, #1539 e #1504 diziam "Não retido" e tiveram retenção. O campo da nota não entra em conta nenhuma | quando a 329 (NFS-e direta) subir, sugerir o ISS retido da nota no lançamento do comprovante e acusar a divergência |
+| 327 | **P4** | 397, DRE (`_compute_drg`) | venda que teve nota mas não está marcada "Precisa de nota fiscal" não é provisionada (16%); com a 397 entra só o ISS retido dela como imposto. Em 21/12/2026 eram cinco das dez vendas com retenção (#1327, #1321, #1243, #1326, #1534) | o dono marca as vendas (anexando a nota, para a 323 não abrir "nota a emitir") e confirma com o contador que a alíquota de provisão já inclui o ISS |
+| 328 | **P5** | `app/api/audit_agent._candidatos` e a página Jinja do evento | as duas somam `event_payments.amount` contra a venda sem o ISS retido: o agente de auditoria ainda lista como "com saldo em aberto" a venda coberta pela retenção (só candidata a dona de arquivo órfão), e a página antiga (não servida em produção) mostra o "falta" de antes | ler `cobranca_ops` no agente; a página some com a remoção do Jinja (pausada) |
+| 329 | **P5** | `components/EventDetail/parts.tsx` (`formatDateTime`) sobre `event_payments.created_at` | a hora do comprovante na aba Comercial sai 3 h adiantada: o banco guarda UTC sem fuso e o navegador lê como hora local (visto na conferência da 397; mesma família da 193). Anterior à 397 | serializar com fuso (ou converter na leitura), como manda o `docs/00` §6 |
+
+Fora da tabela, ferramental: o alocador de número do Spec Kit (`.specify/extensions/git/scripts/bash/create-new-feature.sh`)
+não descarta o `+` das branches presas a uma worktree e devolveu 395 com a 395 e a 396 já existindo; a 397 nasceu com a
+pasta e a branch feitas à mão.
+
+## Baixa da feature 395-busca-geral (2026-12-18, branch)
+
+**Nada quitado.** **Criadas** da 309 à 314 (números provisórios: se outra feature publicar antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 309 | **P2** | 395, `event_ops.search_events` e `app/api/agenda.py` (`GET /api/agenda/search`, a busca da tela da Agenda) | quem não vê cliente ainda encontra a festa digitando o nome ou o telefone da cliente (os dados voltam em branco, mas a festa aparece, o que confirma de quem é o telefone), e a decisão é pelo papel real, não pelo "Ver como". A busca geral já não faz isso | decisão do dono (Premissa 3 da spec 395): a busca da Agenda passar a usar `app/busca` (`texto.casa` só com as colunas que o `Leitor` vê) |
+| 310 | **P3** | 395, as buscas das telas: `talent_ops` (diretório), `orcamento` (histórico), `formularios`, `conversas`, `fornecedores`, `client_ops`, `event_ops` | cada uma tem regra de texto própria; várias usam `ILIKE` cru (acento conta, `%` e `_` são curinga). "Ver todos em Talentos" abre uma lista que pode mostrar menos do que a busca geral mostrou | cada lista trocar o filtro por `app/busca/texto.ler_termo` + `casa`, uma por vez, com o verify da tela |
+| 311 | **P4** | 395, `app/busca/acesso.ler_leitor` e as cópias da regra de papel efetivo (`_role_flags` em `app/api/agenda_read.py` e as demais) | a regra "com 'Ver como' ligado vale só o papel simulado" está escrita em mais de um lugar; a 395 acrescentou a sua, isolada e reutilizável | as outras passarem a ler `ler_leitor` (ou uma função única de papéis efetivos) |
+| 312 | **P4** | 395, `talent_ops` (ficha do talento) | a ficha devolve `history.items[].cache_value` e `total_earned` a qualquer logado, enquanto o detalhe do evento corta o cachê por papel. Achado do levantamento, não mexido | decisão do dono sobre quem vê o cachê na ficha; depois, cortar na serialização |
+| 313 | **P4** | 395, `BuscaGeral`, a camada "Buscar" do `AppLayout` e os Recentes | a conferência foi no Browser pane, que não simula o teclado do iPhone nem a área segura: falta ver num iPhone de verdade se o teclado abre no toque do "Buscar" e se o último resultado fica acima dele. Recente de um registro apagado ou renomeado continua na lista com o texto antigo (abre "não encontrado") | depois do deploy, abrir no iPhone como app instalado; se o recente velho incomodar, a tela conferir o registro ao abrir e tirá-lo da lista |
+| 314 | **P4** | `specs/367-menu-e-inicio/verify_367.py`, cenário 2 ("ninguém ganha endereço"), e `specs/359-docs-vault-obsidian/verify_359.py`, cenário 3 | os dois já vermelhos na `main` antes da 395. No 367, a 389 pôs "Tags NFC" (`/3d/tags`) no menu do Marketing e a tabela de referência do verify não foi atualizada. No 359, o cenário compara as notas de `docs/regras-de-negocio/` com o texto do `docs/04` do dia da mudança, e as linhas de Marketing e de Conversas de `demais-dominios.md` foram editadas depois | atualizar a referência do `verify_367`; no `verify_359`, trocar "a linha original existe inteira" por "a linha do domínio existe" |

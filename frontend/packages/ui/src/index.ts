@@ -17,6 +17,8 @@ export type { BarraInferiorProps, ItemDaBarra } from "./components/barra-inferio
 export { FolhaDeBaixo } from "./components/folha-de-baixo";
 export type { FolhaDeBaixoProps } from "./components/folha-de-baixo";
 export { useTecladoAberto } from "./lib/use-teclado-aberto";
+export { instalarTeclado } from "./lib/teclado";
+export { useListaVisivel } from "./lib/use-lista-visivel";
 export { ThemeSwitch } from "./components/theme-switch";
 export type { ThemeSwitchProps } from "./components/theme-switch";
 export { useTheme, toggleTheme } from "./lib/theme";

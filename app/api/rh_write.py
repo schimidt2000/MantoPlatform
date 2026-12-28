@@ -16,7 +16,15 @@ from app.api import api_bp
 from app.api.rh_read import _pessoa, _require_rh
 from app.api_utils import api_login_required, json_error, json_recusa_rh
 from app.models import JornadaTrabalho, User
-from app.rh import ausencia_ops, cadastro_ops, ferias_ops, jornada_ops, ponto_ops, rh_leitura
+from app.rh import (
+    ausencia_ops,
+    cadastro_ops,
+    ferias_ops,
+    folgas_ops,
+    jornada_ops,
+    ponto_ops,
+    rh_leitura,
+)
 from app.rh.erros import RhRecusa
 
 
@@ -212,6 +220,30 @@ def api_rh_decidir_ausencia(ausencia_id: int) -> Any:
     except RhRecusa as exc:
         return json_recusa_rh(exc)
     return jsonify({"ausencia": ausencia_ops.serializar(ausencia, com_pessoa=True)})
+
+
+@api_bp.route("/rh/pessoas/<int:pessoa_id>/folgas", methods=["POST"])
+@api_login_required
+def api_rh_lancar_folga(pessoa_id: int) -> Any:
+    """O RH lança uma folga combinada para a pessoa, já aceita (feature 396)."""
+    denied = _require_rh()
+    if denied is not None:
+        return denied
+    pessoa = _pessoa(pessoa_id)
+    if pessoa is None:
+        return _sem_pessoa()
+    dados = _corpo()
+    try:
+        folga = folgas_ops.lancar_folga(
+            pessoa,
+            inicio=dados.get("inicio"),
+            fim=dados.get("fim"),
+            motivo=dados.get("motivo"),
+            autor=_autor(),
+        )
+    except RhRecusa as exc:
+        return json_recusa_rh(exc)
+    return jsonify({"ausencia": ausencia_ops.serializar(folga, com_pessoa=True)}), 201
 
 
 # ── férias ──────────────────────────────────────────────────────────────────────────────────────

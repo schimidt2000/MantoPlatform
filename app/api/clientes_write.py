@@ -13,7 +13,7 @@ from flask_login import current_user
 from app.api import api_bp
 from app.api_utils import api_login_required, json_error, trava_do_cancelado
 from app.clientes import client_ops
-from app.constants import RoleName
+from app.constants import CODIGO_CREDITO, RoleName
 from app.models import ClientFeedback
 
 
@@ -101,6 +101,14 @@ def api_clientes_delete(client_id: int) -> Any:
     client, _events, _rel, _total, _cancelamentos = client_ops.get_client_detail(client_id)
     if client is None:
         return json_error("Cliente não encontrada", 404)
+    from app.models import ClientCredit
+
+    if ClientCredit.query.filter_by(client_id=client.id).first() is not None:
+        return json_error(
+            "Esta cliente tem crédito registrado: a ficha não pode ser excluída.",
+            409,
+            codigo=CODIGO_CREDITO,
+        )
     client_ops.delete_client(client)
     return "", 204
 

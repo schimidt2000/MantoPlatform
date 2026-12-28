@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiRequestError, apiFetch } from "@manto/api-client";
 import type { EventoDetalhe, ModoDevolucao, RegimeCancelamento, ResumoCancelado } from "./agenda";
+import { invalidarCreditos, type Credito } from "./creditos";
 import { invalidarFinanceiro } from "./financeiro";
 import { invalidarNotificacoes } from "./notificacoes";
 import { invalidarSumidosGoogle } from "./sumidosGoogle";
@@ -201,6 +202,13 @@ export interface ImpactoExclusao {
   ensaios?: { id: number; data: string | null; local: string | null; day_event_id: number }[];
   /** A venda do grupo hoje (a do principal): o ponto de partida do "Novo valor da venda". */
   venda_do_grupo?: number;
+  /** Feature 400: a cliente que ficaria com o crédito e o crédito já usado nesta festa. */
+  credito?: {
+    cliente: { id: number; nome: string } | null;
+    usado: number;
+    validade_original: string | null;
+    validade_padrao: string;
+  };
 }
 
 /** Os dias do grupo no impacto (contracts §2). */
@@ -258,19 +266,25 @@ export function usePreviaCancelamento(
   eventId: number,
   devolucao: number | null,
   enabled: boolean,
-  opcoes: { vendaNova?: number | null; alcance?: string | null } = {},
+  opcoes: { vendaNova?: number | null; alcance?: string | null; credito?: number } = {},
 ) {
   // Feature 306, H5: um debounce só para os três — trocar o alcance e a venda nova juntos nunca
   // pede uma prévia meio a meio (o servidor decide o corte por `venda_nova`). `emDia` diz se a
   // prévia na tela é a dos valores de agora.
-  const chave = JSON.stringify([devolucao, opcoes.vendaNova ?? null, opcoes.alcance ?? null]);
+  const chave = JSON.stringify([devolucao, opcoes.vendaNova ?? null, opcoes.alcance ?? null, opcoes.credito ?? 0]);
   const atrasada = useDebounced(chave, 400);
-  const [valor, vendaNova, alcance] = JSON.parse(atrasada) as [number | null, number | null, string | null];
+  const [valor, vendaNova, alcance, credito] = JSON.parse(atrasada) as [
+    number | null,
+    number | null,
+    string | null,
+    number,
+  ];
   const query = useQuery<{ efeito: EfeitoCancelamento }>({
-    queryKey: ["evento-previa-cancelamento", eventId, valor, vendaNova, alcance],
+    queryKey: ["evento-previa-cancelamento", eventId, valor, vendaNova, alcance, credito],
     queryFn: () => {
       const params = new URLSearchParams({ devolucao: (valor ?? 0).toFixed(2) });
       if (vendaNova != null) params.set("venda_nova", vendaNova.toFixed(2));
+      if (credito > 0) params.set("credito", credito.toFixed(2));
       return apiFetch<{ efeito: EfeitoCancelamento }>(
         `/api/events/${eventId}/impacto-exclusao?${params.toString()}`,
       );
@@ -305,6 +319,8 @@ export interface CancelarEventoInput {
     pix?: string;
     observacao?: string;
   };
+  /** Feature 400: o que fica de crédito para outra festa; não combina com o modo "tudo". */
+  credito?: { valor: number; validade?: string };
   /** Obrigatório (≥ 0) com nota; enviado sem nota → 400. */
   imposto_retido?: number;
   /** Completa o BV a pagar que está sem recebedor ou PIX. */
@@ -335,6 +351,8 @@ export interface CancelarEventoResult {
   /** H6: os ensaios que caíram e quantos foram avisados. */
   ensaios_cancelados?: { id: number; data: string | null; local: string | null }[];
   avisados?: { email: number; ensaio: number; casting: number };
+  /** Feature 400: o crédito que nasceu do ato. */
+  credito?: Credito | null;
 }
 
 /** As chaves que um ato ou uma correção do cancelado muda (contracts §22). */
@@ -349,7 +367,8 @@ function invalidarDoCancelamento(queryClient: ReturnType<typeof useQueryClient>,
   queryClient.invalidateQueries({ queryKey: ["vendas-dashboard"] });
   queryClient.invalidateQueries({ queryKey: ["admin-desempenho"] });
   queryClient.invalidateQueries({ queryKey: ["gastos-extras"] });
-  invalidarFinanceiro(queryClient);
+  // Feature 400: cancelar pode gerar crédito e fecha o pedido de redução.
+  invalidarCreditos(queryClient);
 }
 
 /**
@@ -454,6 +473,8 @@ export interface PedidoCancelamentoInput {
   alcance?: AlcanceCancelamento;
   /** Ausente na venda virtual. Valores em número; o servidor guarda em texto decimal. */
   devolucao?: { modo: ModoDevolucao; valor?: number; nome?: string; pix?: string };
+  /** Feature 400: o crédito combinado com a cliente. */
+  credito?: { valor: number; validade?: string };
   /** Só no pedido de um dia só (outro dia da venda, ou o 1º com `so_este_dia`). */
   venda_nova?: number;
 }

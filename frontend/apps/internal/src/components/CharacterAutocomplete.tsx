@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { assetUrl } from "@manto/api-client";
+import { useListaVisivel } from "@manto/ui";
 import type { CatalogElencoTema, CatalogElencoCharacter } from "../lib/catalogoElenco";
 
 export interface CharacterSelection {
@@ -47,6 +48,7 @@ export function CharacterAutocomplete({
 }: CharacterAutocompleteProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const listaVisivel = useListaVisivel();
 
   const options = useMemo<FlatOption[]>(() => {
     const flat: FlatOption[] = [];
@@ -118,7 +120,7 @@ export function CharacterAutocomplete({
         }}
       />
       {open && (
-        <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-md">
+        <ul {...listaVisivel} className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-md">
           {filtered.length === 0 && (
             <li className="px-3 py-2 text-sm text-muted">Nenhum personagem encontrado.</li>
           )}

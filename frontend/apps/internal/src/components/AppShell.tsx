@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -20,7 +20,6 @@ import {
   acaoNovoEvento,
   barraDoCelular,
   buildNavSections,
-  buscarNoMenu,
   itemEmDestaque,
   tituloDaPagina,
 } from "../lib/navigation";
@@ -33,6 +32,7 @@ import {
 } from "../lib/useAuth";
 import type { AuthUser } from "../lib/types";
 import { AbasDoModulo } from "./AbasDoModulo";
+import { BuscaGeral } from "./busca/BuscaGeral";
 import { FaixaSumidosGoogle } from "./FaixaSumidosGoogle";
 import { NotificacoesBell } from "./notificacoes/NotificacoesBell";
 
@@ -176,29 +176,6 @@ const ICONES_DA_BARRA: Record<string, ReactNode> = {
 export function AppShell() {
   const { data: user, isLoading } = useCurrentUser();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  // Texto do "Ir para…" (feature 367). Mora aqui, e não no campo, porque o `AppLayout` desenha o
-  // topo do menu duas vezes (sidebar e gaveta) e as duas cópias têm de mostrar o mesmo.
-  const [busca, setBusca] = useState("");
-  // Fechar a folha ou a busca do celular sem escolher nada volta o menu aos grupos.
-  const limparBusca = useCallback(() => setBusca(""), []);
-
-  // Ctrl+K / ⌘K leva o foco ao campo que estiver na tela (o da gaveta fechada não existe).
-  useEffect(() => {
-    const aoTeclar = (event: globalThis.KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
-      const campo = Array.from(
-        document.querySelectorAll<HTMLInputElement>("input[data-busca-menu]"),
-      ).find((el) => el.offsetParent !== null);
-      if (!campo) return;
-      event.preventDefault();
-      campo.focus();
-      campo.select();
-    };
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, []);
-
   if (isLoading || !user) {
     // RequireAuth já cobre o redirect; aqui é só o esqueleto do shell (FR-012).
     return (
@@ -213,75 +190,40 @@ export function AppShell() {
     );
   }
 
-  const buscando = busca.trim() !== "";
-  const resultados = buscando ? buscarNoMenu(user, busca) : [];
   const destaque = itemEmDestaque(user, pathname);
   const novoEvento = acaoNovoEvento(user, pathname);
   const abas = abasDaPagina(user, pathname);
   const barra = barraDoCelular(user, pathname);
 
-  const abrirPrimeiro = (fecharGaveta: () => void) => {
-    const primeiro = resultados[0];
-    if (!primeiro) return;
-    // O catálogo público é outra SPA: sai do app, como o item do menu.
-    if (primeiro.external) window.open(primeiro.href, "_blank", "noopener");
-    else navigate(primeiro.href);
-    setBusca("");
-    fecharGaveta();
-  };
-  const aoTeclarNaBusca = (fecharGaveta: () => void) => (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") abrirPrimeiro(fecharGaveta);
-    if (event.key === "Escape") setBusca("");
-  };
-
   return (
     <AppLayout
       brand={<Brand />}
-      // Com texto na busca os grupos dão lugar aos resultados (itens e abas achatados).
-      sections={
-        buscando
-          ? resultados.length > 0
-            ? [{ label: "Resultados", items: resultados }]
-            : []
-          : buildNavSections(user, pathname)
-      }
+      sections={buildNavSections(user, pathname)}
       // A lembrança dos grupos recolhidos é por pessoa: dois logins no mesmo navegador não se pisam.
       collapseStorageKey={`manto.menu.recolhidos.${user.id}`}
-      navHeader={(fecharGaveta) => (
+      // Busca geral (feature 395). Fica sempre montada dentro da camada "Buscar" do shell.
+      busca={({ aberta, fechar }) => <BuscaGeral user={user} aberta={aberta} fechar={fechar} />}
+      navHeader={(fecharGaveta, abrirBusca) => (
         <>
-          <label className="relative block">
-            <span className="sr-only">Ir para uma página do sistema</span>
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
-            />
-            <input
-              data-busca-menu
-              type="text"
-              inputMode="search"
-              autoComplete="off"
-              value={busca}
-              onChange={(event) => setBusca(event.target.value)}
-              onKeyDown={aoTeclarNaBusca(fecharGaveta)}
-              placeholder="Ir para…"
-              // 44 px no celular (alvo de toque); mais baixo na sidebar do computador.
-              className="h-11 w-full rounded-md border border-white/15 bg-white/5 pl-8 pr-3 text-sm text-white placeholder:text-white/50 focus:border-sidebar-accent focus:outline-none lg:h-9"
-            />
-            {!buscando && (
-              <kbd className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 px-1.5 py-0.5 font-sans text-[10px] text-white/50 lg:block">
-                Ctrl K
-              </kbd>
-            )}
-          </label>
-          {buscando && resultados.length === 0 && (
-            <p className="px-1 text-xs text-white/60" role="status">
-              Nenhuma página encontrada.
-            </p>
-          )}
+          {/* No computador a busca abre por aqui (e por Ctrl+K). É um botão com cara de campo: o
+              campo de verdade mora na camada. No celular some: lá a busca é o "Buscar" da barra, e
+              repetir aqui deixaria o "Mais" igual a ele (o que a 395 veio desfazer). */}
+          <button
+            type="button"
+            onClick={abrirBusca}
+            aria-keyshortcuts="Control+K"
+            className="hidden h-9 w-full items-center gap-2 rounded-md border border-white/15 bg-white/5 px-2.5 text-left text-sm text-white/50 transition-colors hover:border-white/30 hover:text-white/80 focus-visible:border-sidebar-accent focus-visible:outline-none lg:flex"
+          >
+            <Search aria-hidden className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">Buscar…</span>
+            <kbd className="rounded border border-white/15 px-1.5 py-0.5 font-sans text-[10px] text-white/50">
+              Ctrl K
+            </kbd>
+          </button>
           {/* O destaque é da Agenda, que todo papel usa; "Novo evento" é só de quem cria evento e
               fica como "+" ao lado (30/11, pedido do dono). `Link`, e não `NavLink`: a Agenda
               também fica marcada dentro de um evento, e o `NavLink` só marcaria em `/agenda`. */}
-          {!buscando && destaque && (
+          {destaque && (
             <div className="flex gap-1.5">
               <Link
                 to={destaque.href}
@@ -320,7 +262,6 @@ export function AppShell() {
       )}
       footer={<SidebarFooter user={user} />}
       mobileTitle={tituloDaPagina(user, pathname)}
-      onMenuFechado={limparBusca}
       barraInferior={({ abrirMais, abrirBusca }): ItemDaBarra[] =>
         barra.map((item) => ({
           key: item.key,
@@ -340,11 +281,7 @@ export function AppShell() {
         <NavLink
           to={item.href}
           className={className}
-          onClick={() => {
-            onNavigate();
-            // Chegou onde queria: o menu volta aos grupos.
-            setBusca("");
-          }}
+          onClick={onNavigate}
         >
           {children}
         </NavLink>

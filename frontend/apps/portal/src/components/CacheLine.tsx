@@ -1,6 +1,7 @@
 import { Badge } from "@manto/ui";
 import { formatBRL } from "@manto/money";
 import { situacaoDoCache, type PortalRole } from "../lib/portalAgenda";
+import { DescontoDeMaterial, descontoDoCache } from "./DescontoDeMaterial";
 
 /**
  * Exibição do cachê do artista — fonte única para Convites, Agenda e Histórico.
@@ -43,8 +44,9 @@ export function CacheLine({
     return (
       <div className="rounded-lg border border-line bg-surface-2 px-3 py-2.5">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Você recebe</p>
+        {/* 399: com desconto de material, "Você recebe" é o líquido — é esse o número do aceite. */}
         <p className="text-2xl font-semibold tabular-nums text-ink">
-          R$ {formatBRL(role.cache_total)}
+          R$ {formatBRL(descontoDoCache(role).liquido)}
         </p>
         {temDeslocamento && (
           <p className="text-xs text-muted">
@@ -52,6 +54,7 @@ export function CacheLine({
             deslocamento
           </p>
         )}
+        <DescontoDeMaterial role={role} abatido />
       </div>
     );
   }
@@ -77,6 +80,7 @@ export function CacheLine({
           inclui R$ {formatBRL(role.travel_cache)} de deslocamento
         </span>
       )}
+      <DescontoDeMaterial role={role} />
     </div>
   );
 }

@@ -14,11 +14,17 @@
 | [Extração do calendar](PLANO_EXTRACAO_CALENDAR.md) | **pausado** junto com a remoção do Jinja |
 | [Backlog de setembro](PLANO_BACKLOG_SETEMBRO.md) | decisões D1–D36; os itens viraram as features 302–326 e o [backlog](../backlog/README.md) |
 
-## Specs numeradas (320 pastas, da mais nova para a mais antiga)
+## Specs numeradas (327 pastas, da mais nova para a mais antiga)
 
 | Feature | Título | Criada |
 |---|---|---|
+| [`404-politica-de-quem-recebe`](../../specs/404-politica-de-quem-recebe/spec.md) | Quem recebe cada novidade: por evidência, não por palpite | 2026-12-23 |
 | [`401-valor-fechado-de-cache`](../../specs/401-valor-fechado-de-cache/spec.md) | Valor fechado de cachê por pessoa (Natal e outras datas especiais) | 2026-12-22 |
+| [`400-credito-da-cliente`](../../specs/400-credito-da-cliente/spec.md) | Crédito da cliente: o que ela já pagou fica guardado para outra festa | 2026-12-22 |
+| [`399-cobranca-de-material`](../../specs/399-cobranca-de-material/spec.md) | Cobrar da pessoa o material que ela perdeu ou danificou | 2026-12-21 |
+| [`397-iss-retido-no-comprovante`](../../specs/397-iss-retido-no-comprovante/spec.md) | ISS retido no comprovante: a venda fecha quando a cliente recolhe o imposto | 2026-12-21 |
+| [`396-folgas-na-agenda`](../../specs/396-folgas-na-agenda/spec.md) | Quem está de folga aparece na agenda | 2026-12-21 |
+| [`395-busca-geral`](../../specs/395-busca-geral/spec.md) | Busca geral: um campo que encontra evento, cliente, talento, figurino e tela, conforme o papel de cada um | 2026-12-18 |
 | [`394-luminaria-abertura-e-videos-recolhidos`](../../specs/394-luminaria-abertura-e-videos-recolhidos/spec.md) | A abertura da luminária toca no iPhone; vídeos prontos recolhem | 2026-12-18 |
 | [`393-vaga-fantasma-caixa`](../../specs/393-vaga-fantasma-caixa/spec.md) | Correção 393 — a vaga vazia "FANTI" voltava a cada sincronização da agenda | 2026-12-18 |
 | [`392-avisar-grupo`](../../specs/392-avisar-grupo/spec.md) | Avisar grupo: uma imagem do evento para colar no WhatsApp da equipe | 2026-12-18 |
@@ -27,6 +33,7 @@
 | [`389-fotos-da-luminaria`](../../specs/389-fotos-da-luminaria/spec.md) | Fotos da festa na luminária: a galeria abre na página, as fotos moram no Drive | 2026-12-14 |
 | [`388-datas-das-parcelas`](../../specs/388-datas-das-parcelas/spec.md) | Correção 388 — "Parcelado (datas)" não deixa pôr as datas das parcelas | 2026-12-14 |
 | [`387-checkbox-bv-recorrente`](../../specs/387-checkbox-bv-recorrente/spec.md) | Correção 387 — BV e conta recorrente sem caixa de seleção na Planilha de Pagamentos | 2026-12-14 |
+| [`385b-teclado-no-celular`](../../specs/385b-teclado-no-celular/spec.md) | O teclado do celular não esconde mais o que se digita ou procura | 2026-12-23 |
 | [`385-barra-inferior-celular`](../../specs/385-barra-inferior-celular/spec.md) | No celular, o menu vira uma barra de ícones embaixo | 2026-12-10 |
 | [`384-bv-duplicado-acrescimos`](../../specs/384-bv-duplicado-acrescimos/spec.md) | Correção 384 — "BV" aparece duas vezes no tipo do acréscimo das calculadoras | 2026-12-09 |
 | [`383-diferenca-cache-pago`](../../specs/383-diferenca-cache-pago/spec.md) | Cachê que sobe depois de pago manda só a diferença para a Planilha | 2026-12-09 |

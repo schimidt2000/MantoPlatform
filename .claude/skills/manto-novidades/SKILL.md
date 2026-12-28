@@ -27,7 +27,8 @@ quantas mudanças ainda não foram contadas.
 
 1. **Listar.** `PYTHONUTF8=1 python scripts/novidades.py` (na raiz; em worktree, no checkout
    principal). Cada linha é um merge `merge: NNN — …` ou commit solto na `main` desde o marco,
-   com a data em que entrou em produção (lida do `docs/03`) e as pistas de grupo pelos arquivos.
+   com a data em que entrou em produção (lida do `docs/03`) e **quem usa, por evidência**: os papéis
+   da seção RBAC da spec e os dos portões que o código ganhou. Só sem evidência ele dá palpite.
    `⚠` = a entrada do `docs/03` fala em interruptor ou "desligada": **não anuncie** o que o dono
    ainda precisa ligar ou configurar; deixe em "Guardado para a próxima rodada".
 2. **Rascunho.** `--rascunho` grava `docs/novidades/<hoje>.md` com o esqueleto por grupo e o
@@ -35,18 +36,64 @@ quantas mudanças ainda não foram contadas.
 3. **Ler o que mudou.** Para cada mudança, leia **só a entrada dela** no `docs/03` (índice →
    `Read` com `offset`/`limit`): "O pedido" e "O que mudou" bastam. Não abra a spec inteira.
    Descarte o que é só harness ou documentação (constituição, templates, `chore`).
-4. **Confirmar o nome na tela.** Todo botão, menu, selo ou página citado na mensagem vai com o
+4. **Decidir quem recebe** e em que formato, pela política abaixo, e gravar a tabela em
+   `docs/novidades/<hoje>.destinos.json`. Conferir com
+   `python scripts/novidades.py --conferir docs/novidades/<hoje>.destinos.json`: ele acusa mudança
+   esquecida, falta de evidência e excesso por pessoa, e imprime a tabela "Quem recebe o quê".
+5. **Confirmar o nome na tela.** Todo botão, menu, selo ou página citado na mensagem vai com o
    texto exato da tela: `Grep` em `frontend/apps/internal/src` (ou `public`/`portal`) antes de
    escrever. "Solicitar cancelamento", "Editar motivo", "Produtos de tabela", "Alterar devolução".
-5. **Escrever por grupo** (regras abaixo) nas seções `### <Grupo>` do arquivo, cada mensagem num
-   bloco ```text pronto para copiar. A mesma mudança pode ir a mais de um grupo, com a frase
-   ajustada ao papel (a comercial pede o cancelamento; o casting recebe o aviso).
-6. **Mostrar ao dono** o arquivo e a tabela "Quem recebe o quê". Ele ajusta ou aprova.
-7. **Enviar** pelo Claude in Chrome (seção abaixo), com o texto que o dono aprovou, ou o dono cola
+   Vale também para quem recebe o aviso do sino: confira o destinatário em
+   `app/notificacoes/notificacoes_ops.py`, não suponha.
+6. **Escrever por grupo** (regras abaixo) nas seções `### <Grupo>` do arquivo, cada mensagem num
+   bloco ```text pronto para copiar, e **gerar os vídeos** do que muda o jeito de trabalhar.
+7. **Mostrar ao dono** o arquivo e a tabela "Quem recebe o quê". Ele ajusta ou aprova.
+8. **Enviar** pelo Claude in Chrome (seção abaixo), com o texto que o dono aprovou, ou o dono cola
    à mão. Anotar no arquivo, por grupo, "enviado em dd/mm hh:mm".
-8. **Marcar.** `PYTHONUTF8=1 python scripts/novidades.py --marcar --arquivo docs/novidades/<hoje>.md`
+9. **Marcar.** `PYTHONUTF8=1 python scripts/novidades.py --marcar --arquivo docs/novidades/<hoje>.md`
    e commit `docs(novidades): rodada de <dd/mm>` com `docs/novidades/`. Sem o `--marcar`, a
    próxima rodada repete tudo.
+
+## Quem recebe: a política (404)
+
+Três perguntas, nesta ordem, para cada mudança. A resposta vai em `destinos.json`.
+
+1. **Quem usa ou sente o efeito?** Pela evidência, nunca pelo nome do arquivo:
+   - *usa*: o papel passa no portão **e** a tela dele mostra a novidade. Portão largo não basta: quem
+     insere comprovante passa por `_CAN_EDIT_EVENT`, que inclui Casting e Figurino, mas o campo só
+     existe na aba Comercial, então a novidade é de Vendas;
+   - *sente*: não opera a tela, mas o trabalho dele muda (recebe o aviso, vê o quadro no evento);
+   - quem só acharia interessante **não recebe**.
+2. **Quanto pesa?**
+
+   | Peso | O que é | Formato |
+   |---|---|---|
+   | `muda` | a pessoa faz diferente a partir de hoje | vídeo + texto |
+   | `ajuda` | campo, atalho ou lugar novo; o jeito de trabalhar é o mesmo | texto; linha no "E mais" |
+   | `correcao` | algo que atrapalhava deixou de atrapalhar | uma linha: "E mais" do vídeo e do texto |
+   | `nao-avisar` | harness, documentação, desligado, ninguém percebe | nada |
+
+3. **Pode ir para o grupo?** Desconto de cachê, salário, folga, dívida, contrato e qualquer assunto de
+   pessoa só vão para a Maria Gabriella até o dono autorizar o grupo, mesmo com o papel certo.
+
+E os limites, que o `--conferir` cobra:
+
+- **Por grupo, no máximo** 2 vídeos, 3 itens principais e 4 linhas no "E mais". Passou, o de menor peso
+  desce para o "E mais" ou espera a próxima rodada.
+- **O que vale para todos vai uma vez só**, no grupo geral (que reúne todas as áreas), e não se repete
+  nos grupos.
+- **Grupo sem novidade própria não recebe mensagem**: o geral já o cobre. Mensagem que não muda o dia
+  de quem lê ensina a ignorar a próxima.
+- **A Maria Gabriella recebe tudo**, com o que só o Superadmin decide em primeiro lugar.
+
+## Vídeo curto (kit em `C:\tmp\manto-novidades-kit`, leia o `LEIA-ME.md` de lá)
+
+- Só para peso `muda`. Um assunto por vídeo, tela de celular, até uns 45 s.
+- As mini correções daquele destinatário entram **no fim, na cena "E mais"**: título de duas ou três
+  palavras e uma frase, uns 3 s cada. O kit lê as linhas do mesmo `destinos.json` (`--destino vendas`),
+  então o que o vídeo cita e o que o texto diz não divergem.
+- Conferir sempre o quadro 0 (é a miniatura no WhatsApp) e a folha de contato antes de mostrar ao dono.
+- Só banco de demonstração; nada de cliente, artista, telefone ou valor de verdade na tela.
 
 ## Regras de texto (constituição §XV, "mensagem de WhatsApp que a equipe copia")
 
@@ -122,9 +169,8 @@ CONTRATOS" não recebem novidades.
 - **Grupo geral "Manto Produções"** (todo mundo da casa; regra do dono, 11/11): em toda rodada que
   vai aos grupos, ele recebe um **hiper-resumo** da rodada, curto e bem-humorado. Seção
   `### geral (Manto Produções)` no arquivo do dia; vai por último, depois dos grupos. Regras
-  próprias em "O hiper-resumo do grupo geral", abaixo. Ele não substitui as mensagens dos grupos:
-  o que vale para todo mundo (navegação, arquivo, textos) continua entrando em cada uma, com a
-  frase ajustada ao grupo. Rodada em que nenhum grupo recebe nada (só a Maria Gabriella) não tem
+  próprias em "O hiper-resumo do grupo geral", acima. O que vale para todo mundo (navegação, busca,
+  celular) vai só aqui, com o vídeo quando muda o jeito de trabalhar. Rodada em que nenhum grupo recebe nada (só a Maria Gabriella) não tem
   hiper-resumo.
 - **Artistas** só recebem aviso se o dono pedir (não há grupo; seria lista de transmissão).
 - **Maria Gabriella** (Superadmin, assistente do dono em tudo) recebe em **toda** rodada um texto

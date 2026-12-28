@@ -53,7 +53,8 @@ experimentos pesados (atualize antes com `.\scripts\db\refresh-local-db.ps1 -Fre
   `start_at` (data do evento), `payment_method`, `with_invoice`, `client_id`, `seller_id`,
   `event_type` ('VIRTUAL' = loja), `transport_value`, `acrescimo_value`.
 - `event_payments` — recebimentos com comprovante: `event_id`, `amount`, `file_path`,
-  `created_at`.
+  `created_at`, `iss_retido` (feature 397; NULL = sem retenção; só existe depois da migration
+  `f397a1b2c3d4`).
 - `event_installments` — parcelas previstas: `due_date`, `amount`, `received`.
 - `event_invoices` — notas fiscais: `amount`, `status` ('a_emitir'/emitida), `issue_date`.
 - `event_reimbursements` — reembolsos a cobrar do cliente: `amount`, `collected_at`,
@@ -90,7 +91,11 @@ experimentos pesados (atualize antes com `.\scripts\db\refresh-local-db.ps1 -Fre
 - **Saídas de um mês**: gastos aprovados (`approved_at`) + comissões pagas (`paid_at`) +
   recorrentes pagas + salários pagos + adiantamentos.
 - **A receber**: `event_installments.received = FALSE` vencidas (`due_date < hoje`); e
-  eventos realizados (`start_at < hoje`) com Σ pagamentos < `sale_value`.
+  eventos realizados (`start_at < hoje`) com Σ (`amount` + `COALESCE(iss_retido, 0)`) dos
+  pagamentos < `sale_value`. O **ISS retido** (`event_payments.iss_retido`, feature 397) é o imposto
+  que a cliente recolheu no lugar da Manto: cobre a venda, mas **não é entrada** (não some com ele
+  nas "Entradas de um mês"). A venda em grupo soma os comprovantes de todos os dias do grupo
+  (`docs/regras-de-negocio/financeiro.md`, "ISS retido pela cliente").
 
 ## Como responder
 
