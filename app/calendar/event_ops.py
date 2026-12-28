@@ -292,9 +292,12 @@ def _reconcile_characters(
     """
     from app.calendar.casting_ops import aplicar_cache_do_formulario
     from app.calendar.routes import _talent_time_conflict
-    from app.financeiro import alteracao_cache_ops
+    from app.financeiro import alteracao_cache_ops, valor_fechado_ops
+    from app.money import parse_brl
 
     tz = tz or ZoneInfo("America/Sao_Paulo")
+    # Feature 401: quem tem valor fechado neste evento, antes de o formulário mexer na escala.
+    com_valor_fechado = valor_fechado_ops.pessoas_dos_eventos([event.id])
 
     existing = {
         r.id: r
@@ -349,7 +352,21 @@ def _reconcile_characters(
             if is_superadmin:
                 role.needs_makeup = bool(char_data.get("needs_makeup")) or None
             role.is_singer = bool(char_data.get("is_singer")) or None
-            if pre_tid and role.talent_id != pre_tid:
+            troca = bool(pre_tid and role.talent_id != pre_tid)
+            if role.valor_fechado_pessoa_id is not None:
+                # Feature 401: quem entra no lugar começa fora do pacote e sem cachê; com a mesma
+                # pessoa, o cachê só muda no pacote (reenviar o mesmo número não é mudança).
+                if troca:
+                    valor_fechado_ops.soltar(role)
+                    role.cache_value = None
+                elif pode_ver_cache:
+                    try:
+                        valor_fechado_ops.recusar_cache_diferente(
+                            role, parse_brl(char_data.get("cache_value"))
+                        )
+                    except valor_fechado_ops.ValorFechadoErro as erro:
+                        raise EventCoreUpdateBlocked(erro.mensagem) from None
+            if troca:
                 role.talent_id = pre_tid
                 role.assigned_at = datetime.now(tz=start.tzinfo)
                 role.escalado_pelo_comercial = True
@@ -405,6 +422,9 @@ def _reconcile_characters(
         if coordinator:
             if coordinator.talent_id != coordinator_talent_id:
                 foto_coord = alteracao_cache_ops.tirar_foto(coordinator)
+                if coordinator.valor_fechado_pessoa_id is not None:
+                    valor_fechado_ops.soltar(coordinator)
+                    coordinator.cache_value = None
                 coordinator.talent_id = coordinator_talent_id
                 coordinator.assigned_at = datetime.now(tz=start.tzinfo)
                 coordinator.escalado_pelo_comercial = True
@@ -421,6 +441,8 @@ def _reconcile_characters(
                 escalado_pelo_comercial=True,
             ))
             assigned_now.append((coordinator_talent_id, "Coordenador"))
+
+    valor_fechado_ops.recompor(com_valor_fechado)
 
     warnings: list[str] = []
     for tid, char_name in assigned_now:
@@ -1842,7 +1864,8 @@ def set_payment_status(
         True se gravou; False se o status é inválido ou o cargo não é do evento.
 
     Raises:
-        CobrancaErro: 409 ``desconto_material`` — o cachê tem desconto de material previsto.
+        CobrancaErro: 409 ``desconto_material`` — o cachê tem desconto de material previsto; 409
+            ``valor_fechado`` — a vaga é paga pelo valor fechado da pessoa (401).
     """
     from app.financeiro import cobranca_material_ops
 
@@ -1856,7 +1879,7 @@ def set_payment_status(
     if marcacao.recusa:
         db.session.rollback()
         raise cobranca_material_ops.CobrancaErro(
-            cobranca_material_ops.MSG_PELA_PLANILHA, 409, marcacao.recusa
+            cobranca_material_ops.mensagem_da_recusa(marcacao.recusa), 409, marcacao.recusa
         )
     db.session.commit()
     return True

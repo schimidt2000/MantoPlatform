@@ -126,6 +126,9 @@ const financeiro: Visivel = (user) => hasRole(user, "FINANCEIRO", "SUPERADMIN");
 /** Feature 399: os mesmos quatro papéis de `PAPEIS_EQUIPE` (`app/api/cobrancas_material_read.py`). */
 const cobrancasDeMaterial: Visivel = (user) =>
   notRevendedor(user) && hasRole(user, "FIGURINO", "CASTING", "FINANCEIRO", "SUPERADMIN");
+const valoresFechados: Visivel = (user) => hasRole(user, "CASTING", "FINANCEIRO", "SUPERADMIN");
+/** Quem vê os valores fechados sem ver a Planilha: o Casting. */
+const soValoresFechados: Visivel = (user) => valoresFechados(user) && !financeiro(user);
 const superadmin: Visivel = (user) => hasRole(user, "SUPERADMIN");
 const artista3d: Visivel = (user) => notRevendedor(user) && hasRole(user, "ARTISTA_3D", "SUPERADMIN");
 const marketing: Visivel = (user) => notRevendedor(user) && hasRole(user, "MARKETING", "SUPERADMIN");
@@ -523,12 +526,36 @@ const SECTIONS: NavSectionConfig[] = [
         isVisible: financeiro,
       },
       {
-        key: "pagamentos",
+        // Feature 401: o valor fechado de cada pessoa é a outra metade da Planilha.
+        key: "pagamentos-e-valores",
         label: "Pagamentos",
-        href: "/financeiro/pagamentos",
         icon: <WalletCards />,
-        isActive: exato("/financeiro/pagamentos"),
-        isVisible: financeiro,
+        tabs: [
+          {
+            key: "pagamentos",
+            label: "Planilha",
+            href: "/financeiro/pagamentos",
+            isActive: exato("/financeiro/pagamentos"),
+            isVisible: financeiro,
+          },
+          {
+            key: "valores-fechados",
+            label: "Valores fechados",
+            href: "/financeiro/valores-fechados",
+            isActive: comeca("/financeiro/valores-fechados"),
+            isVisible: financeiro,
+          },
+        ],
+      },
+      {
+        // O Casting, que já vê cachê, só lê os valores fechados. Item próprio: "Pagamentos" no menu dele
+        // prometeria a Planilha, que ele não abre.
+        key: "valores-fechados-casting",
+        label: "Valores fechados",
+        href: "/financeiro/valores-fechados",
+        icon: <WalletCards />,
+        isActive: comeca("/financeiro/valores-fechados"),
+        isVisible: soValoresFechados,
       },
       {
         // Feature 399: material perdido ou danificado pela equipe. Figurino e Casting registram,

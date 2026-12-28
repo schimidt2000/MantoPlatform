@@ -153,7 +153,7 @@ def assign_role(
     Returns:
         Mensagem de sucesso descrevendo o efeito.
     """
-    from app.financeiro import alteracao_cache_ops
+    from app.financeiro import alteracao_cache_ops, valor_fechado_ops
 
     # Feature 312 (Q5 do dono): no cancelado ninguém entra na escala — a recusa vem antes de
     # qualquer escrita e do convite por e-mail. Tirar alguém (talento vazio) segue: é o pedido ao
@@ -162,8 +162,17 @@ def assign_role(
         from app.calendar.cancel_ops import recusar_se_cancelado_para_ligar
 
         recusar_se_cancelado_para_ligar(event, "Este evento foi cancelado — não dá para escalar nem convidar ninguém.")
+    # Feature 401: com a mesma pessoa, o cachê de vaga coberta por valor fechado só muda no pacote
+    # (409); salvar o resto do card segue valendo, e a parte da divisão fica como está.
+    fechado_antes = role.valor_fechado_pessoa_id
+    segue_fechado = bool(fechado_antes and talent_id and int(talent_id) == role.talent_id)
+    if segue_fechado:
+        valor_fechado_ops.recusar_cache_diferente(role, parse_brl(cache_value))
+        cache_value = role.cache_value
     # Feature 368: a vaga como estava, para saber depois se o que foi ao banco mudou.
     foto = alteracao_cache_ops.tirar_foto(role)
+    if fechado_antes and not segue_fechado:
+        valor_fechado_ops.soltar(role)
     old_talent_id = role.talent_id
     old_cache_value = role.cache_value
     old_travel_cache = role.travel_cache
@@ -206,7 +215,8 @@ def assign_role(
         new_cache = None
 
     role.cache_value = new_cache
-    if is_superadmin and not presenca:
+    # A parte de um valor fechado não vira limite da vaga (401): quem a substituir volta ao limite.
+    if is_superadmin and not presenca and not segue_fechado:
         frase_teto = teto_ops.gravar_teto_autorizado(
             role, cache=new_cache, parcela=parcela_transporte, autor_id=autor_id, agora=now_sp()
         )
@@ -251,6 +261,8 @@ def assign_role(
     ])
     if frase and avisos is not None:
         avisos.append(frase)
+    if fechado_antes and not segue_fechado:
+        valor_fechado_ops.recompor([fechado_antes])
     # Remoção: avisa o talento trocado, salvo se ele havia recusado voluntariamente. A presença
     # fica de fora: ela nunca convidou ninguém, então "você foi removido do evento" seria um
     # e-mail sobre um convite que não existiu.
@@ -731,8 +743,9 @@ def delete_role(
         return False
     # Feature 368: excluir a vaga de quem já foi ao banco (ou já recebeu) deixa rastro e avisa os
     # Superadmins — o dinheiro saiu para alguém que não está mais no evento. Antes do `delete`.
-    from app.financeiro import alteracao_cache_ops
+    from app.financeiro import alteracao_cache_ops, valor_fechado_ops
 
+    fechado = role.valor_fechado_pessoa_id
     frase = alteracao_cache_ops.frase_para_quem_salvou([
         alteracao_cache_ops.registrar(
             event, None, alteracao_cache_ops.tirar_foto(role),
@@ -764,6 +777,7 @@ def delete_role(
         ):
             para_o_google = [event, *titulo_ops.propagar_titulo_aos_ensaios(event, agora=agora)]
         titulo_ops.resolver_sobra(event, nome, autor_nome=actor_name, autor_papel="Casting", agora=agora)
+    valor_fechado_ops.recompor([fechado])
     db.session.commit()
     if para_o_google:
         _empurrar_titulos(para_o_google, actor_name=actor_name, avisos=avisos)

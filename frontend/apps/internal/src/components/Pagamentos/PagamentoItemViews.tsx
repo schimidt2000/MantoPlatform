@@ -3,6 +3,7 @@ import { Button, CopyButton, cn } from "@manto/ui";
 import {
   STATUS_AGUARDANDO,
   descontoEsperado,
+  esperadoDoValorFechado,
   rotuloDoCiclo,
   rotuloDoTipoDaLinha,
   useAprovarDiferenca,
@@ -195,6 +196,16 @@ function StatusSelect({
       });
       return;
     }
+    // Feature 401: marca todos os eventos da pessoa de uma vez, com o valor que está na tela.
+    if (item.type === "valor_fechado") {
+      setStatus.mutate({
+        item_type: item.type,
+        item_id: item.id,
+        status,
+        ...esperadoDoValorFechado(item),
+      });
+      return;
+    }
     setStatus.mutate(
       item.type === "bv" || item.type === "expense"
         ? { item_type: item.type, item_id: item.id, status, valor_esperado: item.amount }
@@ -365,7 +376,7 @@ function DiferencaHint({ item }: { item: PagamentoItem }) {
       </div>
     );
   }
-  if (item.type === "cache" && (item.pago_a_mais ?? 0) > 0) {
+  if ((item.type === "cache" || item.type === "valor_fechado") && (item.pago_a_mais ?? 0) > 0) {
     return (
       <div
         className="mt-1 w-fit rounded-md bg-red-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-red"
@@ -385,14 +396,15 @@ function DiferencaHint({ item }: { item: PagamentoItem }) {
  */
 function DescontoMaterialHint({ item }: { item: PagamentoItem }) {
   const desconto = item.desconto_material;
-  if (item.type !== "cache" || !desconto || desconto.valor <= 0) return null;
+  const comDesconto = item.type === "cache" || item.type === "valor_fechado";
+  if (!comDesconto || !desconto || desconto.valor <= 0) return null;
   const cheio = item.cache_cheio ?? item.amount + desconto.valor;
   return (
     <div
       className="mt-1 w-fit max-w-[17rem] whitespace-normal rounded-md bg-blue-soft px-1.5 py-0.5 text-left text-[11px] font-semibold text-blue"
       role="note"
     >
-      Cachê {brl(cheio)} · desconto de material {brl(desconto.valor)}
+      {item.type === "valor_fechado" ? "Valor fechado" : "Cachê"} {brl(cheio)} · desconto de material {brl(desconto.valor)}
       <span className="block font-normal">
         {desconto.cobrancas.map((c, i) => (
           <span key={c.id}>
@@ -407,6 +419,42 @@ function DescontoMaterialHint({ item }: { item: PagamentoItem }) {
   );
 }
 
+/** Feature 401: os eventos que o valor fechado paga. Recolhido, como as linhas da comissão. */
+function EventosDoValorFechado({ item, toque = false }: { item: PagamentoItem; toque?: boolean }) {
+  const eventos = item.valor_fechado?.eventos;
+  if (!eventos || eventos.length === 0) return null;
+  return (
+    <details className="mt-0.5 text-[11px]">
+      <summary
+        className={cn(
+          "w-fit cursor-pointer select-none py-1 font-semibold text-blue",
+          toque && "flex min-h-11 items-center",
+        )}
+      >
+        Ver eventos ({eventos.length})
+      </summary>
+      <ul className="space-y-1">
+        {eventos.map((e, i) => (
+          <li key={`${e.event_id}-${i}`} className="border-t border-line/60 pt-1">
+            <span className="text-muted">{formatDate(e.data)} · </span>
+            <Link to={`/events/${e.event_id}`} className="break-words text-ink hover:underline">
+              {e.titulo}
+            </Link>
+            <span className="text-muted"> · {e.funcao}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Para onde a descrição leva: o evento, ou o pacote do valor fechado (401). */
+function destinoDe(item: PagamentoItem): string | null {
+  if (item.event_id) return `/events/${item.event_id}`;
+  if (item.valor_fechado) return `/financeiro/valores-fechados/${item.valor_fechado.pacote_id}`;
+  return null;
+}
+
 /** Linha da tabela — desktop (`xl` e acima, onde os 1040px da tabela cabem). */
 export function PagamentoRow({
   item,
@@ -419,6 +467,7 @@ export function PagamentoRow({
   const bucket = bucketOf(item);
   const tone = BUCKET_TONE[bucket];
   const descricao = descricaoDe(item);
+  const destino = destinoDe(item);
 
   return (
     <tr className={cn("border-b border-line align-top transition-colors last:border-0", tone.row)}>
@@ -450,8 +499,8 @@ export function PagamentoRow({
       <td className="px-3 py-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <TypeBadge item={item} />
-          {item.event_id ? (
-            <Link to={`/events/${item.event_id}`} className="font-bold text-ink hover:underline">
+          {destino ? (
+            <Link to={destino} className="font-bold text-ink hover:underline">
               {descricao}
             </Link>
           ) : (
@@ -462,6 +511,7 @@ export function PagamentoRow({
           )}
         </div>
         {item.sublabel && <div className="mt-0.5 text-[11px] text-muted">{item.sublabel}</div>}
+        <EventosDoValorFechado item={item} />
       </td>
 
       {/* Favorecido */}
@@ -532,6 +582,7 @@ export function PagamentoCard({
   const bucket = bucketOf(item);
   const tone = BUCKET_TONE[bucket];
   const descricao = descricaoDe(item);
+  const destino = destinoDe(item);
 
   return (
     <div
@@ -567,9 +618,9 @@ export function PagamentoCard({
             )}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {item.event_id ? (
+            {destino ? (
               <Link
-                to={`/events/${item.event_id}`}
+                to={destino}
                 className="break-words text-sm font-bold text-ink hover:underline"
               >
                 {descricao}
@@ -582,6 +633,7 @@ export function PagamentoCard({
             )}
           </div>
           {item.sublabel && <div className="mt-0.5 text-[11px] text-muted">{item.sublabel}</div>}
+          <EventosDoValorFechado item={item} toque />
           {item.person_name && (
             <div className="mt-0.5 text-xs text-muted">
               Favorecido: <span className="font-bold text-ink">{item.person_name}</span>

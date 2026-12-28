@@ -149,7 +149,9 @@ function ExportElencoDialog({ data, open, onOpenChange }: ExportElencoDialogProp
       // no WhatsApp de quem recebe o texto.
       if (fields.includes("whatsapp") && talent.whatsapp)
         partes.push(`WhatsApp: +${talent.whatsapp}`);
-      if (podeVerCache && fields.includes("cache") && role.cache_value)
+      // 401: quem recebe por valor fechado não tem cachê deste evento para informar.
+      if (podeVerCache && fields.includes("cache") && role.valor_fechado) partes.push("Cachê: valor fechado");
+      else if (podeVerCache && fields.includes("cache") && role.cache_value)
         partes.push(`Cachê: R$ ${formatBRL(role.cache_value)}`);
       return partes.join(" — ");
     })

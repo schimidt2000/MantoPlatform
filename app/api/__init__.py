@@ -101,3 +101,4 @@ from app.api import cobrancas_material_read as _cobrancas_material_read  # noqa:
 from app.api import cobrancas_material_write as _cobrancas_material_write  # noqa: E402,F401
 from app.api import portal_cobrancas as _portal_cobrancas  # noqa: E402,F401
 from app.api import busca_read as _busca_read  # noqa: E402,F401
+from app.api import valores_fechados as _valores_fechados  # noqa: E402,F401

@@ -1244,6 +1244,17 @@ se outra feature subir antes, renumerar no merge).
 |---|---|---|---|---|
 | 323 | **P4** | 400, `app/calendar/routes.py` (comprovantes pela tela Jinja antiga) | as rotas velhas de comprovante recusam só o próprio lançamento de crédito; mexer em outro comprovante de uma festa com crédito não passa pela conferência que a API faz (`cancel_ops.reaplicar_por_dinheiro`) | levar a mesma conferência às rotas velhas, ou removê-las quando a remoção do Jinja voltar |
 
+## Baixa da feature 401-valor-fechado-de-cache (2026-12-28, branch)
+
+**Nada quitado.** **Criadas** da 350 à 352 (números provisórios: outras branches usam até a 347; se outra feature subir
+antes, renumerar no merge).
+
+| # | Prioridade | Onde | O quê | Saída |
+|---|---|---|---|---|
+| 350 | **P4** | 401, vagas de quem não tem ficha | o valor fechado é da ficha de artista: maquiador ou técnico sem cadastro não entra no pacote | cadastrar a pessoa (o caminho de hoje) ou, se virar hábito, aceitar fornecedor (352) no pacote |
+| 351 | **P5** | 401, Planilha e evento em Jinja (não servidas em produção) | as telas antigas mostram a parte de cada vaga como cachê comum; as escritas delas são recusadas | some com a remoção do Jinja (pausada) |
+| 352 | **P4** | `verify_306` (14b, 20, 23, 41), `verify_331` (2, 6, 8, 9) e `verify_367` (três falhas) | vermelhos também no código sem a 401, provado no commit `ab178b5c`: o 306 compara com a `main` de outubro sobre dados que já mudaram, o 331 precisa de cachê antigo em aberto no espelho, e o 367 tem uma tabela de endereços e um limite de 28 itens que as features seguintes passaram | refazer as referências dos três sobre dados próprios |
+
 ## Baixa da feature 399-cobranca-de-material (2026-12-21, branch)
 
 **Nada quitado.** **Criadas** da 316 à 322 (da 309 à 315 estão reservadas por branches sem push: 395, 396 e

@@ -94,7 +94,8 @@ function PaymentStatusSelect({
 }) {
   const setStatus = useSetPaymentStatus(eventId);
   if (!role.talent) return null;
-  if (!canEdit) {
+  // Feature 401: a vaga de um valor fechado é paga com as outras da pessoa, pela Planilha.
+  if (!canEdit || role.valor_fechado) {
     return (
       <Badge tone={role.payment_status === "pago" ? "green" : "neutral"}>
         {PAYMENT_LABELS[role.payment_status]}
@@ -158,7 +159,12 @@ function CopyInviteButton({ role, data }: { role: RoleItem; data: EventoDetalhe 
         // "📍 Local: manto" para o artista (feature 302).
         makeupLocation: event.makeup_location ? makeupLocationLabel(event.makeup_location) : null,
       },
-      role.cache_value ? `R$ ${formatBRL(role.cache_value)}` : "",
+      // 401: a parte da divisão é conta interna; a pessoa conhece o valor fechado.
+      role.valor_fechado
+        ? `valor fechado (${role.valor_fechado.nome})`
+        : role.cache_value
+          ? `R$ ${formatBRL(role.cache_value)}`
+          : "",
     );
     try {
       await navigator.clipboard.writeText(texto);
@@ -232,6 +238,8 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
   // alerta já existente — sinaliza no card que falta fechar essa vaga.
   const maquiadorSemTalento = ehVagaDeMaquiador(role) && !role.talent;
   const cacheAlterado = cache !== baseCache;
+  // Feature 401: com a mesma pessoa na vaga, o cachê é do pacote. Trocou a pessoa, volta a ser da vaga.
+  const fechado = role.valor_fechado && talentId === baseTalentId ? role.valor_fechado : null;
   const sujo = talentId !== baseTalentId || cacheAlterado;
 
   // A vaga mudou no servidor (outro card, outra pessoa, o refetch ao voltar para a aba): o campo
@@ -310,8 +318,14 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
   // Feature 339: a autorização é da vaga (`teto_autorizado`) e diz quem e quando; a frase antiga
   // da 238 fica só para o cachê acima do teto sem autorização registrada (carrinho, payload velho).
   const autorizacao = textoDaAutorizacao(role);
+  // Feature 401: a parte do valor fechado não passa pelo teto da vaga nem o eleva. Mostra o do orçamento.
+  const tetoExibido = role.valor_fechado
+    ? role.cache_cap != null
+      ? capComCarrinho
+      : null
+    : tetoEfetivo;
   const tetoElevado =
-    !autorizacao && role.cache_cap != null && (role.cache_value ?? 0) > capComCarrinho
+    !role.valor_fechado && !autorizacao && role.cache_cap != null && (role.cache_value ?? 0) > capComCarrinho
       ? " (teto elevado pelo cachê já autorizado)"
       : "";
 
@@ -417,12 +431,29 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
           <div className="text-xs text-muted">
             {role.assigned_at && <span>Atribuído em {formatDay(role.assigned_at)}</span>}
             {role.cache_value != null && (
-              <span className="ml-2 tabular-nums">Cachê: {brl(role.cache_value)}</span>
+              <span className="ml-2 tabular-nums">
+                {role.valor_fechado ? "Parte desta vaga" : "Cachê"}: {brl(role.cache_value)}
+              </span>
             )}
           </div>
-          {data.flags.is_superadmin && tetoEfetivo != null && (
+          {role.valor_fechado && (
+            <div className="text-xs text-muted">
+              Valor fechado:{" "}
+              {data.flags.show_casting ? (
+                <Link
+                  to={`/financeiro/valores-fechados/${role.valor_fechado.pacote_id}`}
+                  className="text-blue hover:underline"
+                >
+                  {role.valor_fechado.nome}
+                </Link>
+              ) : (
+                role.valor_fechado.nome
+              )}
+            </div>
+          )}
+          {data.flags.is_superadmin && tetoExibido != null && (
             <div className="text-xs text-muted/80">
-              <span className="tabular-nums">Teto: {brl(tetoEfetivo)}</span>
+              <span className="tabular-nums">Teto: {brl(tetoExibido)}</span>
               <span> — {explicacaoTeto}</span>
               {parcelaCarrinho}
               {autorizacao}
@@ -438,15 +469,19 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
             className="sm:min-w-48 sm:flex-1"
             eventId={eventId}
             value={talentId}
-            onChange={setTalentId}
+            onChange={(novo) => {
+              setTalentId(novo);
+              if (role.valor_fechado) setCache(novo === baseTalentId ? baseCache : 0);
+            }}
             ariaLabel={`Talento de ${role.character_name}`}
           />
           <div className="flex items-center gap-2">
             <MoneyInput
+              disabled={Boolean(fechado)}
               // Vermelho só enquanto o valor está pendente de decisão: um cachê acima do teto
               // que já foi gravado (autorizado pelo admin) é um estado legítimo, não um erro
               // — quem abre o card depois não pode ver o campo em alerta permanente.
-              className={`h-11 w-28 rounded-md border bg-panel px-2 text-sm text-ink ${
+              className={`h-11 w-28 rounded-md border bg-panel px-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-50 ${
                 acimaDoTeto && cacheAlterado ? "border-red" : "border-line"
               }`}
               value={cache}
@@ -515,7 +550,7 @@ function RoleCard({ role, data, canEdit, podeTirar = false, onAvisos, onSujo }: 
         </p>
       )}
 
-      {canEdit && acimaDoTeto && (
+      {canEdit && acimaDoTeto && !fechado && (
         <p
           role="status"
           className={`mt-1.5 text-sm ${cacheAlterado ? "text-red" : "text-muted"}`}

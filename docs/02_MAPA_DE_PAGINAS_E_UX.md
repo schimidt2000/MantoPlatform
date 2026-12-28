@@ -6,7 +6,10 @@
 > **Não comece por aqui.** O documento de entrada é `docs/00_MAPA_DO_SISTEMA.md`. Este 02 é a
 > referência **por tela** — consulte a entrada da tela que você vai mexer, não o documento inteiro.
 >
-> Última atualização: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH): página nova
+> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (PRONTA NA BRANCH): páginas
+> `/financeiro/valores-fechados` e `/financeiro/valores-fechados/:id`, item "Valor fechado" na Planilha de Pagamentos,
+> vaga coberta no card do Casting e no "Editar tudo", e o valor fechado no Portal do Artista.
+> Antes: **2026-12-21** · **399-cobranca-de-material** (PRONTA NA BRANCH): página nova
 > `/financeiro/cobrancas-de-material`, desconto de material na Planilha de Pagamentos e na aba Produção do evento,
 > e a tela "Cobranças" do Portal do Artista (`/portal/cobrancas`).
 > Antes: **2026-12-21** · **397-iss-retido-no-comprovante** (PRONTA NA BRANCH): campo "ISS retido
@@ -2981,6 +2984,28 @@ Grupo próprio na navegação lateral (entre "Impressão 3D" e "Comercial"), vis
   Cora ("valor zerado"). Se o desconto mudou desde que a tela carregou, a linha recusa com a mensagem sob o
   seletor e a Planilha recarrega; no lote, a vaga fica de fora com o motivo. Na aba Produção do evento, o
   seletor de pagamento de uma vaga com desconto recusa e manda marcar pela Planilha.
+
+- **Feature 401 — valor fechado.** Quem tem valor fechado aparece uma vez, com a etiqueta "Valor fechado", o nome do
+  pacote, a quantidade de eventos, a observação e "Ver eventos (N)". As vagas cobertas não saem como cachê. No lote do
+  Cora a descrição é "Cache Natal 2026".
+
+#### `/financeiro/valores-fechados` — Valores fechados *(feature 401)*
+- **Para quê**: pagar um valor só a quem trabalhou em vários eventos de uma data especial.
+- **Acesso**: `SUPERADMIN` altera; `CASTING` e `FINANCEIRO` só leem. Para o Financeiro e o Superadmin é a segunda aba do
+  item "Pagamentos" (Planilha · Valores fechados); para o Casting é um item próprio, "Valores fechados".
+- **Lista** (`ValoresFechadosPage.tsx`): um cartão por pacote, com período, pessoas, total e situação. "Novo pacote"
+  pede nome, período e, se quiser, a data do pagamento.
+- **Pacote** (`ValorFechadoPage.tsx`): avisos (vagas sem pessoa, pessoa que perdeu vaga), total fechado e, só para o
+  Superadmin, limite do orçamento, venda e venda menos cachês. Um cartão por pessoa: valor, situação, data do pagamento,
+  observação, "Ver vagas" com a parte de cada uma, Alterar e Tirar. Embaixo, "Alterar pacote" e "Excluir pacote".
+- **Diálogo da pessoa** (`PessoaFormDialog.tsx`): pessoa, valor, observação e os eventos do período com o endereço, que
+  distingue as visitas da mesma noite. Ao escolher a pessoa, as vagas dela **sem cachê** já vêm marcadas; a que tem cachê
+  próprio aparece com o valor, desmarcada. "Outra função neste evento" cria a vaga de apoio. "Alterar a divisão" abre os
+  campos por vaga. O Salvar fica fixo no rodapé, e o erro rola até o campo. Depois do banco só há valor e observação.
+- **Card do Casting e "Editar tudo"**: a vaga coberta mostra "Valor fechado: Natal 2026" (link), o cachê travado e a
+  situação sem seletor. Trocar a pessoa libera a vaga.
+- **Vínculos**: `/api/financeiro/valores-fechados*` ([docs/01](01_SISTEMA_E_BANCO.md) §3.6.3). Regras:
+  [financeiro](regras-de-negocio/financeiro.md).
 
 #### `/financeiro/cobrancas-de-material` — Cobranças de material *(feature 399)*
 - **Para quê**: cobrar da equipe o material perdido ou danificado e acompanhar se foi quitado.

@@ -31,6 +31,7 @@ const ROTULO_PIX: Record<PagamentoItemType, string> = {
   recurring: "Recorrente",
   // Feature 383: para quem recebe, a diferença é cachê ("Cache 05/12"), somada na mesma chave Pix.
   diferenca_cache: "Cache",
+  valor_fechado: "Cache",
 };
 
 export const CORA_LIMITE_LOTE = 100;
@@ -195,6 +196,12 @@ function diaMes(iso: string | null): string {
   return m ? `${m[2]}/${m[1]}` : "";
 }
 
+/** Feature 401: o valor fechado se identifica pelo nome do pacote ("Cache Natal 2026"), não por um dia. */
+function referenciaDe(item: PagamentoItem): string {
+  if (item.type === "valor_fechado") return (item.event_title ?? "").replace(/[",\r\n]+/g, " ").trim();
+  return diaMes(item.date);
+}
+
 /**
  * "Cache 05/12", "Cache 01/12 + 03/12", "3 pagamentos (Cache + Salario)". Sem vírgula de
  * propósito: com ela o campo sai entre aspas, e um leitor de CSV simples partiria a coluna.
@@ -203,10 +210,10 @@ function descricaoDe(itens: PagamentoItem[]): string {
   const tipos = Array.from(new Set(itens.map((i) => ROTULO_PIX[i.type])));
   let texto: string;
   if (itens.length === 1) {
-    const dia = diaMes(itens[0].date);
+    const dia = referenciaDe(itens[0]);
     texto = dia ? `${tipos[0]} ${dia}` : tipos[0];
   } else if (tipos.length === 1) {
-    const dias = itens.map((i) => diaMes(i.date)).filter(Boolean);
+    const dias = itens.map(referenciaDe).filter(Boolean);
     texto = dias.length ? `${tipos[0]} ${dias.join(" + ")}` : `${itens.length} pagamentos`;
   } else {
     texto = `${itens.length} pagamentos (${tipos.join(" + ")})`;

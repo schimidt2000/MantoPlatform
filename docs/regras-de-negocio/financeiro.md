@@ -236,6 +236,38 @@ aprovação fica sem caixa (383). Invariantes:
 - **Excluir em lote não apaga BV nem conta recorrente.** O BV se remove no evento; a conta recorrente, em
   Gastos recorrentes. O lote pula os dois e diz por quê.
 
+### Valor fechado de cachê por pessoa (feature 401)
+
+Núcleo: `app/financeiro/valor_fechado_ops.py`. Contrato: `specs/401-valor-fechado-de-cache/contracts/api.md`.
+Decisão: [combinado no pacote, custo na vaga](../decisoes/2026-12-28-valor-fechado-combinado-no-pacote-custo-na-vaga.md).
+
+**O fluxo.** O Superadmin cria um **pacote** (nome e período, ex. "Natal 2026", 24 a 25/12) e insere cada pessoa com um
+valor só, uma observação e as vagas que ele cobre. Vaga vazia marcada escala a pessoa; quem não tem vaga entra por
+"Outra função neste evento", que cria a vaga de apoio. O sistema divide o valor entre as vagas. O Financeiro paga um
+item por pessoa.
+
+**Invariantes.**
+- **A soma das partes é igual ao valor fechado, ao centavo**, enquanto nada foi para o banco. A divisão é proporcional
+  ao limite (`cache_cap`) de cada vaga; vaga sem limite pesa a média das outras; sem limite nenhum, partes iguais. O
+  dono pode corrigir à mão, e as partes corrigidas viram o peso.
+- **O valor fechado nunca muda sozinho.** Evento cancelado, vaga excluída ou pessoa trocada refazem a divisão e geram
+  um aviso no pacote. Só a hora extra (374) soma no valor.
+- **Vaga coberta recusa cachê e situação por outra porta** (409 `valor_fechado`), para todos os papéis.
+- **As vagas da pessoa andam juntas**: Não pago, No banco ou Pago vale para todas, na mesma transação. A Planilha envia
+  o valor que mostrou; se mudou, recusa (`valor_mudou`).
+- **Depois do banco** só mudam o valor e a observação. A diferença cai inteira na última vaga, e segue a 368 (rastro) e
+  a 383 (só a diferença vira item novo).
+- **A data do pagamento** é a do último evento da pessoa, ou a data única do pacote. É ela que decide o mês da Planilha;
+  a DRE continua pela data de cada evento.
+- **A pessoa nunca vê a divisão.** Portal e convite mostram o valor fechado e por quantos eventos ele é.
+- Tirar a pessoa ou excluir o pacote não apaga nada: cada vaga fica com a parte dela como cachê.
+- Só o Superadmin escreve (papel real). Casting e Financeiro leem, sem limite nem venda.
+
+**Armadilhas.**
+- Quem recebe precisa de ficha de artista aprovada (maquiagem e som inclusive).
+- O período do pacote só sugere eventos: um evento comum do mesmo dia aparece na lista com o cachê próprio e não é
+  marcado sozinho (no Natal de 2026, o corporativo do Thermas).
+
 ### Cobrança de material perdido ou danificado (feature 399)
 
 Núcleo: `app/financeiro/cobranca_material_ops.py`. Contrato: `specs/399-cobranca-de-material/contracts/api.md`.

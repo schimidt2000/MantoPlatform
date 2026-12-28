@@ -7,7 +7,11 @@
 > convenções e "qual arquivo abrir para cada tarefa"). Este 01 é a referência de **schema (§2),
 > endpoints (§3), RBAC (§4) e deploy (§5)** — consulte por seção, não do começo ao fim.
 >
-> Última atualização: **2026-12-21** · **399-cobranca-de-material** (em produção desde 23/12): migration
+> Última atualização: **2026-12-28** · **401-valor-fechado-de-cache** (PRONTA NA BRANCH): migration
+> **`f401a1b2c3d4`** (aditiva, sobre `f400a1b2c3d4`): tabelas `valores_fechados` e `valores_fechados_pessoas` e duas
+> colunas em `event_roles` (§2.6); endpoints `/api/financeiro/valores-fechados*` e o item `valor_fechado` da Planilha
+> (§3.6.3); gates no §4.3.
+> Antes: **2026-12-21** · **399-cobranca-de-material** (em produção desde 23/12): migration
 > **`f399a1b2c3d4`** (aditiva, sobre `f392a1b2c3d4`): tabelas `cobrancas_de_material` e
 > `cobranca_material_lancamentos` (§2.6); endpoints `/api/cobrancas-de-material*` (§3.6.2) e
 > `/api/portal/cobrancas-de-material*` (§3.15); campos novos de `GET /api/financeiro/pagamentos` e das escritas de
@@ -619,6 +623,8 @@ que saiu. Estas três tabelas são o que existe no meio — o trabalho de produz
 | `diferencas_de_cache` | `DiferencaDeCache` | **Feature 383** (migration `f383a1b2c3d4`, aditiva) — o que falta pagar de uma vaga cujo cachê subiu depois de ir ao banco: `valor` (`Numeric(10,2)`, sempre > 0), `payment_status` (`nao_pago`\|`no_banco`\|`pago`), `aprovada_em`/`aprovada_por`/`aprovada_por_nome` (NULL = aguardando aprovação), cópias `talento_nome`, `personagem`, `evento_titulo`, `evento_data`, `autor_id`/`autor_nome`, `criado_em`/`atualizado_em` (SP). Índices `ix_diferencas_de_cache_event_role_id`, `ix_diferencas_de_cache_evento_data` e o único parcial `uq_diferencas_de_cache_aberta_por_vaga (event_role_id) WHERE payment_status = 'nao_pago'` (uma aberta por vaga). Núcleo: `app/financeiro/diferenca_cache_ops.py` | `event_role_id`, `event_id`, `talento_id`, `aprovada_por`, `autor_id` — todas `ON DELETE SET NULL` |
 | `cobrancas_de_material` | `CobrancaDeMaterial` | **Feature 399** (migration `f399a1b2c3d4`, aditiva) — a cobrança de um material perdido ou danificado contra a ficha de artista: `material`, `tipo` (`perdido`\|`danificado`), `valor` (`Numeric(12,2)`, > 0), `forma` (`desconto_cache`\|`pagamento_direto`), `valor_por_cache` (NULL = o cachê inteiro), `observacao`, `fotos` (JSON de caminhos em `/uploads`), cópias `talento_nome`, `evento_titulo`, `evento_data`, `autor_id`/`autor_nome`, `aprovada_em`/`aprovada_por`/`aprovada_por_nome` (NULL = aguardando aprovação), `cancelada_em`/`cancelada_por`/`cancelada_por_nome`/`cancelamento_motivo`, `ciente_em` (o "Estou ciente" do Portal), `criado_em`/`atualizado_em` (SP). **A situação não é gravada**: sai de `aprovada_em`, `cancelada_em` e do saldo. Núcleo: `app/financeiro/cobranca_material_ops.py` | `talento_id`, `event_id`, `autor_id`, `aprovada_por`, `cancelada_por` — todas `ON DELETE SET NULL` |
 | `cobranca_material_lancamentos` | `CobrancaMaterialLancamento` | **Feature 399** — o que já quitou a cobrança: `tipo` (`desconto` = saiu de um cachê; `pagamento` = pagamento direto), `valor` (> 0), `data`, `comprovante` (só no pagamento), cópias `evento_titulo`, `evento_data`, `personagem`, `autor_id`/`autor_nome`, `criado_em`. Único parcial por (`cobranca_id`, `event_role_id`) `WHERE event_role_id IS NOT NULL` (um desconto de cada cobrança por vaga). O desconto **previsto** não tem linha aqui: é calculado na leitura | `cobranca_id` (`ON DELETE CASCADE`); `event_role_id`, `event_id`, `autor_id` (`ON DELETE SET NULL`) |
+| `valores_fechados` | `ValorFechado` | **Feature 401** (migration `f401a1b2c3d4`, aditiva) — o pacote de uma data especial: `nome`, `inicio`/`fim` (até 62 dias; só sugerem eventos), `data_pagamento` (NULL = o último evento de cada pessoa), `criado_por_nome`, `criado_em`/`atualizado_em` (SP) | `criado_por`→`users` (SET NULL) |
+| `valores_fechados_pessoas` | `ValorFechadoPessoa` | **Feature 401** — o combinado com a pessoa: `valor` (`Numeric(10,2)`, **CHECK > 0**), `observacao` (a pessoa vê), `divisao_manual`, `casas` (vagas no último salvar, para o aviso). **UNIQUE** (`valor_fechado_id`, `talent_id`). O `id` é o do item na Planilha. A situação não é gravada: sai das vagas. Em `event_roles`: `valor_fechado_pessoa_id` (SET NULL, índice; não nulo = vaga coberta, e `cache_value` é a parte dela) e `valor_fechado_origem` (`criada`\|`escalada`\|NULL: o que desfazer ao desmarcar) | `valor_fechado_id`→`valores_fechados` (**CASCADE**), `talent_id`→`talents` (**sem `ondelete`**), `autor_id`→`users` (SET NULL) |
 | `recurring_expenses` | `RecurringExpense` | contas recorrentes | `created_by_id` |
 | `recurring_expense_entries` | `RecurringExpenseEntry` | parcelas geradas da conta recorrente | `recurring_id`, `filled_by_id` |
 | `contas_recebimento` | `ContaRecebimento` | feature 318: as contas da empresa que recebem de cliente (Inter MEI, Inter Prime, InfinitePay Prime, Cora Monta), semeadas **sem número**; `numero_conta` (UNIQUE) é o "na conta …" do aviso do Inter, preenchido pelo Superadmin em `/pix` — número de conta não vai para o repositório | — |
@@ -1770,6 +1776,24 @@ decisão: [previsto e gravado](decisoes/2026-12-21-desconto-de-material-previsto
 - `POST /api/roles/<id>/payment-status` (página do evento) não conhece o desconto: vaga com desconto previsto
   saindo de "Não pago" devolve 409 `desconto_material` ("Marque o pagamento pela Planilha de Pagamentos").
 - As três portas gravam por `cobranca_material_ops.marcar_caches`.
+
+### 3.6.3 Valores fechados — `valores_fechados.py` (feature 401)
+
+Núcleo: `app/financeiro/valor_fechado_ops.py`. Contrato completo: `specs/401-valor-fechado-de-cache/contracts/api.md`.
+Regras: [financeiro](regras-de-negocio/financeiro.md); decisão:
+[combinado no pacote, custo na vaga](decisoes/2026-12-28-valor-fechado-combinado-no-pacote-custo-na-vaga.md).
+
+| Método e rota | Papéis | O quê |
+|---|---|---|
+| `GET /api/financeiro/valores-fechados` · `…/<id>` | `CASTING`, `FINANCEIRO`, `SUPERADMIN` | lista de pacotes; detalhe com pessoas, vagas, eventos do período e avisos. Limite, tabela, venda e elenco só para o `SUPERADMIN` |
+| `POST` · `PATCH` · `DELETE …/<id>` | `SUPERADMIN` (papel real) | o pacote: `{nome, inicio, fim, data_pagamento?}`; 409 `no_banco` ao excluir com item pago |
+| `POST …/<id>/pessoas` · `PATCH` · `DELETE …/pessoas/<pid>` | `SUPERADMIN` (papel real) | `{talent_id, valor, observacao?, vagas, divisao?}`; `vagas` = `{role_id}` ou `{event_id, funcao}` |
+
+**Alterados pela 401.** `GET /api/financeiro/pagamentos` troca os itens `cache` das vagas cobertas por um item
+`valor_fechado` por pessoa, no mês da data de pagamento dela; `set-status` e `bulk-action` aceitam esse item
+(`valor_esperado`, `fechados`) e recusam a vaga coberta. A vaga do detalhe do evento ganha `valor_fechado`. As escritas de
+elenco (`assign`, "Editar tudo", hora extra, `payment-status`) devolvem 409 `valor_fechado` ao tentar mudar o cachê dela.
+No Portal, `valor_fechado` substitui o cachê, e os campos de cachê da vaga saem zerados.
 
 ### 3.6.1 PIX recebido — `pix_read.py` / `pix_write.py` (feature 318)
 
@@ -3231,6 +3255,7 @@ Gates por módulo (todos em `app/api/`):
 | `_require_financeiro()` | `financeiro_write`, `gastos_*` | `FINANCEIRO`, `SUPERADMIN` |
 | `_has_role(SUPERADMIN)` (feature 368) | `financeiro_write`: `POST /api/financeiro/alteracoes-de-cache/<id>/conferido` | só `SUPERADMIN` — o Financeiro vê as alterações na Planilha mas não confere (decisão do dono, 01/12/2026) |
 | `_has_role(SUPERADMIN)` (feature 383) | `financeiro_write`: `POST /api/financeiro/diferencas-de-cache/<id>/aprovar` | só `SUPERADMIN` — o Financeiro vê a diferença aguardando mas não aprova (regra do dono, 09/12/2026) |
+| leitura e escrita de valores fechados (feature 401) | `valores_fechados`: `/api/financeiro/valores-fechados*` | ler: `CASTING`, `FINANCEIRO`, `SUPERADMIN`; escrever: só `SUPERADMIN`, pelo papel **real** |
 | `exigir_equipe()` (feature 399) | `cobrancas_material_read` e `_write`: lista, detalhe, busca de pessoa, registrar, alterar, excluir e fotos de `/api/cobrancas-de-material` | `FIGURINO`, `CASTING`, `FINANCEIRO`, `SUPERADMIN`; dentro disso o núcleo decide por situação e autoria (`pode_alterar`, `pode_excluir`). Os lançamentos (`lancamentos`) só saem para `FINANCEIRO`/`SUPERADMIN` |
 | `_exigir(SUPERADMIN)` (feature 399) | `cobrancas_material_write`: `POST …/<id>/aprovar` e `POST …/<id>/cancelar` | só `SUPERADMIN` (regra do dono, 21/12/2026: a equipe registra, o Superadmin aprova). As rotas leem o papel **real**: o "Ver como" muda o menu, não libera nem tira a aprovação |
 | `_exigir(FINANCEIRO, SUPERADMIN)` (feature 399) | `cobrancas_material_write`: `POST …/<id>/pagamentos` e `DELETE …/pagamentos/<pid>` | `FINANCEIRO`, `SUPERADMIN` |

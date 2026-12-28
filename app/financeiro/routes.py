@@ -784,8 +784,12 @@ def _pagamentos_roles_entre(start: datetime, end: datetime):
 
     Correção 331: o mês e os itens em aberto de meses anteriores (`atrasados_ops`) filtram por
     aqui, para o cachê que vem de outubro ser exatamente o cachê que outubro mostra.
+
+    Feature 401: a vaga coberta por valor fechado entra pela data em que a pessoa recebe, não pela do
+    próprio evento (`valor_fechado_ops.no_periodo_da_planilha`).
     """
     from app.calendar.routes import PRESENCE_CHARACTER
+    from app.financeiro.valor_fechado_ops import no_periodo_da_planilha
 
     return (
         EventRole.query
@@ -794,8 +798,7 @@ def _pagamentos_roles_entre(start: datetime, end: datetime):
             EventRole.talent_id.isnot(None),
             EventRole.character_name != PRESENCE_CHARACTER,
             CalendarEvent.cancelled_at.is_(None),
-            CalendarEvent.start_at >= start,
-            CalendarEvent.start_at < end,
+            no_periodo_da_planilha(start, end),
         )
         .order_by(CalendarEvent.start_at.asc(), CalendarEvent.title.asc())
     )
@@ -918,12 +921,18 @@ def _build_payment_items(roles, salary_payments, today: date, expenses=None, now
     """
     if now_dt is None:
         now_dt = datetime.now(TZ_SP).replace(tzinfo=None)
+    from app.financeiro.valor_fechado_ops import pagamentos_de
+
     items = []
+    # Feature 401: a vaga coberta vence quando a pessoa recebe o valor fechado; quem lê a Planilha
+    # pela API junta as vagas num item só (`valor_fechado_ops.agrupar_itens`).
+    fechados = pagamentos_de((r.valor_fechado_pessoa_id for r in roles), now_dt)
     for r in roles:
         ev_date = r.event.start_at.date() if r.event and r.event.start_at else date.min
         # Futuro = o evento ainda não terminou (horário de término; reserva: início).
         ev_end = (r.event.end_at or r.event.start_at) if r.event else None
         is_future_event = bool(ev_end and ev_end > now_dt)
+        fechado = fechados.get(r.valor_fechado_pessoa_id)
         pix = (r.talent.pix_key or "").strip() if r.talent else ""
         pix_type = r.talent.pix_key_type if r.talent else ""
         copy_label = (r.event.start_at.strftime("%d/%m/%Y") if r.event and r.event.start_at else "") \
@@ -931,7 +940,9 @@ def _build_payment_items(roles, salary_payments, today: date, expenses=None, now
         items.append({
             "type":       "cache",
             "id":         r.id,
-            "date":       ev_date,
+            "date":       fechado.data if fechado else ev_date,
+            "fechado_id": r.valor_fechado_pessoa_id if fechado else None,
+            "evento_data": ev_date,
             "event_title": r.event.title if r.event else "—",
             "event_id":   r.event.id if r.event else None,
             "copy_label": copy_label,
@@ -943,7 +954,7 @@ def _build_payment_items(roles, salary_payments, today: date, expenses=None, now
             "pix_key":    pix,
             "pix_key_type": pix_type,
             "status":     r.payment_status or "nao_pago",
-            "is_future":  is_future_event,
+            "is_future":  fechado.futuro if fechado else is_future_event,
         })
     for sp in salary_payments:
         pix = (sp.user.pix_key or "").strip() if sp.user and sp.user.pix_key else ""
@@ -1389,7 +1400,7 @@ def set_payment_status():
         ).get(int(item_id))
         if marcacao is not None and marcacao.recusa:
             db.session.rollback()
-            flash(cobranca_material_ops.MSG_PELA_PLANILHA, "error")
+            flash(cobranca_material_ops.mensagem_da_recusa(marcacao.recusa), "error")
             return _bad()
         if marcacao is not None:
             role = marcacao.role

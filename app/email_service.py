@@ -317,7 +317,14 @@ def send_invite_email(role) -> bool:
         if local_maq:
             maq += f" — {local_maq}"
         rows += _info_row("Maquiagem", maq)
-    if role.cache_value:
+    if role.valor_fechado_pessoa_id:
+        # Feature 401: quem combinou um valor fechado nunca vê a parte de cada evento.
+        from app.financeiro.valor_fechado_ops import frase_do_convite
+
+        fechado = frase_do_convite(role)
+        if fechado:
+            rows += _info_row("Valor fechado", fechado)
+    elif role.cache_value:
         cache_str = f"R$ {role.cache_value:,.0f}"
         if role.travel_cache:
             cache_str += f" + R$ {role.travel_cache:,.0f} transporte"

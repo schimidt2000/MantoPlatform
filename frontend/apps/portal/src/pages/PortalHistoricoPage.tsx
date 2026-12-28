@@ -4,6 +4,7 @@ import { AvisoEmConfirmacao } from "../components/AvisoEmConfirmacao";
 import { RoleLine } from "../components/RoleLine";
 import { RatingLink } from "../components/RatingLink";
 import { DescontoDeMaterial } from "../components/DescontoDeMaterial";
+import { ValorFechadoLine } from "../components/ValorFechadoLine";
 import { formatShortDate } from "../lib/format";
 import { situacaoDoCache } from "../lib/portalAgenda";
 import { useHistorico, type PortalHistoricoItem } from "../lib/portalHistorico";
@@ -43,6 +44,7 @@ function HistoricoRow({ item }: { item: PortalHistoricoItem }) {
             </p>
             <RoleLine role={item} className="text-xs text-muted" />
           </div>
+          {!item.valor_fechado && (
           <div className="shrink-0 text-right">
             <p className="text-sm font-semibold text-ink">R$ {formatBRL(item.cache_total)}</p>
             <p className={`text-xs ${paid ? "text-green" : "text-muted"}`}>{situacao.rotulo}</p>
@@ -52,7 +54,11 @@ function HistoricoRow({ item }: { item: PortalHistoricoItem }) {
               </p>
             )}
           </div>
+          )}
         </div>
+
+        {/* 401: o valor é de vários eventos, então não vai na coluna que diz quanto ESTE evento pagou. */}
+        {item.valor_fechado && <ValorFechadoLine fechado={item.valor_fechado} payment />}
 
         {/* Fora do bloco do título (que é `truncate`): em 320 px o aviso quebra linha. */}
         <AvisoEmConfirmacao ativo={item.em_confirmacao} />
